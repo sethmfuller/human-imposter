@@ -1,0 +1,234 @@
+// The city's inhabitants: people with jobs and routines, dogs, birds, and traffic that obeys the lights.
+import * as THREE from './three.module.min.js';
+import {USES,isOpen} from './purposes.js';
+import {VEHICLES,peopleGeometry} from './models.js';
+import {buildNav,findPath,isFree} from './nav.js';
+import {pose,walk,run,PROP,SEATED,J,N} from './poses.js';
+import {U} from './gfx.js';
+
+const TAU=Math.PI*2,pick=a=>a[Math.floor(Math.random()*a.length)],rnd=(a,b)=>a+Math.random()*(b-a),angle=a=>Math.atan2(Math.sin(a),Math.cos(a));
+const FIRST='Maya,Theo,Ines,Omar,Priya,Lucas,Hana,Diego,Zoe,Malik,Freya,Kenji,Amara,Leo,Sofia,Tariq,Nora,Mateo,Yuki,Elias,Leila,Jonah,Rosa,Kofi,Greta,Samir,Alba,Felix,Mei,Andre,Clara,Ravi,Esme,Tomas,Nadia,Hugo,Imani,Oscar,Lucia,Arjun'.split(','),LAST='Ortiz,Bennett,Okafor,Lindqvist,Tanaka,Rossi,Haddad,Novak,Silva,Kaur,Mercer,Dubois,Kim,Alvarez,Osei,Fischer,Moreau,Patel,Sato,Walsh,Demir,Costa,Nguyen,Berg'.split(',');
+const SKIN=[0xf0c8a8,0xe3b08c,0xcf9870,0xb07a52,0x8a5a3a,0x694029,0x4e2f20],HAIR=[0x17120f,0x2c1d14,0x4a2f1d,0x7a4d28,0xb08948,0x8c8a86,0xd9d6cf,0x7a2f1c],TOP=[0x2f3d52,0x8c3b32,0xe8e4da,0x4f6a52,0xc9a24a,0x5d7f95,0x222629,0xb5654a,0x7a6a8c,0xd9c7a8,0x3f5e58,0x9c4a5e],BOTTOM=[0x26303f,0x34465e,0x1f2224,0x5a4c3c,0x6b6f72,0x8a7a5e,0x3a3f36];
+const SUIT={chef:{top:0xf4f3ef,bottom:0x2a2d30,hat:0xf8f8f5},med:{top:0x3f8f94,bottom:0x3f8f94},doctor:{top:0xf6f7f7,bottom:0x34465e,coat:0xf6f7f7},police:{top:0x1c2a4a,bottom:0x161c2a,hat:0x141b2c},fire:{top:0x8c1f1a,bottom:0x26282a},apron:{apron:0x2f4a40},hivis:{vest:0xe8791c,bottom:0x34404a,hat:0xf0c020},mech:{top:0x2c4a6a,bottom:0x2c4a6a},suit:{top:0x23282f,bottom:0x1f242b},patient:{top:0xbfd6dc,bottom:0xbfd6dc},red:{top:0x8c1f2a,bottom:0x17191b},sport:{top:0x2aa39a,bottom:0x17191b}};
+const DRESS={Barista:'apron',Bartender:'suit',Baker:'chef',Chef:'chef',Nurse:'med','Ward nurse':'med',Doctor:'doctor',Pharmacist:'doctor','Police officer':'police','Desk sergeant':'police',Detective:'suit','Security guard':'police',Security:'police','Museum guard':'suit','Fire captain':'fire','Warehouse worker':'hivis',Machinist:'hivis',Assembler:'hivis','Shift manager':'suit',Mechanic:'mech',Florist:'apron',Cashier:'apron','Hotel concierge':'red',Usher:'red',Concierge:'suit',Patient:'patient','Street food vendor':'apron',Trainer:'sport','Yoga instructor':'sport','Bank teller':'suit','Loan officer':'suit',Host:'suit'};
+const LINES={
+ Barista:['Flat white? You look like a flat-white person.','The morning rush never really ends here.'],Bartender:['Kitchen closes late, stories close later.','The band starts whenever the drummer finds his sticks.'],Baker:['Second batch is just out. Careful, it bites.','I have been up since four. Worth it.'],Chef:['Behind you! Hot pan!','Everything is local, except me.'],Nurse:['Visiting hours are always, if you are quiet.','He is doing much better today.'],Doctor:['Walk more, worry less. That is the prescription.'],'Police officer':['Mind how you swing that hammer, please.','Quiet shift. Do not jinx it.'],'Desk sergeant':['Lost property or lost patience?'],Teacher:['Eyes on the board, everyone. Not you, visitor.'],Student:['Is it lunch yet?','We are doing fractions. Send help.'],Librarian:['Shhh. But welcome.'],Mechanic:['It is always the alternator. Except when it is not.'],Florist:['Peonies are only in for another week.'],Cashier:['Did you find everything all right?'],Singer:['This next one is about parking.'],Busker:['Requests are free. Applause is extra.'],Analyst:['This could have been an email.'],Engineer:['It works on my machine.'],Designer:['What if the button were... rounder?'],Barber:['Just a trim, or a whole new life?'],'Fire captain':['Engine is checked, coffee is on.'],Patient:['The food is not bad, honestly.'],'Street food vendor':['Best in the block. Only one in the block, too.'],'Museum guard':['Please do not touch. Yes, that includes the hammer.'],Receptionist:['Good to see you. Lift is just behind me.'],
+ cook:['Dinner in ten. Set the table?','Do not touch the lid.'],tv:['Sit down, you are blocking the screen.'],sleep:['Zzz...'],read:['One more chapter.','I guessed the ending. I hope I am wrong.'],eat:['Mm. You should try this place.'],drink:['Best seat in the city, this.'],dance:['Cannot hear you! Dance!'],run:['Two... more... minutes...'],yoga:['Breathe in... and hold that.'],walkDog:['She is friendly! Mostly to pigeons.'],wait:['The 14 is late again.'],home:['Oh! We did not hear you come in.','Shoes off, please.','Make yourself at home, I suppose.'],
+ rain:['Of course I left the umbrella at home.','Good weather for the café.'],night:['The city sounds different after dark.','Heading home. Long day.'],flee:['What are you doing?!','Somebody stop that!'],any:['Lovely day for it.','I only moved here last month. Already lost twice.','Have you been up to the rooftops yet?','They keep building. It never ends, literally.','My sister lives three blocks over. Or six.']};
+const CYCLE=27;
+export class Life{
+ constructor(E){
+  this.E=E;this.people=[];this.cars=[];this.hour=12;this.t=0;this.rain=false;this.queue=[];this.slow=0;this.speech=null;this.max=270;
+  const S=E.scene,G=peopleGeometry(),std=(o={})=>new THREE.MeshStandardMaterial({roughness:.82,...o}),cloth=std(),skin=std({roughness:.55}),face=std({vertexColors:true,roughness:.3}),hair=std({roughness:.62}),hard=std({roughness:.4,metalness:.2});
+  const mk=(g,m,n,shadow=true)=>{const q=new THREE.InstancedMesh(g,m,n);q.instanceMatrix.setUsage(THREE.DynamicDrawUsage);q.setColorAt(0,new THREE.Color(1,1,1));q.instanceColor.setUsage(THREE.DynamicDrawUsage);q.count=0;q.frustumCulled=false;q.userData.casts=shadow;q.castShadow=false;q.receiveShadow=true;S.add(q);return q};
+  const n=this.max;this.M={torso:mk(G.torso,cloth,n*2),torsoF:mk(G.torsoF,cloth,n*2),pelvis:mk(G.pelvis,cloth,n),skirt:mk(G.skirt,cloth,n),head:mk(G.head,skin,n),face:mk(G.face,face,n,false),hairShort:mk(G.hairShort,hair,n),hairLong:mk(G.hairLong,hair,n),hairBun:mk(G.hairBun,hair,n),hat:mk(G.hat,cloth,n),uarm:mk(G.uarm,cloth,n*2),farm:mk(G.farm,cloth,n*2),hand:mk(G.hand,skin,n*2,false),thigh:mk(G.thigh,cloth,n*2),shin:mk(G.shin,cloth,n*2),shoe:mk(G.shoe,hard,n*2),box:mk(G.box,hard,900),cyl:mk(G.cyl,hard,500),ball:mk(G.ball,hard,120),umbrella:mk(new THREE.ConeGeometry(.56,.26,10,1,true).translate(0,.13,0),std({side:THREE.DoubleSide}),80),dog:mk(G.dog,hair,24),dogleg:mk(G.dogleg,hair,96)};
+  const sc=document.createElement('canvas');sc.width=sc.height=64;const c=sc.getContext('2d'),gr=c.createRadialGradient(32,32,2,32,32,32);gr.addColorStop(0,'rgba(0,0,0,.62)');gr.addColorStop(.6,'rgba(0,0,0,.34)');gr.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=gr;c.fillRect(0,0,64,64);
+  this.M.blob=mk(E.geo.plane,new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(sc),transparent:true,depthWrite:false}),n+90,false);this.M.blob.renderOrder=1;
+  this.M.beam=mk(E.geo.plane,E.mats.lightpool,90,false);this.M.beam.renderOrder=2;
+  this.V={};for(const t of['sedan','hatch','suv','taxi','van','pickup','bus','truck','police'])this.V[t]=E.CARMATS.map(([k,m])=>mk(E.geo['v_'+t+'_'+k],E.mats[m],16,k==='paint'||k==='glass'));
+  this.M.brake=mk(G.box,E.mats.neon,90,false);
+  const lens=(this.lens=mk(new THREE.CircleGeometry(.115,14),E.mats.neon,420,false));lens.receiveShadow=false;
+  const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.Float32BufferAttribute([0,0,.22,0,0,-.2,.62,.3,-.05,0,0,.22,-.62,.3,-.05,0,0,-.2],3));bg.computeVertexNormals();this.birds=mk(bg,new THREE.MeshBasicMaterial({color:0x2a2d33,side:THREE.DoubleSide}),18,false);
+  this.puffs=Array.from({length:26},()=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map:E.dustTexture,transparent:true,depthWrite:false,opacity:0,color:0xd4d2cc}));s.visible=false;S.add(s);return{s,age:9,life:0}});
+  this.m=Array.from({length:14},()=>new THREE.Matrix4());this.l=new THREE.Matrix4();this.eu=new THREE.Euler();this.col=new THREE.Color();this.view=new THREE.Matrix4();this.fr=new THREE.Frustum();this.sph=new THREE.Sphere(new THREE.Vector3(),1.6)
+ }
+ // Moving bodies may only enter the shadow map when it is refreshed continuously; otherwise they would leave ghosts.
+ castShadows(on){for(const q of[...Object.values(this.M),...Object.values(this.V).flat()])q.castShadow=on&&q.userData.casts}
+ // ---------- People ----------
+ person(o){
+  const kid=o.kid||false,f=Math.random()<.5,style=f?pick(['hairLong','hairBun','hairLong','hairShort']):'hairShort',suit=SUIT[DRESS[o.role]]||(o.formal?SUIT.suit:null),warm=Math.random()<.45,skin=pick(SKIN),top=suit?.top??pick(TOP),bottom=suit?.bottom??pick(BOTTOM),skirt=f&&!suit&&Math.random()<.3,shorts=!suit&&!skirt&&!warm&&Math.random()<.22,C=h=>new THREE.Color(h);
+  const p={x:0,y:.16,z:0,yaw:rnd(0,TAU),state:'think',path:null,i:0,spot:null,room:null,ch:null,act:'idle',until:0,speed:rnd(1.15,1.65),ph:rnd(0,TAU),seed:rnd(0,100),cur:new Float32Array(N),to:new Float32Array(N),scale:kid?rnd(.62,.76):rnd(.93,1.07),wide:rnd(.93,1.12),female:f,kid,role:o.role||null,staff:!!o.staff,name:pick(FIRST)+' '+pick(LAST),
+   skin:C(skin),hair:C(pick(kid?HAIR.slice(0,5):HAIR)),style:!f&&Math.random()<.12?null:style,top:C(top),sleeve:C(warm||suit?top:skin),bottom:C(bottom),shin:C(skirt||shorts?skin:bottom),skirt:skirt?C(pick(TOP)):null,shoe:C(pick([0x1d1a18,0xe8e6e0,0x5a3a26,0x2a3550])),hat:suit?.hat?C(suit.hat):!suit&&Math.random()<.10?C(pick(TOP)):null,over:suit?.vest?C(suit.vest):suit?.apron?C(suit.apron):!suit&&warm&&Math.random()<.4?C(pick(TOP)):null,coat:suit?.coat?C(suit.coat):null,bag:!o.staff&&!kid&&Math.random()<.34?pick(['tote','back','brief']):null,bagC:C(pick(TOP)),umb:C(pick([0x1d2024,0xa83a30,0x2f5a8c,0xd9a83a,0x3f7a5a])),dog:null,fear:0,talk:0,dx:0,dz:0};
+  if(o.dog)p.dog={x:0,z:0,yaw:0,ph:0,col:C(pick([0x8a5a34,0x2a2421,0xd9c4a0,0xefeae0,0x6b4a34])),s:rnd(.7,1.1)};
+  this.people.push(p);return p
+ }
+ remove(p){if(p.spot)p.spot.used=null;if(p.next?.spot)p.next.spot.used=null;p.dead=true;const i=this.people.indexOf(p);if(i>=0)this.people.splice(i,1)}
+ release(ch){for(const p of this.people.slice())if(p.ch===ch||p.to2===ch)this.remove(p);for(const r of ch.sub)r.gone=true}
+ reset(){this.people.slice().forEach(p=>this.remove(p));this.cars.length=0;this.primed=false}
+ navOf(p){if(p.room&&p.room.f>0)return p.room.nav||=buildNav(p.ch,p.room,this.E.activePart);return p.ch.nav||=buildNav(p.ch,null,this.E.activePart)}
+ groundAt(p){if(p.room&&p.room.f>0)return p.room.y;const l=p.ch.l,a=Math.max(Math.abs(p.x-l.x),Math.abs(p.z-l.z));if(a>20.95)return .035;for(const b of p.ch.buildings)if(Math.abs(p.x-b.x)<b.w/2+.1&&Math.abs(p.z-b.z)<b.d/2+.1)return b.base+.015;return l.park?.21:.155}
+ homely(use){return use==='house'||use==='apartments'}
+ residential(r){return USES[r.b.use].upper==='flat'&&r.f>0||this.homely(r.b.use)}
+ wants(s,home){ // how attractive a spot is right now
+  if(s.used||s.p&&!s.p.alive)return 0;const h=this.hour,night=h>=22.5||h<6.3;if(s.act==='sleep')return s.role==='Patient'?3:s.b?.use==='hotel'?(night?4:.12):night?9:home?.05:.1;if(home&&night)return .12;if(s.act==='cook'||s.act==='eat')return (h>6.5&&h<9)||(h>11.5&&h<14)||(h>17.5&&h<21)?3:.7;if(s.act==='tv')return h>17?3:1;return 1
+ }
+ choose(list,home,kid){let sum=0;const w=list.map(s=>{const v=(!!s.kid&&!kid?0:s.kid&&kid?3:1)*this.wants(s,home);sum+=v;return v});if(sum<=0)return null;let q=Math.random()*sum;for(let i=0;i<list.length;i++)if((q-=w[i])<=0&&w[i]>0)return list[i];return null}
+ quota(r){const u=r.b.use,open=isOpen(u,this.hour),S=r.spots,staff=S.filter(s=>s.staff).length,pub=S.length-staff,h=this.hour,home=this.residential(r);
+  if(home){const night=h>=22||h<7;return{staff:0,pub:Math.min(pub,r.b.use==='house'?night?(r.f?3:0):h>8.5&&h<16?2:3:(night?3:h>8.5&&h<16?2:4))}}
+  if(!open)return{staff:0,pub:0};const busy={cafe:.55,restaurant:h>11&&h<14||h>17?.6:.25,bar:h>18||h<2?.7:.3,school:.85,theatre:.7,library:.35,gym:.5,hospital:.6,museum:.45,arcade:.5}[u]??.32;const cap=u==='school'?26:u==='theatre'?34:16;
+  return{staff:Math.min(14,Math.ceil(staff*.85)),pub:Math.min(cap,Math.round(pub*(r.f>0&&u==='office'?.3:busy)))}
+ }
+ populate(r,quiet=true){
+  const q=this.quota(r),home=this.residential(r),here=this.people.filter(p=>p.room===r||p.spot&&r.spots.includes(p.spot));let ns=here.filter(p=>p.staff).length,np=here.length-ns;
+  const add=staff=>{let n=0;for(const q of this.people)if(q.room){n++;q.dist=Math.hypot(q.x-this.E.player.x,q.z-this.E.player.z)}if(n>=150){let far=null;for(const q of this.people)if(q.dist>38&&q.room&&q.room!==r&&(!far||q.dist>far.dist))far=q;if(!far){r.check=1.5;r.short=true;return false}this.remove(far)}const s=this.choose(r.spots.filter(s=>!!s.staff===staff),home,Math.random()<.5);if(!s)return false;const p=this.person({role:s.role,staff,kid:s.kid||home&&!staff&&s.act!=='sleep'&&Math.random()<.18&&!SEATED.has(s.act),formal:r.b.use==='office'&&Math.random()<.6});p.ch=r.ch;p.room=r;this.occupy(p,s);p.until=this.t+rnd(6,45);return true};
+  while(ns<q.staff&&add(true))ns++;while(np<q.pub&&add(false))np++
+ }
+ occupy(p,s){if(p.spot&&p.spot!==s)p.spot.used=null;s.used=p;p.spot=s;p.state='act';p.act=s.act;p.x=s.x;p.z=s.z;p.y=s.y;p.yaw=s.yaw;if(s.b&&s.f===0)p.room=s.b.rooms[0]||p.room;const sleeper=s.act==='sleep';p.until=this.t+(sleeper?rnd(90,200):p.staff?rnd(18,50):SEATED.has(s.act)?rnd(22,60):rnd(9,24))}
+ go(p,x,z,then){p.path=null;p.state='plan';p.goal=[x,z];p.then=then;this.queue.push(p)}
+ toSpot(p,s){if(p.spot)p.spot.used=null;p.spot=s;s.used=p;this.go(p,s.ax,s.az,'spot')}
+ think(p){
+  p.act='idle';const r=p.room;
+  if(p.fear>0){p.fear=0}
+  if(r&&!r.gone){
+   const home=this.residential(r),open=home||isOpen(r.b.use,this.hour);
+   if(r.f===0&&!p.staff&&(!open||Math.random()<(home?.10:.38))||r.f===0&&p.staff&&!open){p.staff=false;if(p.spot){p.spot.used=null;p.spot=null}p.room=null;return this.think(p)}
+   if(!p.staff&&Math.random()<.14){const o=r.b.rooms.filter(q=>q?.spots&&q!==r&&!q.gone);if(o.length){const q=pick(o),s=this.choose(q.spots.filter(s=>!s.staff),home,p.kid);if(s){if(p.spot)p.spot.used=null;p.spot=null;s.used=p;p.next={room:q,spot:s};return this.go(p,r.b.liftX,r.b.liftZ,'lift')}}}
+   const s=this.choose(r.spots.filter(s=>!!s.staff===p.staff&&s!==p.spot&&(!p.staff||!s.role||s.role===p.role)),home,p.kid);if(s)return this.toSpot(p,s);
+   p.state='act';p.act=p.spot?p.spot.act:'idle';p.until=this.t+rnd(14,40);return
+  }
+  p.room=null;const ch=p.ch,q=Math.random(),night=this.hour>22||this.hour<6;
+  if(q<(p.dog?.12:this.rain?.62:.44)){const L=[...ch.spots.filter(s=>!s.staff&&!this.rain),...ch.buildings.flatMap(b=>b.rooms[0]?.spots&&!this.homely(b.use)&&isOpen(b.use,this.hour)?b.rooms[0].spots.filter(s=>!s.staff&&s.act!=='sleep'&&s.role!=='Student'):[])];const s=this.choose(L,false,p.kid);if(s)return this.toSpot(p,s)}
+  if(q<.52&&night){const homes=ch.buildings.filter(b=>this.homely(b.use)&&b.rooms[0]?.spots);if(homes.length){const s=this.choose(pick(homes).rooms[0].spots.filter(s=>!s.staff),true,p.kid);if(s)return this.toSpot(p,s)}}
+  if(q<.90){const o=[[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>({a,b,n:this.E.chunks.get((ch.ix+a)+','+(ch.iz+b))})).filter(o=>o.n?.detail);if(o.length){const{a,b,n}=pick(o),k=Math.random()<.5?1:-1,x=a?ch.l.x+a*20.7:ch.l.x+k*19.4,z=b?ch.l.z+b*20.7:ch.l.z+k*19.4;p.cross={a,b,n,x:x+a*12.7,z:z+b*12.7,I:ch.ix+(a?(a>0?1:0):(k>0?1:0)),K:ch.iz+(b?(b>0?1:0):(k>0?1:0)),axis:a?'x':'z'};return this.go(p,x,z,'kerb')}}
+  const s=rnd(-18,18),k=Math.random()<.5?19.6:-19.6;Math.random()<.5?this.go(p,ch.l.x+s,ch.l.z+k,'think'):this.go(p,ch.l.x+k,ch.l.z+s,'think')
+ }
+ arrive(p){
+  const t=p.then;p.then=null;
+  if(t==='spot'&&p.spot){const s=p.spot;if(s.p&&!s.p.alive){s.used=null;p.spot=null;return this.think(p)}if(s.b){p.room=s.b.rooms[s.f];if(!p.role)p.role=null}p.state='settle';p.k=0;p.sx=p.x;p.sz=p.z;return}
+  if(t==='lift'&&p.next){const{room,spot}=p.next;p.next=null;if(room.gone){return this.think(p)}p.room=room;p.y=room.y;p.spot=spot;this.go(p,spot.ax,spot.az,'spot');return}
+  if(t==='kerb'){p.state='wait';p.act='idle';return}
+  p.state='pause';p.act=Math.random()<.4?'phone':'idle';p.until=this.t+rnd(.5,4)
+ }
+ signal(I,K,t=this.t){const o=(((I*7+K*11)%CYCLE)+CYCLE)%CYCLE,c=(t+o)%CYCLE,s={z:'r',x:'r',ago:0};if(c<10){s.z='g';s.ago=c}else if(c<12)s.z='y';else if(c<13.5);else if(c<23.5){s.x='g';s.ago=c-13.5}else if(c<25.5)s.x='y';return s}
+ step(p,dt){
+  const pl=this.E.player;p.dist=Math.hypot(p.x-pl.x,p.z-pl.z);
+  if(p.talk>0){p.talk-=dt;if(!SEATED.has(p.act)&&p.act!=='sleep')p.yaw+=angle(Math.atan2(pl.x-p.x,pl.z-p.z)-p.yaw)*Math.min(1,dt*6);if(p.state!=='act')return}
+  switch(p.state){
+   case'think':this.think(p);break;
+   case'plan':break;
+   case'walk':case'crossing':{
+    const g=p.path[p.i];if(!g){if(p.state==='crossing'){p.ch=p.cross.n;p.cross=null;p.state='think';break}this.arrive(p);break}
+    const dx=g[0]-p.x,dz=g[1]-p.z,d=Math.hypot(dx,dz);if(d<.22){p.i++;break}
+    let sp=p.speed*(p.fear>0?2.9:p.state==='crossing'?1.15:this.rain&&!p.room?1.3:1)*(p.kid?.95:1),ux=dx/d,uz=dz/d;
+    // Give way to one another and to the player.
+    let ox=0,oz=0;if(p.dist<45)for(const q of this.near(p)){const ax=p.x-q.x,az=p.z-q.z,r=Math.hypot(ax,az);if(q===p||r>.95||r<.001||Math.abs(q.y-p.y)>1)continue;const f=(.95-r)*1.6;ox+=ax/r*f+uz*f*.55;oz+=az/r*f-ux*f*.55}
+    if(!this.E.getVehicle()&&Math.abs(pl.y-p.y)<1){const ax=p.x-pl.x,az=p.z-pl.z,r=Math.hypot(ax,az);if(r<1.1&&r>.01){ox+=ax/r*(1.1-r)*3;oz+=az/r*(1.1-r)*3}}
+    let nx=p.x+(ux*sp+ox)*dt,nz=p.z+(uz*sp+oz)*dt;if(p.state==='walk'&&(ox||oz)&&!isFree(this.navOf(p),nx,nz)){nx=p.x+ux*sp*dt;nz=p.z+uz*sp*dt}
+    p.v=Math.hypot(nx-p.x,nz-p.z)/Math.max(dt,.001);p.x=nx;p.z=nz;p.ph+=p.v*dt*TAU/((p.fear>0?2.3:1.42)*p.scale);p.yaw+=angle(Math.atan2(ux+ox*.2,uz+oz*.2)-p.yaw)*Math.min(1,dt*7);const gy=this.groundAt(p);p.y+=(gy-p.y)*Math.min(1,dt*14);if(p.fear>0)p.fear-=dt;break}
+   case'wait':{const c=p.cross;if(!c?.n||!this.E.chunks.has(c.n.key)){p.cross=null;p.state='think';break}p.yaw+=angle(Math.atan2(c.x-p.x,c.z-p.z)-p.yaw)*Math.min(1,dt*5);const s=this.signal(c.I,c.K);if(s[c.axis]==='g'&&s.ago>.6&&s.ago<2.6+p.seed%1){p.path=[[p.x+(c.x-p.x),p.z+(c.z-p.z)]];p.i=0;p.state='crossing'}break}
+   case'pause':if(this.t>p.until)p.state='think';break;
+   case'settle':{const s=p.spot;if(!s){p.state='think';break}p.k=Math.min(1,p.k+dt*1.9);const e=p.k*p.k*(3-2*p.k);p.x=p.sx+(s.x-p.sx)*e;p.z=p.sz+(s.z-p.sz)*e;p.y+=(s.y-p.y)*e;p.yaw+=angle(s.yaw-p.yaw)*Math.min(1,dt*8);p.act=e>.35?s.act:'idle';if(p.k>=1)this.occupy(p,s);break}
+   case'act':if(p.spot?.p&&!p.spot.p.alive){p.spot.used=null;p.spot=null;p.state='think';break}
+    if(this.t>p.until){const s=p.spot;if(s&&(Math.abs(s.ax-s.x)+Math.abs(s.az-s.z))>.1){p.x=s.ax;p.z=s.az}p.state='think'}break
+  }
+ }
+ near(p){return this.hash.get(Math.floor(p.x/3)+','+Math.floor(p.z/3))||[]}
+ scare(x,z,r){for(const p of this.people){if(p.act==='sleep'||Math.hypot(p.x-x,p.z-z)>r)continue;if(p.spot){p.spot.used=null;p.spot=null}if(p.next){p.next.spot.used=null;p.next=null}if(p.state==='crossing')continue;p.cross=null;p.fear=rnd(4,7);const n=this.navOf(p);let b=null,bd=0;for(let i=0;i<9;i++){const a=n.x0+Math.random()*n.W*n.c,c=n.z0+Math.random()*n.H*n.c;if(!isFree(n,a,c))continue;const d=Math.hypot(a-x,c-z);if(d>bd){bd=d;b=[a,c]}}if(b){this.go(p,b[0],b[1],'think');if(p.room&&p.room.f===0)p.room=null}}}
+ dirty(ch){ch.nav=null;for(const r of ch.sub)r.nav=null}
+ // ---------- Talking ----------
+ talkTarget(){const pl=this.E.player,fx=-Math.sin(pl.yaw),fz=-Math.cos(pl.yaw);let b=null,s=1.2;for(const p of this.people){if(p.dist>3||Math.abs(p.y-pl.y)>1.2)continue;const dx=p.x-pl.x,dz=p.z-pl.z,d=Math.hypot(dx,dz)||.01,c=(dx*fx+dz*fz)/d;if(c<.72)continue;const v=c+(3-d)*.25;if(v>s-.2&&v>=(b?.v??0)){b={p,v}}}return b?.p||null}
+ describe(p){if(p.role)return p.role;const V={cook:'Cooking',eat:'Having a meal',tv:'Watching TV',sleep:'Asleep',read:'Reading',type:'Working',shelf:'Browsing',run:'Working out',dance:'Dancing',yoga:'Practising yoga',look:'Admiring the art',drink:'Having a drink',wash:'Washing up',phone:'On the phone',phoneSit:'On the phone',play:'Gaming',chat:'Chatting',chatSit:'Chatting',wait:'Waiting',photo:'Sightseeing',order:'Ordering',swing:'Playing',play2:'Playing',kneel:'Playing',pool:'Playing pool',paint:'Painting',write:'Studying',curl:'Working out',lift:'Working out',piano:'Playing piano',browse:'Browsing',watch:'Watching the show'};if(p.state==='act'&&V[p.act])return V[p.act];return p.dog?'Walking the dog':p.state==='walk'&&p.spot?.b?'Heading to '+USES[p.spot.b.use].label.toLowerCase():'Out for a walk'}
+ talk(p){const L=p.fear>0?LINES.flee:LINES[p.role]||(p.state==='act'&&LINES[p.act])||(p.room&&this.homely(p.room.b.use)&&LINES.home)||(p.dog&&LINES.walkDog)||(this.rain&&LINES.rain)||(this.hour>21||this.hour<5?LINES.night:LINES.any);if(p.act!=='sleep')p.talk=3.2;return{name:p.name,what:this.describe(p),line:pick(L)}}
+ // ---------- Traffic ----------
+ lane(c){const C=this.E.CELL,r=(c.line+.5)*C;if(c.axis==='z'){c.x=r-c.dir*1.75;c.z=c.s;c.yaw=c.dir<0?0:Math.PI}else{c.x=c.s;c.z=r+c.dir*1.75;c.yaw=c.dir>0?-Math.PI/2:Math.PI/2}}
+ spawnCar(first){
+  const C=this.E.CELL,pl=this.E.player,axis=Math.random()<.5?'x':'z',pa=axis==='z'?pl.z:pl.x,pb=axis==='z'?pl.x:pl.z,near=Math.floor(pb/C),line=near+pick([-1,0,0,1,-2]),dir=Math.random()<.5?1:-1,s=pa+(first?rnd(-115,115):(Math.random()<.5?-1:1)*rnd(88,125)),q=Math.random(),type=q<.29?'sedan':q<.47?'hatch':q<.66?'suv':q<.79?'taxi':q<.87?'van':q<.93?'pickup':q<.96?'bus':q<.985?'truck':'police';
+  const f=((s/C-.5)%1+1)%1*C;if(f<13||f>C-13)return;const c={type,axis,line,dir,s,v:first?7:9,cruise:rnd(8.2,11.5),L:VEHICLES[type].L,W:VEHICLES[type].W,color:new THREE.Color(type==='taxi'?0xe0a81e:type==='bus'?pick([0x2f6a9c,0xb8402c,0x3f7a5a]):type==='police'?0xf0f0ee:type==='van'||type==='truck'?pick([0xf0f0ec,0xc9ccce,0x27405c]):pick([0x8c2a24,0x27405c,0xc9ccce,0xf0f0ec,0x1c1f22,0x5a6266,0x2f4a3c,0xb08a4a,0x3f6f8c,0x6b2230])),stuck:0,pitch:0,brake:false,turn:null,honk:0};
+  this.plan(c);this.lane(c);const d=Math.hypot(c.x-pl.x,c.z-pl.z);if(d<16)return;if(this.cars.filter(o=>o.type===type).length>=15)return;for(const o of this.cars)if(Math.hypot(o.x-c.x,o.z-c.z)<14)return;this.cars.push(c)
+ }
+ plan(c){const q=Math.random();c.move=c.type==='bus'||c.type==='truck'||q<.56?'S':q<.80?'R':'L'}
+ drive(c,dt,obstacles){
+  const C=this.E.CELL;let v0=c.cruise*(this.rain?.8:1),gap=1e3,lead=v0;const fx=-Math.sin(c.yaw),fz=-Math.cos(c.yaw),rx=-fz,rz=fx,see=(o,hl,hw,ov)=>{const dx=o.x-c.x,dz=o.z-c.z,f=dx*fx+dz*fz,l=Math.abs(dx*rx+dz*rz);if(f<=0||f>32||l>c.W/2+hw+.12)return;const g=f-c.L/2-hl;if(g<gap){gap=g;lead=ov}};
+  const patient=c.stuck<9;
+  if(patient)for(const o of this.cars){if(o===c)continue;const al=Math.cos(o.yaw-c.yaw);if(al<-.7&&!c.turn&&!o.turn)continue;see(o,Math.abs(al)>.7?o.L/2:o.W/2,Math.abs(al)>.7?o.W/2:o.L/2,Math.max(0,o.v*al))}
+  let person=false;const g0=gap;for(const o of obstacles)see(o,o.r,o.r,0);person=gap<g0;
+  if(!c.turn){
+   const k=c.dir>0?Math.ceil((c.s+6)/C-.5):Math.floor((c.s-6)/C-.5),mid=(k+.5)*C,dist=(mid-c.s)*c.dir,I=c.axis==='z'?c.line+1:k+1,K=c.axis==='z'?k+1:c.line+1,sig=this.signal(I,K)[c.axis],stop=dist-10.1-c.L/2;
+   if(c.move!=='S')v0=Math.min(v0,4.2+Math.max(0,dist-8)*.32);
+   if(stop>-1.2&&(sig==='r'||sig==='y'&&stop>c.v*c.v/7))if(stop<gap){gap=Math.max(.05,stop+1.6);lead=0}
+   if(dist-6.2<=c.v*dt+.05&&dist>4&&c.move!=='S'){
+    let yieldTo=false;if(c.move==='L'&&sig!=='r'&&c.stuck<6)for(const o of this.cars)if(o.axis===c.axis&&o.line===c.line&&o.dir===-c.dir&&!o.turn&&o.move!=='L'){const od=(mid-o.s)*o.dir;if(od>-7&&od<24&&(o.v>1.5||od<4))yieldTo=true}
+    if(yieldTo){gap=.05;lead=0}else{const R=c.move==='R'?1:-1,cx=c.axis==='z'?(c.line+.5)*C:mid,cz=c.axis==='z'?mid:(c.line+.5)*C,nx=rx*R,nz=rz*R,mx=-nz,mz=nx,o=1.75;c.turn={u:0,p:[[c.x,c.z],[cx+rx*o+mx*o,cz+rz*o+mz*o],[cx+nx*6.2+mx*o,cz+nz*6.2+mz*o]],nx,nz,cx,cz};const q=c.turn.p;c.turn.len=(Math.hypot(q[1][0]-q[0][0],q[1][1]-q[0][1])+Math.hypot(q[2][0]-q[1][0],q[2][1]-q[1][1])+Math.hypot(q[2][0]-q[0][0],q[2][1]-q[0][1]))/2}
+   }else if(dist<5.5&&dist>0&&c.move==='S')c.passed=true
+  }else v0=4.6;
+  const want=2.0+c.v*1.0+Math.max(0,c.v*(c.v-lead)/5.6);let a=2.4*(1-(c.v/v0)**4-(gap<900?(want/Math.max(.3,gap))**2:0));a=Math.max(-8.5,Math.min(2.4,a));if(gap<.5)c.v=0;c.v=Math.max(0,c.v+a*dt);c.brake=a<-.7||c.v<.3;c.pitch+=((a<0?-.018:.012)*Math.min(1,Math.abs(a)/3)-c.pitch)*Math.min(1,dt*5);
+  c.stuck=c.v<.25&&!(gap<3&&lead===0&&!person&&!c.turn&&c.stuck<1)?c.stuck+dt:Math.max(0,c.stuck-dt*3);if(person&&c.v<.3&&c.stuck>1.6&&this.t>c.honk&&Math.hypot(c.x-this.E.player.x,c.z-this.E.player.z)<9){c.honk=this.t+rnd(3,7);this.E.sound('honk')}
+  if(c.turn){const T=c.turn;T.u=Math.min(1,T.u+c.v*dt/T.len);const u=T.u,[A,B,D]=T.p,w=1-u;c.x=w*w*A[0]+2*w*u*B[0]+u*u*D[0];c.z=w*w*A[1]+2*w*u*B[1]+u*u*D[1];const tx=w*(B[0]-A[0])+u*(D[0]-B[0]),tz=w*(B[1]-A[1])+u*(D[1]-B[1]);c.yaw=Math.atan2(-tx,-tz);
+   if(u>=1){c.axis=Math.abs(T.nx)>.5?'x':'z';c.dir=Math.sign(c.axis==='x'?T.nx:T.nz);c.line=Math.round((c.axis==='x'?T.cz:T.cx)/C-.5);c.s=c.axis==='x'?c.x:c.z;c.turn=null;this.plan(c);this.lane(c)}}
+  else{c.s+=c.v*dt*c.dir;this.lane(c);if(c.passed){const k=((c.s/C-.5)%1+1)%1*C,after=c.dir>0?k:C-k;if(after>7&&after<20){c.passed=false;this.plan(c)}}}
+ }
+ // Solid bodies the player's car (or feet) should not pass through.
+ hit(x,z,r){for(const c of this.cars){const s=Math.sin(c.yaw),q=Math.cos(c.yaw),dx=x-c.x,dz=z-c.z;if(Math.abs(dx*q-dz*s)<c.W/2+r&&Math.abs(dx*s+dz*q)<c.L/2+r)return c}return null}
+ // ---------- Frame ----------
+ update(dt,hour,rain,live){
+  this.t+=dt;this.hour=hour;this.rain=rain;const E=this.E,pl=E.player,det=[...E.chunks.values()].filter(c=>c.detail);
+  const target=Math.round((hour>7&&hour<20?72:hour>=20&&hour<23?50:hour>=5&&hour<=7?34:20)*(rain?.6:1)),cars=Math.round((hour>6.5&&hour<21?30:hour>=21&&hour<24?18:9)*(E.lowQuality()?.6:1));
+  if(!this.primed&&det.length>=4){this.primed=true;for(let i=0;i<110&&this.cars.length<cars;i++)this.spawnCar(true);for(let i=0;i<target;i++)this.spawnPed(det,true)}
+  if((this.slow-=dt)<=0){this.slow=.5;let out=0;for(const p of this.people.slice()){if(!p.room&&!p.staff)out++;if(p.dist>98||p.room?.gone)this.remove(p)}
+   for(const c of this.cars.slice()){const d=Math.hypot(c.x-pl.x,c.z-pl.z);if(d>150||c.stuck>25&&d>35)this.cars.splice(this.cars.indexOf(c),1)}
+   for(let i=0;i<(out<target*.6?14:3)&&out+i<target;i++)this.spawnPed(det,false);if(this.cars.length<cars)for(let i=0;i<3;i++)this.spawnCar(false);
+   for(const ch of det){for(const s of ch.spots)if(s.staff&&!s.used&&hour>7.5&&hour<21&&!rain&&this.people.length<this.max-6){const p=this.person({role:s.role,staff:true});p.ch=ch;this.occupy(p,s);p.until=1e9}else if(s.staff&&s.used&&(rain||hour>21||hour<7.5)){const p=s.used;s.used=null;p.spot=null;p.staff=false;p.role=null;p.state='think'}
+    // Off-screen shift changes keep rooms in step with the clock.
+    for(const r of ch.sub){r.check=(r.check??rnd(0,20))-.5;if(r.check<=0){r.check=rnd(14,26);const inside=Math.abs(pl.x-r.b.x)<r.b.w/2+3&&Math.abs(pl.z-r.b.z)<r.b.d/2+3;if(!inside||r.short){r.short=false;this.populate(r)}const Q=this.quota(r);if(!Q.staff)for(const p of this.people)if(p.room===r&&p.staff&&r.f>0&&!inside)p.until=0}}}
+   this.lenses(det)}
+  for(let i=0;i<3&&this.queue.length;i++){const p=this.queue.shift();if(p.dead||p.state!=='plan')continue;const path=findPath(this.navOf(p),p.x,p.z,p.goal[0],p.goal[1]);if(path){p.path=path;p.i=0;p.state='walk'}else{if(p.spot){p.spot.used=null;if((p.spot.miss=(p.spot.miss||0)+1)>2)p.spot.used='unreachable';p.spot=null}if(p.next){p.next.spot.used=null;p.next=null}p.cross=null;p.state='pause';p.until=this.t+rnd(1,4)}}
+  this.hash=new Map();for(const p of this.people){const a=Math.floor(p.x/3),b=Math.floor(p.z/3);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const k=(a+i)+','+(b+j);let l=this.hash.get(k);if(!l)this.hash.set(k,l=[]);l.push(p)}}
+  const veh=E.getVehicle(),obst=[];for(const p of this.people.slice()){this.step(p,dt);if(p.state==='crossing')obst.push({x:p.x,z:p.z,r:.45});
+   // Nobody gets run over: people jump clear of the player's car.
+   if(veh&&Math.abs(veh.speed)>.5&&p.dist<5&&p.y<.5&&!SEATED.has(p.act)){const s=Math.sin(veh.yaw),q=Math.cos(veh.yaw),dx=p.x-veh.x,dz=p.z-veh.z,l=dx*q-dz*s,f=-(dx*s+dz*q)*Math.sign(veh.speed);if(Math.abs(l)<1.6&&f>-2.6&&f<4.6){const k=(l<0?-1:1)*dt*7;p.x+=q*k;p.z-=s*k}}}
+  if(!veh&&pl.y<.12)obst.push({x:pl.x,z:pl.z,r:.6});if(veh)obst.push({x:veh.x,z:veh.z,r:1.5});const pv=E.getParked();if(pv)obst.push({x:pv.x,z:pv.z,r:1.3});
+  const h=Math.min(dt,.06);for(const c of this.cars)this.drive(c,h,obst);
+  this.draw(dt);this.sky(dt,det)
+ }
+ spawnPed(det,first){if(!det.length||this.people.length>=this.max-10)return;const pl=this.E.player,ch=pick(det),s=rnd(-18,18),k=Math.random()<.5?19.6:-19.6,sw=Math.random()<.5,x=ch.l.x+(sw?s:k),z=ch.l.z+(sw?k:s),d=Math.hypot(x-pl.x,z-pl.z);if(d<(first?7:26))return;const n=ch.nav||=buildNav(ch,null,this.E.activePart);if(!isFree(n,x,z))return;const p=this.person({dog:Math.random()<.13,kid:Math.random()<.08,formal:Math.random()<.18});p.ch=ch;p.x=x;p.z=z;p.dist=d;if(p.dog){p.dog.x=x-.8;p.dog.z=z}if(Math.random()<.07&&!p.dog&&!p.kid){p.jog=true;p.speed=3.1;p.top.set(pick([0x2aa39a,0xe8791c,0xd0305a]));p.bag=null}}
+ put(name,m,c){const q=this.M[name],i=q.count;if(i>=q.instanceMatrix.count)return;m.toArray(q.instanceMatrix.array,i*16);if(c)c.toArray(q.instanceColor.array,i*3);else q.instanceColor.array.fill(1,i*3,i*3+3);q.count=i+1}
+ local(out,par,x,y,z,rx=0,ry=0,rz=0,order='XYZ'){this.l.makeRotationFromEuler(this.eu.set(rx,ry,rz,order));this.l.elements[12]=x;this.l.elements[13]=y;this.l.elements[14]=z;return out.multiplyMatrices(par,this.l)}
+ prim(name,par,x,y,z,sx,sy,sz,hex,rx=0,ry=0,rz=0){const m=this.m[13];this.local(m,par,x,y,z,rx,ry,rz);this.l.makeScale(sx,sy,sz);m.multiply(this.l);this.put(name,m,hex.isColor?hex:this.col.set(hex))}
+ draw(dt){
+  const E=this.E,cam=E.camera;for(const k in this.M)this.M[k].count=0;for(const t in this.V)for(const q of this.V[t])q.count=0;this.view.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);this.fr.setFromProjectionMatrix(this.view);
+  for(const p of this.people){
+   const camd=Math.hypot(p.x-cam.position.x,p.z-cam.position.z);if(camd>92)continue;if(p.room&&p.room.f>0&&Math.abs(cam.position.y-p.y-1.5)>4&&(p.room.b.n>3||camd>40))continue;if(p.room?.group&&!p.room.group.visible)continue;this.sph.center.set(p.x,p.y+.9,p.z);if(!this.fr.intersectsSphere(this.sph))continue;
+   const moving=p.state==='walk'||p.state==='crossing',o=p.to;if(moving){o.fill(0);p.fear>0||p.jog&&!p.room?run(o,p.ph,1):walk(o,p.ph,(p.speed-1.1)*1.2)}else pose(o,p.talk>0&&!SEATED.has(p.act)?'chat':p.act,this.t+p.seed,p.seed);
+   const umb=this.rain&&!p.room&&p.y<.3&&!p.kid&&!p.fear&&!SEATED.has(p.act);if(umb){o[J.RP]=.75;o[J.RE]=1.65;o[J.RY]=.2;o[J.RR]=.08}
+   const k=Math.min(1,dt*(moving?16:9)),c=p.cur;for(let i=0;i<N;i++)c[i]+=(o[i]-c[i])*k;this.body(p,c,camd,umb)
+  }
+  const Y=.045;for(const c of this.cars){this.sph.center.set(c.x,1,c.z);this.sph.radius=5.5;const vis=this.fr.intersectsSphere(this.sph);this.sph.radius=1.6;if(!vis&&Math.hypot(c.x-cam.position.x,c.z-cam.position.z)>45)continue;const m=this.m[0];this.eu.set(c.pitch,c.yaw,0,'YXZ');m.makeRotationFromEuler(this.eu);m.setPosition(c.x,.02,c.z);
+   const V=this.V[c.type];for(let i=0;i<4;i++){const q=V[i],n=q.count;if(n>=16)continue;m.toArray(q.instanceMatrix.array,n*16);if(i===0)c.color.toArray(q.instanceColor.array,n*3);else q.instanceColor.array.fill(1,n*3,n*3+3);q.count=n+1}
+   this.prim('blob',m,0,Y,0,c.W*1.45,1,c.L*1.22,0xffffff);if(c.brake)for(const k of[-1,1])this.prim('brake',m,k*c.W*.34,c.type==='bus'||c.type==='truck'?.98:.80,c.L/2-.045,.30,.10,.10,0xff2a18);if(U.night.value>.15){this.prim('beam',m,0,.06,-c.L/2-5.2,5.4,1,12,0xfff0d0);this.prim('beam',m,0,.06,c.L/2+1.2,2.6,1,2.6,0x8a1008)}}
+  for(const k in this.M){const q=this.M[k];q.visible=q.count>0;q.instanceMatrix.needsUpdate=true;q.instanceColor.needsUpdate=true}for(const t in this.V)for(const q of this.V[t]){q.visible=q.count>0;q.instanceMatrix.needsUpdate=true;q.instanceColor.needsUpdate=true}
+ }
+ body(p,c,camd,umb){
+  const M=this.m,s=p.scale,sit=SEATED.has(p.act)&&p.state==='act'&&p.spot?.h||(SEATED.has(p.act)&&p.spot?.h?p.spot.h*Math.min(1,(p.k??1)*1.6):0),lie=c[J.lie],root=M[0];
+  // Hips: standing height, or on the seat, or level with the mattress.
+  const stand=.922*s,hip=sit?Math.max(.12,(sit+.085)):stand+c[J.drop]*s;this.eu.set(-lie*Math.PI/2,0,0);
+  if(lie>.02){const T=M[1];T.makeRotationY(p.yaw);T.setPosition(p.x,p.y,p.z);this.local(root,T,0,(1-lie)*hip+lie*((p.spot?.h||.5)+.13),lie*.02,-lie*Math.PI/2)}
+  else{root.makeRotationY(p.yaw);root.setPosition(p.x,p.y+hip,p.z)}
+  this.l.makeScale(s*p.wide,s,s*p.wide);root.multiply(this.l);
+  if(lie<.5)this.blob(p,sit);
+  this.put('pelvis',root,p.bottom);const T=this.local(M[1],root,0,.03,0,c[J.lean],c[J.twist],c[J.side]);const torso=p.female&&!p.kid?'torsoF':'torso';this.put(torso,T,p.top);
+  const far=camd>42;if(p.over&&!far){M[12].copy(T);this.l.makeScale(1.07,.86,1.09);this.l.elements[13]=.012;M[12].multiply(this.l);this.put(torso,M[12],p.over)}if(p.coat)this.put('skirt',root,p.coat);if(p.skirt)this.put('skirt',root,p.skirt);
+  const H=this.local(M[2],T,0,.525,-.002,c[J.nod],c[J.look],0,'YXZ');if(p.kid){this.l.makeScale(1.22,1.18,1.22);H.multiply(this.l)}this.put('head',H,p.skin);if(camd<34)this.put('face',H,null);if(p.style&&!p.hat)this.put(p.style,H,p.hair);if(p.hat){this.put('hat',H,p.hat);if(p.style==='hairLong')this.put('hairLong',H,p.hair)}
+  let RH=null,LH=null;const sw=p.female?.162:.186;
+  for(const k of[1,-1]){const a=k>0?J.LP:J.RP,A=this.local(M[3],T,k*sw,.435,0,-c[a],0,k*c[a+1]);this.put('uarm',A,p.top);const F=this.local(M[4],A,0,-.275,0,-c[a+2],-k*c[a+3],0,'YXZ');this.put('farm',F,p.sleeve);const Q=k>0?M[5]:M[6];this.local(Q,F,0,-.24,0,0,0,0);if(!far)this.put('hand',Q,p.skin);if(k>0)LH=Q;else RH=Q;
+   const b=k>0?J.lP:J.rP,h=this.local(M[7],root,k*.086,-.02,0,-c[b],0,k*c[b+1]);this.put('thigh',h,p.skirt?p.shin:p.bottom);const n=this.local(M[8],h,0,-.44,0,c[b+2]);this.put('shin',n,p.shin);const foot=lie>.5?-.35:(c[b]-c[b+2])*(p.state==='walk'||p.state==='crossing'?.55:1);this.put('shoe',this.local(M[9],n,0,-.42,0,foot),p.shoe)}
+  if(camd<38)this.props(p,RH,LH,T,umb);if(p.dog)this.dog(p,LH)
+ }
+ blob(p,sit){const m=this.m[11];m.makeRotationY(p.yaw);m.setPosition(p.x,p.y+.02,p.z);this.prim('blob',m,0,0,0,.85,1,.75,0xffffff)}
+ props(p,R,L,T,umb){
+  const B=(...a)=>this.prim('box',...a),C=(...a)=>this.prim('cyl',...a),S=(...a)=>this.prim('ball',...a),moving=p.state==='walk'||p.state==='crossing';
+  if(umb){C(R,0,-.08,.30,.02,.85,.02,0x2a2d30,Math.PI/2);this.local(this.m[10],R,0,-.08,.58,Math.PI/2);this.put('umbrella',this.m[10],p.umb)}
+  if(p.bag==='back')B(T,0,.28,-.17,.27,.36,.14,p.bagC);else if(p.bag&&moving){if(p.bag==='tote'){B(L,0,-.30,0,.10,.30,.32,p.bagC);B(L,0,-.12,0,.02,.12,.16,p.bagC)}else B(L,0,-.26,0,.09,.27,.38,0x3a281c)}
+  const w=!moving&&p.talk<=0&&PROP[p.act];if(!w||p.state==='settle'&&p.k<.5)return;
+  switch(w){
+   case'phone':B(R,.012,-.09,.03,.075,.145,.010,0x111417,.25);break;case'book':B(R,.10,-.12,.05,.30,.018,.21,0x7a2f2a,.6);B(R,.10,-.112,.055,.28,.012,.19,0xf3eee0,.6);break;
+   case'cup':C(R,0,-.09,.055,.075,.10,.075,0xf6f3ea,Math.PI/2);break;case'food':C(R,0,-.09,.05,.06,.18,.06,0xc98a45,Math.PI/2);break;case'fork':B(R,0,-.11,.04,.012,.012,.17,0xd0d3d5);break;case'pen':B(R,0,-.10,.03,.010,.13,.010,0x2a4a9c,.4);break;
+   case'hammer':B(R,0,-.09,.13,.03,.03,.32,0x8a6240);B(R,0,-.09,.29,.05,.13,.05,0x3a3e41);break;case'wrench':B(R,0,-.16,.04,.03,.26,.02,0xc4c8ca);break;
+   case'barbell':{const a=R.elements,b=L.elements,m=this.m[10];m.makeRotationY(p.yaw);m.setPosition((a[12]+b[12])/2,(a[13]+b[13])/2+.02,(a[14]+b[14])/2);C(m,0,.05,.03,.03,1.7,.03,0xc4c8ca,0,0,Math.PI/2);for(const k of[-1,1])C(m,k*.72,.05,.03,.42,.10,.42,0x15171a,0,0,Math.PI/2);break}
+   case'dumbbells':for(const h of[R,L]){C(h,0,-.08,0,.035,.24,.035,0xc4c8ca,Math.PI/2);for(const k of[-1,1])C(h,0,-.08,k*.11,.13,.07,.13,0x17191b,Math.PI/2)}break;
+   case'mic':C(R,0,-.10,.06,.03,.16,.03,0x17191b,Math.PI/2);S(R,0,-.10,.15,.05,.05,.05,0x55595c);break;
+   case'guitar':S(T,-.10,.10,.17,.38,.40,.10,0xb06a2c);S(T,-.02,.22,.17,.28,.28,.10,0xb06a2c);C(T,-.08,.13,.222,.10,.01,.10,0x1a120c,Math.PI/2);B(T,.24,.36,.18,.60,.05,.03,0x3a2418,0,0,.62);break;
+   case'camera':B(R,.10,-.06,.06,.15,.10,.08,0x17191b);C(R,.10,-.10,.12,.07,.08,.07,0x2a2d30,0);break;case'brush':B(R,0,-.10,.09,.012,.012,.24,0xc79a58);break;case'chalk':B(R,0,-.17,0,.014,.05,.014,0xffffff);break;
+   case'scissors':B(R,0,-.13,.04,.015,.15,.03,0xc4c8ca);break;case'clip':B(L,-.07,-.12,.05,.20,.015,.28,0x8a6240,.4);B(L,-.07,-.11,.055,.18,.012,.25,0xf6f5f0,.4);break;
+   case'carton':{const a=R.elements,b=L.elements,m=this.m[10];m.makeRotationY(p.yaw);m.setPosition((a[12]+b[12])/2,(a[13]+b[13])/2,(a[14]+b[14])/2);B(m,0,.02,.12,.36,.26,.28,0xb98a58);break}
+   case'pan':C(R,0,-.10,.33,.28,.05,.28,0x25282a);B(R,0,-.09,.12,.03,.02,.22,0x17191b);break;case'broom':C(R,0,-.50,.12,.025,1.35,.025,0xb08a54,-.25);B(R,0,-1.15,.30,.34,.12,.08,0xc9a24a,-.25);break;case'cue':C(R,0,-.10,.45,.025,1.4,.025,0xc79a58,Math.PI/2);break;case'sticks':for(const h of[R,L])C(h,0,-.10,.16,.014,.38,.014,0xd8b48a,Math.PI/2)
+  }
+ }
+ dog(p,H){const d=p.dog,tx=p.x-Math.sin(p.yaw-.75)*.95,tz=p.z-Math.cos(p.yaw-.75)*.95,dx=tx-d.x,dz=tz-d.z,l=Math.hypot(dx,dz);if(l>6){d.x=tx;d.z=tz}const v=Math.min(l*3,4);if(l>.12){d.x+=dx/l*v*.016;d.z+=dz/l*v*.016;d.yaw+=angle((v>.4?Math.atan2(dx,dz):p.yaw)-d.yaw)*.12;d.ph+=v*.16}
+  const m=this.m[10];m.makeRotationY(d.yaw);m.setPosition(d.x,p.y,d.z);this.l.makeScale(d.s,d.s,d.s);m.multiply(this.l);this.put('dog',m,d.col);for(const[x,z,o]of[[.06,.20,0],[-.06,.20,Math.PI],[.06,-.20,Math.PI],[-.06,-.20,0]])this.put('dogleg',this.local(this.m[9],m,x,.38,z,Math.sin(d.ph+o)*Math.min(.55,v*.4)),d.col);this.prim('blob',m,0,.02,0,.5,1,.9,0xffffff);
+  const e=H.elements,ax=d.x+Math.sin(d.yaw)*.25*d.s,ay=p.y+.62*d.s,az=d.z+Math.cos(d.yaw)*.25*d.s,vx=e[12]-ax,vy=e[13]-.08-ay,vz=e[14]-az,n=Math.hypot(vx,vy,vz);const q=this.m[8];q.makeRotationFromEuler(this.eu.set(Math.atan2(Math.hypot(vx,vz),vy),Math.atan2(vx,vz),0,'YXZ'));q.setPosition(ax+vx/2,ay+vy/2,az+vz/2);this.prim('cyl',q,0,0,0,.012,n,.012,0xa8302a)}
+ // ---------- Signals, birds, chimney smoke ----------
+ lenses(det){const q=this.lens;let n=0;const m=new THREE.Matrix4(),c=this.col;for(const ch of det)for(const s of ch.signals){if(s.p&&!s.p.alive)continue;const l=ch.l,I=ch.ix+(s.p.x>l.x?1:0),K=ch.iz+(s.p.z>l.z?1:0),st=this.signal(I,K)[s.axis];for(let i=0;i<3;i++){if(n>=420)break;m.makeRotationY(s.face);m.setPosition(s.x,s.y+.30-i*.30,s.z);q.setMatrixAt(n,m);const on=(i===0&&st==='r')||(i===1&&st==='y')||(i===2&&st==='g');q.setColorAt(n,c.set(i===0?0xff2418:i===1?0xffa81c:0x2aff7a).multiplyScalar(on?1.5:.05));n++}}q.count=n;q.instanceMatrix.needsUpdate=true;q.instanceColor.needsUpdate=true}
+ sky(dt,det){const q=this.birds,pl=this.E.player,day=U.night.value<.5&&!this.rain;q.visible=day;if(day){const m=new THREE.Matrix4(),e=this.eu,s=new THREE.Vector3(),o=new THREE.Vector3(),Q=new THREE.Quaternion();for(let i=0;i<18;i++){const g=i%3,a=this.t*(.10+g*.03)*(g%2?1:-1)+i*.13+g*2,r=34+g*16+Math.sin(i*7)*5;o.set(pl.x+Math.cos(a)*r,30+g*7+Math.sin(this.t*.4+i)*2.5+(i%5),pl.z+Math.sin(a)*r);e.set(0,-a+(g%2?0:Math.PI),0);Q.setFromEuler(e);s.set(1,Math.sin(this.t*(7+i%4)+i*2)*1.1,1);m.compose(o,Q,s);q.setMatrixAt(i,m)}q.count=18;q.instanceMatrix.needsUpdate=true}
+  this.pt=(this.pt||0)-dt;if(this.pt<=0){this.pt=.35;const src=det.flatMap(c=>c.smoke.filter(s=>s.p.alive&&Math.hypot(s.x-pl.x,s.z-pl.z)<85));if(src.length){const s=pick(src),f=this.puffs.find(f=>f.age>=f.life);if(f){Object.assign(f,{age:0,life:rnd(4,6.5),big:s.small?.8:2.2});f.s.position.set(s.x,s.y,s.z);f.s.visible=true}}}
+  for(const f of this.puffs){if(f.age>=f.life){f.s.visible=false;continue}f.age+=dt;const k=f.age/f.life;f.s.position.x+=dt*.7;f.s.position.y+=dt*(1.5-k);f.s.scale.setScalar(f.big*(.6+k*2.4));f.s.material.opacity=.34*(1-k)*Math.min(1,k*8)*(.3+.7*U.day.value)}}
+}

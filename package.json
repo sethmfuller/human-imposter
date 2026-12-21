@@ -1,0 +1,16 @@
+{
+  "name": "sunbreak-city",
+  "version": "1.0.0",
+  "description": "Sunbreak City procedural WebGL sandbox \u2014 local development",
+  "scripts": {
+    "start": "node server.mjs",
+    "check": "for f in game gfx models purposes nav poses life; do node --check dist/$f.js || exit 1; done && node --check server.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "three": "^0.179.1"
+  }
+}

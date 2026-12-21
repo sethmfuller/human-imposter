@@ -1,0 +1,23 @@
+// Grid navigation. A lot's grid covers pavements, gardens and every ground floor through its doors; upper floors get their own.
+const CELLSIZE=.45;
+export function buildNav(ch,room,active){
+ const c=CELLSIZE,b=room?.b,set=b?b.setback(room.f):1,w=room?b.w*set+.4:42.6,d=room?b.d*set+.4:42.6,cx=room?b.x:ch.l.x,cz=room?b.z:ch.l.z,W=Math.ceil(w/c),H=Math.ceil(d/c),x0=cx-W*c/2,z0=cz-H*c/2,grid=new Uint8Array(W*H).fill(1),y=room?room.y:.18,pad=.20;
+ const mark=(a,v,only)=>{const i0=Math.max(0,Math.ceil((a.minX-pad-x0)/c-.5)),i1=Math.min(W-1,Math.floor((a.maxX+pad-x0)/c-.5)),j0=Math.max(0,Math.ceil((a.minZ-pad-z0)/c-.5)),j1=Math.min(H-1,Math.floor((a.maxZ+pad-z0)/c-.5));for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)if(!only||grid[j*W+i])grid[j*W+i]=v};
+ if(!room)for(const q of ch.buildings)mark({minX:q.x-q.w/2,maxX:q.x+q.w/2,minZ:q.z-q.d/2,maxZ:q.z+q.d/2},4); // walking through a shop is no shortcut
+ for(const a of ch.colliders)if(active(a.p)&&a.p?.kind!=='vehicle'&&a.minY<y+1.6&&a.maxY>y+.28)mark(a,0);
+ return{W,H,x0,z0,c,grid,stamp:0}
+}
+let G=new Float32Array(0),F,P,S,run=0;
+function free(n,x,z,R=6){const i=Math.floor((x-n.x0)/n.c),j=Math.floor((z-n.z0)/n.c);for(let r=0;r<=R;r++){let best=-1,bd=1e9;for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++){if(Math.max(Math.abs(a),Math.abs(b))!==r)continue;const p=i+a,q=j+b;if(p<0||q<0||p>=n.W||q>=n.H||!n.grid[q*n.W+p])continue;const e=(n.x0+(p+.5)*n.c-x)**2+(n.z0+(q+.5)*n.c-z)**2;if(e<bd){bd=e;best=q*n.W+p}}if(best>=0)return best}return-1}
+export const isFree=(n,x,z)=>{const i=Math.floor((x-n.x0)/n.c),j=Math.floor((z-n.z0)/n.c);return i>=0&&j>=0&&i<n.W&&j<n.H&&n.grid[j*n.W+i]>0};
+function clear(n,x0,z0,x1,z1,weight){const l=Math.hypot(x1-x0,z1-z0),k=Math.ceil(l/(n.c*.5));for(let i=0;i<=k;i++){const x=x0+(x1-x0)*i/k,z=z0+(z1-z0)*i/k,a=Math.floor((x-n.x0)/n.c),b=Math.floor((z-n.z0)/n.c),v=n.grid[b*n.W+a];if(!v||v>weight)return false}return true}
+export function findPath(n,ax,az,bx,bz){ // -> [[x,z],...] or null
+ const s=free(n,ax,az),e=free(n,bx,bz,4);if(s<0||e<0)return null;const size=n.W*n.H,W=n.W;if(G.length<size){G=new Float32Array(size);F=new Float32Array(size);P=new Int32Array(size);S=new Int32Array(size)}
+ run+=2;const ex=e%W,ez=(e/W)|0,h=i=>{const a=Math.abs(i%W-ex),b=Math.abs(((i/W)|0)-ez);return Math.max(a,b)+.414*Math.min(a,b)},heap=[s];G[s]=0;F[s]=h(s);S[s]=run;P[s]=-1;
+ const up=k=>{while(k){const q=(k-1)>>1;if(F[heap[q]]<=F[heap[k]])break;[heap[q],heap[k]]=[heap[k],heap[q]];k=q}},down=()=>{let k=0;for(;;){let a=2*k+1;if(a>=heap.length)break;if(a+1<heap.length&&F[heap[a+1]]<F[heap[a]])a++;if(F[heap[k]]<=F[heap[a]])break;[heap[a],heap[k]]=[heap[k],heap[a]];k=a}};
+ let ok=false;while(heap.length){const u=heap[0],l=heap.pop();if(heap.length){heap[0]=l;down()}if(S[u]===run+1)continue;if(u===e){ok=true;break}S[u]=run+1;const x=u%W,z=(u/W)|0;
+  for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){if(!a&&!b)continue;const p=x+a,q=z+b;if(p<0||q<0||p>=W||q>=n.H)continue;const v=q*W+p,g=n.grid[v];if(!g||S[v]===run+1)continue;if(a&&b&&(!n.grid[z*W+p]||!n.grid[q*W+x]))continue;const c=G[u]+(a&&b?1.414:1)*g;if(S[v]!==run||c<G[v]){S[v]=run;G[v]=c;F[v]=c+h(v);P[v]=u;heap.push(v);up(heap.length-1)}}}
+ if(!ok)return null;const cells=[];for(let u=e;u>=0;u=P[u])cells.push(u);cells.reverse();const pt=u=>[n.x0+(u%W+.5)*n.c,n.z0+(((u/W)|0)+.5)*n.c],out=[];let i=0;
+ while(i<cells.length-1){const a=pt(cells[i]);let j=Math.min(cells.length-1,i+40);const w=Math.max(n.grid[cells[i]],n.grid[cells[Math.min(i+1,cells.length-1)]]);while(j>i+1){const b=pt(cells[j]);if(clear(n,a[0],a[1],b[0],b[1],w))break;j--}out.push(pt(cells[j]));i=j}
+ if(!out.length)out.push(pt(e));return out
+}

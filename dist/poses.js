@@ -1,0 +1,78 @@
+// Body poses. A pose is an array of joint values; act(name,t,phase,out) fills it for one instant of an activity.
+// Angles are radians; positive pitch swings a limb forward, positive roll swings it outward.
+export const J={drop:0,lean:1,twist:2,side:3,nod:4,look:5,LP:6,LR:7,LE:8,LY:9,RP:10,RR:11,RE:12,RY:13,lP:14,lR:15,lK:16,rP:17,rR:18,rK:19,lie:20};
+export const N=21;
+const sin=Math.sin,cos=Math.cos,abs=Math.abs,max=Math.max;
+const set=(o,v)=>{for(const k in v)o[J[k]]=v[k]};
+const arms=(o,LP,LE,LY,RP,RE,RY,LR=.08,RR=.08)=>set(o,{LP,LE,LY,RP,RE,RY,LR,RR});
+const sit=(o,knee=1.5)=>set(o,{lP:1.52,rP:1.52,lK:knee,rK:knee,lR:.10,rR:.10});
+const squat=(o,k)=>set(o,{lP:k,rP:k,lK:k*1.75,rK:k*1.75,drop:-(1-cos(k*.92))*.92,lR:.16,rR:.16});
+// prop: what is drawn in the hands while doing it
+export const PROP={phone:'phone',phoneSit:'phone',read:'book',drink:'cup',drinkup:'cup',eatStand:'food',hammer:'hammer',overhead:'wrench',lift:'barbell',curl:'dumbbells',sing:'mic',guitar:'guitar',photo:'camera',paint:'brush',haircut:'scissors',nurse:'clip',stock:'carton',pack:null,cook:'pan',sweep:'broom',pool:'cue',teach:'chalk',shelf:null,serve:null,wash:null,drum:'sticks',eat:'fork',write:'pen',barista:'cup'};
+export const SEATED=new Set(['tv','read','sit','eat','drink','type','type2','meet','wait','phoneSit','chatSit','watch','write','drum','piano','swing']);
+const ACT={
+ idle(o,t){arms(o,.03,.18,.1,.03,.18,.1);set(o,{twist:sin(t*.4)*.06,look:sin(t*.31)*.35,side:sin(t*.5)*.02})},
+ chat(o,t){const g=max(0,sin(t*.7));arms(o,.10+g*.45*abs(sin(t*2.1)),.5+g*.8,.3,.12+g*.5*abs(cos(t*1.7)),.6+g*.7,.3);set(o,{look:sin(t*.6)*.25,nod:sin(t*2.4)*.06})},
+ gesture(o,t){arms(o,.8+sin(t*1.3)*.5,.7,.1,.9+cos(t*1.1)*.6,.6,.1,.3,.3);set(o,{twist:sin(t*.8)*.25})},
+ phone(o,t){arms(o,.05,.25,.2,.55,1.75,.45);set(o,{nod:.42,look:-.05,side:sin(t*.4)*.02})},
+ order(o,t){arms(o,.30+max(0,sin(t*.9))*.4,.8,.2,.05,.3,.1);set(o,{nod:.08,look:sin(t*.5)*.3})},
+ serve(o,t){arms(o,.55+sin(t*2.3)*.12,1.0,.35,.55+cos(t*2.7)*.12,1.0,.35);set(o,{lean:.10,nod:.22+sin(t*.4)*.2,look:sin(t*.35)*.35})},
+ barista(o,t){const s=sin(t*1.1);arms(o,.75+s*.12,1.05,.3,.65-s*.2,1.15,.25);set(o,{lean:.12,nod:.40,twist:sin(t*.55)*.35})},
+ cook(o,t){arms(o,.45,1.1,.25,.75+sin(t*3.2)*.10,.95+cos(t*3.2)*.15,.2);set(o,{lean:.10,nod:.42,twist:sin(t*.3)*.12})},
+ wash(o,t){arms(o,.65+sin(t*4)*.07,1.0,.5,.65-sin(t*4)*.07,1.0,.5);set(o,{lean:.16,nod:.45})},
+ shelf(o,t){const k=max(0,sin(t*.55));arms(o,.1,.3,.1,.3+k*1.15,.9-k*.55,.1);set(o,{nod:.15-k*.3,look:sin(t*.4)*.4,twist:sin(t*.4)*.12})},
+ browse(o,t){const k=max(0,sin(t*.6));arms(o,.3+k*.6,.9-k*.3,.1,.3+k*.4,.9,.1);set(o,{nod:.2})},
+ look(o,t){arms(o,-.42,.55,.75,-.42,.55,.75,.02,.02);set(o,{look:sin(t*.25)*.3,side:sin(t*.3)*.05,nod:-.06})},
+ photo(o,t){arms(o,1.25,1.25,.5,1.25,1.25,.5);set(o,{nod:.0,twist:sin(t*.4)*.1})},
+ watchStand(o,t){arms(o,.38,1.65,1.25,.34,1.60,1.25);set(o,{look:sin(t*.35)*.2,side:sin(t*.6)*.03})},
+ guard(o,t){arms(o,.30,.9,1.1,.30,.9,1.1);set(o,{look:sin(t*.3)*.6})},
+ teach(o,t){const k=max(0,sin(t*.4));arms(o,.2+max(0,sin(t*.9))*.7,.8,.1,1.1+k*.5,.5+abs(sin(t*4))*.12*k,.1);set(o,{twist:.35,look:.6})},
+ stock(o,t){const k=.5+.5*sin(t*.8);arms(o,.5+k*.9,.9-k*.4,.25,.5+k*.9,.9-k*.4,.25);squat(o,.7*(1-k));set(o,{lean:.32*(1-k)})},
+ pack(o,t){arms(o,.75+sin(t*3)*.2,.8,.35,.75+cos(t*3)*.2,.8,.35);set(o,{lean:.14,nod:.4,twist:sin(t*1.1)*.22})},
+ operate(o,t){arms(o,.85+sin(t*1.8)*.12,.7,.15,.65+max(0,sin(t*1.1))*.4,.7,.15);set(o,{nod:.2,lean:.06})},
+ hammer(o,t){const k=max(0,sin(t*5));arms(o,.55,1.05,.3,.6+k*1.0,1.0+k*.5,.1);set(o,{lean:.18,nod:.42})},
+ overhead(o,t){arms(o,2.5,.5,.2,2.5+sin(t*4)*.08,.55+sin(t*4)*.12,.2);set(o,{nod:-.55})},
+ haircut(o,t){arms(o,1.2,.75,.45,1.25+sin(t*7)*.05,.8+sin(t*2)*.12,.4);set(o,{nod:.25,twist:sin(t*.6)*.18})},
+ nurse(o,t){arms(o,.55,1.45,.7,.75+sin(t*3)*.05,1.25,.6);set(o,{nod:.38,look:sin(t*.4)*.3})},
+ paint(o,t){arms(o,.35,1.3,.4,1.15+sin(t*1.7)*.18,.6+cos(t*2.1)*.18,.05);set(o,{nod:.05,look:sin(t*.5)*.1})},
+ pool(o,t){const k=sin(t*1.4);arms(o,1.35,.15,.1,.25+k*.22,1.35,.2);set(o,{lean:.85,nod:-.55,lP:.75,lK:.25,rP:.72,rK:.45})},
+ play(o,t){arms(o,.62+sin(t*7)*.04,1.0,.2,.62+cos(t*9)*.05,1.0,.2);set(o,{lean:.12,nod:.12,side:sin(t*2.2)*.06})},
+ dance(o,t,p){const b=t*6.2+p,s=sin(b*.5);arms(o,1.1+sin(b)*.7,1.2,.1,1.1-sin(b)*.7,1.2,.1,.45,.45);set(o,{drop:-abs(sin(b))*.05,twist:s*.35,side:s*.12,nod:abs(sin(b))*.14,lP:.25*max(0,s),lK:.55*max(0,s),rP:.25*max(0,-s),rK:.55*max(0,-s)})},
+ sing(o,t){arms(o,.9+sin(t*1.4)*.7,.5,-.1,.80,1.95,.55,.4,.1);set(o,{twist:sin(t*1.1)*.2,nod:-.08,side:sin(t*2.2)*.07})},
+ guitar(o,t){arms(o,.55,1.35,-.15,.12,1.25+sin(t*9)*.09,.95,.35,.18);set(o,{nod:.18,side:sin(t*2.1)*.05,lean:-.04})},
+ run(o,t,p){run(o,t*9.2+p,1)},
+ lift(o,t){const k=.5+.5*sin(t*1.5);arms(o,.5+k*2.35,1.9-k*1.75,0,.5+k*2.35,1.9-k*1.75,0,.18,.18);set(o,{lP:.12,lK:.2*(1-k),rP:-.10,rK:.2*(1-k)})},
+ curl(o,t){const a=.2+1.7*(.5+.5*sin(t*1.8)),b=.2+1.7*(.5-.5*sin(t*1.8));arms(o,.05,a,0,.05,b,0)},
+ yoga(o,t,p){const c=(t*.09+p)%3|0;if(c===0){arms(o,3.0,.05,0,3.0,.05,0,.12,.12);set(o,{rR:.75,rP:.5,rK:2.0})}else if(c===1){arms(o,0,.03,0,0,.03,0,1.5,1.5);set(o,{lP:.95,lK:.95,rP:-.62,rK:.05,drop:-.28})}else{arms(o,2.75,.05,0,2.75,.05,0,.2,.2);set(o,{lean:.0,drop:-.22,lP:.75,rP:.75,lK:1.35,rK:1.35})}},
+ kneel(o,t){arms(o,.8+sin(t*2)*.3,.7,.2,.7+cos(t*2.4)*.3,.8,.2);squat(o,1.45);set(o,{lean:.30,nod:.35})},
+ play2(o,t,p){const b=t*4+p;arms(o,1.6+sin(b)*1.1,.4,0,1.6-sin(b)*1.1,.4,0,.5,.5);set(o,{drop:max(0,sin(b*1.4))*.16,twist:sin(b*.4)*.6,lK:.25,rK:.25,lP:.15,rP:.15})},
+ eatStand(o,t){const k=max(0,sin(t*1.1));arms(o,.3,1.1,.3,.45+k*.45,1.35+k*.7,.35);set(o,{nod:.12})},
+ drinkup(o,t){const k=max(0,sin(t*.7));arms(o,.05,.3,.1,.45+k*.65,1.35+k*.65,.35);set(o,{nod:-.1*k})},
+ sweep(o,t){const s=sin(t*2.4);arms(o,.75+s*.15,.7,.45,.55+s*.2,1.0,.55);set(o,{lean:.2,nod:.42,twist:s*.35})},
+ wave(o,t){arms(o,.03,.18,.1,2.55,.5+sin(t*9)*.35,-.2,.1,.35);set(o,{nod:-.03})},
+ cheer(o,t){arms(o,2.8,.3+sin(t*8)*.2,0,2.8,.3-sin(t*8)*.2,0,.25,.25)},
+ // seated
+ sit(o,t){sit(o);arms(o,.45,.95,.25,.45,.95,.25);set(o,{look:sin(t*.3)*.25})},
+ tv(o,t){sit(o,1.35);arms(o,.30,.85,.35,.30,.8,.35);set(o,{lean:-.18,nod:.12,look:sin(t*.15)*.06})},
+ read(o,t){sit(o);arms(o,.62,1.35,.45,.62,1.35,.45);set(o,{nod:.42,lean:-.04,look:sin(t*.9)*.08})},
+ phoneSit(o,t){sit(o);arms(o,.4,.9,.35,.60,1.45,.45);set(o,{nod:.45,lean:.06})},
+ chatSit(o,t){sit(o);const g=max(0,sin(t*.8));arms(o,.45+g*.35*abs(sin(t*2)),1.0,.2,.45,.95,.3);set(o,{look:.45+sin(t*.6)*.15,nod:sin(t*2.2)*.06})},
+ type(o,t){sit(o);arms(o,.62+sin(t*11)*.018,1.0,.16,.62+cos(t*13)*.018,1.0,.16);set(o,{nod:.10,look:sin(t*.23)*.12,lean:.03})},
+ type2(o,t){ACT.type(o,t)},
+ write(o,t){sit(o);arms(o,.75,1.05,.45,.72+sin(t*5)*.02,1.05+sin(t*3)*.03,.25);set(o,{nod:.42+.25*(sin(t*.3)>.6?-1:0),lean:.16})},
+ meet(o,t,p){sit(o);const g=max(0,sin(t*.45+p));arms(o,.60+g*.4*abs(sin(t*2)),1.05,.35,.55,1.1,.4);set(o,{look:sin(t*.37+p)*.5,nod:sin(t*1.7)*.05})},
+ eat(o,t){sit(o);const k=max(0,sin(t*1.15));arms(o,.62,1.05,.3,.62+k*.18,1.05+k*1.05,.30+k*.1);set(o,{nod:.26-k*.12,lean:.12,look:sin(t*.33)*.3})},
+ drink(o,t){sit(o);const k=max(0,sin(t*.75)-.35)*1.5;arms(o,.55,1.0,.35,.58+k*.25,1.05+k*1.0,.30);set(o,{nod:.05-k*.12,look:sin(t*.41)*.35})},
+ wait(o,t){sit(o);arms(o,.42,.95,.45,.42,.95,.45);set(o,{look:sin(t*.27)*.5,nod:.06})},
+ watch(o,t,p){sit(o);arms(o,.42,.95,.45,.42,.95,.45);const k=sin(t*.21+p)>.86;if(k)arms(o,.85,1.2,.75+sin(t*14)*.2,.85,1.2,.75+sin(t*14)*.2)},
+ drum(o,t){sit(o,1.2);arms(o,.72+sin(t*12)*.25,1.05,.12,.72+cos(t*6)*.3,1.05,.12,.2,.2);set(o,{nod:abs(sin(t*6))*.12})},
+ piano(o,t){sit(o);arms(o,.62+sin(t*5)*.05,1.0,-.1+sin(t*1.1)*.25,.62+cos(t*6)*.05,1.0,-.1+cos(t*.9)*.25);set(o,{lean:.10+sin(t*1.4)*.05,nod:.2})},
+ swing(o,t){sit(o,1.2+sin(t*2)*.5);arms(o,1.25,1.0,-.1,1.25,1.0,-.1);set(o,{lean:sin(t*2)*-.2})},
+ sleep(o,t){arms(o,.05,.6,.7,.05,.25,.2);set(o,{lie:1,look:.25,lK:.12,rK:.05,lean:sin(t*1.1)*.012})}
+};
+export function walk(o,ph,k){ // k: 0 slow stroll .. 1 brisk
+ const s=sin(ph),c=cos(ph),a=.40+k*.12;arms(o,-s*a*.75,.22+max(0,-s)*.25,.12,s*a*.75,.22+max(0,s)*.25,.12);
+ set(o,{lP:s*a+.02,rP:-s*a+.02,lK:.10+max(0,c)*(.78+k*.1),rK:.10+max(0,-c)*(.78+k*.1),drop:-.022-abs(s)*.028,twist:-s*.09,side:c*.02,lean:.03+k*.03,nod:-.02});
+}
+export function run(o,ph,k){const s=sin(ph),c=cos(ph);arms(o,-s*.85,1.45,.25,s*.85,1.45,.25);set(o,{lP:.22+s*.80,rP:.22-s*.80,lK:.35+max(0,c)*1.45,rK:.35+max(0,-c)*1.45,drop:-.05+abs(c)*.05,twist:-s*.16,lean:.16*k})}
+export function pose(o,name,t,phase){o.fill(0);(ACT[name]||ACT.idle)(o,t,phase)}
