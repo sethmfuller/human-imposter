@@ -38,6 +38,7 @@ const mats=makeMaterials(renderer);
 mats.vtrim=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.35});mats.cglass=new THREE.MeshStandardMaterial({color:0x0c1114,roughness:.05,metalness:.2,envMapIntensity:1.3});
 mats.vlight=mats.neon.clone();mats.vlight.onBeforeCompile=mats.neon.onBeforeCompile;mats.vlight.customProgramCacheKey=mats.neon.customProgramCacheKey;mats.vlight.vertexColors=true;mats.vlight.emissiveIntensity=.5;
 const geo={box:new THREE.BoxGeometry(1,1,1),cyl:new THREE.CylinderGeometry(.5,.5,1,16),cone:new THREE.ConeGeometry(.5,1,16),sphere:new THREE.IcosahedronGeometry(.5,1),ball:new THREE.SphereGeometry(.5,12,8),trunk:new THREE.CylinderGeometry(.34,.5,1,9),roof:new THREE.ConeGeometry(.707,1,4).rotateY(Math.PI/4),plane:new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),tile:new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),pane:pane(),prism:prism(),leaf:foliage(26,.62,77),leaflo:foliage(11,.86,31),pine:pineLayer(91)};
+geo.door=geo.box; // Same box, but its own batch: moving doors then re-upload only a few matrices.
 for(const t in VEHICLES){const v=buildVehicle(t);for(const k in v)geo['v_'+t+'_'+k]=v[k]}
 const CARMATS=[['paint','carPaint'],['glass','cglass'],['trim','vtrim'],['light','vlight']],atmosphere=new Atmosphere(renderer,scene),post=new Post(renderer);
 // Batch every chunk independently; this keeps streaming and culling inexpensive.
@@ -89,7 +90,7 @@ function buildMeshes(ch,batches,group,shadows){
  for(const b of batches.values()){
   const mesh=new THREE.InstancedMesh(geo[b.geometry],mats[b.mat],b.entries.length);mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   for(const e of b.entries){mesh.setMatrixAt(e.index,e.p&&(!e.p.alive||e.p.occupied)?ZERO:e.matrix);mesh.setColorAt(e.index,e.color)}
-  mesh.castShadow=shadows&&!['road','pave','grass','water','glow','ceiling','neon','screen','glass','window','lightpool','vlight'].includes(b.mat);mesh.receiveShadow=true;if(b.mat==='glass')mesh.renderOrder=3;if(b.mat==='lightpool')mesh.renderOrder=2;mesh.computeBoundingSphere();group.add(mesh);b.mesh=mesh;
+  mesh.castShadow=shadows&&!['road','pave','grass','water','glow','ceiling','neon','screen','glass','window','lightpool','vlight'].includes(b.mat);mesh.receiveShadow=true;if(b.mat==='glass')mesh.renderOrder=3;if(b.mat==='lightpool')mesh.renderOrder=2;mesh.computeBoundingSphere();if(b.geometry==='door')mesh.boundingSphere.radius+=2;group.add(mesh);b.mesh=mesh;
  }
 }
 function batchFinalize(ch){buildMeshes(ch,ch.batches,ch.group,ch.detail);scene.add(ch.group)}
@@ -228,6 +229,80 @@ const segmentsOf=(len,style)=>Math.max(3,Math.round(len/(style==='glass'?3.1:3.5
 // Floors you can see into (and that get real furnished rooms visible from the street).
 const clearFloor=(b,f)=>f===0||b.n<=3;
 const OPENING={glass:[0,0],loft:[1.75,2.05],stone:[1.35,2.15],color:[1.45,1.85],garden:[1.55,1.50],industrial:[2.7,1.45]};
+// Only these entrances have automatic sliding doors. Every other door is opened by hand and is solid while shut.
+const AUTOMATIC=['hospital','grocery','hotel'];
+// Double doors. Their leaves are entries of the 'Doorway' part, so damage and repair hide and restore them like any other piece.
+// Hinged doors swing away from whoever opens them.
+function hangDoor(ch,p,b,isX,s,[x,y,z],dw,hh,color,house){
+ const door={p,x,y,z,isX,s,dw,house,slide:AUTOMATIC.includes(b.use),t:0,hold:0,dir:-1,open:false,stay:false,leaves:[],c:aabb(x,y+hh/2,z,isX?.12:dw,hh,isX?dw:.12)},W=dw/2-.015,H=hh-.09,mid=.05+H/2;
+ // q: distance from the hinge, h: height above the step, then width, height and thickness.
+ const add=(k,q,h,w,t,d,c,m)=>door.leaves.push({k,q,h,w,t,d,e:shape(ch,x,y+h,z,w,t,d,c,'door',m,p)});
+ for(const k of [-1,1]){
+  if(house){add(k,W/2,mid,W,H,.06,color,'wood');for(const v of [.27,.70])add(k,W/2,.05+H*v,W*.66,H*.30,.085,color,'wood');add(k,W-.09,1.08,.05,.16,.17,0xc9a44e,'metal')}
+  else{add(k,W/2,mid,W-.08,H-.08,.03,0xd8f0f2,'glass');for(const q of [.03,W-.03])add(k,q,mid,.06,H,.055,color,'metal');for(const h of [.12,H])add(k,W/2,h,W-.12,h<1?.14:.10,.055,color,'metal');add(k,W-.14,1.15,.035,.70,.14,0xc4c8ca,'metal')}
+ }
+ poseDoor(door);ch.doors.push(door)
+}
+// Roller shutter: sections run up inside the wall above the opening. Its collider is the whole panel, ignored while the shutter is up.
+function hangShutter(ch,p,b,s,[x,y,z],seg,h,color){
+ const o={p,x,y,z,isX:false,s,dw:seg-.2,shutter:true,h,t:0,hold:0,open:false,stay:false,leaves:[]},n=8,H=3.44/n;
+ const add=(u,h,v,w,t,d,c,m)=>o.leaves.push({u,h,v,w,t,d,e:shape(ch,x+u,y+h,z+s*v,w,t,d,c,'door',m,p)});
+ for(let i=0;i<n;i++)add(0,(i+.5)*H,-.05,seg-.24,H,i%2?.10:.085,color,'corrugated');
+ for(let k=0;k<3;k++)add(-seg*.27+k*seg*.27,5.5*H,.005,.5,.30,.05,0x1a2226,'cglass');
+ add(0,.05,-.05,seg-.26,.10,.14,0x2b2f32,'metal');add(0,.32,.02,.42,.05,.08,0xc4c8ca,'metal');
+ p.collider.door=o;collider(ch,x,y+h-.45,z,seg,.9,.34,p);poseDoor(o);ch.doors.push(o)
+}
+function poseDoor(o){
+ const e=o.t*o.t*(3-2*o.t),a=o.slide?0:e*1.5,ca=Math.cos(a),sa=Math.sin(a),visible=activePart(o.p);
+ for(const l of o.leaves){
+  if(o.shutter){dummy.position.set(o.x+l.u,o.y+Math.min(l.h+e*3.36,o.h-.45),o.z+o.s*l.v);dummy.rotation.set(0,0,0)}
+  else{
+   // u runs along the wall, v points out of the building.
+   const du=-l.k*ca,dv=o.dir*sa,u=l.k*(o.dw/2-.01)+du*l.q+(o.slide?l.k*e*(o.dw/2-.08):0),v=(o.slide?-.225:-.08)+dv*l.q;
+   dummy.position.set(o.x+(o.isX?o.s*v:u),o.y+l.h,o.z+(o.isX?u:o.s*v));dummy.rotation.set(0,o.isX?Math.atan2(-du,o.s*dv):Math.atan2(-o.s*dv,du),0)
+  }
+  dummy.scale.set(l.w,l.t,l.d);dummy.updateMatrix();l.e.matrix.copy(dummy.matrix);
+  const mesh=l.e.batch.mesh;if(mesh){mesh.setMatrixAt(l.e.index,visible?l.e.matrix:ZERO);mesh.instanceMatrix.needsUpdate=true}
+ }
+}
+// A point relative to a door: [along the wall, out of the building].
+const doorSide=(o,x,z)=>o.isX?[z-o.z,(x-o.x)*o.s]:[x-o.x,(z-o.z)*o.s];
+const doorShut=o=>!o.slide&&o.t<(o.shutter?.62:.45)&&activePart(o.p);
+function openDoor(o,from,stay=false){if(!o.open&&o.t===0)o.dir=doorSide(o,from.x,from.z)[1]>0?-1:1;if(!o.open)doorSound(o,true);o.open=true;o.stay=stay;o.hold=stay?0:2.5}
+function closeDoor(o){if(o.open)doorSound(o,false);o.open=o.stay=false;o.hold=0}
+function doorSound(o,open){if(started&&Math.abs(player.y-o.y)<2&&Math.hypot(player.x-o.x,player.z-o.z)<9)sound(o.shutter?'shutter':open?o.slide?'doorSlide':'doorOpen':'doorClose')}
+// The hand-operated door in front of the player.
+function findDoor(){
+ if(vehicle)return null;const fx=-Math.sin(player.yaw),fz=-Math.cos(player.yaw);let hit=null,best=2.6;
+ for(const ch of localChunks())for(const o of ch.doors){
+  if(o.slide||!activePart(o.p)||Math.abs(player.y-o.y)>1.2)continue;
+  const[u]=doorSide(o,player.x,player.z),k=THREE.MathUtils.clamp(u,-o.dw/2+.3,o.dw/2-.3),dx=o.x+(o.isX?0:k)-player.x,dz=o.z+(o.isX?k:0)-player.z,d=Math.hypot(dx,dz);
+  if(d<best&&(d<.35||(dx*fx+dz*fz)/d>.6)){best=d;hit=o}
+ }
+ return hit&&{o:hit,d:best}
+}
+// What E does at a door. An open door gives way to people, lifts and cars that are also in reach.
+function doorInReach(who,lift,car){const h=findDoor();return h&&!(who&&(h.o.open||who.dist<h.d))&&!(h.o.open&&(lift||car))?h.o:null}
+// Does this resident's route lead through the doorway?
+function headsThrough(p,o){
+ let[u,v]=doorSide(o,p.x,p.z);const route=p.path?p.path.slice(p.i,p.i+3):p.state==='hunt'?[[player.x,player.z]]:[];
+ for(const q of route){const[a,b]=doorSide(o,q[0],q[1]);if(v*b<0&&Math.abs(u+(a-u)*v/(v-b))<o.dw/2+.15)return true;u=a;v=b}return false
+}
+function doorsUpdate(dt){
+ const folk=life.people.filter(p=>p.y<1.5),walks=p=>p.state==='walk'||p.state==='hunt';
+ for(const ch of localChunks())for(const o of ch.doors){
+  if(!activePart(o.p))continue;
+  const near=(q,r)=>(q.x-o.x)**2+(q.z-o.z)**2<r*r,you=!vehicle&&Math.abs(player.y-o.y)<2;
+  if(o.slide){const by=you&&near(player,3.2)?player:folk.find(p=>near(p,walks(p)?2.1:1));if(by){openDoor(o,by);o.hold=.7}}
+  else if(!o.shutter){const by=folk.find(p=>walks(p)&&near(p,p.state==='hunt'?3:2.2)&&headsThrough(p,o));if(by&&!o.stay)openDoor(o,by)}
+  // Never shut on somebody, and never leave the player stuck in a door that was just repaired.
+  const inWay=q=>{const[u,v]=doorSide(o,q.x,q.z);return Math.abs(u)<o.dw/2+.3&&Math.abs(v)<(o.slide||o.shutter?.7:1.25)},parked=o.shutter&&[vehicle,parkedVehicle].some(c=>c&&near(c,3.4)),busy=parked||you&&inWay(player)||folk.some(inWay);
+  if(you&&doorShut(o)&&!o.open&&overlap(o.shutter?o.p.collider:o.c,player.x,player.y,player.z,.2))openDoor(o,player);
+  if(o.open&&!o.stay&&!busy&&(o.hold-=dt)<=0)closeDoor(o);
+  const rate=o.open?(o.shutter?.62:2.8):busy?0:o.shutter?-.62:-1.6,t=THREE.MathUtils.clamp(o.t+dt*rate,0,1);if(t===o.t)continue;
+  o.t=t;poseDoor(o);if((o.house||o.shutter)&&(t===0||t===1)&&near(player,40))renderer.shadowMap.needsUpdate=true
+ }
+}
 function facade(ch,b,f,side,coord,len,py,h){
  const isX=side==='e'||side==='w',s=side==='e'||side==='s'?1:-1,r=ch.r,segments=segmentsOf(len,b.style),seg=len/segments,doorIndex=Math.floor(segments/2),house=b.use==='house',style=b.style;
  const mat=style==='loft'||(style==='garden'&&b.variant%3===1)?'brick':style==='industrial'?'corrugated':'paint',wall=b.color,trim=b.trim,faceY={s:0,n:Math.PI,e:Math.PI/2,w:-Math.PI/2}[side],clear=clearFloor(b,f);
@@ -239,14 +314,13 @@ function facade(ch,b,f,side,coord,len,py,h){
   const p=part(ch,door?'Doorway':f===0?'Storefront facade':'Facade panel',px,py+h/2,pz,w,h,d,wall,{b,level:f,support:f===0,solid:!door});
   if(door){
    const dw=Math.min(2.0,seg*.70),hh=2.75,sw=(seg-dw)/2,leaf=house?[0x7a2f2a,0x2f4a63,0x3f5a46,0x6b4a32][b.variant%4]:0x23282b;
-   for(const k of [-1,1]){piece(u+k*(dw/2+sw/2),py+hh/2,0,sw,hh,.36,wall,p,mat);const [xx,yy,zz]=position(u+k*(dw/2+sw/2),py+hh/2,0);collider(ch,xx,yy,zz,isX?.36:sw,hh,isX?sw:.36,p);piece(u+k*(dw/2+.02),py+hh/2,.15,.11,hh,.20,trim,p,'metal');
-    // Leaves stand open against the reveal.
-    if(house){if(k<0)piece(u-dw/2+.05,py+1.2,-.75,.06,2.35,1.1,leaf,p,'wood')}else{piece(u+k*(dw/2-.03),py+1.25,-.62,.05,2.45,.92,0xd8f0f2,p,'glass');for(const q of [-.18,-1.06])piece(u+k*(dw/2-.03),py+1.25,q,.055,2.5,.06,leaf,p,'metal')}}
+   for(const k of [-1,1]){piece(u+k*(dw/2+sw/2),py+hh/2,0,sw,hh,.36,wall,p,mat);const [xx,yy,zz]=position(u+k*(dw/2+sw/2),py+hh/2,0);collider(ch,xx,yy,zz,isX?.36:sw,hh,isX?sw:.36,p);piece(u+k*(dw/2+.02),py+hh/2,.15,.11,hh,.20,trim,p,'metal');}
+   hangDoor(ch,p,b,isX,s,position(u,py,0),dw,hh,leaf,house);
    piece(u,py+hh+(h-hh)/2,0,seg,h-hh,.36,wall,p,mat);piece(u,py+hh,.2,dw+.22,.13,.25,trim,p,'concrete');piece(u,py+.02,.35,dw+.3,.05,.9,0x3a3d3f,p,'rubber');
    const S=USES[b.use].sign;if(S){const sw2=Math.min(6.2,seg*1.75);if(side==='s'&&b.use!=='theatre')sign(ch,b.name,px,py+h-.42,pz+.33,sw2,.66,S[0],S[1],0,p);else if(side==='w')sign(ch,b.name,px-.33,py+h-.42,pz,sw2,.66,S[0],S[1],-Math.PI/2,p);if(side==='s'&&b.use==='theatre')sign(ch,b.name,px,4.0,pz+2.16,5.2,.72,'#fff3d6','#6a1420',0,p)}
    piece(u,py+h-.06,.2,seg+.018,.14,.22,trim,p,'concrete');continue
   }
-  if(bay){piece(u,py+h-.45,0,seg,.9,.34,wall,p,mat);piece(u,py+1.72,-.05,seg-.24,3.44,.10,b.use==='fire'?0xa3201b:0xb9bec0,p,'corrugated');for(const k of [-1,1])piece(u+k*(seg/2-.06),py+1.72,.05,.14,3.5,.36,trim,p,'metal');for(let k=0;k<3;k++)piece(u-seg*.27+k*seg*.27,py+2.35,.02,.5,.34,.05,0x1a2226,p,'cglass');continue}
+  if(bay){piece(u,py+h-.45,0,seg,.9,.34,wall,p,mat);hangShutter(ch,p,b,s,position(u,py,0),seg,h,b.use==='fire'?0xa3201b:0xb9bec0);for(const k of [-1,1])piece(u+k*(seg/2-.06),py+1.72,.05,.14,3.5,.36,trim,p,'metal');continue}
   // The opening: [width, height, centre height]
   let[ww,wh]=OPENING[style],cy;
   if(f===0&&!house){ww=seg-.44;wh=style==='industrial'?1.5:2.75;cy=style==='industrial'?2.55:1.92}else if(style==='glass'){ww=seg-.12;wh=h-.62;cy=h/2+.18}else{ww=Math.min(ww,seg-.7);cy=(f===0?.95:.85)+wh/2}
@@ -346,7 +420,7 @@ function building(ch,layoutB){
  }
 }
 function createChunk(ix,iz,detail){
- const key=chunkKey(ix,iz),l=layout(ix,iz),ch={key,ix,iz,l,detail,r:rand(hash(ix,iz,worldSeed+9999)),group:new THREE.Group(),batches:new Map(),sub:[],parts:[],colliders:[],floors:[],buildings:[],cars:[],lifts:[],signs:[],spots:[],lights:[],signals:[],smoke:[],ns:'',nsCount:0,nav:null};
+ const key=chunkKey(ix,iz),l=layout(ix,iz),ch={key,ix,iz,l,detail,r:rand(hash(ix,iz,worldSeed+9999)),group:new THREE.Group(),batches:new Map(),sub:[],parts:[],colliders:[],floors:[],buildings:[],cars:[],lifts:[],signs:[],spots:[],lights:[],signals:[],smoke:[],doors:[],ns:'',nsCount:0,nav:null};
  ch.group.name='Block '+key;road(ch,l);if(l.park)park(ch,l);else{
   for(const b of l.bs)building(ch,b);
   if(detail&&l.theme.kind==='industrial'){for(let i=0;i<4;i++){let p=object(ch,'Shipping crate',l.x+17.4,.8,l.z-14+i*2.15,2.0,1.5,1.8,pick(ch.r,[0xa58a62,0xb38b66,0x798a82]),'planks',{kind:'prop'});box(ch,p.x,p.y+.76,p.z,p.w+.09,.08,p.d+.09,0x806e52,p,'wood')}}
@@ -402,7 +476,7 @@ function collapseUpdate(dt){
  }
 }
 // Short synthesised cues: [wave, start seconds, frequency from, to, length, volume]
-const CUES={good:[['sine',0,520,520,.12,.04],['sine',.1,780,780,.2,.04]],bad:[['square',0,190,120,.3,.025]],note:[['sine',0,1250,1500,.07,.02]],alarm:[0,.32,.64,.96].flatMap(t=>[['sawtooth',t,420,760,.16,.035],['sawtooth',t+.16,760,420,.16,.035]])};
+const CUES={doorSlide:[['sine',0,130,210,.2,.018]],doorOpen:[['square',0,950,500,.03,.012],['triangle',.05,150,190,.24,.014]],doorClose:[['sine',0,200,120,.3,.012],['triangle',.5,85,55,.09,.03]],shutter:Array.from({length:15},(_,i)=>['square',i*.1,i%2?120:150,70,.06,.012]),good:[['sine',0,520,520,.12,.04],['sine',.1,780,780,.2,.04]],bad:[['square',0,190,120,.3,.025]],note:[['sine',0,1250,1500,.07,.02]],alarm:[0,.32,.64,.96].flatMap(t=>[['sawtooth',t,420,760,.16,.035],['sawtooth',t+.16,760,420,.16,.035]])};
 function sound(mode){
  try{audio ||=new (window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume();let t=audio.currentTime;
  const cue=mode==='voice'?Array.from({length:5+Math.random()*5|0},(_,i)=>{const f=230+Math.random()*420;return['triangle',i*.085,f,f*(.6+Math.random()*.9),.075,.035]}):CUES[mode];
@@ -421,8 +495,9 @@ function insideBuilding(){return chunks.get(chunkKey(coord(player.x),coord(playe
 function localChunks(x=player.x,z=player.z,r=1){let a=[],cx=coord(x),cz=coord(z);for(let ix=cx-r;ix<=cx+r;ix++)for(let iz=cz-r;iz<=cz+r;iz++){let ch=chunks.get(chunkKey(ix,iz));if(ch?.detail)a.push(ch)}return a}
 function overlap(c,x,y,z,r=.33,h=EYE){return x+r>c.minX&&x-r<c.maxX&&z+r>c.minZ&&z-r<c.maxZ&&y+h>c.minY+.02&&y+.09<c.maxY}
 function activePart(p){return !p||p.alive&&!p.occupied}
-function blocked(x,y,z,r=.32,h=EYE){
- for(const ch of localChunks(x,z,1)){for(const c of ch.colliders){if(!activePart(c.p))continue;if(overlap(c,x,y,z,r,h))return true}for(const c of ch.floors){if(!activePart(c.p)||c.maxY<y+.29||c.minY>y+h-.08)continue;if(overlap(c,x,y,z,r,h))return true}}
+// Residents open doors for themselves, so their own checks pass doors=false.
+function blocked(x,y,z,r=.32,h=EYE,doors=true){
+ for(const ch of localChunks(x,z,1)){if(doors)for(const o of ch.doors)if(!o.shutter&&doorShut(o)&&overlap(o.c,x,y,z,r,h))return true;for(const c of ch.colliders){if(!activePart(c.p)||c.door&&!doorShut(c.door))continue;if(overlap(c,x,y,z,r,h))return true}for(const c of ch.floors){if(!activePart(c.p)||c.maxY<y+.29||c.minY>y+h-.08)continue;if(overlap(c,x,y,z,r,h))return true}}
  return false
 }
 function floorAt(x,z,y,old){
@@ -470,9 +545,10 @@ function hideSpeech(){clearTimeout(speechTimer);$('speech').classList.remove('sh
 function speak(s,seconds=4.2){$('speechName').textContent=s.name;$('speechWhat').textContent=s.what;$('speechLine').textContent=s.line;$('speechChoices').replaceChildren(...(s.choices||[]).map((c,i)=>{const b=document.createElement('button'),k=document.createElement('kbd');k.textContent=i+1;b.append(k,c);b.onclick=()=>cover.choose(i);return b}));$('speech').classList.add('show');clearTimeout(speechTimer);if(seconds<1e5)speechTimer=setTimeout(hideSpeech,seconds*1000)}
 function interact(){
  if(vehicle){exitCar();return}if(cover.interact())return;
- const who=life.talkTarget();if(who&&!findLift()){if(!cover.talk(who)){speak(life.talk(who));sound('voice')}return}
+ const who=life.talkTarget(),door=doorInReach(who,findLift(),findCar());if(door){if(door.open)closeDoor(door);else openDoor(door,player,!!(door.house||door.shutter));return}
+ if(who&&!findLift()){if(!cover.talk(who)){speak(life.talk(who));sound('voice')}return}
  const l=findLift();if(l){let b=l.b,f=l.f===b.n?0:l.f+1;let y=f===b.n?b.roof:b.floors[f];const slabs=b.parts.filter(p=>p.kind==='slab'&&Math.abs(p.y-(y-.12))<.3);if(slabs.length&&slabs.every(p=>!p.alive)){notify('This level has collapsed. Repair the structure first.');return}Object.assign(player,{x:l.x,z:l.z,y:y+.03,vy:0,grounded:true});fly=false;notify(f===b.n?'Rooftop · E returns to street':(f===0?'Ground floor':'Floor '+(f+1))+' · '+b.name);roomClock=0;roomsUpdate(0,true);return}
- let p=findCar();if(p){enterCar(p);return}notify('Approach a person, a parked car, or a lift pad inside a building.')
+ let p=findCar();if(p){enterCar(p);return}notify('Approach a door, a person, a parked car, or a lift pad inside a building.')
 }
 function selectTool(i){tool=i;document.querySelectorAll('.tool').forEach(b=>b.classList.toggle('active',+b.dataset.tool===i));if(started)notify(['','Explore · E to interact','Impact · click a section','Pulse · remove nearby sections','Repair · restore nearby damage'][i])}
 function home(){if(vehicle)exitCar();Object.assign(player,spawn,{vy:0,grounded:true});fly=false;lastCenter='';stream();notify('Returned to Sunbreak Plaza')}
@@ -563,9 +639,10 @@ function mapUpdate(){
 function hintUpdate(){
  const hint=$('targetHint');outline.visible=false;$('reticle').classList.remove('hit');
  if(!started||paused||vehicle||cover.question){hint.classList.remove('show');return}
- const h=tool===1?null:target(tool===4),l=findLift(),c=findCar(),who=life.talkTarget(),task=cover.hint();
+ const h=tool===1?null:target(tool===4),l=findLift(),c=findCar(),who=life.talkTarget(),task=cover.hint(),door=doorInReach(who,l,c);
  if(h){const bb=h.p.bounds;outline.position.set((bb.minX+bb.maxX)/2,(bb.minY+bb.maxY)/2,(bb.minZ+bb.maxZ)/2);outline.scale.set(bb.maxX-bb.minX+.045,bb.maxY-bb.minY+.045,bb.maxZ-bb.minZ+.045);outline.visible=true;hint.textContent=(tool===4?'Restore · ':tool===3?'Pulse · ':'Impact · ')+h.p.name;$('reticle').classList.add('hit')}
  else if(task)hint.textContent=task;
+ else if(door)hint.textContent='E · '+(door.shutter?door.open?'Lower shutter':'Raise shutter':door.open?'Close door':'Open door');
  else if(who&&!l)hint.textContent='E · Talk to '+who.name.split(' ')[0]+' · '+life.describe(who);
  else if(l)hint.textContent=l.f===l.b.n?'E · Return to street':'E · Take lift to next floor';
  else if(c)hint.textContent='E · Drive car';
@@ -619,7 +696,7 @@ function animate(now){
  held.visible=started&&!paused&&!vehicle&&tool>1;hammer.visible=tool===2;pulseHand.visible=tool===3;repairHand.visible=tool===4;heldSwing=Math.max(0,heldSwing-4.6*dt);let arc=Math.sin(heldSwing*Math.PI);held.position.set(.62,-.53+arc*.15,-1.03-arc*.15);held.rotation.set(-arc*.66,arc*.12,arc*.31);
  if(frame%7===0){mapUpdate();hintUpdate()}
  roomsUpdate(dt);lampsUpdate(dt);
- if(!paused){hour=(hour+dt/60)%24;life.update(Math.min(dt,.1),hour,raining);if(started)cover.update(Math.min(dt,.1),keys.has('KeyQ'));waypoint()}
+ if(!paused){hour=(hour+dt/60)%24;life.update(Math.min(dt,.1),hour,raining);doorsUpdate(Math.min(dt,.1));if(started)cover.update(Math.min(dt,.1),keys.has('KeyQ'));waypoint()}
  {const t=insideBuilding()&&!vehicle?1:0;if(Math.abs(t-indoors)>.01){indoors+=(t-indoors)*Math.min(1,dt*3);setTime(false)}else if(frame%20===0)setTime(false)}if(frame%45===0)ambient();
  const lx=Math.round(player.x/16)*16,lz=Math.round(player.z/16)*16,lk=lx+','+lz;if(lk!==lastLight){lastLight=lk;sun.target.position.set(lx,0,lz);sun.position.copy(atmosphere.mat.uniforms.sunDir.value).multiplyScalar(130).add(sun.target.position);sun.target.updateMatrixWorld();renderer.shadowMap.needsUpdate=true}
  // Moving things cast real shadows on High; elsewhere they use soft contact shadows.
@@ -627,10 +704,10 @@ function animate(now){
  atmosphere.sky.position.copy(camera.position);U.time.value=(now/1000)%3600;mats.water.normalMap.offset.set((now/9000)%1,(now/13000)%1);post.render(scene,camera,exposure,now/1000);frame++
 }
 // Everything the feature modules need from the engine.
-const E={slabAbove:(b,f)=>b.parts.find(p=>p.kind==='slab'&&p.level===f+1)||null,scene,camera,mats,geo,CARMATS,CELL,chunks,player,hash,rand,shape,box,part,floor,collider,sign,addLight,activePart,dustTexture,sound,getVehicle:()=>vehicle,getParked:()=>parkedVehicle,lowQuality:()=>quality==='low',insideBuilding,chunkAt:(x,z)=>chunks.get(chunkKey(coord(x),coord(z))),blocked:(x,y,z,r)=>blocked(x,y,z,r),clear:clearLine};
-// Straight line of sight between two points. Colliders stop it; panes of glass have none of their own.
+const E={slabAbove:(b,f)=>b.parts.find(p=>p.kind==='slab'&&p.level===f+1)||null,scene,camera,mats,geo,CARMATS,CELL,chunks,player,hash,rand,shape,box,part,floor,collider,sign,addLight,activePart,dustTexture,sound,getVehicle:()=>vehicle,getParked:()=>parkedVehicle,lowQuality:()=>quality==='low',insideBuilding,chunkAt:(x,z)=>chunks.get(chunkKey(coord(x),coord(z))),blocked:(x,y,z,r)=>blocked(x,y,z,r,EYE,false),clear:clearLine};
+// Straight line of sight between two points. Colliders and shut wooden doors stop it; panes of glass have none of their own.
 const sightO=new THREE.Vector3(),sightD=new THREE.Vector3();
-function clearLine(ax,ay,az,bx,by,bz){sightO.set(ax,ay,az);sightD.set(bx-ax,by-ay,bz-az);const l=sightD.length();if(l<.4)return true;sightD.divideScalar(l);for(const ch of localChunks((ax+bx)/2,(az+bz)/2))for(const c of ch.colliders)if(activePart(c.p)){const t=rayAABB(c,sightO,sightD,l-.25);if(t!==null&&t>.12)return false}return true}
+function clearLine(ax,ay,az,bx,by,bz){sightO.set(ax,ay,az);sightD.set(bx-ax,by-ay,bz-az);const l=sightD.length();if(l<.4)return true;sightD.divideScalar(l);for(const ch of localChunks((ax+bx)/2,(az+bz)/2)){for(const c of ch.colliders)if(activePart(c.p)&&!(c.door&&!doorShut(c.door))){const t=rayAABB(c,sightO,sightD,l-.25);if(t!==null&&t>.12)return false}for(const o of ch.doors)if(o.house&&o.t<.25&&activePart(o.p)&&rayAABB(o.p.bounds,sightO,sightD,l-.25)!==null)return false}return true}
 const life=new Life(E);
 const cover=new Infiltration({player,home:spawn,notify,speak,hideSpeech,sound,isOpen:u=>isOpen(u,hour),people:()=>life.people,describe:p=>life.describe(p),land(){fly=false},
  state:()=>({vehicle,building:insideBuilding(),tool:tool>1&&!vehicle,moving:['KeyW','KeyA','KeyS','KeyD'].some(k=>keys.has(k))||Math.abs(touch.x)+Math.abs(touch.z)>.1,running:!vehicle&&(keys.has('ShiftLeft')||keys.has('ShiftRight'))&&['KeyW','KeyA','KeyS','KeyD'].some(k=>keys.has(k))}),

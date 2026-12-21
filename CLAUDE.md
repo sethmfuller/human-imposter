@@ -47,6 +47,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `setAlive()` calls `life.dirty(ch)` so paths are rebuilt after damage or repair.
 - One game minute passes per real second. The clock (`hour`) drives lighting, opening hours and routines.
 - People and vehicles are instanced and are not `part`s: they cannot be damaged. They only cast shadows on High quality.
+- Doors: `hangDoor()` and `hangShutter()` add moving entries to the `Doorway` and shutter bay parts, in their own `door|…` batches; `poseDoor()` moves them. The player opens them with E (`doorInReach()`); only uses in `AUTOMATIC` open by themselves. Residents open a door when their path leads through it (`headsThrough()`), and never use shutters. Shut doors stop the player in `blocked()` but are left out of `ch.colliders`, so paths go through them. Shut wooden doors and shutters also block `clearLine()`.
 - `lampPool` is a fixed set of point lights that is shown or hidden as a whole. Changing the number of visible lights recompiles every shader.
 
 ### Undercover mode

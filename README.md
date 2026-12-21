@@ -38,7 +38,7 @@ Run `npm run check` to check the JavaScript syntax and `npm test` to test the ga
 - **Go undercover:** a story of 11 missions, then endless assignments. Residents notice running, jumping, tools, trespassing and wrong answers. If you are exposed, get out of sight.
 - **Free roam:** the same city with no suspicion, plus flight.
 
-E talks, searches, drives and uses lifts. Hold Q to mimic a resident. J opens your notebook.
+E talks, searches, drives, uses lifts, and opens and closes doors and shutters. Hospital, grocery and hotel doors open by themselves. Hold Q to mimic a resident. J opens your notebook.
 
 Saves from Sunbreak City are carried over; the oldest ones lose their list of removed pieces.
 
