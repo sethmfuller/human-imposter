@@ -1,0 +1,70 @@
+# Human Imposter: game plan
+
+**Pitch.** You are the only human in a city that looks exactly like home. Every resident is an alien living a carefully copied human life. Wear the mask, learn their customs, find out why the city exists, and do not let them count your fingers.
+
+**Rule for every feature:** the world looks human; the people never do. Comedy first, unease underneath, and no villains.
+
+## What exists now
+
+- Endless city: six districts, 29 building uses, furnished floors, traffic, weather, day and night
+- Alien residents: three head shapes, growths, tails, six-legged pets, jobs and daily routines
+- Disguise: suspicion depends on what residents can actually see; wardens chase you when you are exposed
+- Loop: talk, observe, mimic, learn customs, pass checks, search buildings
+- An 11-mission story with two endings, then endless assignments
+- Free roam mode: no suspicion, with flight and destruction
+
+## Milestones
+
+Each milestone ends with something playable. Do them in order: later ones depend on earlier ones.
+
+### 1. Foundation
+- Put the project in version control and turn on the checks in `.github/workflows/check.yml`
+- Split `dist/game.js` by concern: world, player, tools, interface
+- Automated browser smoke test: load, start, talk, get caught, reload
+- **Done when** a broken change is caught before anybody plays it
+
+### 2. Prove it is fun
+- Watch five people play for 20 minutes without helping them
+- Tune suspicion, chase length and mission order from what they do
+- A gentler first five minutes that teaches one idea at a time
+- **Done when** most of them finish mission 5 unprompted
+
+### 3. Real art
+- Modelled and rigged aliens, vehicles and hero props in glTF, loaded beside the generated geometry
+- Recorded or licensed sound: footsteps by surface, city beds, alien voices, music that follows suspicion
+- **Done when** the plaza, the café and the library look finished up close
+
+### 4. A deeper disguise
+- Outfits that open doors: a medic's coat in the hospital, overalls in the garage
+- Residents who remember you, gossip, and hold grudges or friendships
+- Wardens on patrol, search behaviour, and hiding places
+- Jobs you can work undercover
+
+### 5. A longer story
+- Named characters with their own arcs, and consequences from both endings
+- More customs, some of which differ by district
+
+### 6. Release
+- Settings for text size, contrast, subtitles, key bindings and motion
+- Gamepad support and testing on real phones
+- Loading budget, save versioning, error reporting, a store page and trailer
+
+## Libraries
+
+Reviewed from [GEXP's list of Three.js libraries](https://gexpsoftware.com/resources/best-libraries-for-threejs). Nothing has been added yet.
+
+| Library | Decision | Why |
+|---|---|---|
+| gltfpack, with Three.js's own `GLTFLoader` | **Adopt in milestone 3** | The largest gain in realism is modelled art. This makes it small enough for the web. |
+| Rapier | **Adopt in milestone 3** | Rigid bodies for debris, vehicles and ragdolls. Our cars and rubble only approximate physics today. |
+| N8AO | **Try in milestone 3** | Likely better contact shadows than our own pass. Keep it only if it looks better at the same frame rate. |
+| postprocessing | **With N8AO** | N8AO's package expects it. It could replace most of `Post` in `gfx.js`. |
+| three-good-godrays | **Try later** | Light shafts through windows and trees suit the mood. High quality only. |
+| three-mesh-bvh | **When needed** | Speeds up ray tests on detailed meshes. We test simple boxes today, so it would not help yet. |
+| CustomShaderMaterial | Not needed | We already extend the built-in materials directly. |
+| cannon-es, Oimo | No | Rapier covers the same need. |
+| React Three Fiber, Drei, Leva, React Postprocessing, gltfjsx and similar | No | They need React. Moving to it means a rewrite with no visual gain. |
+
+**Version note (checked December 2026).** We ship Three.js 0.179. postprocessing 6.39 supports 0.168 up to, but not including, 0.188, and 0.188 is the current Three.js release. Do not upgrade Three.js past 0.187 until postprocessing supports it.
+
+**Loading packages.** They import `three` by name, which a plain page cannot resolve. An import map pointing at our bundled copy is the smallest fix. Move to a build tool such as Vite when art files arrive.

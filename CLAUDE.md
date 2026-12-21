@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project shape
 
-Sunbreak City is a static ES-module browser game: an infinite, procedurally generated city sandbox built on Three.js (WebGL). The runtime source is the checked-in `dist/` directory. It is **not** build output: edit those files directly.
+Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an infinite, procedurally generated city sandbox built on Three.js (WebGL). The runtime source is the checked-in `dist/` directory. It is **not** build output: edit those files directly.
 
 - `dist/game.js`: the core (world generation, chunk streaming, collision, controls, player driving, lifts, destruction/repair, clock and weather, UI wiring, animation loop). Lines are dense and long, so find code with `grep -n "function name(" dist/game.js` instead of paging through it.
 - `dist/gfx.js`: procedural materials, `Atmosphere` (sun, sky and environment by hour) and `Post` (ambient occlusion, bloom, tone mapping; quality `auto`/`low`/`high`).
@@ -12,6 +12,8 @@ Sunbreak City is a static ES-module browser game: an infinite, procedurally gene
 - `dist/purposes.js`: building uses (`USES`), the mix per district (`MIX`), opening hours, furniture (`ITEMS`) and `furnish()`.
 - `dist/nav.js`: walkable grid and A* pathfinding. `dist/poses.js`: activity poses and walk/run cycles.
 - `dist/life.js`: the `Life` class: people, jobs, routines, dialogue, dogs, traffic and signals.
+- `dist/culture.js`: story data only: names, skin tones, dialogue, `CUSTOMS`, `MISSIONS` and `missionAt()`.
+- `dist/infiltration.js`: `Cover` (pure suspicion rules) and `Infiltration` (perception, missions, wardens, notebook, HUD).
 - `dist/index.html`: HUD, welcome screen and menu DOM. `dist/style.css`: styles, including the responsive and touch layouts.
 - `dist/three.module.min.js` and `dist/three.core.min.js`: Three.js v0.179.1, vendored. `game.js` imports `./three.module.min.js` directly. Don't switch to the npm `three` package (listed in package.json) unless asked.
 - `server.mjs`: a local-only static server for `dist/`. It binds to 127.0.0.1 and guards against path traversal; keep that behavior.
@@ -22,7 +24,7 @@ Sunbreak City is a static ES-module browser game: an infinite, procedurally gene
 - Alternative: `python3 -m http.server 8000 --directory dist`
 - `npm run check`: runs `node --check` on every module in `dist/` that we wrote and on `server.mjs`. This checks syntax only.
 
-There is no test runner, linter or build step. To verify a gameplay change, run the server and load the page in a browser. `window.sunbreak` exposes read-only debug getters (seed, player position, loaded blocks, explored blocks, removed pieces, pending chunks, people, traffic, time). Loading the page with `#dev` also exposes `window.dev`, with teleport (`go`), clock (`time`), weather (`rain`) and engine internals for testing.
+`npm test` runs the rule tests in `tests/` with Node's test runner; run one with `node --test --test-name-pattern="chase" tests/rules.test.mjs`. There is no linter or build step. To verify a gameplay change, run the server and load the page in a browser. `window.imposter` exposes read-only debug getters (seed, player position, loaded blocks, explored blocks, removed pieces, pending chunks, people, traffic, time). Loading the page with `#dev` also exposes `window.dev`, with teleport (`go`), clock (`time`), weather (`rain`) and engine internals for testing.
 
 ## Architecture
 
@@ -47,11 +49,20 @@ There is no test runner, linter or build step. To verify a gameplay change, run 
 - People and vehicles are instanced and are not `part`s: they cannot be damaged. They only cast shadows on High quality.
 - `lampPool` is a fixed set of point lights that is shown or hidden as a whole. Changing the number of visible lights recompiles every shader.
 
+### Undercover mode
+- The premise: the world looks human, every resident is an alien, and the player is the only human. Keep new residents, pets and dialogue consistent with that.
+- `Infiltration` reaches the engine only through the `G` object built in `game.js`. `Cover` has no DOM or Three.js, so test rule changes in `tests/`.
+- Offences are listed in `OFFENCES`: `rate` applies while somebody watches, `hit` is one-off. Residents must face the player with a clear line of sight (`clearLine()`).
+- To add a mission, add it to `MISSIONS` in `culture.js`. New kinds also need a goal in `goal()` and a call to `advance()`.
+- Wardens are people with `role:'Warden'` and state `hunt`; `Life.hunt()` moves them.
+- Story progress is saved under `human-imposter-story-v1`, separately from the world.
+- Free roam (`mode: 'free'`) turns all of this off and allows flight.
+
 ### Player, interaction and persistence
 - `animate()` drives movement, streaming, camera, effects, rain and rendering.
 - `blocked()`, `floorAt()` and `ceiling()` query chunk colliders and floors. `target()` raycasts against part bounds, and `useTool()` applies the Impact, Pulse and Repair tools.
 - `interact()` handles talking (`life.talkTarget()`), lifts (`findLift()`) and parked cars (`findCar()`).
-- `save()` debounces world state to `localStorage` under the key `sunbreak-world-v3`: seed, removed part IDs, visited chunks and discovered districts. `load()` migrates v2 saves but drops their removed parts, whose IDs no longer match. If you change that schema, update `load()`, `resetWorld()` and `newWorld()` to match.
+- `save()` debounces world state to `localStorage` under the key `human-imposter-world-v1`: seed, removed part IDs, visited chunks and discovered districts. `load()` also reads `sunbreak-world-v3` saves, and v2 saves without their removed parts, whose IDs no longer match. If you change that schema, update `load()`, `resetWorld()` and `newWorld()` to match.
 
 ## Conventions
 - Put changes in the module that owns the concern. Modules receive engine helpers through the `E` object from `game.js`; they do not import `game.js`.
@@ -60,3 +71,5 @@ There is no test runner, linter or build step. To verify a gameplay change, run 
 
 ## Known limits
 People and traffic near the player are simulated; they are not saved and are recreated when an area loads again. Traffic follows lanes and signals but there is no physics engine.
+
+The roadmap and library decisions are in `docs/GAME_PLAN.md`.

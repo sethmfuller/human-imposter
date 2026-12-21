@@ -1,10 +1,11 @@
 {
-  "name": "sunbreak-city",
-  "version": "1.0.0",
-  "description": "Sunbreak City procedural WebGL sandbox \u2014 local development",
+  "name": "human-imposter",
+  "version": "2.0.0",
+  "description": "Human Imposter: go undercover in a living city run by aliens (browser, WebGL)",
   "scripts": {
     "start": "node server.mjs",
-    "check": "for f in game gfx models purposes nav poses life; do node --check dist/$f.js || exit 1; done && node --check server.mjs"
+    "test": "node --test tests/*.test.mjs",
+    "check": "for f in game gfx models purposes nav poses life culture infiltration; do node --check dist/$f.js || exit 1; done && node --check server.mjs"
   },
   "keywords": [],
   "author": "",

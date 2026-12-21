@@ -8,3 +8,20 @@ body.driving #reticle{display:none}
 .speech.show{opacity:1;transform:translate(-50%,0)}.speech div{display:flex;gap:9px;align-items:baseline}.speech b{color:var(--accent);font-size:14px}.speech i{font-style:normal;font-size:12px;opacity:.72}.speech p{margin:5px 0 0;font-size:16px;line-height:1.4}
 @media (prefers-reduced-motion:reduce){.speech{transition:none}}
 @media (pointer:coarse),(max-width:650px){.speech{bottom:300px}}
+
+/* ---------- Undercover ---------- */
+:root{--alien:#a8f07a;--danger:#ff5a44}
+.story-hud{display:none;position:absolute;left:24px;top:84px;width:264px;flex-direction:column;gap:8px}body.playing.story .story-hud{display:flex}body.story .left-stats,body:not(.playing) .left-stats{display:none}
+.cover,.mission{padding:11px 13px 12px;background:var(--panel);border:1px solid var(--line);border-radius:10px}.cover-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:10px;font-weight:800;letter-spacing:.7px;color:#d1d9d4}.cover-top b{font-size:13px;letter-spacing:0;color:var(--alien);text-align:right}
+.bar{height:7px;margin-top:8px;border-radius:4px;background:#ffffff1f;overflow:hidden}.bar i{display:block;height:100%;width:0;border-radius:4px;background:var(--accent)}.cover .bar i{background:var(--alien)}
+.cover small,.mission small{display:block;margin-top:7px;font-size:12px;line-height:1.35;color:#d6dedb}.mission>b{display:block;margin-top:5px;font-size:16px}.mission .hud-button{padding:4px 8px;font-size:11px}
+.cover[data-level="1"] .bar i{background:#e8dc6a}.cover[data-level="1"] b{color:#e8dc6a}.cover[data-level="2"] .bar i{background:#ffab54}.cover[data-level="2"] b{color:#ffab54}.cover[data-level="3"] .bar i,.cover[data-level="4"] .bar i{background:var(--danger)}.cover[data-level="3"] b,.cover[data-level="4"] b{color:#ff8a78}.cover[data-level="4"]{border-color:var(--danger);background:#4a1812e0}
+.waypoint{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:7px;pointer-events:none;font-size:12px;font-weight:700;text-shadow:0 1px 4px #0b1518,0 0 2px #0b1518;white-space:nowrap}.waypoint i{width:13px;height:13px;transform:rotate(45deg);background:var(--accent);border:2px solid #192b30}
+.choices{display:flex;flex-direction:column;gap:6px;pointer-events:auto}.speech .choices{align-items:stretch}.choices:not(:empty){margin-top:11px}.choices button{padding:10px 12px;text-align:left;font-size:14px;background:#ffffff14;border:1px solid var(--line);border-radius:8px}.choices kbd{margin-right:9px}.speech:not(.show) .choices{pointer-events:none}
+.wide{width:100%;margin-top:9px;padding:12px}body.story .free-only,body:not(.story) .story-only{display:none!important}
+.journal-body{max-height:min(62vh,560px);overflow:auto;touch-action:pan-y;font-size:14px;line-height:1.5}.journal-body h3{margin:18px 0 5px;font-size:14px;color:var(--accent)}.journal-body h3:first-child{margin-top:4px}.journal-body p{margin:0}.journal-body ul{margin:0;padding-left:18px}.journal-body .unknown{opacity:.7}.journal-foot{padding-top:16px;opacity:.8}
+.caught{position:absolute;inset:0;z-index:15;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;background:#0b1214}.caught b{font-size:40px;letter-spacing:-1px;color:#ff8a78}.caught p{max-width:420px;margin:0;font-size:16px;line-height:1.5}
+@media(max-width:650px){.story-hud{left:12px;top:60px;width:min(210px,calc(100vw - 160px))}.cover,.mission{padding:8px 10px}.mission>b{font-size:14px}.cover-top{flex-wrap:wrap}.mission kbd{display:none}.caught b{font-size:30px}}
+/* The mark: one human eye, one alien eye. */
+.logo{align-items:center;justify-content:center;gap:4px;padding:0}.logo i,.logo i:nth-child(2){width:12px;height:17px;border-radius:55% 45% 60% 40%;transform:rotate(-22deg);background:var(--accent)}.logo i:nth-child(2){height:19px;border-radius:45% 55% 40% 60%;transform:rotate(22deg);background:#a8f07a}.logo i:nth-child(3){display:none}
+@media(max-width:650px){#notice{top:262px;max-width:90%}}

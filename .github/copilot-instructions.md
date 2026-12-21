@@ -1,4 +1,4 @@
-# Sunbreak City repository instructions
+# Human Imposter repository instructions
 
 ## Project shape
 
@@ -9,6 +9,8 @@
 - `dist/purposes.js`: building uses (`USES`), the mix per district (`MIX`), opening hours, furniture (`ITEMS`) and `furnish()`.
 - `dist/nav.js`: walkable grid and A* pathfinding. `dist/poses.js`: activity poses and walk/run cycles.
 - `dist/life.js`: the `Life` class: people, jobs, routines, dialogue, dogs, traffic and signals.
+- `dist/culture.js`: story data only: names, skin tones, dialogue, `CUSTOMS`, `MISSIONS` and `missionAt()`.
+- `dist/infiltration.js`: `Cover` (pure suspicion rules) and `Infiltration` (perception, missions, wardens, notebook, HUD).
 - `dist/index.html` defines the HUD and menu DOM. `dist/style.css` defines the presentation and responsive/touch layouts.
 - `server.mjs` is a local-only static server for `dist/`. It binds to `127.0.0.1`, defaults to port 8000, and accepts `PORT` overrides.
 - Three.js is vendored in `dist/three.module.min.js` and `dist/three.core.min.js`. Browser code imports the vendored module directly; do not change it to an npm package import without an explicit request.
@@ -21,7 +23,7 @@
 - Run the repository syntax check: `npm run check`
 - Check only a changed JavaScript file: `node --check dist/game.js` or `node --check server.mjs`
 
-The repository has no test runner, linter, or build step. `npm run check` only runs Node's syntax checker over the `dist/` modules and `server.mjs`.
+`npm test` runs the rule tests in `tests/`. The repository has no linter or build step. `npm run check` only runs Node's syntax checker over the `dist/` modules and `server.mjs`.
 
 ## Architecture and data flow
 
@@ -50,13 +52,22 @@ The repository has no test runner, linter, or build step. `npm run check` only r
 - People and vehicles are instanced and are not `part`s: they cannot be damaged. They only cast shadows on High quality.
 - `lampPool` is a fixed set of point lights that is shown or hidden as a whole. Changing the number of visible lights recompiles every shader.
 
+### Undercover mode
+- The premise: the world looks human, every resident is an alien, and the player is the only human. Keep new residents, pets and dialogue consistent with that.
+- `Infiltration` reaches the engine only through the `G` object built in `game.js`. `Cover` has no DOM or Three.js, so test rule changes in `tests/`.
+- Offences are listed in `OFFENCES`: `rate` applies while somebody watches, `hit` is one-off. Residents must face the player with a clear line of sight (`clearLine()`).
+- To add a mission, add it to `MISSIONS` in `culture.js`. New kinds also need a goal in `goal()` and a call to `advance()`.
+- Wardens are people with `role:'Warden'` and state `hunt`; `Life.hunt()` moves them.
+- Story progress is saved under `human-imposter-story-v1`, separately from the world.
+- Free roam (`mode: 'free'`) turns all of this off and allows flight.
+
 ### Player, interaction, and persistence
 
 - The animation loop in `animate()` advances movement, streaming, camera, effects, rain, and rendering.
 - `blocked()`, `floorAt()`, and `ceiling()` query chunk colliders/floors. `target()` raycasts logical part bounds; `useTool()` applies impact/pulse/repair behavior.
 - `interact()` resolves talking to people, lifts and parked cars. `findLift()` and `findCar()` are the interaction lookup paths.
-- `save()` debounces world state to `localStorage` (`sunbreak-world-v3`; v2 saves migrate without removed parts). It persists seed, removed part IDs, visited chunks, and discovered district names. Changes to that schema require matching updates in `load()`, `resetWorld()`, and `newWorld()`.
-- `window.sunbreak` exposes read-only debug getters for seed, player position, loaded blocks, explored blocks, removed pieces, pending chunks, people, traffic and time. Loading with `#dev` also exposes `window.dev` test helpers.
+- `save()` debounces world state to `localStorage` (`human-imposter-world-v1`; older `sunbreak-world` saves are read too). It persists seed, removed part IDs, visited chunks, and discovered district names. Changes to that schema require matching updates in `load()`, `resetWorld()`, and `newWorld()`.
+- `window.imposter` exposes read-only debug getters for seed, player position, loaded blocks, explored blocks, removed pieces, pending chunks, people, traffic and time. Loading with `#dev` also exposes `window.dev` test helpers.
 
 ## Repository-specific conventions
 
@@ -67,3 +78,5 @@ The repository has no test runner, linter, or build step. `npm run check` only r
 - The game is browser-only and uses direct DOM APIs, Three.js, pointer lock, touch controls, and `localStorage`. Avoid adding Node-only APIs to `dist/game.js`.
 - `server.mjs` serves files from `dist/` and guards resolved paths against traversal. Preserve that root/path behavior when changing server handling.
 - The checked-in `dist/` files are the product surface. If a change affects the game, verify it by running `npm start` and loading `http://localhost:8000`; `npm run check` is syntax-only.
+
+The roadmap and library decisions are in `docs/GAME_PLAN.md`.
