@@ -20,7 +20,10 @@ Alternatively, run `python3 -m http.server 8000 --directory dist`.
 - `dist/style.css` — interface styles
 - `dist/game.js` — world generation, streaming, collision, controls, driving, damage, repair and weather
 - `dist/weapons.js` — fists, pistol, explosive charges and restocking, machine gun and bazooka
-- `dist/store.js` — weapons stores: goods, prices and the counter
+- `dist/store.js` — weapons and clothing stores, and improvements of the embassy: goods, prices and the counter
+- `dist/disguise.js`, `dist/hide.js`, `dist/jobs.js`, `dist/climb.js` — disguises and gossip, hiding places, undercover jobs, fire escapes
+- `dist/lessons.js` — what the first missions teach, and how much easier they are
+- `dist/music.js`, `dist/photo.js` — music that follows suspicion, photo mode
 - `dist/embassy.js`, `dist/estate.js`, `dist/scenery.js`, `dist/forms.js` — the embassy, the hill it stands on, and their shapes
 - `dist/cityhall.js` — City Hall, where the mayor works
 - `dist/address.js` — the mayor's daily speech at noon

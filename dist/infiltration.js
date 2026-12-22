@@ -2,6 +2,7 @@
 // Rules live in Cover (pure, tested in tests/). Infiltration connects them to the running game through G.
 import {CUSTOMS,MISSIONS,missionAt,resume,bookmark} from './culture.js';
 import {dollars} from './heist.js';
+import {Lessons,ease} from './lessons.js';
 import {OUTFITS,PAPERS,Disguise,excused,gossip,rumour,DEEDS,REMEMBER} from './disguise.js';
 // rate = suspicion per second while a resident watches; hit = one-off when somebody sees it happen
 export const OFFENCES={run:{rate:7,label:'Running'},jump:{hit:5,label:'Jumping'},climb:{rate:5,label:'Climbing a building'},bike:{hit:8,label:'Taking a bike'},ride:{rate:3,label:'Riding on a pickup'},breakin:{hit:30,label:'Breaking into a truck'},tool:{rate:9,label:'Carrying a weapon or tool'},shot:{hit:32,label:'Firing a gun'},attack:{hit:55,label:'Attacking a resident'},vault:{rate:24,label:'Breaking into the vault'},steal:{hit:50,label:'Stealing money'},destroy:{hit:45,label:'Blowing things up'},strip:{hit:25,label:'Taking somebody\'s clothes'},change:{hit:12,label:'Changing clothes in public'},known:{rate:1.6,label:'Recognised'},silent:{hit:8,label:'Not clapping'},records:{rate:11,label:'In the records room'},home:{rate:5,label:'In a private home'},closed:{rate:7,label:'Inside after closing'},close:{rate:7,label:'Standing too close'},search:{rate:15,label:'Searching'},wrong:{hit:22,label:'Wrong answer'},dodge:{hit:9,label:'Walked away mid-question'},crash:{hit:10,label:'Reckless driving'},runover:{hit:60,label:'Running somebody over'}};
@@ -10,6 +11,8 @@ export class Cover{
  constructor(v=0){this.value=v;this.exposed=false;this.hidden=0;this.need=8;this.gentle=1;this.calm=0;this.why=''}
  get label(){return this.exposed?'Exposed! Get out of sight':LEVELS.findLast(l=>this.value>=l[0])[1]}
  add(n,why=''){if(this.exposed)return;this.value=Math.min(100,Math.max(0,this.value+(n>0?n*this.gentle:n)));if(n>0){this.calm=1.5;this.why=why}if(this.value>=100){this.exposed=true;this.hidden=0}}
+ // Whatever they wear, and however new they are.
+ expose(why){this.value=100;this.why=why;this.exposed=true;this.hidden=0}
  hit(kind,watchers=1){if(watchers>0)this.add(OFFENCES[kind].hit,OFFENCES[kind].label)}
  // watchers: how many residents can see the player. Returns 'escaped' on the frame the chase is lost.
  tick(dt,watchers,offences=[],mimic=false){
@@ -22,25 +25,27 @@ export class Cover{
  caught(){this.exposed=false;this.value=15;this.why=''}
 }
 export function shuffled(a,r=Math.random){const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b}
-const SQUAD=5,WAVE=18,MAX_HUNTERS=14; // wardens who answer a chase, seconds between further ones, and the most there can be
+const MAX_HUNTERS=14; // the most wardens there can be in a chase; how many come, and how soon, is in ease()
 const REINFORCE=11; // seconds; longer than it takes to lose a chase
 const GRAB=.45; // seconds a warden must hold on, which leaves time for a punch
 const KEY='human-imposter-story-v1',CLOTHES='human-imposter-disguise-v1',BRIBE=300,LOOK=45,$=id=>document.getElementById(id);
-const fresh=()=>({mode:'story',mission:0,at:'',progress:0,learned:[],seen:[],recent:[],passed:0,caught:0,ending:null,target:null});
+const fresh=()=>({mode:'story',mission:0,at:'',progress:0,learned:[],seen:[],recent:[],passed:0,caught:0,ending:null,target:null,taught:[]});
 export class Infiltration{
  constructor(G){
   this.G=G;this.cover=new Cover();this.s=fresh();try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o)for(const k in this.s)if(typeof o[k]===typeof this.s[k]||o[k]&&this.s[k]===null)this.s[k]=o[k];this.s.mission=resume(this.s.mission,this.s.at)}catch{}
   let me=null;try{me=JSON.parse(localStorage.getItem(CLOTHES))}catch{}this.me=new Disguise(me);this.eyes=[];this.known=0;this.time=0;this.last=null;this.asked=20;
-  this.watch=0;this.clock=0;this.look=null;this.gaze=0;this.stare=0;this.question=null;this.search=0;this.mimicking=null;this.wardens=[];this.squad=SQUAD;this.wave=0;this.cams=0;this.fade=0;this.panel=0;this.late=0;this.tail=0;this.brief=0
+  this.watch=0;this.clock=0;this.look=null;this.gaze=0;this.stare=0;this.question=null;this.search=0;this.mimicking=null;this.wardens=[];this.squad=0;this.walked=0;this.cams=0;this.wave=0;this.lessons=new Lessons(this.s.taught,l=>{const e=$('lesson');e.classList.toggle('hidden',!l);if(l)e.textContent=l.touch&&matchMedia('(pointer:coarse)').matches?l.touch:l.text});this.fade=0;this.panel=0;this.late=0;this.tail=0;this.brief=0
  }
  get story(){return this.s.mode==='story'}
+ // Whoever shoots or robs gets the full answer, from the first minute.
+ get ease(){return ease(this.wild?99:this.s.mission)}
  get mission(){return missionAt(this.s.mission)}
  // An observation mission counts behaviours not yet used in that mission, so later ones can never run dry.
  unseen(k){return!(this.mission.kind==='observe'?this.s.recent:this.s.seen).includes(k)}
  save(){this.s.at=bookmark(this.s.mission);try{localStorage.setItem(KEY,JSON.stringify(this.s))}catch{}}
  saveMe(){const{own,worn,papers,envelopes,up}=this.me;try{localStorage.setItem(CLOTHES,JSON.stringify({own,worn,papers,envelopes,up}))}catch{}}
  setMode(m){this.s.mode=m;this.save();document.body.classList.toggle('story',m==='story');if(m!=='story'){this.endChase();this.closeQuestion();this.cover.caught();this.cover.value=0}else{this.G.land();this.showMission()}this.render()}
- restart(){const m=this.s.mode;this.s=fresh();this.s.mode=m;this.cover=new Cover();this.endChase();this.closeQuestion();this.save();if(this.story)this.showMission();this.render()}
+ restart(){const m=this.s.mode;this.s=fresh();this.lessons.taught=this.s.taught;this.s.mode=m;this.cover=new Cover();this.endChase();this.closeQuestion();this.save();if(this.story)this.showMission();this.render()}
  // ---------- Missions ----------
  showMission(){this.G.speak({name:'Mission: '+this.mission.title,what:'',line:this.mission.brief},9)}
  need(){return this.mission.steps?.length||this.mission.n||1}
@@ -104,7 +109,7 @@ export class Infiltration{
  // ---------- Events from the game ----------
  // A gunshot or a crash gives the player away to everybody close enough to hear it. An attack or an explosion only counts
  // against the player if somebody sees them there, so walking away from a burning fuse works.
- event(kind,x,z){
+ event(kind,x,z){if(['shot','attack','destroy','steal','breakin'].includes(kind))this.wild=true;
   if(!this.story||this.cover.exposed)return;let n;if(kind==='crash'||kind==='shot'||kind==='runover')n=this.G.people().filter(p=>p.act!=='sleep'&&p.state!=='down'&&Math.hypot(p.x-x,p.z-z)<22).length;
   else{if(kind!=='jump')this.perceive();n=Math.hypot(this.G.player.x-x,this.G.player.z-z)>30?0:this.watch}if(n&&DEEDS[kind]){this.perceive();for(const p of this.eyes)p.knows={what:kind,worn:this.me.worn,until:this.time+REMEMBER}}this.cover.hit(kind,n)
  }
@@ -114,7 +119,9 @@ export class Infiltration{
   if((this.clock-=dt)<=0){this.clock=.2;this.perceive()}
   const off=[],st=G.state();if(st.running&&!c.exposed)off.push('run');if(st.riding)off.push('ride');if(st.climbing)off.push('climb');if(st.guilty)off.push('vault');if(st.tool)off.push('tool');const b=st.building;if(b){if(b.use==='house')off.push('home');else if(!G.isOpen(b.use))off.push('closed')}if(st.private&&!this.task?.search)off.push('records');
   if(this.stare>3)off.push('close');if(this.known&&c.value<60)off.push('known');
-  this.time+=dt;if(this.me.blown>0)this.me.blown-=dt;c.gentle=OUTFITS[this.me.as]?.calm||1;c.need=this.me.up.includes('scanner')?5:8;this.colleague(dt);if(this.mission.kind==='ride'){const t=G.truck();if(t?.in)this.advance('ride',t.speed*dt)}
+  this.time+=dt;if(this.me.blown>0)this.me.blown-=dt;c.gentle=(OUTFITS[this.me.as]?.calm||1)*this.ease.rate;c.need=Math.min(this.ease.hide,this.me.up.includes('scanner')?5:8);
+  if(this.at0&&!st.vehicle)this.walked+=Math.min(1,Math.hypot(pl.x-this.at0[0],pl.z-this.at0[1]));this.at0=[pl.x,pl.z];
+  if(this.lessons.update(dt,{mission:this.mission.id,progress:this.s.progress,walked:this.walked,person:this.G.people().some(p=>!p.warden&&p.dist<9&&p.state!=='down'),watch:this.watch,suspicion:c.value,exposed:c.exposed}))this.save();this.colleague(dt);if(this.mission.kind==='ride'){const t=G.truck();if(t?.in)this.advance('ride',t.speed*dt)}
   // Search
   if(this.search){const t=this.point();if(!t||Math.hypot(t.x-pl.x,t.z-pl.z)>2.3||c.exposed)this.search=0;else{off.push('search');this.search+=dt;if(this.search>=3.5){this.search=0;this.task?this.did():this.complete()}}}
   // Mimic
@@ -149,12 +156,12 @@ export class Infiltration{
  }
  // ---------- Wardens ----------
  // Something gave the player away without a witness, such as an alarm. n: how many wardens come.
- expose(why,n=SQUAD){if(!this.story||this.cover.exposed)return;this.squad=n;this.cover.add(100,why)}
- raise(){this.raised=true;this.told=false;this.closeQuestion();this.search=0;this.G.sound('alarm');this.G.notify('EXPOSED! Break line of sight and hide.');this.G.scare();this.wardens=this.G.spawnWardens(this.squad,1);this.squad=SQUAD;this.wave=WAVE}
+ expose(why,n=0){if(!this.story||this.cover.exposed)return;this.squad=n;this.cover.expose(why)}
+ raise(){this.raised=true;this.told=false;this.closeQuestion();this.search=0;this.G.sound('alarm');this.G.notify('EXPOSED! Break line of sight and hide.');this.G.scare();this.wardens=this.G.spawnWardens(this.squad||this.ease.squad,this.ease.armed?1:0);this.squad=0;this.wave=this.ease.wave}
  // walk: they give up where they are and walk away, instead of being gone at once.
- endChase(walk=false){this.raised=false;for(const w of this.wardens)walk?this.G.dismissWarden(w):this.G.removeWarden(w);this.wardens=[]}
+ endChase(walk=false){this.raised=this.wild=false;for(const w of this.wardens)walk?this.G.dismissWarden(w):this.G.removeWarden(w);this.wardens=[]}
  // Taking out every warden buys enough time to slip away before the next ones arrive.
- chase(dt){const had=this.wardens.length,felled=this.wardens.some(w=>w.state==='down');this.wardens=this.wardens.filter(w=>!w.dead&&w.state!=='down');if(had&&!this.wardens.length){this.tail=REINFORCE;this.G.notify(felled?'Wardens down! Hide before more arrive.':'You left the wardens behind. Stay out of sight.')}if(!this.wardens.length){if((this.tail-=dt)<=0){this.tail=4;this.wave=WAVE;this.wardens=this.G.spawnWardens(3,1)}}else if((this.wave-=dt)<=0){this.wave=WAVE;if(this.wardens.length<MAX_HUNTERS)this.wardens.push(...this.G.spawnWardens(2,1))}const pl=this.G.player;for(const w of this.wardens){if(w.waiting&&!this.told){this.told=true;this.G.notify('Wardens cannot enter the embassy. Stay out of their sight.')}w.grab=w.state!=='ride'&&!this.G.protected()&&Math.hypot(w.x-pl.x,w.z-pl.z)<1.25&&Math.abs(w.y-pl.y)<1.3&&!this.G.state().vehicle&&!this.G.state().hiding?(w.grab||0)+dt:0;if(w.grab>GRAB){this.catch();break}}}
+ chase(dt){const had=this.wardens.length,felled=this.wardens.some(w=>w.state==='down');this.wardens=this.wardens.filter(w=>!w.dead&&w.state!=='down');if(had&&!this.wardens.length){this.tail=REINFORCE;this.G.notify(felled?'Wardens down! Hide before more arrive.':'You left the wardens behind. Stay out of sight.')}if(!this.wardens.length){if((this.tail-=dt)<=0){this.tail=4;this.wave=this.ease.wave;this.wardens=this.G.spawnWardens(Math.min(3,this.ease.squad),this.ease.armed?1:0)}}else if((this.wave-=dt)<=0){this.wave=this.ease.wave;if(this.wardens.length<MAX_HUNTERS)this.wardens.push(...this.G.spawnWardens(2,1))}const pl=this.G.player;for(const w of this.wardens){if(w.waiting&&!this.told){this.told=true;this.G.notify('Wardens cannot enter the embassy. Stay out of their sight.')}w.grab=w.state!=='ride'&&!this.G.protected()&&Math.hypot(w.x-pl.x,w.z-pl.z)<1.25&&Math.abs(w.y-pl.y)<1.3&&!this.G.state().vehicle&&!this.G.state().hiding?(w.grab||0)+dt:0;if(w.grab>GRAB){this.catch();break}}}
  catch(){
   if(this.me.envelopes>0){this.me.envelopes--;this.saveMe();this.endChase(true);Object.assign(this.cover,{exposed:false,value:45,why:''});this.G.sound('good');this.G.speak({name:'Warden',what:'Counting',line:'This is a very convincing envelope. We have never met.'},5);return}
   const kept=this.me.caught();this.saveMe();if(kept)this.G.kept=OUTFITS[kept].name;this.endChase();this.cover.caught();this.s.caught++;this.search=0;this.save();this.G.caught();this.render()}
@@ -164,7 +171,7 @@ export class Infiltration{
  render(){
   const c=this.cover,m=this.mission,s=this.s;$('coverFill').style.width=c.value+'%';$('cover').dataset.level=c.exposed?4:LEVELS.findLastIndex(l=>c.value>=l[0]);$('coverLabel').textContent=c.label;
   $('coverWhy').textContent=c.exposed?(this.watch?'They can see you':'Hidden · '+Math.max(1,Math.ceil(c.need-c.hidden))+' s'):this.mimicking?'Copying: '+this.G.describe(this.mimicking):c.why||(this.watch>this.cams?this.watch-this.cams+(this.watch-this.cams>1?' residents see you':' resident sees you'):this.cams?'A security camera sees you':'Nobody is watching');
-  $('outfit').textContent=this.me.worn?OUTFITS[this.me.worn].name+(this.me.blown>0?' · doubted':''):'Your own clothes';$('missionTitle').textContent=m.title;$('missionGoal').textContent=this.goal();const n=this.need();$('missionBar').style.width=(this.search?this.search/3.5:s.progress/n)*100+'%'
+  $('outfitBtn').classList.toggle('hidden',!this.me.own.length);$('outfit').textContent=this.me.worn?OUTFITS[this.me.worn].name+(this.me.blown>0?' · doubted':''):'Your own clothes';$('missionTitle').textContent=m.title;$('missionGoal').textContent=this.goal();const n=this.need();$('missionBar').style.width=(this.search?this.search/3.5:s.progress/n)*100+'%'
  }
  goal(){const m=this.mission,k=Math.floor(this.s.progress),n=m.n;switch(m.kind){case'talk':return`Talk to residents · ${k}/${n}`;case'observe':return`Record different behaviours · ${k}/${n}`;case'learn':return`Learn customs by talking · ${k}/${n}`;case'mimic':return`Hold Q or Mimic near a busy resident · ${k}/${n} s`;case'check':return`Answer checks correctly · ${k}/${n}`;case'errand':return this.task.goal;case'ride':{const t=this.G.truck();return t?.in?`Stay hidden in the truck · ${k}/${n} m`:t?'Force the back doors of the repair truck':'Damage something and wait for the repair crew'}case'applaud':return`Clap in the crowd at City Hall · ${k}/${n}`;case'choice':return'Go to Sunbreak Plaza and use the transmitter';default:return'Search '+(this.target()?.name||'the building')}}
  notebook(){

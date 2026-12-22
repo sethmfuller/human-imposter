@@ -30,6 +30,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/hide.js`: hiding places. `rounds()` (pure) and `Hide` (climbing in, wardens looking inside).
 - `dist/jobs.js`: undercover jobs. `pour()`, `punctual()`, `due()` and `WAGES` (pure) and `Jobs` (a café shift, the bus route, their panel).
 - `dist/climb.js`: fire escapes. `fits()`, `sites()`, `climbTo()` and `thud()` (pure), `buildEscape()` and `Climb`.
+- `dist/lessons.js`: the first minutes. `LESSONS`, `pick()` and `ease()` (pure) and `Lessons` (which one is shown).
 - `dist/embassy.js`: the player's hub, a hand-made building that is the same in every world. Tables for walls, rooms, furniture, shells and pavilions.
 - `dist/cityhall.js`: City Hall on block 0,1, hand-made and the same in every world. Tables for walls, rooms, furniture, places to be, council sessions and the mayor's places; `Clock` turns the hands on the tower.
 - `dist/address.js`: the mayor's daily speech. `SPEECHES`, `moment()` and `assembling()` (pure) and `Address` (lectern, crowd, applause, subtitles, bell).
@@ -151,6 +152,11 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - A chase starts with `SQUAD` wardens on foot and one car; more come every `WAVE` seconds, up to `MAX_HUNTERS`.
 - Story progress is saved under `human-imposter-story-v1`, separately from the world.
 - Free roam (`mode: 'free'`) turns all of this off and allows flight.
+
+### The first minutes
+- `LESSONS` are shown one at a time in `#lesson`, when their `when` is true; what has been learned is in the story save (`taught`). A new mechanic gets a lesson with both a `text` and, if keys are named, a `touch` text.
+- `ease(mission)` makes the first five missions easier: slower suspicion, fewer and unarmed wardens, a shorter time to lose them. Shooting, attacking, stealing or blowing things up (`wild`) turns that off until the chase is over.
+- `Cover.add()` is scaled by clothes and by `ease()`. Whatever must expose the player for certain (alarms, searches) uses `Infiltration.expose()`.
 
 ### Disguises, gossip and hiding
 - An outfit in `OUTFITS` excuses offences (`excuses`), if need be only in some buildings (`uses`). `Infiltration.update()` passes its list through `excused()`. A gun in the hands is never excused.

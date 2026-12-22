@@ -41,7 +41,7 @@ Each milestone ends with something playable. Do them in order: later ones depend
 ### 2. Prove it is fun
 - Watch five people play for 20 minutes without helping them
 - Tune suspicion, chase length and mission order from what they do
-- A gentler first five minutes that teaches one idea at a time
+- Done: a gentler first five minutes that teaches one idea at a time (`dist/lessons.js`). Adjust its numbers to what the players do
 - **Done when** most of them finish mission 5 unprompted
 
 ### 3. Real art
