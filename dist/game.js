@@ -1,6 +1,6 @@
 import * as THREE from './three.module.min.js';
 import {makeMaterials,tune,Atmosphere,Post,U} from './gfx.js';
-import {loadScans} from './scans.js';import {Probe} from './probe.js';import {masonry} from './masonry.js';
+import {loadScans} from './scans.js';import {Probe} from './probe.js';import {masonry} from './masonry.js';import {sortCasters,limitShadow,prepare,samples} from './swift.js';
 import {Grass} from './grass.js';
 import {GLASS,gapAt} from './glass.js';
 import {VEHICLES,buildVehicle,foliage,pineLayer,pane,prism,pistolGeometry,machineGunGeometry,bazookaGeometry,rackBike} from './models.js';
@@ -126,9 +126,10 @@ const paneId=e=>e.p.id+'~'+e.p.entries.filter(q=>GLASS.has(q.batch.mat)).indexOf
 function buildMeshes(ch,batches,group,shadows){
  const gone=removed.get(ch.key),cracked=new Set();
  for(const b of batches.values()){
+  const cast=shadows&&!['road','pave','grass','water','glow','warm','cosy','ceiling','neon','screen','glass','window','lightpool','vlight','salon','emblem','lettering','hologlobe'].includes(b.mat),casters=cast?sortCasters(b,geo[b.geometry]):0;
   const mesh=new THREE.InstancedMesh(geo[b.geometry],mats[b.mat],b.entries.length);mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   for(const e of b.entries){if(gone&&e.p&&GLASS.has(b.mat)&&gone.has(paneId(e))){e.broken=true;e.p.broken=(e.p.broken||0)+1;cracked.add(e.p)}mesh.setMatrixAt(e.index,e.broken||e.off||e.p&&(!e.p.alive||e.p.occupied)?ZERO:e.matrix);mesh.setColorAt(e.index,e.color)}
-  mesh.castShadow=shadows&&!['road','pave','grass','water','glow','warm','cosy','ceiling','neon','screen','glass','window','lightpool','vlight','salon','emblem','lettering','hologlobe'].includes(b.mat);mesh.receiveShadow=true;if(b.mat==='glass')mesh.renderOrder=3;if(b.mat==='lightpool')mesh.renderOrder=2;mesh.computeBoundingSphere();if(b.geometry==='door')mesh.boundingSphere.radius+=2;group.add(mesh);b.mesh=mesh;
+  mesh.castShadow=cast;if(cast)limitShadow(mesh,casters);mesh.receiveShadow=true;if(b.mat==='glass')mesh.renderOrder=3;if(b.mat==='lightpool')mesh.renderOrder=2;mesh.computeBoundingSphere();if(b.geometry==='door')mesh.boundingSphere.radius+=2;group.add(mesh);b.mesh=mesh;
  }
  for(const p of cracked)visibility(p)
 }
@@ -890,7 +891,7 @@ let lampClock=0;
 function lampsUpdate(dt){
  if((lampClock-=dt)>0)return;lampClock=.2;const n=U.night.value,inside=insideBuilding(),near=[];
  for(const ch of localChunks())for(const l of ch.lights){const d=Math.hypot(l.x-player.x,(l.y-player.y-2.5)*2.2,l.z-player.z);if(d>30||(l.deep?player.y>-2:l.b?(l.b.i!==inside?.i&&d>16)||l.y-player.y>4.4||l.y<player.y:n<.2))continue;near.push([d+(l.b&&inside?0:4),l])}
- near.sort((a,b)=>a[0]-b[0]);const lit=frame<4||n>.2||!!inside||deep>.05||inTunnel(player.x,player.y,player.z)>0;lampPool.forEach((p,i)=>{const l=near[i]?.[1];if(l){p.position.set(l.x,l.y,l.z);p.intensity=l.deep?26:l.b?5+n*7:30*n;p.distance=l.deep?20:l.b?11:17}else p.intensity=0;p.visible=lit})
+ near.sort((a,b)=>a[0]-b[0]);const lit=n>.2||!!inside||deep>.05||inTunnel(player.x,player.y,player.z)>0;lampPool.forEach((p,i)=>{const l=near[i]?.[1];if(l){p.position.set(l.x,l.y,l.z);p.intensity=l.deep?26:l.b?5+n*7:30*n;p.distance=l.deep?20:l.b?11:17}else p.intensity=0;p.visible=lit})
 }
 // A marker for the mission target, pinned to the edge of the screen when it is out of view.
 const mark3=new THREE.Vector3();
@@ -924,7 +925,7 @@ function animate(now){
  U.time.value=(now/1000)%3600;mats.water.normalMap.offset.set((now/9000)%1,(now/13000)%1);post.render(scene,camera,exposure,now/1000,{wet:wetness,rain:raining,sun:atmosphere.mat.uniforms.sunDir.value,light:atmosphere.mat.uniforms.sunCol.value,shafts:raining||deep>.05?0:1-U.night.value,rush:driving.rush});photos.drawn(renderer.domElement);frame++
 }
 // Everything the feature modules need from the engine.
-const E={groundAt,covered:v=>inTunnel(v.x,v.y,v.z)>.3,releaseParked:()=>releaseParked(),claim:(p,yes)=>claim(p,yes),planter,bench,floorAt:(...a)=>floorAt(...a),nearness:(x,z)=>nearness(x,z),jolt(k){if(!weapons.calm)weapons.shake=Math.max(weapons.shake,k)},
+const E={groundAt,prepare:o=>prepare(renderer,o,camera,scene,lampPool),covered:v=>inTunnel(v.x,v.y,v.z)>.3,releaseParked:()=>releaseParked(),claim:(p,yes)=>claim(p,yes),planter,bench,floorAt:(...a)=>floorAt(...a),nearness:(x,z)=>nearness(x,z),jolt(k){if(!weapons.calm)weapons.shake=Math.max(weapons.shake,k)},
  // Blocks that are not part of the city: the subway's stations, tunnels and trains.
  newSet:key=>({key,detail:false,l:null,r:rand(7),group:new THREE.Group(),batches:new Map(),sub:[],parts:[],colliders:[],floors:[],buildings:[],cars:[],lifts:[],signs:[],spots:[],lights:[],signals:[],smoke:[],doors:[],ns:'',nsCount:0,nav:null}),finishSet:s=>buildMeshes(s,s.batches,s.group,false),dropSet(s){scene.remove(s.group);for(const b of s.batches.values())b.mesh.dispose();for(const m of s.signs){m.geometry.dispose();m.material.dispose()}},renderer,slabAbove:(b,f)=>b.parts.find(p=>p.kind==='slab'&&p.level===f+1)||null,scene,camera,mats,geo,CARMATS,CELL,chunks,player,hash,rand,shape,box,part,floor,collider,sign,addLight,hangDoor,tree,lamp,traffic,car,bollard:(...a)=>bollard(E,...a),hitGround,activePart,dustTexture,sound,getVehicle:()=>vehicle,getParked:()=>parkedVehicle,lowQuality:()=>quality==='low',insideBuilding,chunkAt:(x,z)=>chunks.get(chunkKey(coord(x),coord(z))),blocked:(x,y,z,r)=>blocked(x,y,z,r,EYE,false),clear:clearLine,localChunks,rayAABB,doorShut,floorAt,setAlive,mend,forget,removed,overlap,breakPane,nearness,puff,fragment,ring:pulseRingAt,notify,save,place,openAir,showSafe,showStore,selectTool,
  // Subtitles for what is said to everybody. They never take the place of a conversation.
@@ -952,7 +953,11 @@ const pursuit=new Pursuit(E);Object.assign(E,{isOpen:u=>isOpen(u,hour),takeBus(x
 // A search target saved before the embassy existed may point at the building it replaced.
 if(cover.s.target&&!layout(cover.s.target.ix,cover.s.target.iz).bs.some(b=>b.i===cover.s.target.i&&b.use===cover.s.target.use))cover.s.target=null;
 // Build the near world before the first frame. Outer blocks continue streaming in the background.
-try{lastCenter=chunkKey(coord(player.x),coord(player.z));currentChunk=layout(coord(player.x),coord(player.z));if(!currentChunk.estate)visited.add(lastCenter);desiredChunks(coord(player.x),coord(player.z),true);roomsUpdate(0,true);setTime();damageCount();updateCamera(.016);mapUpdate();$('loading').classList.add('hidden');requestAnimationFrame(animate)}catch(e){console.error(e);$('loading').classList.add('hidden');$('error').classList.remove('hidden');$('error').textContent='The city could not be generated. Try reloading the page.'}
+try{lastCenter=chunkKey(coord(player.x),coord(player.z));currentChunk=layout(coord(player.x),coord(player.z));if(!currentChunk.estate)visited.add(lastCenter);desiredChunks(coord(player.x),coord(player.z),true);roomsUpdate(0,true);setTime();damageCount();updateCamera(.016);mapUpdate();
+ // Shaders are made while the loading screen is up; otherwise the picture freezes at each first look at something, and at dusk. A machine that cannot do it starts without.
+ $('loadingText').textContent='Practising your walk…';await new Promise(r=>setTimeout(r,30));
+ try{const all=samples(mats,geo.box);await prepare(renderer,scene,camera,scene,lampPool);await prepare(renderer,all,camera,scene,lampPool);for(const q of all.children)q.dispose()}catch(e){console.warn('Shaders are made on first use.',e)}
+ $('loading').classList.add('hidden');requestAnimationFrame(animate)}catch(e){console.error(e);$('loading').classList.add('hidden');$('error').classList.remove('hidden');$('error').textContent='The city could not be generated. Try reloading the page.'}
 window.imposter={get seed(){return worldSeed},get position(){return {...player}},get loadedBlocks(){return chunks.size},get explored(){return visited.size},get removed(){return storedDamage},get pending(){return pendingChunks.length},get people(){return life.people.length},get traffic(){return life.cars.length},get time(){return clockText()}};
 document.body.classList.toggle('story',cover.story);cover.render();
 // Testing hooks: only with #dev in the address.

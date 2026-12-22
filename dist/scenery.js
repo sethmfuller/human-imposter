@@ -1,7 +1,7 @@
 // What the embassy's hill looks like. Estate is the land itself: ground, driveway, water, rocks and pinnacles. Like the city's streets it cannot be damaged.
 // buildGrounds() fills one block of it with things that can: walls, the gate, trees and lamps. The shape of the ground is in estate.js.
 import * as THREE from './three.module.min.js';
-import {HEART,EDGE,GATE,HILL,ROAD,DRIVE,COURT,POOLS,RIVER,GRID,N,STEP,riverX,inEstate,heightAt,onDrive,noise} from './estate.js';
+import {HEART,EDGE,GATE,HILL,ROAD,DRIVE,COURT,POOLS,RIVER,GRID,N,STEP,riverX,inEstate,onGrounds,heightAt,onDrive,noise} from './estate.js';
 import {boulder,pinnacle,strip,disc} from './forms.js';
 import {named,raised} from './embassy.js';
 import {U} from './gfx.js';
@@ -103,6 +103,8 @@ export class Estate{
   for(const[x,y,z,w]of this.falls)for(let i=0;i<2;i++)this.fog.push(mk(x+(r()-.5)*w*.5,y+w*.12,z,w*1.2,w*.6,w>6.5?.45:.28))
  }
  update(t,x,z){
+  // From the city, its rocks and slopes are far outside the shadow map; drawing them into it anyway would cost more than the street does.
+  const cast=onGrounds(x,z,undefined,110);if(cast!==this.cast){this.cast=cast;for(const o of this.group.children)if(o.castShadow||o.userData.cast){o.userData.cast=true;o.castShadow=cast}}
   const d=Math.max(Math.abs(x-CX),Math.abs(z-CZ))-EDGE,on=d<215;this.group.visible=on;if(!on)return;const n=U.night.value;this.glow.emissiveIntensity=.35+n*1.9;
   this.river.normalMap.offset.set(0,-(t*.03)%1);const c=this.E.scene.fog.color;for(const s of this.fog){s.position.x=s.userData.x+Math.sin(t*.05+s.userData.k)*5;s.material.opacity=s.userData.o*(.35+.65*U.day.value);s.material.color.copy(c).lerp(WHITE,.35)}
  }

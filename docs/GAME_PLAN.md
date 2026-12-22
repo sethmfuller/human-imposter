@@ -73,7 +73,10 @@ Reviewed from [GEXP's list of Three.js libraries](https://gexpsoftware.com/resou
 |---|---|---|
 | gltfpack, with Three.js's own `GLTFLoader` | **Adopt in milestone 3** | The largest gain in realism is modelled art. This makes it small enough for the web. |
 | Rapier | **Adopted** (v0.21.0) | Rigid bodies for rubble and for cars after a crash. Ragdolls are still open. |
-| N8AO | **Try in milestone 3** | Likely better contact shadows than our own pass. Keep it only if it looks better at the same frame rate. |
+| N8AO | **Try in milestone 3** | Likely better contact shadows than our own pass, and its half-resolution mode may be faster. Keep it only if it looks better at the same frame rate. |
+| KTX2 textures (Three.js's own loader) | **When phones matter** | Our pictures take about 260 MB of graphics memory; WebP only makes the download smaller. |
+| InstancedMesh2, BatchedMesh | **Not now** | Fewer draw calls, but our shaders read `instanceMatrix` directly and would need changes. |
+| WebGPU renderer | **Not now** | Reported slower with many objects, and our shaders would have to be rewritten. |
 | postprocessing | **With N8AO** | N8AO's package expects it. It could replace most of `Post` in `gfx.js`. |
 | three-good-godrays | **Try later** | Light shafts through windows and trees suit the mood. High quality only. |
 | three-mesh-bvh | **When needed** | Speeds up ray tests on detailed meshes. We test simple boxes today, so it would not help yet. |

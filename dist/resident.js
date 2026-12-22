@@ -421,7 +421,7 @@ export class Crowd{
  constructor(scene,renderer){this.scene=scene;this.renderer=renderer;this.models=[];this.loaded=false;this.used=new Map();this.failed=false;this.near=60;this.max=36;this.full=4;this.casts=false}
  get ready(){return this.loaded}
  // A design that fails to load leaves a gap in `models`; its wearers keep the simple body.
- async load(){for(const[i,t]of DESIGNS.entries())try{const m=await new Model(t).load(this.renderer);m.free=[];this.models[i]=m}catch(e){this.failed=true;console.warn('Modelled residents unavailable; using the simple bodies instead.',e)}this.loaded=this.models.some(m=>m)}
+ async load(){for(const[i,t]of DESIGNS.entries())try{const m=await new Model(t).load(this.renderer);m.free=[];if(this.prepare){const r=new(t.six?Hexapod:t.mayor?Mayor:Resident)(this.scene,m);await this.prepare(r.group);m.free.push(r)}this.models[i]=m}catch(e){this.failed=true;console.warn('Modelled residents unavailable; using the simple bodies instead.',e)}this.loaded=this.models.some(m=>m)}
  castShadows(on){this.casts=on}
  // The simple body has two legs, so anybody with six (p.six) is always lent one, right after the wardens.
  // `list` holds {p,d} for everybody in view. The nearest get a body; the rest are drawn simply.

@@ -1,4 +1,4 @@
-import {DRESS} from '../dist/life.js';import {KITS,kitOf,casual,PRINTS,EXTRAS,FRAGMENT} from '../dist/wardrobe.js';import {masonry} from '../dist/masonry.js';
+import {DRESS} from '../dist/life.js';import {KITS,kitOf,casual,PRINTS,EXTRAS,FRAGMENT} from '../dist/wardrobe.js';import {masonry} from '../dist/masonry.js';import {casts,sortCasters,limitShadow} from '../dist/swift.js';
 import * as THREE from '../dist/three.module.min.js';import {paneHit,gapAt} from '../dist/glass.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -263,3 +263,9 @@ test('every job with a uniform has one that can be sewn',()=>{for(const[role,sui
 test('clothes on days off belong to the person, and differ between people',()=>{const prints=new Set(),extras=new Set();for(let i=0;i<2000;i++){const s=i/20,a=casual(s);assert.deepEqual(a,casual(s));assert.ok(PRINTS[a.print]&&(a.extra===null||EXTRAS.includes(a.extra)));prints.add(a.print);extras.add(a.extra)}assert.equal(prints.size,PRINTS.length);assert.equal(extras.size,EXTRAS.length+1)});
 test('mouldings take the place of a box: one unit in size, closed, and without holes in their numbers',()=>{for(const[k,g]of Object.entries(masonry())){const p=g.attributes.position;assert.ok(g.attributes.uv,k);for(const a of[p,g.attributes.normal])for(const v of a.array)assert.ok(Number.isFinite(v),k);if(/fan|dish|louver/.test(k))continue;g.computeBoundingBox();for(const c of'xyz'){assert.ok(Math.abs(g.boundingBox.min[c]+.5)<1e-6&&Math.abs(g.boundingBox.max[c]-.5)<1e-6,k+c)}
  const n=g.toNonIndexed().attributes.position,a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3();let v=0;for(let i=0;i<n.count;i+=3)v+=a.fromBufferAttribute(n,i).dot(b.fromBufferAttribute(n,i+1).cross(c.fromBufferAttribute(n,i+2)))/6;assert.ok(v>.3&&v<=1.0001,k+' '+v)}});
+test('only pieces that would leave a visible shadow are drawn into the shadow map, and none gets lost',()=>{
+ assert.ok(casts('box',[4,3,.3])&&casts('trunk',[.3,4,.3])&&casts('m_crown',[3,.3,.4]));assert.ok(!casts('box',[4,.06,.06])&&!casts('ball',[.14,.13,.14])&&!casts('m_sill',[3,.3,.3])&&!casts('v_taxi_trim',[2,2,5]));
+ const g=new THREE.BoxGeometry(1,1,1),e=(i,w,h,d)=>({index:i,n:i,matrix:new THREE.Matrix4().makeRotationY(i).scale(new THREE.Vector3(w,h,d))}),b={geometry:'box',entries:[e(0,.05,2,.05),e(1,3,3,.3),e(2,.1,.1,.1),e(3,1,1,1)]};
+ assert.equal(sortCasters(b,g),2);assert.deepEqual(b.entries.map(q=>q.n),[1,3,0,2]);assert.deepEqual(b.entries.map(q=>q.index),[0,1,2,3]);
+ const m=new THREE.InstancedMesh(g,new THREE.MeshBasicMaterial(),4);m.castShadow=true;limitShadow(m,2);m.onBeforeShadow();assert.equal(m.count,2);m.onAfterShadow();assert.equal(m.count,4);const o=new THREE.InstancedMesh(g,m.material,4);o.castShadow=true;limitShadow(o,0);assert.equal(o.castShadow,false);
+});

@@ -11,6 +11,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/scans.js`: photographed surfaces, loaded before the city is built. `SURFACES` (names, and the metres one picture covers), `files()` (pure) and `loadScans()`. The pictures in `dist/assets/surfaces/` are made by `tools/pack_surfaces.py` from Poly Haven's (CC0).
 - `dist/probe.js`: `Probe`, pictures of the surroundings that cars, glass and polished stone reflect.
 - `dist/grass.js`: blades of grass near the camera. `patches()` and `minus()` (pure) and `Grass`.
+- `dist/swift.js`: speed. `casts()` (pure: which pieces are worth drawing into the shadow map), `sortCasters()`, `limitShadow()`, and `prepare()`, which compiles shaders ahead.
 - `dist/masonry.js`: carved pieces for façades and roofs (`m_crown`, `m_sill`, `m_bracket`, `m_fan`…), each one unit in size like the box it replaces.
 - `dist/wardrobe.js`: what modelled residents wear. `KITS` (uniforms), `casual()` (pure: clothes on days off), the shader that sews both, and `gear()` (hats, badges, belts, glasses).
 - `dist/models.js`: vehicle, foliage and people geometry, and what is held in the hands: the pistol (`pistolGeometry()`, shared by the player and the wardens), `machineGunGeometry()`, `bazookaGeometry()`, and the hands themselves (`gripGeometry()`, `foreGeometry()`, `fistGeometry()`, `packHandGeometry()`). All guns share the pistol's grip and the same fore-end, so the same two hands fit them. Vehicles face -z, people face +z.
@@ -106,6 +107,8 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `piece()` in `facade()` takes a geometry as its last argument; use the profiles in `masonry.js` for mouldings instead of plain boxes. Every new pair of geometry and material is another draw call per block. `carved()` gives stone houses trim of their own stone.
 - `trimFacade()` adds relief (cornices, corner stones, window surrounds, rain pipes) to existing parts. It must not make parts, draw random numbers or add panes, or saved damage shifts.
 - Distant buildings are plain boxes; `farMaterial()` draws storeys and windows on them. Its table `FAR` repeats `OPENING`, `GF` and `FH` from `game.js`: change both together, or buildings change shape as the player comes near.
+- In a batch, pieces that cast no shadow worth seeing stand last, and the shadow pass stops before them. `sortCasters()` renumbers `e.index` for this, so never keep an index from before `buildMeshes()`. Panes are counted per part and are not affected.
+- Every shader is compiled while the loading screen is up, with the lamps lit and unlit: `samples()` covers all of `mats`, `E.prepare(object)` whatever is made later (modelled residents, before anybody wears them). A new material outside `mats` that is not in the scene at the start should go through it too, or the game stutters at the first look. `renderer.info.programs` shows whether something was missed.
 - `lampPool` is a fixed set of point lights that is shown or hidden as a whole. Changing the number of visible lights recompiles every shader.
 
 ### The embassy and its hill
