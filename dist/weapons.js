@@ -206,7 +206,7 @@ export class Weapons {
         const far = E.camera.position.distanceTo(q); E.sound('boom', Math.max(.2, 1 / (1 + (far / 40) ** 2))); if (!this.calm) this.shake = Math.max(this.shake, Math.min(1, 9 / Math.max(6, far)));
         this.flash(q, 0xfff0c0, 2.6, .16); this.flash(q, 0xff8a2a, 4.6, .42); for (let i = 0; i < 5; i++)this.flash(q.clone().add(V((Math.random() - .5) * 4, Math.random() * 2.6, (Math.random() - .5) * 4)), i % 2 ? 0xffb44a : 0xe8501c, 1.4 + Math.random() * 1.5, .30 + Math.random() * .3);
         E.ring(q); E.puff(q.x, q.y + .6, q.z, 6, 14);
-        let n = 0; for (const p of E.life.people.slice()) if (p.state !== 'down' && Math.hypot(p.x - q.x, p.y + .9 - q.y, p.z - q.z) < r) { if (p.soldier) { E.squad.hurt(p, 60, q.x, q.z); continue } E.life.down(p, q.x, q.z, 4); n++ }
+        let n = 0; for (const p of E.life.people.slice()) if (p.state !== 'down' && Math.hypot(p.x - q.x, p.y + .9 - q.y, p.z - q.z) < r) { if (p.soldier) { E.squad.hurt(p, 60, q.x, q.z, true); continue } E.life.down(p, q.x, q.z, 4); n++ }
         for (const v of E.life.cars.slice()) if (Math.hypot(v.x - q.x, v.z - q.z) < r * .75 && q.y - (v.y || 0) < 4 && q.y - (v.y || 0) > -2) { E.life.cars.splice(E.life.cars.indexOf(v), 1); E.fragment({ x: v.x, y: (v.y || 0) + .8, z: v.z, w: v.W, h: 1.3, d: v.L, color: v.color.getHex() }, 12); E.puff(v.x, (v.y || 0) + 1, v.z, 3, 5) }
         // The player may have driven far enough for the block to unload. Its damage waits until it is loaded again.
         const cut = E.chunkAt(q.x, q.z)?.detail ? this.wreck(q, r) : (this.late.push({ q, r }), 0); E.physics.blast(q, r);

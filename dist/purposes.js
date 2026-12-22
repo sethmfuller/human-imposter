@@ -36,6 +36,8 @@ export const USES={
  garage:{label:'Auto repair',open:[7,20],sign:['#1d2c3f','#ffb02e'],ground:'garage',upper:'office',names:['PISTON BROS. AUTO','WRENCH & WHEEL']},
  // The seat of the mayor. Not in MIX either; cityhall.js builds it.
  cityhall:{label:'City Hall',open:[8,18],names:['CITY HALL']},
+ // The prison; prison.js builds it.
+ prison:{label:'Prison',open:[0,24],names:['THE GUEST HOUSE']},
  // The player's own building. It is never in MIX; embassy.js builds it.
  embassy:{label:'Your headquarters',open:[0,24],names:['THE EMBASSY']}
 };

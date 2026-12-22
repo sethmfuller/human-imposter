@@ -32,6 +32,7 @@ Alternatively, run `python3 -m http.server 8000 --directory dist`.
 - `dist/address.js` — the mayor's daily speech at noon
 - `dist/heist.js` — money, bank vaults and the safe in the embassy
 - `dist/basement.js`, `dist/soldier.js`, `dist/squad.js` — the hidden basement of the embassy, and the player's soldiers
+- `dist/capture.js`, `dist/prison.js` — wounded and captured soldiers, the armoured wagon, and the prison they are taken to
 - `dist/crew.js` — the alien repair crew that puts damaged blocks back together
 - `dist/bodywork.js` — what bullets do to cars: broken windows, flat tires, holes
 - `dist/glass.js` — windows that shatter when shot
@@ -63,6 +64,8 @@ Weapons are always at hand: **1** punch, **2** pistol (unlimited ammunition), **
 What you destroy does not stay destroyed. About 20 seconds after the last damage on a block, an orange Housekeeper truck (orange on the map) drives there and a crew floats the pieces back into place. They wait while you are inside the building. Knock them out or blow up the truck and another comes later. Blocks you leave behind are repaired while you are away. Only the embassy is yours to repair.
 
 There is one odd book in the office of your embassy. Pull it out, ride down, and beam in Sergeant Okafor and three troopers. **Z**: follow me, **X**: hold here, **V**: attack what is in the middle of the view. Being seen with them raises suspicion, and a fight gives you away.
+
+A soldier who goes down is wounded: press **E** beside them, or let a comrade help. Wardens who get there first march them to an armoured wagon. Stop it (shoot the tires, block the road, then force the back doors), or they end up in the Guest House, marked **P** on the map, until somebody gets them out: pick the locks or blow up the bars, walk in dressed as a warden with forged papers, or send your squad from the table in the basement.
 
 You have 100 health. Wardens shoot during a chase, and moving cars hurt: both cost health, which returns after a few seconds without harm. At zero you wake up in the embassy without the money you carried. Wardens patrol on foot and beside parked police cars; if you drive away they get in and follow. Your own car kills anybody you hit at speed, and people notice.
 

@@ -361,7 +361,7 @@ export class Trooper extends Resident{
   B['sleeve'+s].goal.slerpQuaternions(B['clavicle'+s].goal,up.goal,.5)
  }
  finish(p,t,o){
-  const dt=clamp(t-this.clock,0,.05);super.finish(p,t,o);if(p.state==='down')return;
+  const dt=clamp(t-this.clock,0,.05);super.finish(p,t,o);if(p.state==='down'||p.unarmed)return;
   const S=this.S=this.size*p.scale,B=this.B,f=this.barrel,g=this.gun,w=this.raised+=((p.act==='ready'?1:0)-this.raised)*Math.min(1,dt*9),wrist=(s,out)=>out.setFromMatrixPosition(B['hand'+s].o.matrixWorld).add(this.palm(s,this.D.get('hand'+s),this.w).applyQuaternion(this.group.quaternion));
   wrist('_r',g);wrist('_l',f);f.sub(g).normalize();
   const ahead=this.v.set(0,0,1).applyQuaternion(this.group.quaternion);f.lerp(ahead,w).normalize();

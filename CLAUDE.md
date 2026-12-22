@@ -48,6 +48,8 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/basement.js`: what is under the embassy. `call()` (pure: when the lift goes) and `Basement` (the odd book, the lift in the office floor, the chamber, the console, the columns of light).
 - `dist/soldier.js`: `soldierGeometry()`: the simple armour, worn only while the models are missing, and the rifle.
 - `dist/squad.js`: what soldiers do. `slot()`, `inLine()`, `stepAside()`, `choose()` and `rival()` (pure) and `Squad` (orders, following, fighting, radio, the panel).
+- `dist/capture.js`: soldiers who go down. `Army` (who is in prison or dead, saved), `chances()`, `raid()` and `nearest()` (pure) and `Capture` (wounds, arrests, the armoured wagon, prisoners, rescues).
+- `dist/prison.js`: the prison on block -5,0, hand-made and the same in every world: outer wall, cells, reception, guard room. `CELLS`, `berth()`, `inYard()` and `forbidden()` are pure.
 - `dist/scenery.js`: what the hill looks like: `Estate` (land, driveway, water, rocks, mist) and `buildGrounds()` (outer wall, gate, trees, lamps).
 - `dist/forms.js`: curved shapes for both (shells, discs, the great tree, the ship, pinnacles).
 - `dist/nav.js`: walkable grid and A* pathfinding. `dist/poses.js`: activity poses and walk/run cycles.
@@ -142,6 +144,18 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - On cars `unit` is `true`; on people it is the car they stand beside. Use `isCar()` where both can come.
 - In story mode, being seen with them is the offence `army`, and a fight exposes the player. Wardens on patrol are only attacked on an order.
 - Whatever takes the player to the embassy calls `squad.retreat()`. The squad is not saved.
+
+### Capture and the prison
+- This is step 2 of the invasion. A soldier's `state` is `squad`, `down` (with `p.wound` while they can be saved), `captive` (walking, led by a warden with state `escort`), `caged` (in the wagon) or `cell`. Only `squad` and wounded ones are in `squad.members`; `Capture.step()` moves the others.
+- `p.leader` marks a leader, `p.no` is only the place in the squad (0 for Okafor, 1 to 7 for troopers). The name is who they are: use it to find somebody in `army`.
+- Bullets only wound. A blast kills a trooper at once. When time runs out a trooper dies; a leader gets up again.
+- `w.seize` is the wounded soldier a warden goes for; `Life.hunt()` then ignores the player. It gives way to `w.foe`, so nobody is arrested while a comrade nearby still fights.
+- The wagon is a truck of the repair crew (`crew.bay()`, `crew.arrive()`) with `c.wagon`; `works` keeps it from being removed. `capture.job.state` is `come`, `load`, `go` or `unload`. `halt()` stops it, `unlock()` frees everybody inside.
+- Whatever takes the player to the embassy calls `capture.abandon()` before `squad.retreat()`: the wounded and captives go to prison.
+- Prisoners are people only while the block is loaded in detail (`cells()`). The front of an opened cell has `occupied` set, like a taken car; `cells()` puts it back when somebody new moves in.
+- `capture.pass` runs while forged transfer papers are believed. Soldiers are then `unarmed` and not the offence `army`.
+- Part IDs are `-5,0:prison/<name>#n`: add and reorder entries, never rename them. `prison: 1` in the world save means it knows the prison.
+- Who is held and who is dead is saved under `human-imposter-army-v1`; only a new world clears it.
 
 ### City Hall and the mayor
 - `makeLayout()` returns `hallLayout()` for block 0,1 (`civic: true`), and `createChunk()` calls `buildHall()`. Part IDs are `0,1:hall/<name>#n`, by the same rules as in the embassy: add and reorder entries, never rename them.

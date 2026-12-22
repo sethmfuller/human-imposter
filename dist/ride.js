@@ -40,7 +40,7 @@ export class Rides{
  // The nearest vehicle with a back that the player can climb into.
  near(){
   const E=this.E,pl=E.player;if(this.on||E.getVehicle())return null;let best=null,min=1e9;
-  for(const c of[...E.life.cars,...this.standing()]){if(c.wreck)continue;const V=VEHICLES[c.type],D=V.deck,H=V.hold;if(!D&&!H||Math.abs(pl.y-(c.y||0))>1.3||Math.abs(c.x-pl.x)+Math.abs(c.z-pl.z)>9)continue;
+  for(const c of[...E.life.cars,...this.standing()]){if(c.wreck||c.wagon&&!E.capture.aboard.length)continue;const V=VEHICLES[c.type],D=V.deck,H=V.hold;if(!D&&!H||Math.abs(pl.y-(c.y||0))>1.3||Math.abs(c.x-pl.x)+Math.abs(c.z-pl.z)>9)continue;
    const[u,v]=toCar(c,pl.x,pl.z),d=H?atDoors(H,u,v,c.v)?v-H.door:null:c.empty&&!beside(D,v)?null:reach(D,u,v,c.v);if(d!==null&&d<min){min=d;best=c}}
   return best
  }
@@ -66,7 +66,7 @@ export class Rides{
   const f=this.force,E=this.E,pl=E.player;if(!f)return;const[u,v]=toCar(f.c,pl.x,pl.z);
   if(!E.life.cars.includes(f.c)||E.getVehicle()||!atDoors(VEHICLES[f.c.type].hold,u,v,f.c.v,true)){this.force=null;E.notify('The truck got away.');return}
   f.t+=dt;if((f.tick-=dt)<=0){f.tick=.55;E.sound('set',.8)}if(f.t<FORCE)return;
-  this.force=null;E.sound('carOpen');f.c.wait=1.1;this.swing(f.c,1);// In a hi-vis vest, whoever opens the repair truck belongs to it.
+  this.force=null;if(E.capture.unlock(f.c))return;E.sound('carOpen');f.c.wait=1.1;this.swing(f.c,1);// In a hi-vis vest, whoever opens the repair truck belongs to it.
   const mate=f.c===E.crew.truck&&E.cover.me.as==='vest';if(!mate)E.cover.event('breakin',pl.x,pl.z);const seen=!mate&&E.cover.story&&E.cover.watch>0;this.board(f.c);
   if(seen){this.on.report=REPORT;E.notify('Somebody saw you get in. They are telling the wardens.')}
  }

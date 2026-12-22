@@ -1,4 +1,4 @@
-// The player's soldiers: Sergeant Okafor and three troopers. Orders go to the leader, who answers by radio; the squad works out the rest.
+// The player's soldiers: Sergeant Okafor and three troopers, and up to four more who were freed from prison (capture.js). Orders go to the leader, who answers by radio; the squad works out the rest.
 // Pure: SLOTS, slot(), inLine(), stepAside(), choose(), rival(), NEXT. Squad moves them, lets them fight, and draws the panel.
 import * as THREE from './three.module.min.js';
 import {buildNav,findPath,toCar} from './nav.js';
@@ -7,15 +7,17 @@ import {SOLDIER,SERGEANT} from './resident.js';
 import {aimChance} from './pursuit.js';
 import {MARKS,BOARD} from './basement.js';
 import {LIFT,CHAMBER,CELL} from './ground.js';
+import {BLEED} from './capture.js';
 
 const TAU=Math.PI*2,rnd=(a,b)=>a+Math.random()*(b-a),angle=a=>Math.atan2(Math.sin(a),Math.cos(a)),$=id=>document.getElementById(id),pick=a=>a[Math.floor(Math.random()*a.length)];
-const NAMES=['Sergeant Okafor','Trooper Two','Trooper Three','Trooper Four'],HP=[120,75,75,75];
+const FULL=4,full=p=>p.leader?120:75;
+export const LEADER='Sergeant Okafor'; // the squad's leader has number 0; troopers have 1 to 7
 const SEE=32,LEASH=13,WOUND=14,DOWNED=3,BURST=3,GAP=.11,AIM=.7,TOUGH=9; // metres a soldier sees; how far from the player they stop to fight; a warden's bullet; bullets that take a warden out; rounds in a burst and seconds between them; a warden's aim; bullets until a crew leaves its car
-// A police car; people have a unit too, the car they stand beside.
-const isCar=q=>q.unit===true;
+// A police car, or a wagon with prisoners; people have a unit too, the car they stand beside.
+const isCar=q=>q.unit===true||!!q.wagon;
 const CRUMB=1.2,TRAIL=160; // metres between two points of the player's trail, and how many are kept
 // Where each of them walks: metres to the player's right, and behind. Never in front, where the player shoots.
-export const SLOTS=[[1.8,.7],[-1.9,1.1],[3.1,2.5],[-3.2,2.9]];
+export const SLOTS=[[1.8,.7],[-1.9,1.1],[3.1,2.5],[-3.2,2.9],[1.5,3.4],[-1.4,4],[2.9,5],[-2.9,5.4]];
 // The place for number i beside somebody at (x, z) who heads towards yaw (as the player's: 0 is north, -z).
 export function slot(i,x,z,yaw){const[r,b]=SLOTS[i%SLOTS.length],s=Math.sin(yaw),c=Math.cos(yaw);return[x+c*r+s*b,z-s*r+c*b]}
 // Whether q stands within r metres of the line from a to b, a little before a's own feet excluded.
@@ -42,7 +44,15 @@ const SAY={
  car:['Those are people going to work. No.'],
  contact:['Contact.','Wardens. Here we go.','They have noticed us. Four humans in armour. Who could have guessed.'],
  quiet:['That was the last of them. Anybody hurt? Do not answer if you are.','Quiet again. I give it a minute.'],
- late:['Go. We will catch up.']
+ late:['Go. We will catch up.'],
+ up:['I am up. I have slept worse.','Still here. It takes more than a stick.'],
+ loose:['Loose again. Somebody give me a rifle.','They tied a very decorative knot.'],
+ freed:['Out. Which way is home?','Thank you. I was starting to like the soup.','Nobody signs the guest book. Move.'],
+ quietly:['We just walk out? We just walk out. Do not run. Do not wave.'],
+ armed:['Far enough. Weapons back in hand.'],
+ raid:['The prison. Understood. Leave a light on.'],
+ rescued:['We have them. Everybody is hungry and nobody wants soup.'],
+ beaten:['They were ready for us. We could not get to the cells.']
 };
 const TALK={leader:['I have fought in worse places. None of them waved at me.','If anybody asks, we are a marching band.','They clap when we walk past. I do not like it.','You point. We go. That is the whole arrangement.','I was told there would be a briefing. Was the book the briefing?'],trooper:['Sergeant does the talking.','All good behind this helmet. Probably.','One of them asked me where I bought my face.','I have been saluted by a dog with six legs.']};
 
@@ -57,27 +67,33 @@ export class Squad{
  followers(){return this.order.kind==='follow'?this.up:[]}
  say(kind,urgent=true){const p=this.chief;if(!p||!urgent&&this.hush>0)return;this.hush=6;p.talk=2.6;this.E.sound('radio');this.E.caption({name:p.name,what:'Radio',line:pick(SAY[kind])},3.6)}
  // ---------- Arriving ----------
- missing(){return NAMES.map((_,i)=>i).filter(i=>!this.members.some(p=>p.no===i))}
+ missing(){
+  const C=this.E.capture,out=[],M=this.members;if(!M.some(p=>p.leader)&&!C.gone(LEADER))out.push(0);const n=M.filter(p=>!p.leader).length;for(let i=1,k=n;k<FULL-1;i++)if(!M.some(p=>p.no===i)){out.push(i);k++}return out
+ }
+ // A free number for somebody who joins, or -1.
+ room(leader,used=[]){for(let i=leader?0:1;i<(leader?1:SLOTS.length);i++)if(!this.members.some(p=>p.no===i)&&!used.includes(i))return i;return-1}
  away(){return this.up.filter(p=>!this.E.basement.inside(p)&&!this.E.basement.riding(p))}
- beamHint(){if(this.due>0)return null;const n=this.missing().length;return n===4?'E · Beam in your soldiers':n?'E · Beam in '+n+(n===1?' replacement':' replacements'):this.away().length?'E · Call everybody back here':'Everybody is here'}
+ beamHint(){if(this.due>0)return null;if(this.E.capture.away)return'Your squad is at the prison';const n=this.missing().length;return n&&!this.members.length?'E · Beam in your soldiers':n?'E · Beam in '+n+(n===1?' replacement':' replacements'):this.away().length?'E · Call everybody back here':'Everybody is here'}
  // Empty places are filled, and whoever is somewhere else comes back through the light.
  call(){
-  if(this.due>0)return;const E=this.E,n=this.missing(),gone=this.away(),back=gone.map(p=>{E.basement.column(p.x,p.y,p.z,()=>{},14);const o={i:p.no,hp:p.hp};this.drop(p);return o}),all=[...n.map(i=>({i})),...back].sort((a,b)=>(a.i||9)-(b.i||9));
-  if(!all.length){E.notify('Everybody is here.');return}this.bring(all,n.length===4?'hello':n.length?'more':'back');E.sound('set')
+  if(this.due>0||this.E.capture.away)return;const E=this.E,first=!this.members.length,n=this.missing(),gone=this.away(),back=gone.map(p=>{E.basement.column(p.x,p.y,p.z,()=>{},14);const o={i:p.no,hp:p.hp,q:{name:p.name,leader:p.leader}};this.drop(p);return o}),all=[...n.map(i=>({i})),...back].sort((a,b)=>(a.i||9)-(b.i||9));
+  if(!all.length){E.notify('Everybody is here.');return}this.bring(all,first&&!n[0]?'hello':n.length?'more':'back');E.sound('set')
  }
  bring(all,word){
   this.E.life.crowd.fetch();
-  const E=this.E;this.order={kind:'follow'};this.due=all.length;this.line=word;this.queue=all.map((o,k)=>({...o,at:.5+k*.6}))
+  const E=this.E,used=[];for(const o of all){o.i??=this.room(o.q?.leader,used);used.push(o.i)}all=all.filter(o=>o.i>=0);if(!all.length)return;this.order={kind:'follow'};this.due=all.length;this.line=word;this.queue=all.map((o,k)=>({...o,at:.5+k*.6}))
  }
- make(i,x,y,z,hp=HP[i]){
-  this.E.life.crowd.fetch();
-  const L=this.E.life,p=L.person({role:i?'Trooper':'Sergeant',staff:true,six:0});
-  Object.assign(p,{soldier:true,no:i,hp,name:NAMES[i],plain:true,look:i?SOLDIER:SERGEANT,original:true,kit:null,print:null,extra:null,six:false,style:null,hat:null,over:null,coat:null,skirt:null,bag:null,dog:null,tail:false,female:false,kid:false,kind:0,wide:1,scale:i?1.02+i*.012:1.03,x,y,z,ch:null,room:null,state:'squad',act:'rifle',yaw:Math.PI*1.5,v:0,vy:0,reload:rnd(.3,1),burst:0,gap:0,target:null,seen:false,re:0,path:null,crumb:-1,stuck:0,lost:0,calm:9,stun:0,muzzle:new THREE.Vector3(),dist:0});
-  this.members.push(p);this.members.sort((a,b)=>a.no-b.no);return p
+ make(i,x,y,z,hp,q){const C=this.E.capture;q||={leader:!i,name:i?C.recruit():LEADER};const p=this.body(q,x,y,z);p.no=i;if(hp)p.hp=hp;this.members.push(p);this.members.sort((a,b)=>a.no-b.no);return p}
+ // Somebody who is already in the city joins.
+ enlist(p){p.no=this.room(p.leader);p.state='squad';p.crumb=-1;this.members.push(p);this.members.sort((a,b)=>a.no-b.no);this.render()}
+ // q: {name, leader}. The body alone; prisoners have one too.
+ body(q,x,y,z){
+  this.E.life.crowd.fetch();const i=q.leader?0:1,L=this.E.life,p=L.person({role:i?'Trooper':'Sergeant',staff:true,six:0});
+  Object.assign(p,{soldier:true,leader:!i,no:i,hp:i?75:120,name:q.name,plain:true,look:i?SOLDIER:SERGEANT,original:true,kit:null,print:null,extra:null,six:false,style:null,hat:null,over:null,coat:null,skirt:null,bag:null,dog:null,tail:false,female:false,kid:false,kind:0,wide:1,scale:i?1.02+q.name.length%5*.012:1.03,x,y,z,ch:null,room:null,state:'squad',act:'rifle',yaw:Math.PI*1.5,v:0,vy:0,reload:rnd(.3,1),burst:0,gap:0,target:null,seen:false,re:0,path:null,crumb:-1,stuck:0,lost:0,calm:9,stun:0,muzzle:new THREE.Vector3(),dist:0});L.people.includes(p)||L.people.push(p);return p
  }
  drop(p){const i=this.members.indexOf(p);if(i>=0)this.members.splice(i,1);this.E.life.remove(p)}
  // The player was carried off to the embassy: the soldiers come back to the pad.
- retreat(){const L=this.up;this.trail=[];this.first=0;this.order={kind:'follow'};for(const p of L){const[x,z]=MARKS[p.no];Object.assign(p,{x,z,y:CHAMBER.floor+.15,vy:0,target:null,path:null,crumb:-1,aboard:false,lost:0,stun:0})}}
+ retreat(){const L=this.up;this.trail=[];this.first=0;this.order={kind:'follow'};for(const p of L){const[x,z]=MARKS[p.no];Object.assign(p,{x,z,y:CHAMBER.floor+.15,vy:0,target:null,tend:null,path:null,crumb:-1,aboard:false,lost:0,stun:0})}}
  reset(){for(const p of this.members.slice())this.drop(p);this.trail=[];this.first=0;this.order={kind:'follow'};this.queue=[];this.due=0}
  // ---------- Orders ----------
  give(kind){
@@ -91,27 +107,28 @@ export class Squad{
  aimed(){
   const E=this.E,W=E.weapons;W.eye();const o=W.o.clone(),d=W.d.clone(),see=(x,y,z)=>{const dx=x-o.x,dy=y-o.y,dz=z-o.z,l=Math.hypot(dx,dy,dz)||1;return{l,c:(dx*d.x+dy*d.y+dz*d.z)/l}};const off=q=>q.l*Math.sqrt(Math.max(0,1-q.c*q.c));let best=null,s=.978,civil=null,cs=0;
   for(const p of E.life.people){if(p.soldier||p.state==='down')continue;const{l,c}=see(p.x,p.y+1.1,p.z);if(l>60)continue;if(p.warden){if(c>s&&E.clear(o.x,o.y,o.z,p.x,p.y+1.2,p.z)){s=c;best=p}}else if(c>cs&&l<35&&off({l,c})<.55&&E.clear(o.x,o.y,o.z,p.x,p.y+1.2,p.z)){cs=c;civil='civilian'}}
-  if(!best)for(const c of E.life.cars){const q=see(c.x,(c.y||0)+.8,c.z);if(q.l>60)continue;if(c.unit&&c.crew.length){if(q.c>.985)best=c}else if(!c.empty&&!c.unit&&off(q)<1.1)civil||='car'}
+  if(!best)for(const c of E.life.cars){const q=see(c.x,(c.y||0)+.8,c.z);if(q.l>60)continue;if(c.wagon?this.lives(c):c.unit&&c.crew.length){if(q.c>.985)best=c}else if(!c.empty&&!c.unit&&off(q)<1.1)civil||='car'}
   if(best)return{who:best,x:best.x,y:best.y||0,z:best.z};if(civil)return{no:civil};
   const h=W.cast(o,d,75),q=h?h.point:o.clone().addScaledVector(d,30);if(h){q.addScaledVector(d,-.6)}const y=E.floorAt(q.x,q.z,q.y,q.y);return{who:null,x:q.x,y,z:q.z}
  }
  // ---------- Wounds ----------
- hurt(p,n,x,z){
-  if(p.state==='down')return;p.hp-=n;p.calm=0;if(p.hp>0){this.render();return}
-  const E=this.E;p.hp=0;E.life.down(p,x,z,1.4);p.until=E.life.t+4.5;p.target=null;E.notify(p.name+' is down');
-  if(this.up.length){E.sound('radio');E.caption({name:this.chief.name,what:'Radio',line:p.no?NAMES[p.no].split(' ')[1]+' is down.':'Sergeant is down. I have the squad.'},3.4)}else E.notify('Your squad is gone. Beam in another one from the basement.');this.render()
+ // At the end of their strength they are only wounded (capture.js), except that a blast kills a trooper.
+ hurt(p,n,x,z,blast=false){
+  if(p.state!=='squad')return;p.hp-=n;p.calm=0;if(p.hp>0){this.render();return}
+  const E=this.E;p.hp=0;E.life.down(p,x,z,1.4);p.target=null;if(blast&&!p.leader){p.until=E.life.t+4.5;E.capture.killed(p);E.notify(p.name+' is dead')}else{E.capture.wound(p);E.notify(p.name+' is wounded. Get to them before the wardens do')}
+  if(this.up.length){E.sound('radio');E.caption({name:this.chief.name,what:'Radio',line:p.leader?'Sergeant is down. I have the squad.':p.name.replace('Trooper ','')+' is down.'},3.4)}this.render()
  }
  // The light takes the fallen home.
  fallen(p){if(p.fetched)return;p.fetched=true;this.E.basement.column(p.x,p.y,p.z,()=>this.drop(p),12)}
  // ---------- Sight ----------
  sees(p,q){const E=this.E,h=isCar(q)?.95:1.2;return E.clear(p.x,p.y+1.38,p.z,q.x,(q.y||0)+h,q.z)}
- lives(q){return q&&(isCar(q)?q.crew.length>0&&!q.leaving&&this.E.life.cars.includes(q):!q.dead&&q.state!=='down'&&!q.leaving)}
+ lives(q){return q&&(q.wagon?this.E.capture.moving(q):isCar(q)?q.crew.length>0&&!q.leaving&&this.E.life.cars.includes(q):!q.dead&&q.state!=='down'&&!q.leaving)}
  get free(){return this.order.kind==='attack'?this.order.who:null}
  // Everybody they may shoot at. Wardens who only stand guard are left alone until somebody says otherwise.
- enemies(){const E=this.E,o=this.order,all=o.kind==='attack';return[...E.life.people.filter(p=>p.warden&&this.lives(p)&&(p.state==='hunt'||p===o.who||all&&this.fought&&Math.hypot(p.x-o.x,p.z-o.z)<20)),...E.life.cars.filter(c=>c.unit&&this.lives(c)&&(c.siren||c===o.who))]}
+ enemies(){const E=this.E,o=this.order,all=o.kind==='attack';return[...E.life.people.filter(p=>p.warden&&this.lives(p)&&(p.state==='hunt'||p.state==='escort'||p===o.who||all&&this.fought&&Math.hypot(p.x-o.x,p.z-o.z)<20)),...E.life.cars.filter(c=>(c.unit||c.wagon)&&this.lives(c)&&(c.siren||c.wagon||c===o.who))]}
  look(){
   const E=this.E,foes=this.enemies(),L=this.up,pl=E.player,range=this.order.kind==='attack'?SEE+8:SEE;
-  for(const p of L){const list=onGrounds(p.x,p.z,CELL)?[]:foes.map(q=>({q,d:Math.hypot(q.x-p.x,q.z-p.z)})).filter(o=>o.d<range).sort((a,b)=>a.d-b.d).slice(0,6);for(const o of list)o.seen=this.sees(p,o.q);p.target=choose(list,p.target,this.order.who);p.seen=!!p.target}
+  for(const p of L){const list=onGrounds(p.x,p.z,CELL)||p.unarmed?[]:foes.map(q=>({q,d:Math.hypot(q.x-p.x,q.z-p.z)})).filter(o=>o.d<range).sort((a,b)=>a.d-b.d).slice(0,6);for(const o of list)o.seen=this.sees(p,o.q);p.target=choose(list,p.target,this.order.who);p.seen=!!p.target}
   if(L.some(p=>p.target)){if(this.quiet>8&&this.met!==true){this.say('contact',false)}this.met=true;this.quiet=0}
   // Wardens turn on the soldiers they can see.
   for(const w of E.life.people)if(w.warden){if(w.state!=='hunt'||w.ride){w.foe=null;continue}
@@ -122,7 +139,7 @@ export class Squad{
  // Whether there is a fight around the player, which nobody forgets just because the player hides.
  get fighting(){const pl=this.E.player;return this.quiet<3&&this.up.some(p=>p.target&&Math.hypot(p.x-pl.x,p.z-pl.z)<45)}
  // Whether residents can tell that these soldiers belong to the player.
- get company(){return this.up.some(p=>p.dist<16&&Math.abs(p.y-this.E.player.y)<3)}
+ get company(){return this.up.some(p=>!p.unarmed&&p.dist<16&&Math.abs(p.y-this.E.player.y)<3)}
  // ---------- Fire ----------
  loud(p){
   const E=this.E,first=!this.fought;this.fought=true;if(this.loudT>0)return;this.loudT=.8;E.life.scare(p.x,p.z,22);
@@ -131,7 +148,7 @@ export class Squad{
  fire(p){
   const E=this.E,t=p.target,d=Math.hypot(t.x-p.x,t.z-p.z),y=p.y+1.38,x=p.x+Math.sin(p.yaw)*.75,z=p.z+Math.cos(p.yaw)*.75,hit=Math.random()<aimChance(d,0)*.5,near=E.nearness(p.x,p.z);
   if(p.burst%2===0||p.dist<12)E.sound('mg',.55*near);this.loud(p);const got=E.weapons.incoming(x,y,z,t.x,(t.y||0)+(isCar(t)?.95:1.2),t.z,hit,0x9fe0ff);
-  if(isCar(t)){t.pounded=(t.pounded||0)+1;if(t.pounded>=TOUGH&&t.crew.length){t.pounded=0;t.v=0;E.pursuit.alight(t)}return}
+  if(t.wagon){if(got)E.capture.struck(t);return}if(isCar(t)){t.pounded=(t.pounded||0)+1;if(t.pounded>=TOUGH&&t.crew.length){t.pounded=0;t.v=0;E.pursuit.alight(t)}return}
   if(!got)return;t.shots=(t.shots||0)+1;if(t.shots>=DOWNED){E.life.down(t,p.x,p.z,1.6);p.target=null}else{t.stun=Math.max(t.stun||0,.28);E.puff(t.x,t.y+1.2,t.z,.22,1)}
  }
  // Wardens' shots at soldiers. Those at the player are in pursuit.js.
@@ -144,9 +161,10 @@ export class Squad{
  // The point somebody should walk to: {x, z, y, trail}. trail: the player went there, so their steps show the way. stay: do not move at all.
  goal(p){
   const E=this.E,o=this.order,B=E.basement,pl=E.player,i=this.up.indexOf(p);
+  if(p.tend)return{x:p.tend.x,z:p.tend.z,y:p.tend.y,loose:1.1};
   if(o.kind==='follow'){
    const mine=B.level(p),his=B.level(pl),on=B.riding(pl)&&!E.getVehicle(),near=Math.hypot(p.x-LIFT.x,p.z-LIFT.z);
-   if(near<45&&(on||mine!==his)){const[x,z]=BOARD[p.no];if(B.riding(p)||B.at===mine)return{x,z,y:p.y,board:true};if(near<3.4)return null;return{x:LIFT.x+(mine==='top'?2.4:3),z:LIFT.z+(p.no-1.5)*.8,y:p.y,trail:mine==='top'}}
+   if(near<45&&(on||mine!==his)){const[x,z]=BOARD[p.no];if(B.riding(p)||B.at===mine)return{x,z,y:p.y,board:true};if(near<3.4)return null;return{x:LIFT.x+(mine==='top'?2.4:3),z:LIFT.z+(p.no%4-1.5)*.8,y:p.y,trail:mine==='top'}}
    if(E.getVehicle()&&p.dist>9)return{x:pl.x,z:pl.z,y:pl.y,trail:true};
    const[x,z]=slot(i,pl.x,pl.z,this.head);if(p.dist<14&&!E.blocked(x,pl.y+.05,z,.3)&&E.clear(pl.x,pl.y+.6,pl.z,x,pl.y+.6,z)&&Math.abs(E.floorAt(x,z,pl.y,pl.y)-pl.y)<.5)return{x,z,y:pl.y,trail:true};
    const c=this.trail[Math.max(0,this.trail.length-2-i)];return c&&Math.abs(c.y-pl.y)<1.5&&Math.hypot(c.x-pl.x,c.z-pl.z)>1.1?{...c,trail:true}:p.dist>3?{x:pl.x,z:pl.z,y:pl.y,trail:true}:null
@@ -166,13 +184,15 @@ export class Squad{
   const ch=E.chunkAt(p.x,p.z);if(!ch?.detail||ch.l.estate||ch.l.valley||p.y>1||p.y<-.5)return;const R=20.4,fit=(v,c)=>Math.max(c-R,Math.min(c+R,v)),L=ch.l,to=E.chunkAt(g.x,g.z);let gx=g.x,gz=g.z;
   if(to!==ch){const dx=g.x-L.x,dz=g.z-L.z,ex=fit(g.x,L.x),ez=fit(g.z,L.z),out=Math.abs(p.x-L.x)>R-.6||Math.abs(p.z-L.z)>R-.6;if(out&&Math.hypot(p.x-ex,p.z-ez)<1.6){const X=Math.abs(dx)>Math.abs(dz)?L.x+Math.sign(dx)*CELL:L.x,Z=Math.abs(dx)>Math.abs(dz)?L.z:L.z+Math.sign(dz)*CELL;p.path=[[fit(p.x,X),fit(p.z,Z)]];p.i=0;return}gx=ex;gz=ez}
   if(Math.abs(p.x-L.x)>21||Math.abs(p.z-L.z)>21){p.path=[[fit(p.x,L.x),fit(p.z,L.z)]];p.i=0;return}
-  const n=ch.nav||=buildNav(ch,null,E.activePart);p.path=findPath(n,p.x,p.z,gx,gz);p.i=0
+  // Something on the road beside this block: to the kerb, and then straight on.
+  const kerb=to===ch&&(Math.abs(gx-L.x)>R||Math.abs(gz-L.z)>R);if(kerb){gx=fit(gx,L.x);gz=fit(gz,L.z)}
+  const n=ch.nav||=buildNav(ch,null,E.activePart);p.path=findPath(n,p.x,p.z,gx,gz);p.i=0;if(kerb&&p.path)p.path.push([g.x,g.z])
  }
  // One step towards g, round what is in the way. Returns the distance that was left.
  walk(p,g,dt){
   const E=this.E,all=Math.hypot(g.x-p.x,g.z-p.z);if((p.re-=dt)<=0){p.re=rnd(.3,.45);this.way(p,g)}
   let q=[g.x,g.z];if(p.path){let n=p.path[p.i];while(n&&Math.hypot(n[0]-p.x,n[1]-p.z)<.4)n=p.path[++p.i];if(n)q=n;else p.path=null}
-  const dx=q[0]-p.x,dz=q[1]-p.z,d=Math.hypot(dx,dz)||.01,v=all>9?8.9:all>3.2?7:all>1.8?4.6:2.1,sp=g.board?Math.min(v,3.4):v,car=E.life.ownCar(),pl=E.player,you=!E.getVehicle();let ux=dx/d,uz=dz/d;
+  const dx=q[0]-p.x,dz=q[1]-p.z,d=Math.hypot(dx,dz)||.01,v=all>9?8.9:all>3.2?7:all>1.8?4.6:2.1,sp=Math.min(v,g.board?3.4:g.slow||9),car=E.life.ownCar(),pl=E.player,you=!E.getVehicle();let ux=dx/d,uz=dz/d;
   // Room for one another.
   for(const m of this.up){if(m===p)continue;const ax=p.x-m.x,az=p.z-m.z,r=Math.hypot(ax,az);if(r<.95&&r>.01&&Math.abs(m.y-p.y)<1){ux+=ax/r*(.95-r)*1.3;uz+=az/r*(.95-r)*1.3}}
   const l=Math.hypot(ux,uz)||1;ux/=l;uz/=l;
@@ -197,8 +217,9 @@ export class Squad{
  }
  // ---------- One soldier ----------
  step(p,dt){ // called by Life.step()
-  const E=this.E,pl=E.player;p.calm+=dt;if(p.calm>7&&p.hp<HP[p.no])p.hp=Math.min(HP[p.no],p.hp+dt*3);
-  const hold=p.aboard;p.v=0;p.ch=null;if(this.rejoin(p,dt))return;
+  if(p.state!=='squad')return this.E.capture.step(p,dt);
+  const E=this.E,pl=E.player;p.calm+=dt;if(p.calm>7&&p.hp<full(p))p.hp=Math.min(full(p),p.hp+dt*3);
+  const hold=p.aboard;p.v=0;p.ch=null;if(!p.tend&&this.rejoin(p,dt))return;
   // Where the city is not loaded there is nothing to stand on or walk around.
   const ch=E.chunkAt(p.x,p.z);if(p.dist>75&&!ch?.detail)return;
   if(!hold){
@@ -216,13 +237,13 @@ export class Squad{
    }else if(!moved){
     p.burst=0;const g=this.goal(p),left=g?Math.hypot(g.x-p.x,g.z-p.z):0,end=g?.loose??(p.going?.35:g?.board?.4:1.25);
     if(g&&left>end){p.going=true;this.walk(p,g,dt)}else{p.going=false;p.near=null;p.stuck=0}
-    if(p.v<.1){p.act='rifle';const back=[.5,-.6,2.5,-2.4][p.no],base=E.basement.riding(p)?Math.atan2(pl.x-p.x,pl.z-p.z):(this.order.yaw??this.head)+Math.PI+back;if(!p.going)p.yaw+=angle(base-p.yaw)*Math.min(1,dt*3)}
+    if(p.v<.1){p.act=p.tend?'kneel':p.unarmed?'idle':'rifle';const back=[.5,-.6,2.5,-2.4][p.no%4],base=E.basement.riding(p)?Math.atan2(pl.x-p.x,pl.z-p.z):(this.order.yaw??this.head)+Math.PI+back;if(!p.going)p.yaw+=angle(base-p.yaw)*Math.min(1,dt*3)}
    }
   }else p.act='rifle';
   p.ph+=p.v*dt*TAU/((p.v>3.4?2.3:1.42)*p.scale);
   if(!hold){const f=E.floorAt(p.x,p.z,p.y,p.y);if(p.y>f+.35){p.vy-=17*dt;p.y=Math.max(f,p.y+p.vy*dt);if(p.y===f)p.vy=0}else{p.vy=0;p.y+=(f-p.y)*Math.min(1,dt*14)}}
  }
- talk(p){this.E.sound('radio');return{name:p.name,what:p.role,line:pick(p.no?TALK.trooper:TALK.leader)}}
+ talk(p){if(p.state!=='squad')return this.E.capture.talk(p);this.E.sound('radio');return{name:p.name,what:p.role,line:pick(p.leader?TALK.leader:TALK.trooper)}}
  // ---------- Frame ----------
  track(){
   const E=this.E,pl=E.player,T=this.trail,c=T.at(-1),d=c?Math.hypot(c.x-pl.x,c.z-pl.z,(c.y-pl.y)*1.5):9;if(!pl.grounded&&!E.getVehicle())return;
@@ -231,7 +252,7 @@ export class Squad{
  }
  update(dt){
   const E=this.E;this.hush=Math.max(0,(this.hush||0)-dt);this.loudT-=dt;
-  if(this.queue?.length&&!E.life.crowd.waiting)for(const o of this.queue.slice())if((o.at-=dt)<=0){this.queue.splice(this.queue.indexOf(o),1);const[x,z]=MARKS[o.i],y=CHAMBER.floor+.15;E.basement.column(x,y,z,()=>{this.make(o.i,x,y,z,o.hp);if(--this.due===0){this.render();setTimeout(()=>this.say(this.line),900)}})}
+  if(this.queue?.length&&!E.life.crowd.waiting)for(const o of this.queue.slice())if((o.at-=dt)<=0){this.queue.splice(this.queue.indexOf(o),1);const[x,z]=MARKS[o.i],y=CHAMBER.floor+.15;E.basement.column(x,y,z,()=>{this.make(o.i,x,y,z,o.hp,o.q);if(--this.due===0){this.render();setTimeout(()=>this.say(this.line),900)}})}
   if(!this.members.length){if(this.shown)this.render();this.ring.visible=false;return}
   this.track();this.quiet+=dt;if((this.scan-=dt)<=0){this.scan=.4;this.look()}this.duel(dt);
   if(this.met&&this.quiet>5){this.met=false;this.fought=false;if(this.order.kind!=='attack')this.say('quiet',false)}
@@ -244,7 +265,7 @@ export class Squad{
  }
  render(){
   const L=this.members,el=$('squad');this.shown=L.length>0;el.classList.toggle('hidden',!this.shown);if(!this.shown)return;
-  const o=this.order,c=this.chief,t=!c?'Nobody left standing':o.kind==='follow'?'Following you':o.kind==='hold'?'Holding position':o.who?'Attacking':'Moving up',n=this.up.filter(p=>p.target).length;$('squadName').textContent=c?.name||'Your squad';$('squadOrder').textContent=t+(n?' · fighting':'');
-  NAMES.forEach((_,i)=>{const p=L.find(p=>p.no===i),b=$('squadBar'+i);b.style.width=(p?p.hp/HP[i]*100:0)+'%';b.parentElement.classList.toggle('gone',!p||p.state==='down')});for(const[id,k]of[['squadFollow','follow'],['squadHold','hold'],['squadAttack','attack']])$(id).classList.toggle('active',o.kind===k)
+  const o=this.order,c=this.chief,hurt=L.filter(p=>p.wound).length,t=!c?hurt?'Everybody is wounded':'Nobody left standing':o.kind==='follow'?'Following you':o.kind==='hold'?'Holding position':o.who?'Attacking':'Moving up',n=this.up.filter(p=>p.target).length;$('squadName').textContent=c?.name||'Your squad';$('squadOrder').textContent=t+(n?' · fighting':'')+(c&&hurt?' · '+hurt+' wounded':'');
+  SLOTS.forEach((_,i)=>{const p=L.find(p=>p.no===i),b=$('squadBar'+i),w=p?.wound;b.style.width=(w?w.left/BLEED*100:p?p.hp/full(p)*100:0)+'%';b.parentElement.classList.toggle('gone',!p||p.state==='down'&&!w);b.parentElement.classList.toggle('hurt',!!w);b.parentElement.classList.toggle('hidden',i>=FULL&&!p)});for(const[id,k]of[['squadFollow','follow'],['squadHold','hold'],['squadAttack','attack']])$(id).classList.toggle('active',o.kind===k)
  }
 }

@@ -7,8 +7,9 @@ const F=CHAMBER.floor,TOP=CHAMBER.top,TRAVEL=2.6; // floor, ceiling, and the lif
 export const PAD={x:LIFT.x+13.2,z:LIFT.z-.4,r:3.7};
 export const CONSOLE={x:PAD.x-6.1,z:PAD.z-3.1};
 // Where the soldiers appear on the pad, and where people stand on the lift: the middle is the player's.
-export const MARKS=[[-1.5,0],[.4,-1.75],[1.75,.25],[.2,1.75]].map(([a,b])=>[PAD.x+a,PAD.z+b]);
-export const BOARD=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>[LIFT.x+a,LIFT.z+b]);
+export const MARKS=[[-1.5,0],[.4,-1.75],[1.75,.25],[.2,1.75],[-1.6,-1.7],[-1.5,1.8],[1.9,-1.6],[.1,.1]].map(([a,b])=>[PAD.x+a,PAD.z+b]);
+export const BOARD=[[-1,-1],[1,-1],[1,1],[-1,1],[0,-1.05],[1.05,0],[0,1.05],[-1.05,0]].map(([a,b])=>[LIFT.x+a,LIFT.z+b]);
+export const TABLE={x:LIFT.x+4.6,z:CHAMBER.z1-3.6}; // the war table
 // What the lift should do. at: where it is, 'top' or 'bottom', or null while it moves. home: the level the player is on. armed: the book was pulled, or E pressed on the platform.
 // on: the player stands on it. waiting: soldiers who follow the player and are on the other level. boarding: those who are on the player's level or on the platform but not aboard yet. aboard: soldiers on it. patience: seconds left to wait.
 export function call({at,home,armed,on,waiting,boarding,aboard,patience}){
@@ -55,8 +56,8 @@ export class Basement{
   // The pad: a low step in three rings, and its twin under the ceiling.
   at('cyl',X,.05,Z,PAD.r*2+.9,.10,PAD.r*2+.9,DARK,'metal');at('cyl',X,.105,Z,PAD.r*2+.25,.03,PAD.r*2+.25,BLUE,'neon');at('cyl',X,.12,Z,PAD.r*2,.05,PAD.r*2,0x39434b);at('cyl',X,.146,Z,PAD.r*1.30,.012,PAD.r*1.30,0x59c8ff,'neon');at('cyl',X,.151,Z,PAD.r*1.24,.012,PAD.r*1.24,0x2a3238);
   ch.floors.push({minX:X-PAD.r*.92,maxX:X+PAD.r*.92,minY:F,maxY:F+.15,minZ:Z-PAD.r*.92,maxZ:Z+PAD.r*.92,p:null});
-  for(const[x,z]of MARKS){at('cyl',x,.16,z,1.36,.014,1.36,0x9fe2ff,'neon');at('cyl',x,.166,z,1.22,.014,1.22,0x161b1f)}
-  const roof=TOP-F;at('cyl',X,roof-.30,Z,PAD.r*2,.60,PAD.r*2,DARK);at('cyl',X,roof-.62,Z,PAD.r*1.7,.06,PAD.r*1.7,BLUE,'neon');at('cyl',X,roof-.66,Z,PAD.r*1.55,.08,PAD.r*1.55,0x1a2024);for(const[x,z]of MARKS){at('cyl',x,roof-.86,z,.72,.42,.72,STEEL);at('cyl',x,roof-1.08,z,.52,.05,.52,0xd8f2ff,'neon')}
+  for(const[x,z]of MARKS.slice(0,4)){at('cyl',x,.16,z,1.36,.014,1.36,0x9fe2ff,'neon');at('cyl',x,.166,z,1.22,.014,1.22,0x161b1f)}
+  const roof=TOP-F;at('cyl',X,roof-.30,Z,PAD.r*2,.60,PAD.r*2,DARK);at('cyl',X,roof-.62,Z,PAD.r*1.7,.06,PAD.r*1.7,BLUE,'neon');at('cyl',X,roof-.66,Z,PAD.r*1.55,.08,PAD.r*1.55,0x1a2024);for(const[x,z]of MARKS.slice(0,4)){at('cyl',x,roof-.86,z,.72,.42,.72,STEEL);at('cyl',x,roof-1.08,z,.52,.05,.52,0xd8f2ff,'neon')}
   // Six pylons around it lean inwards, with cables to the ceiling.
   for(let i=0;i<6;i++){const a=(i+.5)/6*Math.PI*2,q=Math.cos(a),w=Math.sin(a),R=PAD.r+1.05;if(i===2||i===3)continue;at('box',X+q*R,1.3,Z+w*R,.55,2.6,.55,0x4a555d,'metal',w*-.12,-a,q*.12);at('box',X+q*(R-.34),1.45,Z+w*(R-.34),.05,1.9,.16,BLUE,'neon',w*-.12,-a,q*.12);at('box',X+q*(R+.1),.18,Z+w*(R+.1),1,.36,1,DARK,'metal',0,-a);at('cyl',X+q*(R+.05),3.95,Z+w*(R+.05),.10,3.2,.10,0x14181b,'rubber');wall(X+q*R,Z+w*R,.7,.7)}
   // The console with its screens.

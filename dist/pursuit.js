@@ -122,6 +122,7 @@ export class Pursuit {
     mount() {
         const E = this.E, veh = E.getVehicle(), gone = Math.abs(veh ? veh.speed : E.rides.speed) > 4 && !this.sheltered, on = E.cover.wardens.filter(p => p.state === 'hunt' && !p.dead), claims = c => on.filter(p => p.ride === c).length;
         for (const p of on) {
+            if (p.seize) { p.ride = null; continue }
             if (p.ride && (!this.units.includes(p.ride) || Math.abs(p.ride.v) > 1 || !gone && p.dist < 25)) p.ride = null;
             if (!p.ride && !p.up && (gone && p.dist > 8 || p.dist > 45)) { let d = 32; for (const c of this.units) { const q = Math.hypot(c.x - p.x, c.z - p.z); if (q < d && Math.abs(c.v) < 1 && !c.leaving && c.crew.length + claims(c) < SEATS) { d = q; p.ride = c } } if (p.ride) p.seat = claims(p.ride) + p.ride.crew.length - 1 }
             if (p.ride) { const [x, z] = this.door(p.ride, p.seat); if (Math.hypot(x - p.x, z - p.z) < 1.3) { const c = p.ride; this.board(p, c); c.siren = true; c.parked = this.kerb(c); c.hold = 0; E.sound('carClose', E.nearness(c.x, c.z)) } }
@@ -147,7 +148,7 @@ export class Pursuit {
         for (const p of on) {
             if (!this.chasing) return; // the last shot ended it
             const pl = E.player, d = Math.hypot(p.x - pl.x, p.z - pl.z), y = p.y + 1.42 * p.scale; p.reload = (p.reload ?? rnd(.8, 2.2)) - dt;
-            if (p.foe) continue; if (p.stun > 0 || p.ride || this.sheltered) { p.aim = 0; continue } // whoever has a soldier in front of them is squad.js's
+            if (p.foe || p.seize) continue; if (p.stun > 0 || p.ride || this.sheltered) { p.aim = 0; continue } // whoever has a soldier in front of them is squad.js's
             if (p.aim > 0) { p.aim -= dt; if (p.aim > 0) continue; p.reload = rnd(1.4, 2.6); aiming--; if (this.sees(p.x, y, p.z)) this.fire(p.x + Math.sin(p.yaw) * .75, y, p.z + Math.cos(p.yaw) * .75, d) }
             else if (p.reload <= 0 && aiming < MAX_AIMING && d > 2.6 && d < RANGE && Math.abs(p.y - pl.y) < 7 && this.sees(p.x, y, p.z)) { p.aim = AIM; aiming++ }
         }

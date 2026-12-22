@@ -104,7 +104,7 @@ The victory is complete by itself. Then the roles are reversed:
 Each step can be played by itself.
 
 1. **Built.** The hidden entrance, the beam chamber, and Okafor with three troopers who follow, hold and attack. Wardens fight back. **This is the riskiest part:** soldiers must move and fight sensibly in the streets without getting stuck or walking into the player's line of fire.
-2. Soldiers who go down, capture, the armoured vehicle and the prison
+2. **Built.** Soldiers who go down are wounded first and can be helped up. Wardens arrest them, march them to an armoured wagon and drive them to the prison, the Guest House, five blocks west. The wagon can be stopped. Prisoners come out by force, with a stamp, or when the player sends the squad. A leader is never killed yet, only captured; missing troopers are always replaced
 3. The other three leaders and the command view
 4. The military base, sabotage and the shield
 5. The invasion, failure and victory

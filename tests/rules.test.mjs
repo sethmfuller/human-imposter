@@ -24,6 +24,8 @@ import {lay,loud,SONGS,BLEND,REST as SILENCE} from '../dist/music.js';
 import {review,keep,MAX} from '../dist/photo.js';
 import {OUTFITS,excused,Disguise,gossip,MAX_PAPERS} from '../dist/disguise.js';
 import {rounds} from '../dist/hide.js';import {patches,minus,CELL as SQUARE} from '../dist/grass.js';import {SURFACES,EXTRA,files} from '../dist/scans.js';import {smooth} from '../dist/models.js';import {existsSync} from 'node:fs';
+import {Army,chances,raid} from '../dist/capture.js';
+import {PRISON,DESK,ROOM,berth,forbidden,prisonLayout,buildPrison} from '../dist/prison.js';
 import {LESSONS,pick as lesson,ease as start,Lessons,SHOWN} from '../dist/lessons.js';
 import {fits,sites,climbTo,thud,buildEscape} from '../dist/climb.js';
 import {pour,punctual,due,WAGES,LINE,ZONE,LATE as OVERDUE} from '../dist/jobs.js';
@@ -296,3 +298,21 @@ test('soldiers take the nearest enemy in sight, or the one they were told; warde
  const A={},B={},C={},L=[{q:A,d:20,seen:true},{q:B,d:8,seen:false},{q:C,d:18,seen:true}];assert.equal(choose(L),C);assert.equal(choose(L,A),A,'no change of mind for two metres');assert.equal(choose(L,null,A),A);assert.equal(choose(L,null,B),C,'not through a wall');assert.equal(choose([]),null);
  assert.equal(rival(L,30),C);assert.equal(rival(L,10),null,'the player is nearer');
 });
+
+// Capture and the prison.
+test('nobody is in prison twice, leaders are not replaced, and names of the dead and the captured stay taken',()=>{
+ const a=new Army();assert.equal(a.recruit(),'Trooper Two');a.jail({name:'Trooper Two'});a.jail({name:'Trooper Two'});assert.equal(a.held.length,1);a.dead.push('Trooper Three');assert.equal(a.recruit(['Trooper Four']),'Trooper Five');
+ a.jail({name:'Sergeant Okafor',leader:true});const b=new Army(JSON.parse(JSON.stringify(a.pack())));assert.deepEqual(b.pack(),a.pack());assert.ok(b.has('Sergeant Okafor'));assert.equal(b.release('Sergeant Okafor').leader,true);assert.ok(!b.has('Sergeant Okafor'));assert.equal(b.release('Nobody'),null);
+ for(const bad of[undefined,null,{},{held:'x',dead:3},{held:[null,{name:4}]}])assert.deepEqual(new Army(bad).pack(),{held:[],dead:[]})});
+test('a rescue is likelier with more soldiers and a leader, never certain, and never kills a leader',()=>{
+ assert.equal(chances(1,true),0);assert.ok(chances(2,false)<chances(4,false)&&chances(4,false)<chances(4,true));assert.ok(chances(20,true)<1);
+ const team=[{name:'Sergeant Okafor',leader:true},{name:'A'},{name:'B'},{name:'C'}];let q=5;const r=()=>(q=q*16807%2147483647)/2147483647;let won=0;for(let i=0;i<400;i++){const o=raid(team,r);won+=o.won;assert.equal(o.back.length+o.jailed.length+o.dead.length,4);assert.ok(!o.dead.some(p=>p.leader));if(o.won)assert.equal(o.jailed.length,0)}assert.ok(Math.abs(won/400-chances(4,true))<.08)});
+const jail=(detail=true)=>{const l=prisonLayout(54,{name:'Market Quarter'}),ch={key:PRISON.key,detail,l,parts:[],floors:[],colliders:[],buildings:[],r:()=>.5,ns:'',nsCount:0},none=()=>{};
+ const E={rand:s=>()=>((s=Math.imul(s^s>>>15,2246822507)+1|0)>>>0)/4294967296,part(ch,name,x,y,z,w,h,d,color,o={}){const p={id:ch.key+':'+(ch.ns?ch.ns+ch.nsCount++:ch.parts.length),name,x,y,z,w,h,d,b:o.b,solid:o.solid!==false};ch.parts.push(p);return p},shape:none,box:none,collider:none,sign:none,addLight:none,hangDoor:none};
+ const b=buildPrison(E,ch,l);ch.spots=b.fit?.()||[];return ch};
+test('the prison has a cell for every prisoner, pieces with names of their own, and room to stand in front of each cell',()=>{
+ for(const detail of[true,false]){const ch=jail(detail),ids=ch.parts.map(p=>p.id);assert.equal(new Set(ids).size,ids.length);assert.ok(ids.every(i=>i.startsWith(PRISON.key+':prison/')),ids.find(i=>!i.startsWith(PRISON.key+':prison/')));assert.ok(ch.parts.every(p=>Math.max(Math.abs(p.x-ch.l.x)+p.w/2,Math.abs(p.z-ch.l.z)+p.d/2)<19))}
+ const ch=jail(),solid=ch.parts.filter(p=>p.solid),free=(x,z)=>!solid.some(p=>p.y-p.h/2<1.6&&Math.abs(p.x-ch.l.x-x)<p.w/2+.25&&Math.abs(p.z-ch.l.z-z)<p.d/2+.25);assert.equal(ch.cells.length,7);
+ const at=Array.from({length:ROOM},(_,n)=>berth(n));assert.equal(new Set(at.map(b=>b.x+','+b.z)).size,ROOM);for(const b of at){assert.ok(free(b.x,b.z),'cell '+b.cell);assert.ok(forbidden(b.x,b.z))}for(const c of ch.cells)assert.ok(free(c.x-ch.l.x,c.front-ch.l.z+1));
+ assert.ok(free(DESK.x,DESK.z+.4)&&!forbidden(DESK.x,DESK.z));assert.ok(ch.spots.filter(s=>s.guard).length>=4);for(const s of ch.spots.filter(s=>s.guard))assert.ok(free(s.x-ch.l.x,s.z-ch.l.z));assert.ok(!inEstate(PRISON.ix,PRISON.iz))});
+test('a wagon finds its way to the prison from far away',()=>{const to=kerbs(PRISON.ix,PRISON.iz).find(k=>k.axis==='x'&&k.line===PRISON.iz);for(const[ix,iz]of[[0,0],[6,-1],[-9,2],[0,13],[3,-7]])for(const from of kerbs(ix,iz))if(street(from.axis,from.line,from.dir>0?from.k:from.k+1))assert.ok(directions(from,to,street,60),ix+','+iz)});
