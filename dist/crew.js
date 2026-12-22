@@ -34,6 +34,7 @@ export function directions(from, to, open = () => true, limit = 9) {
     return null
 }
 
+const SITE = 15; // pieces of damage that wardens guard
 const HANDS = 3, FLYING = 14, FLIGHT = 1.15;     // workers; pieces in the air at once; seconds each is in the air
 const BAY = 22.25, PAVEMENT = 20.3;              // metres from the middle of a block to a parked truck, and to the people beside it
 const PATIENCE = 20, REST = 12, SETBACK = 60;    // seconds they wait for the player to get out of the way; between jobs; after a job went wrong
@@ -41,7 +42,8 @@ const rnd = (a, b) => a + Math.random() * (b - a), angle = a => Math.atan2(Math.
 
 export class Crew {
     constructor(E) {
-        this.E = E; this.schedule = new Schedule(); this.job = null; this.rest = 0; this.slow = 0;
+        this.E = E; this.schedule = new Schedule(); this.job = null; this.rest = 0; this.slow = 0; this.truck = null; this.mended = new Map(); // block: when repairs were finished
+       
         const glow = new THREE.MeshBasicMaterial({ color: 0x4dffd0, transparent: true, opacity: .5, depthWrite: false, blending: THREE.AdditiveBlending });
         this.pool = Array.from({ length: FLYING }, () => { const m = new THREE.Mesh(E.geo.box, new THREE.MeshStandardMaterial({ roughness: .7, emissive: 0x2ce0b4, transparent: true, opacity: .85 })), beam = new THREE.Mesh(E.geo.cyl, glow); m.visible = beam.visible = false; E.scene.add(m, beam); return { m, beam, p: null, from: new THREE.Vector3(), to: new THREE.Vector3(), size: new THREE.Vector3(), turn: new THREE.Quaternion() } })
     }
@@ -54,7 +56,7 @@ export class Crew {
         const E = this.E, pl = E.player; let best = null, d = Infinity;
         for (const key of this.schedule.due(QUIET)) { const ch = E.chunks.get(key); if (!ch?.detail || ch.l.estate || ch.l.valley || !ch.parts.some(p => this.broken(p) && !this.held(p))) continue; const q = Math.hypot(ch.l.x - pl.x, ch.l.z - pl.z); if (q < d) { d = q; best = ch } }
         if (!best) return; const work = best.parts.filter(p => this.broken(p)), park = this.bay(best, work), truck = park && this.arrive(park);
-        if (truck) this.job = { key: best.key, ch: best, truck, park, state: 'drive', t: 0, hands: [], list: [], focus: null, total: work.length, done: 0, owed: 0, scan: 0, wait: 0, told: false, chime: 0 }
+        if (truck) this.truck = truck; if (truck) this.job = { key: best.key, ch: best, truck, park, state: 'drive', t: 0, hands: [], list: [], focus: null, total: work.length, guards: [], done: 0, owed: 0, scan: 0, wait: 0, told: false, chime: 0 }
     }
     // A free place at the kerb, as near to the damage as possible. Without one the truck stops in the lane and traffic goes round it.
     bay(ch, work) {
@@ -115,7 +117,9 @@ export class Crew {
             const s = P.s + (i - 1) * 1.3, x = z ? ch.l.x - P.in[0] * PAVEMENT : s, w = z ? s : ch.l.z - P.in[1] * PAVEMENT, p = L.person({ role: i === 2 ? 'Foreman' : 'Repair crew', staff: true });
             Object.assign(p, { x, z: w, y: .16, ch, works: j, tool: i === 2 ? 'hammer' : 'mend', bag: null, speed: rnd(1.7, 2), state: 'pause', until: L.t + .4 + i * .5, yaw: Math.atan2(P.in[0], P.in[1]), dist: Math.hypot(x - E.player.x, w - E.player.z) }); j.hands.push(p)
         }
-        E.sound('carOpen', E.nearness(c.x, c.z) * E.openAir())
+        E.sound('carOpen', E.nearness(c.x, c.z) * E.openAir());
+        // Wardens keep an eye on whatever keeps a crew busy for longer.
+        if (j.total >= SITE && E.cover.story) for (const k of [-4.6, 4.6]) { const s = P.s + k, x = z ? ch.l.x - P.in[0] * PAVEMENT : s, w = z ? s : ch.l.z - P.in[1] * PAVEMENT; if (!E.blocked(x, .2, w, .3)) j.guards.push(E.pursuit.warden({ x, z: w, y: .16, ch, patrol: true, guard: true, site: true, state: 'act', act: 'guard', until: 1e9, yaw: Math.atan2(-P.in[0], -P.in[1]) })) }
     }
     // Life asks what to do next.
     think(p) {
@@ -135,7 +139,7 @@ export class Crew {
     }
     arrived(p) { const L = this.E.life, j = this.job; if (j && p.works === j && j.state === 'pack') { L.remove(p); return } p.state = 'act'; p.act = p.tool; p.until = L.t + rnd(9, 18) }
     // ---------- Frame ----------
-    end(rest) { this.leave(this.job.truck); this.ground(); this.job = null; this.rest = rest }
+    end(rest) { for (const p of this.job.guards) Object.assign(p, { site: false, until: 0 }); this.leave(this.job.truck); this.ground(); this.job = null; this.rest = rest }
     update(dt) {
         const E = this.E; this.rest -= dt; if ((this.slow -= dt) <= 0) { this.slow = .5; this.tick(.5) } const j = this.job; if (!j) return; j.t += dt;
         const c = j.truck, here = E.life.cars.includes(c); j.hands = j.hands.filter(p => !p.dead && p.state !== 'down');
@@ -153,7 +157,7 @@ export class Crew {
         if (flying) return; this.scan(j); if (j.list.length) return;
         // Only things in the player's way are left. Give the player a while to move.
         if (j.left) { if (!j.told && Math.hypot(j.ch.l.x - E.player.x, j.ch.l.z - E.player.z) < 45) { j.told = true; E.notify('The repair crew is politely waiting for you to get out of the way') } if ((j.wait += dt) < PATIENCE) return; this.schedule.touch(j.key) }
-        else { E.forget(j.key); E.sound('good', E.nearness(c.x, c.z)); E.notify('Repairs finished · ' + j.done + (j.done === 1 ? ' piece' : ' pieces') + ' put back. It never happened.') }
+        else { E.forget(j.key); this.mended.set(j.key, E.life.t); E.sound('good', E.nearness(c.x, c.z)); E.notify('Repairs finished · ' + j.done + (j.done === 1 ? ' piece' : ' pieces') + ' put back. It never happened.') }
         j.state = 'pack'; j.t = 0; this.rest = REST; for (const p of j.hands) if (p.state === 'act') p.until = E.life.t + rnd(.2, 1.4)
     }
     // What is still broken here. Rooms that are furnished while the crew is at work bring their own damage.

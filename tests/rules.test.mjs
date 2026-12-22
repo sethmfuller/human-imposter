@@ -36,7 +36,7 @@ test('customs are complete and unique',()=>{assert.equal(new Set(CUSTOMS.map(c=>
 test('shuffling keeps every answer',()=>assert.deepEqual(shuffled(['a','b','c']).sort(),['a','b','c']));
 test('every mission can be finished',()=>{
  const placed=new Set();for(let x=-20;x<20;x++)for(let z=-20;z<20;z++)for(const kind of['loft','glass','garden','industrial','color','stone'])for(let i=0;i<2;i++){const b={};assignUse(b,i,x,z,kind,(a,c,s=1)=>(Math.imul(a,73856093)^Math.imul(c,19349663)^s)>>>0);placed.add(b.use)}
- for(let i=0;i<MISSIONS.length+48;i++){const m=missionAt(i);assert.ok(m.title&&m.brief,'mission '+i);if(m.kind==='intel'){assert.ok(USES[m.use],m.use);assert.ok(placed.has(m.use),m.use+' is never built')}else if(m.kind==='errand')assert.ok(m.steps.length>1&&m.steps.every(s=>s.goal&&s.line&&s.at&&(s.search||s.hint)));else if(m.kind!=='choice')assert.ok(m.n>0)}assert.ok(placed.has('weapons'))});
+ for(let i=0;i<MISSIONS.length+48;i++){const m=missionAt(i);assert.ok(m.title&&m.brief,'mission '+i);if(m.kind==='intel'){assert.ok(USES[m.use],m.use);assert.ok(placed.has(m.use),m.use+' is never built')}else if(m.kind==='ride')assert.ok(m.n>0);else if(m.kind==='errand')assert.ok(m.steps.length>1&&m.steps.every(s=>s.goal&&s.line&&s.at&&(s.search||s.hint)));else if(m.kind!=='choice')assert.ok(m.n>0)}assert.ok(placed.has('weapons'))});
 test('assignments are repeatable',()=>assert.deepEqual(missionAt(40),missionAt(40)));
 test('residents have alien names and something to say',()=>{assert.match(alienName(),/^\w+ \w+$/);for(const k in LINES)assert.ok(LINES[k].length&&LINES[k].every(Boolean),k)});
 
