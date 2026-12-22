@@ -2,7 +2,7 @@ import * as THREE from '../dist/three.module.min.js';import {paneHit,gapAt} from
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Cover,OFFENCES,shuffled,Infiltration} from '../dist/infiltration.js';
-import {CUSTOMS,MISSIONS,missionAt,alienName,LINES} from '../dist/culture.js';
+import {CUSTOMS,MISSIONS,missionAt,resume,bookmark,alienName,LINES} from '../dist/culture.js';
 import {USES,assignUse} from '../dist/purposes.js';
 import {Supply,MAX_CHARGES,Arsenal,MAX_ROUNDS,MAX_ROCKETS} from '../dist/weapons.js';
 import {GOODS,buy} from '../dist/store.js';
@@ -32,7 +32,7 @@ test('customs are complete and unique',()=>{assert.equal(new Set(CUSTOMS.map(c=>
 test('shuffling keeps every answer',()=>assert.deepEqual(shuffled(['a','b','c']).sort(),['a','b','c']));
 test('every mission can be finished',()=>{
  const placed=new Set();for(let x=-20;x<20;x++)for(let z=-20;z<20;z++)for(const kind of['loft','glass','garden','industrial','color','stone'])for(let i=0;i<2;i++){const b={};assignUse(b,i,x,z,kind,(a,c,s=1)=>(Math.imul(a,73856093)^Math.imul(c,19349663)^s)>>>0);placed.add(b.use)}
- for(let i=0;i<MISSIONS.length+48;i++){const m=missionAt(i);assert.ok(m.title&&m.brief,'mission '+i);if(m.kind==='intel'){assert.ok(USES[m.use],m.use);assert.ok(placed.has(m.use),m.use+' is never built')}else if(m.kind!=='choice')assert.ok(m.n>0)}assert.ok(placed.has('weapons'))});
+ for(let i=0;i<MISSIONS.length+48;i++){const m=missionAt(i);assert.ok(m.title&&m.brief,'mission '+i);if(m.kind==='intel'){assert.ok(USES[m.use],m.use);assert.ok(placed.has(m.use),m.use+' is never built')}else if(m.kind==='errand')assert.ok(m.steps.length>1&&m.steps.every(s=>s.goal&&s.line&&s.at&&(s.search||s.hint)));else if(m.kind!=='choice')assert.ok(m.n>0)}assert.ok(placed.has('weapons'))});
 test('assignments are repeatable',()=>assert.deepEqual(missionAt(40),missionAt(40)));
 test('residents have alien names and something to say',()=>{assert.match(alienName(),/^\w+ \w+$/);for(const k in LINES)assert.ok(LINES[k].length&&LINES[k].every(Boolean),k)});
 
@@ -198,3 +198,9 @@ test('the mayor stands at the top of the stairs, the listeners in the open befor
  assert.equal(ch.crowd.length,AUDIENCE.length);AUDIENCE.forEach(([x,z],i)=>{assert.ok(Math.abs(z)<20.8,'on the pavement');assert.deepEqual(hits(ch,x,z+54,.25,.16),[],x+','+z);AUDIENCE.slice(0,i).forEach(([a,b])=>assert.ok(Math.hypot(a-x,b-z)>.95));const s=ch.crowd[i],a=[0-s.x,PODIUM[1]+54-s.z],l=Math.hypot(...a);assert.ok((Math.sin(s.yaw)*a[0]+Math.cos(s.yaw)*a[1])/l>.99,'faces the mayor')});
  assert.ok(ch.podium.p.entries.length&&ch.podium.p.occupied,'the lectern is put away until noon');
 });
+test('story saves find their mission again, also those from before missions had an id',()=>{
+ assert.equal(new Set(MISSIONS.map(m=>m.id)).size,MISSIONS.length);for(let i=0;i<MISSIONS.length+20;i++)assert.equal(resume(i,bookmark(i)),i);
+ ['words','watching','manners','mimic','shelf','payroll','smalltalk','bedside','poster','room','signal'].forEach((id,i)=>assert.equal(MISSIONS[resume(i,'')].id,id));
+ assert.equal(resume(11),MISSIONS.length);assert.equal(resume(14,''),MISSIONS.length+3);
+});
+test('errands lead to places in City Hall where the player can stand',()=>{const ch=cityHall();for(const m of MISSIONS)for(const s of m.steps||[])if(s.at!=='mayor'){const[x,z]=s.at,a=Object.values(ROOMS).some(r=>x>r.area[0]&&x<r.area[1]&&z>r.area[2]&&z<r.area[3]);assert.ok(a,s.goal);assert.deepEqual(hits(ch,x,z+54,.3),[],s.goal)}assert.ok(isPrivate(...MISSIONS.find(m=>m.id==='form').steps[0].at))});

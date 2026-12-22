@@ -1,6 +1,6 @@
 // The disguise: what residents notice, how suspicion moves, wardens, missions and the notebook.
 // Rules live in Cover (pure, tested in tests/). Infiltration connects them to the running game through G.
-import {CUSTOMS,MISSIONS,missionAt} from './culture.js';
+import {CUSTOMS,MISSIONS,missionAt,resume,bookmark} from './culture.js';
 import {dollars} from './heist.js';
 // rate = suspicion per second while a resident watches; hit = one-off when somebody sees it happen
 export const OFFENCES={run:{rate:7,label:'Running'},jump:{hit:5,label:'Jumping'},bike:{hit:8,label:'Taking a bike'},ride:{rate:3,label:'Riding on a pickup'},breakin:{hit:30,label:'Breaking into a truck'},tool:{rate:9,label:'Carrying a weapon or tool'},shot:{hit:32,label:'Firing a gun'},attack:{hit:55,label:'Attacking a resident'},vault:{rate:24,label:'Breaking into the vault'},steal:{hit:50,label:'Stealing money'},destroy:{hit:45,label:'Blowing things up'},silent:{hit:8,label:'Not clapping'},records:{rate:11,label:'In the records room'},home:{rate:5,label:'In a private home'},closed:{rate:7,label:'Inside after closing'},close:{rate:7,label:'Standing too close'},search:{rate:15,label:'Searching'},wrong:{hit:22,label:'Wrong answer'},dodge:{hit:9,label:'Walked away mid-question'},crash:{hit:10,label:'Reckless driving'},runover:{hit:60,label:'Running somebody over'}};
@@ -25,29 +25,33 @@ const SQUAD=5,WAVE=18,MAX_HUNTERS=14; // wardens who answer a chase, seconds bet
 const REINFORCE=11; // seconds; longer than it takes to lose a chase
 const GRAB=.45; // seconds a warden must hold on, which leaves time for a punch
 const KEY='human-imposter-story-v1',$=id=>document.getElementById(id);
-const fresh=()=>({mode:'story',mission:0,progress:0,learned:[],seen:[],recent:[],passed:0,caught:0,ending:null,target:null});
+const fresh=()=>({mode:'story',mission:0,at:'',progress:0,learned:[],seen:[],recent:[],passed:0,caught:0,ending:null,target:null});
 export class Infiltration{
  constructor(G){
-  this.G=G;this.cover=new Cover();this.s=fresh();try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o)for(const k in this.s)if(typeof o[k]===typeof this.s[k]||o[k]&&this.s[k]===null)this.s[k]=o[k]}catch{}
-  this.watch=0;this.clock=0;this.look=null;this.gaze=0;this.stare=0;this.question=null;this.search=0;this.mimicking=null;this.wardens=[];this.squad=SQUAD;this.wave=0;this.cams=0;this.fade=0;this.panel=0;this.tail=0;this.brief=0
+  this.G=G;this.cover=new Cover();this.s=fresh();try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o)for(const k in this.s)if(typeof o[k]===typeof this.s[k]||o[k]&&this.s[k]===null)this.s[k]=o[k];this.s.mission=resume(this.s.mission,this.s.at)}catch{}
+  this.watch=0;this.clock=0;this.look=null;this.gaze=0;this.stare=0;this.question=null;this.search=0;this.mimicking=null;this.wardens=[];this.squad=SQUAD;this.wave=0;this.cams=0;this.fade=0;this.panel=0;this.late=0;this.tail=0;this.brief=0
  }
  get story(){return this.s.mode==='story'}
  get mission(){return missionAt(this.s.mission)}
  // An observation mission counts behaviours not yet used in that mission, so later ones can never run dry.
  unseen(k){return!(this.mission.kind==='observe'?this.s.recent:this.s.seen).includes(k)}
- save(){try{localStorage.setItem(KEY,JSON.stringify(this.s))}catch{}}
+ save(){this.s.at=bookmark(this.s.mission);try{localStorage.setItem(KEY,JSON.stringify(this.s))}catch{}}
  setMode(m){this.s.mode=m;this.save();document.body.classList.toggle('story',m==='story');if(m!=='story'){this.endChase();this.closeQuestion();this.cover.caught();this.cover.value=0}else{this.G.land();this.showMission()}this.render()}
  restart(){const m=this.s.mode;this.s=fresh();this.s.mode=m;this.cover=new Cover();this.endChase();this.closeQuestion();this.save();if(this.story)this.showMission();this.render()}
  // ---------- Missions ----------
  showMission(){this.G.speak({name:'Mission: '+this.mission.title,what:'',line:this.mission.brief},9)}
- need(){return this.mission.n||1}
+ need(){return this.mission.steps?.length||this.mission.n||1}
+ // The step of an errand the player is at.
+ get task(){return this.mission.kind==='errand'?this.mission.steps[this.s.progress]:null}
  advance(kind,n=1){if(!this.story||this.mission.kind!==kind)return;this.s.progress=Math.min(this.need(),this.s.progress+n);if(this.s.progress>=this.need()-1e-6)this.complete();else if(kind!=='mimic')this.save();this.render()}
  complete(extra){const m=this.mission;this.s.mission++;this.s.progress=0;this.s.recent=[];this.s.target=null;this.search=0;this.save();this.G.sound('good');this.G.speak({name:m.title,what:'Complete',line:extra||m.done},8);this.brief=9;this.render()}
  target(){ // the building the current mission points at; the same one until the mission ends
-  const m=this.mission;if(m.kind==='choice')return{x:this.G.home.x,z:this.G.home.z,name:'Sunbreak Plaza',home:true};if(m.kind!=='intel')return null;
+  const m=this.mission;if(m.kind==='choice')return{x:this.G.home.x,z:this.G.home.z,name:'Sunbreak Plaza',home:true};if(m.kind==='errand'||m.kind==='applaud')return this.hall();if(m.kind!=='intel')return null;
   if(!this.s.target||this.s.target.use!==m.use){const t=this.G.nearest(m.use);if(!t)return null;this.s.target={use:m.use,...t};this.save()}return this.s.target
  }
- point(){const t=this.target();if(!t)return null;if(t.home)return{x:t.x,y:1.2,z:t.z,name:t.name,near:true};const b=this.G.buildingAt(t),L=b?.rooms[0]?.spots?.filter(s=>!s.staff&&s.ax!==undefined);if(L?.length){const s=L[(t.i*7+this.s.mission*5)%L.length];return{x:s.ax,y:b.floors[0]+1.15,z:s.az,name:t.name,near:true}}return{x:t.x,y:2,z:t.z,name:t.name,near:!!b}}
+ // City Hall is the same in every world. Errands lead to a place in it, or to the mayor.
+ hall(){const h=this.G.hall,a=this.task?.at,m=a==='mayor'?this.G.people().find(p=>p.mayor&&p.state!=='down'):null;return{x:h.x+(m?m.x-h.x:Array.isArray(a)?a[0]:0),y:m?m.y+1.3:1.9,z:h.z+(m?m.z-h.z:Array.isArray(a)?a[1]:a?12:-17),name:'City Hall',hall:true,near:a==='mayor'?!!m:!!a&&this.G.hall.near()}}
+ point(){const t=this.target();if(!t)return null;if(t.hall)return t;if(t.home)return{x:t.x,y:1.2,z:t.z,name:t.name,near:true};const b=this.G.buildingAt(t),L=b?.rooms[0]?.spots?.filter(s=>!s.staff&&s.ax!==undefined);if(L?.length){const s=L[(t.i*7+this.s.mission*5)%L.length];return{x:s.ax,y:b.floors[0]+1.15,z:s.az,name:t.name,near:true}}return{x:t.x,y:2,z:t.z,name:t.name,near:!!b}}
  // ---------- Talking ----------
  talk(p){ // returns true when the conversation is handled here; the mayor asks no questions
   if(!this.story||this.cover.exposed||p.warden||p.state==='down')return false;if(p.mayor){this.advance('talk');return false}const s=this.s;if(this.question)return true;
@@ -70,11 +74,17 @@ export class Infiltration{
  closeQuestion(){if(this.question){if(this.question.p)this.question.p.talk=0;this.question=null;this.G.hideSpeech()}}
  // E pressed: mission objects come before people, cars and lifts
  interact(){
-  if(!this.story)return false;const t=this.point();if(!t?.near)return false;const pl=this.G.player,d=Math.hypot(t.x-pl.x,t.z-pl.z);
+  if(!this.story)return false;if(this.late>0){this.late=.01;return true}const t=this.point();if(!t?.near)return false;const pl=this.G.player,d=Math.hypot(t.x-pl.x,t.z-pl.z);
   if(this.mission.kind==='choice'){if(d>5||this.cover.exposed)return false;const m=this.mission;if(!this.question){this.question={final:true,left:1e9,options:m.choices.map(c=>c.text)};this.G.speak({name:'The signal',what:'Your transmitter is ready',line:'What should the ships hear?',choices:this.question.options},1e6)}return true}
+  const k=this.task;if(k&&!k.search){if(d>2.4||Math.abs(t.y-1.3-pl.y)>1.6||this.cover.exposed)return false;if(k.at!=='mayor'&&!this.G.isOpen('cityhall')){this.G.notify('City Hall works from eight to six. Come back then.');return true}this.did();return true}
   if(d>1.9||Math.abs(t.y-1.15-pl.y)>1.6)return false;if(!this.search)this.search=.01;return true
  }
- hint(){if(!this.story)return null;const t=this.point(),pl=this.G.player;if(!t?.near)return null;const d=Math.hypot(t.x-pl.x,t.z-pl.z);if(this.mission.kind==='choice')return d<5&&!this.question?'E · Use the transmitter':null;return d<1.9&&Math.abs(t.y-1.15-pl.y)<1.6?(this.search?'Searching…':'E · Search here'):null}
+ // One step of an errand is done: somebody says something, and the next one begins.
+ did(){
+  const k=this.task,near=this.G.people().filter(p=>k.at==='mayor'?p.mayor:p.role===k.who&&p.dist<5&&p.state!=='down').sort((a,b)=>a.dist-b.dist)[0];if(near)near.talk=5;this.G.sound(near?'voice':'note');const last=this.s.progress===this.need()-1,say={name:near?.name||k.who,what:near?.role||'',line:k.line};
+  this.G.speak(say,9);if(last)this.late=9;else{this.s.progress++;this.G.notify('Next: '+this.task.goal);this.save()}this.render()
+ }
+ hint(){if(!this.story||this.late>0)return null;const t=this.point(),pl=this.G.player;if(!t?.near)return null;const d=Math.hypot(t.x-pl.x,t.z-pl.z);if(this.mission.kind==='choice')return d<5&&!this.question?'E · Use the transmitter':null;const k=this.task;if(k&&!k.search)return d<2.4&&Math.abs(t.y-1.3-pl.y)<1.6?'E · '+k.hint:null;return d<1.9&&Math.abs(t.y-1.15-pl.y)<1.6?(this.search?'Searching…':'E · Search here'):null}
  // ---------- Events from the game ----------
  // A gunshot or a crash gives the player away to everybody close enough to hear it. An attack or an explosion only counts
  // against the player if somebody sees them there, so walking away from a burning fuse works.
@@ -86,10 +96,10 @@ export class Infiltration{
  update(dt,mimicKey){
   if(!this.story)return;const G=this.G,pl=G.player,c=this.cover;
   if((this.clock-=dt)<=0){this.clock=.2;this.perceive()}
-  const off=[],st=G.state();if(st.running&&!c.exposed)off.push('run');if(st.riding)off.push('ride');if(st.guilty)off.push('vault');if(st.tool)off.push('tool');const b=st.building;if(b){if(b.use==='house')off.push('home');else if(!G.isOpen(b.use))off.push('closed')}if(st.private)off.push('records');
+  const off=[],st=G.state();if(st.running&&!c.exposed)off.push('run');if(st.riding)off.push('ride');if(st.guilty)off.push('vault');if(st.tool)off.push('tool');const b=st.building;if(b){if(b.use==='house')off.push('home');else if(!G.isOpen(b.use))off.push('closed')}if(st.private&&!this.task?.search)off.push('records');
   if(this.stare>3)off.push('close');
   // Search
-  if(this.search){const t=this.point();if(!t||Math.hypot(t.x-pl.x,t.z-pl.z)>2.3||c.exposed)this.search=0;else{off.push('search');this.search+=dt;if(this.search>=3.5){this.search=0;this.complete()}}}
+  if(this.search){const t=this.point();if(!t||Math.hypot(t.x-pl.x,t.z-pl.z)>2.3||c.exposed)this.search=0;else{off.push('search');this.search+=dt;if(this.search>=3.5){this.search=0;this.task?this.did():this.complete()}}}
   // Mimic
   this.mimicking=null;if(mimicKey&&!st.moving&&!st.vehicle&&!c.exposed){let bd=4.6;for(const p of G.people())if(p.state==='act'&&!p.warden&&p.act!=='sleep'&&p.dist<bd&&Math.abs(p.y-pl.y)<1.3){bd=p.dist;this.mimicking=p}if(this.mimicking)this.advance('mimic',dt)}
   // Observe: keep a resident near the crosshair
@@ -99,6 +109,8 @@ export class Infiltration{
   if(c.exposed&&!was||c.exposed&&!this.wardens.length&&!this.raised)this.raise();
   if(r==='escaped'){this.endChase(true);G.notify('You lost them. Keep a low profile.')}
   if(c.exposed)this.chase(dt);
+  // The last words of an errand stay up for a moment before the mission ends.
+  if(this.late>0&&(this.late-=dt)<=0){this.late=0;if(this.task)this.complete()}
   if(this.brief>0&&(this.brief-=dt)<=0){this.brief=0;this.showMission()}
   // Customs picked up before this mission count too.
   if(this.mission.kind==='learn'&&!this.brief){this.s.progress=Math.min(this.need(),this.s.learned.length);if(this.s.progress>=this.need())this.complete()}
@@ -133,7 +145,7 @@ export class Infiltration{
   $('coverWhy').textContent=c.exposed?(this.watch?'They can see you':'Hidden · '+Math.max(1,Math.ceil(8-c.hidden))+' s'):this.mimicking?'Copying: '+this.G.describe(this.mimicking):c.why||(this.watch>this.cams?this.watch-this.cams+(this.watch-this.cams>1?' residents see you':' resident sees you'):this.cams?'A security camera sees you':'Nobody is watching');
   $('missionTitle').textContent=m.title;$('missionGoal').textContent=this.goal();const n=this.need();$('missionBar').style.width=(this.search?this.search/3.5:s.progress/n)*100+'%'
  }
- goal(){const m=this.mission,k=Math.floor(this.s.progress),n=m.n;switch(m.kind){case'talk':return`Talk to residents · ${k}/${n}`;case'observe':return`Record different behaviours · ${k}/${n}`;case'learn':return`Learn customs by talking · ${k}/${n}`;case'mimic':return`Hold Q or Mimic near a busy resident · ${k}/${n} s`;case'check':return`Answer checks correctly · ${k}/${n}`;case'choice':return'Go to Sunbreak Plaza and use the transmitter';default:return'Search '+(this.target()?.name||'the building')}}
+ goal(){const m=this.mission,k=Math.floor(this.s.progress),n=m.n;switch(m.kind){case'talk':return`Talk to residents · ${k}/${n}`;case'observe':return`Record different behaviours · ${k}/${n}`;case'learn':return`Learn customs by talking · ${k}/${n}`;case'mimic':return`Hold Q or Mimic near a busy resident · ${k}/${n} s`;case'check':return`Answer checks correctly · ${k}/${n}`;case'errand':return this.task.goal;case'applaud':return`Clap in the crowd at City Hall · ${k}/${n}`;case'choice':return'Go to Sunbreak Plaza and use the transmitter';default:return'Search '+(this.target()?.name||'the building')}}
  notebook(){
   const s=this.s,el=(t,x,c)=>{const e=document.createElement(t);e.textContent=x;if(c)e.className=c;return e},J=$('journalBody');J.replaceChildren();
   J.append(el('h3','Current mission'),el('p',this.mission.title+'. '+this.mission.brief),el('h3','Customs '+s.learned.length+' / '+CUSTOMS.length));

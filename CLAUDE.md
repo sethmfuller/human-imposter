@@ -117,6 +117,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `hall: 1` in the world save means it knows City Hall; `load()` drops older damage on block 0,1.
 
 ### The mayor's speech
+- While the mission of kind `applaud` is on, the mayor speaks whenever the player comes near during office hours (`extra`), besides the daily speech.
 - `Address` runs it: `gather` from `GATHER` (11.6), `speak` once the mayor stands at `PODIUM` and it is `START`, then `off`, with `done` until the next day. All speeches must end before 14:00, when the council sits; a test checks it.
 - While it is open, `address.stand()` tells `mayorThink()` where to go; `p.podium` is set while the mayor stands there, `p.speaking` while a line is spoken.
 - Listeners are ordinary people on spots with `crowd: true` (`ch.crowd`, places in `AUDIENCE`). `fill()` calls people from the block, and adds new ones only where the player is not looking.
@@ -139,7 +140,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - The premise: the world looks human, every resident is an alien, and the player is the only human. Keep new residents, pets and dialogue consistent with that.
 - `Infiltration` reaches the engine only through the `G` object built in `game.js`. `Cover` has no DOM or Three.js, so test rule changes in `tests/`.
 - Offences are listed in `OFFENCES`: `rate` applies while somebody watches, `hit` is one-off. Residents must face the player with a clear line of sight (`clearLine()`).
-- To add a mission, add it to `MISSIONS` in `culture.js`. New kinds also need a goal in `goal()` and a call to `advance()`.
+- To add a mission, add it to `MISSIONS` in `culture.js`, at any place. The story save remembers its `id` (`bookmark()`, `resume()`), so never change or reuse one. An `errand` has `steps` at City Hall, in the building's own metres; `Infiltration.did()` moves on to the next. New kinds also need a goal in `goal()` and a call to `advance()`.
 - Wardens are people with `role:'Warden'` and state `hunt`; `Life.hunt()` moves them. They go round the player's car (`aroundCar()`), and stand around it (`post()`) while the player sits inside. After a chase, `dismiss()` lets them walk off; they are removed only when out of view, or turned back by `spawnWarden()`.
 - A chase starts with `SQUAD` wardens on foot and one car; more come every `WAVE` seconds, up to `MAX_HUNTERS`.
 - Story progress is saved under `human-imposter-story-v1`, separately from the world.
