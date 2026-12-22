@@ -15,6 +15,8 @@ export function moment(lines,t){
  for(let i=0;i<lines.length;i++){if((t-=reading(lines[i]))<0)return{line:i,clap:false};if(i%EVERY===EVERY-1&&(t-=CLAP)<0)return{line:i,clap:true}}return null
 }
 export const lasts=lines=>SETTLE+lines.reduce((a,s)=>a+reading(s),0)+Math.floor(lines.length/EVERY)*CLAP;
+// Once a day by itself; whenever City Hall is open if somebody has to see it for a mission.
+export const invited=h=>h>=8.5&&h<17;
 export const assembling=h=>h>=GATHER&&h<LATEST;
 const LISTEN=30,EARSHOT=45,FEW=12; // metres for subtitles and for the voice; how many come when it rains
 
@@ -23,6 +25,7 @@ export class Address{
  get open(){return this.state!=='off'}
  // Where the mayor has to be now, or null: [x, z, yaw].
  stand(){return this.open?this.ch.podium.at:null}
+ close(){const pl=this.E.player;return Math.hypot(pl.x,pl.z-this.E.CELL)}
  near(){const pl=this.E.player,[x,z]=this.ch.podium.at;return Math.hypot(pl.x-x,pl.z-z)}
  // How well the player hears it: walls keep it out.
  heard(d){const b=this.E.insideBuilding();return(!b||b.ch===this.ch?1:0)*this.E.openAir()*(d<EARSHOT?this.E.nearness(...this.ch.podium.at):0)}
@@ -34,22 +37,22 @@ export class Address{
   p.occupied=false;if(!p.alive)E.setAlive(p,true,false);p.occupied=!on;for(const e of p.entries)E.place(e);this.life.dirty(this.ch)
  }
  update(dt,hour,rain){
-  const E=this.E,ch=E.chunks.get('0,1');this.bell(dt,hour,ch);if(hour<GATHER)this.done=false;
+  const E=this.E,ch=E.chunks.get('0,1');this.bell(dt,hour,ch);if(hour<GATHER)this.done=false;const asked=E.cover.story&&E.cover.mission.kind==='applaud';if(this.again>0)this.again-=dt;
   if(this.open&&(ch!==this.ch||!ch.detail)){this.state='off';this.ch=null} // unloaded: it starts again when the player returns in time
   if(!ch?.detail||!ch.podium)return;
-  if(!this.open){if(this.done||!assembling(hour))return;this.ch=ch;this.state='gather';const m=this.mayor();if(m?.state==='act')m.until=0;if(this.near()<90)E.notify('The mayor speaks at City Hall at noon');}
-  if(hour<GATHER||hour>14.5)return this.end();
+  if(!this.open){const daily=!this.done&&assembling(hour);if(!daily&&!(asked&&invited(hour)&&!(this.again>0)&&this.close()<70))return;this.extra=!daily;this.ch=ch;this.state='gather';const m=this.mayor();if(m?.state==='act')m.until=0;if(this.near()<90)E.notify(this.extra?'The mayor has found one more speech · City Hall':'The mayor speaks at City Hall at noon');}
+  if(this.extra?hour<8||hour>19:hour<GATHER||hour>14.5)return this.end();
   const m=this.mayor();if(m?.state==='down')return this.end(true);
   if(this.life.people.some(p=>p.spot?.crowd&&p.state==='act'&&p.fear>0)||this.alarm)return this.end(true);
   this.fill(dt,rain);if(this.state==='gather')this.lectern(true);
-  if(this.state==='gather'){if(m?.podium&&m.state==='act'&&hour>=START){this.state='speak';this.t=0;this.line=-1;this.clap=false;let i;do i=Math.floor(Math.random()*SPEECHES.length);while(i===this.last);this.last=i;this.speech=SPEECHES[i]}else if(hour>=LATEST)this.end();return}
+  if(this.state==='gather'){if(m?.podium&&m.state==='act'&&(this.extra?this.crowd().filter(p=>p.state==='act').length>=FEW:hour>=START)){this.state='speak';this.t=0;this.line=-1;this.clap=false;let i;do i=Math.floor(Math.random()*SPEECHES.length);while(i===this.last);this.last=i;this.speech=SPEECHES[i]}else if(!this.extra&&hour>=LATEST)this.end();return}
   if(!m)return this.end();
   this.t+=dt;const now=moment(this.speech,this.t);if(!now)return this.end();const d=this.near(),loud=this.heard(d);
   if(now.line!==this.line){this.line=now.line;const s=this.speech[now.line];if(d<LISTEN&&loud>.1)E.caption({name:m.name,what:'Speaking to the city',line:s},reading(s)+.4);this.babble=0}
   m.speaking=now.line>=0&&!now.clap;if(m.speaking&&(this.babble-=dt)<=0){this.babble=1.1+Math.random()*.5;if(loud>.1)E.sound('voice',loud)}
   if(now.clap!==this.clap){this.clap=now.clap;if(now.clap){if(loud>.05)E.sound('applause',loud);this.present=this.among();this.joined=false;if(this.present&&E.cover.story&&!this.told){this.told=true;E.notify('Everybody claps · hold Q to join in')}}
-   else if(this.present&&!this.joined)E.cover.event('silent',E.player.x,E.player.z)}
-  if(this.clap){this.present&&=this.among();this.joined||=!!E.cover.mimicking}
+   else if(this.joined)E.cover.advance('applaud');else if(this.present)E.cover.event('silent',E.player.x,E.player.z)}
+  if(this.clap){this.present&&=this.among();this.joined||=this.present&&!!E.cover.mimicking}
   for(const p of this.crowd())if(p.state==='act')p.act=!this.clap?'listen':p.seed%7<1?'cheer':p.seed%7<1.6?'wave':'clap'
  }
  mayor(){return this.life.people.find(p=>p.mayor)}
@@ -70,7 +73,7 @@ export class Address{
  }
  // broken: something frightened them.
  end(broken=false){
-  const L=this.life,m=this.mayor();this.lectern(false);this.state='off';this.done=true;this.alarm=false;
+  const L=this.life,m=this.mayor();this.lectern(false);this.state='off';if(!this.extra)this.done=true;this.again=30;this.alarm=false;
   if(m){m.speaking=false;if(m.state==='act')m.until=broken?L.t+3:L.t+1.5;if(broken&&m.podium&&m.state==='act'&&this.near()<LISTEN&&this.heard(this.near())>.1)this.E.caption({name:m.name,what:'Speaking to the city',line:'Remain normal! Everybody, please remain normal!'},4)}
   for(const p of this.crowd()){if(p.state==='act'){p.act='idle';p.until=L.t+Math.random()*7}else{p.spot.used=null;p.spot=null;if(p.state==='plan'||p.state==='walk'||p.state==='settle')p.state='think'}}
   for(const s of this.ch.crowd)if(typeof s.used==='string')s.used=null

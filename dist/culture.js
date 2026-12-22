@@ -24,19 +24,29 @@ export const CUSTOMS=[
  {id:'lift',hint:'In a lift, everybody hums. Silence in a lift is a threat.',note:'Hum in lifts. Silence is a threat.',ask:'What do you do in a lift?',options:['Hum, like anyone.','Stand quietly.','Take the stairs.']},
  {id:'humans',hint:'Humans? Only in stories. Say anything else and people start counting your fingers.',note:'Officially, humans exist only in stories.',ask:'Do you believe in humans?',options:['Only in stories.','Of course. I met one.','What is a human?']}
 ];
-// kind: talk | observe | learn | mimic | check | intel (needs use) | choice
+// kind: talk | observe | learn | mimic | check | intel (needs use) | choice | applaud | errand (steps at City Hall, in its own metres; 'mayor' is wherever the mayor is).
+// The story save remembers the id, so missions can be added anywhere; never change or reuse one.
 export const MISSIONS=[
- {title:'First words',kind:'talk',n:2,brief:'Your disguise is on. The city looks like home, but nobody in it is human. Talk to two residents and see whether the mask holds.',done:'They looked right at you and saw one of their own.'},
- {title:'People watching',kind:'observe',n:3,brief:'Hold your gaze on residents from a few steps away and note what they do. Record three different behaviours.',done:'They cook. They commute. They wait for buses. They are copying us.'},
- {title:'Local manners',kind:'learn',n:2,brief:'They have customs of their own. Keep talking until you have picked up two. Your notebook remembers them.',done:'Now you know what to say when they test you. They will test you.'},
- {title:'Do as they do',kind:'mimic',n:8,brief:'Stand near a busy resident and hold Q to copy them for eight seconds. Mimicry also calms suspicion.',done:'For eight seconds you were an alien pretending to be a human.'},
- {title:'The missing shelf',kind:'intel',use:'library',brief:'If they are copying us, they learned it somewhere. Search the library. Do not be seen searching.',done:'The human history shelf ends in the middle of a sentence: "And then, one by one, they went out, leaving the lights on, and".'},
- {title:'Payroll',kind:'intel',use:'office',brief:'Somebody keeps this city running. Search the office files.',done:'Every salary slip reads the same. Job: PRACTICE. Paid by: THE HOUSEKEEPERS.'},
- {title:'Small talk',kind:'check',n:3,brief:'Rumours of an outsider are spreading and residents are asking questions. Pass three custom checks.',done:'Three passes. One of them told you that you seem "very authentic".'},
- {title:'Bedside manner',kind:'intel',use:'hospital',brief:'A hospital with no sick people. Find the patient files.',done:'Not one illness. The files are lessons: how to hold a hand, how to say it will be all right. Final page: "For when they return."'},
- {title:'The wanted poster',kind:'intel',use:'police',brief:'The wardens hunt an outsider. Search the police station and find out what they know.',done:'Their sketch of a human has three arms and a tail. And the order does not say arrest. It says: "Do not frighten it."'},
- {title:'The empty room',kind:'intel',use:'museum',brief:'One exhibit is closed to the public. Find out what is inside.',done:'An empty living room. A warm lamp. A note: "We kept your cities running so there would be somebody home when you came back."'},
- {title:'The signal',kind:'choice',brief:'You carry a transmitter tuned to the last human ships. The Housekeepers have waited a long time. Decide what the ships will hear.',done:'',
+ {id:'words',title:'First words',kind:'talk',n:2,brief:'Your disguise is on. The city looks like home, but nobody in it is human. Talk to two residents and see whether the mask holds.',done:'They looked right at you and saw one of their own.'},
+ {id:'watching',title:'People watching',kind:'observe',n:3,brief:'Hold your gaze on residents from a few steps away and note what they do. Record three different behaviours.',done:'They cook. They commute. They wait for buses. They are copying us.'},
+ {id:'manners',title:'Local manners',kind:'learn',n:2,brief:'They have customs of their own. Keep talking until you have picked up two. Your notebook remembers them.',done:'Now you know what to say when they test you. They will test you.'},
+ {id:'mimic',title:'Do as they do',kind:'mimic',n:8,brief:'Stand near a busy resident and hold Q to copy them for eight seconds. Mimicry also calms suspicion.',done:'For eight seconds you were an alien pretending to be a human.'},
+ {id:'shelf',title:'The missing shelf',kind:'intel',use:'library',brief:'If they are copying us, they learned it somewhere. Search the library. Do not be seen searching.',done:'The human history shelf ends in the middle of a sentence: "And then, one by one, they went out, leaving the lights on, and".'},
+ {id:'payroll',title:'Payroll',kind:'intel',use:'office',brief:'Somebody keeps this city running. Search the office files.',done:'Every salary slip reads the same. Job: PRACTICE. Paid by: THE HOUSEKEEPERS.'},
+ {id:'permit',title:'Permit to exist',kind:'errand',brief:'The slips say PRACTICE, but nobody may practise without a permit. City Hall opposite the plaza hands them out, from eight to six. Take a number.',done:'You now hold a permit. It says: "The bearer exists. Please act accordingly."',steps:[
+  {goal:'Take a number in City Hall',at:[2.7,-7.1],hint:'Take a number',who:'Ticket machine',line:'"You are number 4,000,000,017. Now serving: 12." Nobody in the queue seems worried.'},
+  {goal:'Ask at the first permit counter',at:[12.4,-7.1],hint:'Ask for a permit',who:'Permit clerk',line:'A permit to exist? Certainly. Do you have a permit to ask? No? Next counter, please. You are doing very well.'},
+  {goal:'Ask at the third permit counter',at:[12.4,-.9],hint:'Ask again',who:'Permit clerk',line:'Name? Lovely. Reason for existing? I shall put "habit". It only needs the mayor now. The mayor signs everything. Even the napkins.'},
+  {goal:'Have the mayor sign it',at:'mayor',hint:'Ask for a signature',line:'Existing, are we? How brave. Most of my citizens have to be told. There. I signed it twice, in case one of them is not looking.'}]},
+ {id:'speech',title:'The hand noise',kind:'applaud',n:2,brief:'Everybody who is anybody claps for the mayor. Go to City Hall during the day; they will gather for you. Stand in the crowd and hold Q whenever the clapping starts.',done:'You clapped like one of them: slightly late, and with great feeling. The mayor looked at you and nodded.'},
+ {id:'smalltalk',title:'Small talk',kind:'check',n:3,brief:'Rumours of an outsider are spreading and residents are asking questions. Pass three custom checks.',done:'Three passes. One of them told you that you seem "very authentic".'},
+ {id:'bedside',title:'Bedside manner',kind:'intel',use:'hospital',brief:'A hospital with no sick people. Find the patient files.',done:'Not one illness. The files are lessons: how to hold a hand, how to say it will be all right. Final page: "For when they return."'},
+ {id:'poster',title:'The wanted poster',kind:'intel',use:'police',brief:'The wardens hunt an outsider. Search the police station and find out what they know.',done:'Their sketch of a human has three arms and a tail. And the order does not say arrest. It says: "Do not frighten it."'},
+ {id:'room',title:'The empty room',kind:'intel',use:'museum',brief:'One exhibit is closed to the public. Find out what is inside.',done:'An empty living room. A warm lamp. A note: "We kept your cities running so there would be somebody home when you came back."'},
+ {id:'form',title:'Form one',kind:'errand',brief:'The mayor has been kind to you, and never once asked why you are here. There is a records room behind the permit office. Find out what City Hall knows about you. The archivists go home at six, and the guard looks the other way.',done:'On the way out the clerk hands you a cup of tea. Nobody has ever made one here before. It is perfect.',steps:[
+  {goal:'Search the records room in City Hall',at:[12.5,11.1],search:true,who:'Form 1',line:'"For use when a human returns. Do not run. Do not cheer. Offer a chair. Say nothing until they are ready." It is dated before the city was finished. Your permit is stapled to it.'},
+  {goal:'Ask the mayor about it',at:'mayor',hint:'Ask about form 1',line:'I have no idea what you mean, citizen. None. But suppose somebody did come home: I should hope they found the lights on. That second chair in my office has never been anybody\'s. Do sit down some time.'}]},
+ {id:'signal',title:'The signal',kind:'choice',brief:'You carry a transmitter tuned to the last human ships. The Housekeepers have waited a long time. Decide what the ships will hear.',done:'',
   choices:[{id:'home',text:'Transmit: "The lights are on. Come home."',end:'Somewhere far off, engines turn around. In the café below, a barista practises saying "welcome back".'},{id:'secret',text:'Transmit nothing. Keep their secret, and yours.',end:'You switch it off. Tomorrow you will queue for hot bean water with everyone else. It feels a lot like home.'}]}
 ];
 // After the story, assignments continue without end. The same number always gives the same assignment.
@@ -44,3 +54,11 @@ export function missionAt(i){
  if(i<MISSIONS.length)return MISSIONS[i];const k=i-MISSIONS.length,u=['bank','school','theatre','factory','hotel','bookshop','gym','restaurant'][(k*3)%8],n=3+k%3;
  return[{title:'Loose papers',kind:'intel',use:u,brief:'The Housekeepers leave notes everywhere. Search another building for one.',done:'Another page: a drawing of a human, waving. They got the arms right this time.'},{title:'Field work',kind:'observe',n,brief:'Record a fresh set of different behaviours.',done:'The notebook grows.'},{title:'Good company',kind:'check',n,brief:'Stay sharp. Pass more custom checks.',done:'You barely had to think about it.'}][k%3];
 }
+// Which mission a story save is at. Saves from before missions had an id only know a number in the list of that time.
+const FIRST=['words','watching','manners','mimic','shelf','payroll','smalltalk','bedside','poster','room','signal'];
+export function resume(number,at){
+ at||=number<FIRST.length?FIRST[number]:'+'+(number-FIRST.length);if(at[0]==='+')return MISSIONS.length+Number(at.slice(1));
+ return Math.max(0,MISSIONS.findIndex(m=>m.id===at))
+}
+// What to remember: the id, or '+n' for the n-th assignment after the story.
+export const bookmark=i=>i<MISSIONS.length?MISSIONS[i].id:'+'+(i-MISSIONS.length);
