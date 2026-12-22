@@ -1,7 +1,7 @@
 import * as THREE from '../dist/three.module.min.js';import {paneHit,gapAt} from '../dist/glass.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Cover,OFFENCES,shuffled} from '../dist/infiltration.js';
+import {Cover,OFFENCES,shuffled,Infiltration} from '../dist/infiltration.js';
 import {CUSTOMS,MISSIONS,missionAt,alienName,LINES} from '../dist/culture.js';
 import {USES,assignUse} from '../dist/purposes.js';
 import {Supply,MAX_CHARGES,Arsenal,MAX_ROUNDS,MAX_ROCKETS} from '../dist/weapons.js';
@@ -186,3 +186,4 @@ test('the mayor has room at every place in the office',()=>{const c=cityHall(),[
 test('the way from the pavement up the stairs and through City Hall is free, without a high step',()=>{const c=cityHall();let y=.15;for(let z=-16.03;z<-9.6;z+=.1){const f=Math.max(.15,...c.floors.filter(q=>q.minX<0&&q.maxX>0&&q.minZ<=z+54&&q.maxZ>=z+54&&q.maxY<2).map(q=>q.maxY));assert.ok(f-y<.2&&f>=y-1e-6,'step at '+z);assert.ok(Math.abs((levelAt(0,z)??.155)-f)<.03,'people float at '+z);y=f}assert.ok(Math.abs(y-.75)<.01);assert.deepEqual(hits(c,0,43,.35),[]);assert.deepEqual(hits(c,0,45.2,.35),[])});
 test('only the records room is private, and the council meets twice a day',()=>{assert.ok(isPrivate(12,10)&&!isPrivate(0,0)&&!isPrivate(11,4)&&!isPrivate(0,10));assert.ok(inSession(10.5)&&inSession(15)&&!inSession(13)&&!inSession(3));const s=cityHall().spots.filter(s=>s.when);assert.ok(s.length>20&&s.every(q=>q.when(11)&&!q.when(12.5)))});
 test('the tower clock shows the time',()=>{const q=Math.PI/2;assert.deepEqual(handsAt(3),[q,0]);assert.deepEqual(handsAt(18),[Math.PI,0]);assert.ok(Math.abs(handsAt(9.25)[1]-q)<1e-9)});
+test('talking works with everybody: residents may teach a custom, the mayor only chats',()=>{globalThis.localStorage={getItem:()=>null,setItem(){}};globalThis.document={getElementById:()=>({style:{},dataset:{},set textContent(v){}})};try{const said=[],G=new Proxy({},{get:(_,k)=>k==='speak'?s=>said.push(s):()=>''}),f=new Infiltration(G),ask=o=>f.talk({name:'Karris',state:'act',act:'idle',fear:0,talk:0,...o});for(let i=0;i<60;i++)assert.equal(typeof ask({}),'boolean');assert.ok(said.length>0&&f.s.learned.length>0);for(let i=0;i<40;i++)assert.equal(ask({mayor:true}),false)}finally{delete globalThis.localStorage;delete globalThis.document}});

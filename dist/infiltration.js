@@ -49,8 +49,8 @@ export class Infiltration{
  }
  point(){const t=this.target();if(!t)return null;if(t.home)return{x:t.x,y:1.2,z:t.z,name:t.name,near:true};const b=this.G.buildingAt(t),L=b?.rooms[0]?.spots?.filter(s=>!s.staff&&s.ax!==undefined);if(L?.length){const s=L[(t.i*7+this.s.mission*5)%L.length];return{x:s.ax,y:b.floors[0]+1.15,z:s.az,name:t.name,near:true}}return{x:t.x,y:2,z:t.z,name:t.name,near:!!b}}
  // ---------- Talking ----------
- talk(p){ // returns true when the conversation is handled here
-  if(!this.story||this.cover.exposed||p.warden||p.state==='down')return false;if(p.mayor){this.advance('talk');return false} // the mayor asks no questionsconst s=this.s;if(this.question)return true;
+ talk(p){ // returns true when the conversation is handled here; the mayor asks no questions
+  if(!this.story||this.cover.exposed||p.warden||p.state==='down')return false;if(p.mayor){this.advance('talk');return false}const s=this.s;if(this.question)return true;
   if(p.act==='sleep'||p.fear>0)return false;
   const known=s.learned.length,wantCheck=this.mission.kind==='check'?.75:known>1?.3:0;
   if(known&&Math.random()<wantCheck){const pool=Math.random()<.75?CUSTOMS.filter(c=>s.learned.includes(c.id)):CUSTOMS;this.ask(p,pool[Math.floor(Math.random()*pool.length)]);return true}
