@@ -16,7 +16,8 @@ import {Valley,valleyLayout,buildValley} from './valley.js';import {Subway,build
 import {Estate,estateLayout,buildGrounds,bordersCity,bollard} from './scenery.js';
 import {Infiltration} from './infiltration.js';
 import {Weapons,FISTS,PISTOL,CHARGE,REPAIR,MACHINEGUN,BAZOOKA} from './weapons.js';import {Store} from './store.js';
-import {Sounds,Motor} from './audio.js';import {Music} from './music.js';import {Photos} from './photo.js';import {Driving,HANDLING,drive,gears,scrape,across,rig} from './drive.js';import {glide,Leap,Eyes} from './stride.js';
+import {Sounds,Motor} from './audio.js';import {Music} from './music.js';import {Photos} from './photo.js';
+import {Menu} from './menu.js';import {Driving,HANDLING,drive,gears,scrape,across,rig} from './drive.js';import {glide,Leap,Eyes} from './stride.js';
 import {Pursuit} from './pursuit.js';
 import {Heist,dollars} from './heist.js';
 const recorded=new Sounds(),music=new Music();
@@ -841,30 +842,33 @@ function hintUpdate(){
  else if(c)hint.textContent='E · Drive car';
  else{hint.classList.remove('show');return}hint.classList.add('show')
 }
-function start(lock=true){started=true;paused=false;$('welcome').classList.add('hidden');$('menu').classList.add('hidden');document.body.classList.add('playing');if(lock&&matchMedia('(pointer:fine)').matches){try{renderer.domElement.requestPointerLock?.()?.catch?.(()=>notify('Drag to look, or use arrow keys.'))}catch{notify('Drag to look, or use arrow keys.')}}}
-function showMenu(){if(['journal','safe','store'].some(id=>!$(id).classList.contains('hidden')))return;paused=true;$('mode').value=cover.s.mode;$('menu').classList.remove('hidden');keys.clear();if(document.pointerLockElement)document.exitPointerLock?.();outline.visible=false}
+function start(lock=true){started=true;paused=false;$('welcome').classList.add('hidden');menu.leave();document.body.classList.add('playing');if(lock&&matchMedia('(pointer:fine)').matches){try{renderer.domElement.requestPointerLock?.()?.catch?.(()=>notify('Drag to look, or use arrow keys.'))}catch{notify('Drag to look, or use arrow keys.')}}}
+const menu=new Menu();
+// Closes the menu, whether or not a game is running behind it.
+function leaveMenu(lock){if(started)start(lock);else{paused=false;menu.leave()}}
+function showMenu(view='main'){if(['journal','safe','store'].some(id=>!$(id).classList.contains('hidden')))return;paused=true;$('mode').value=cover.s.mode;keys.clear();if(document.pointerLockElement)document.exitPointerLock?.();outline.visible=false;$('targetHint').classList.remove('show');menu.enter(view,started)}
 $('playBtn').onclick=()=>{fly=false;start();cover.setMode('story')};$('freeBtn').onclick=()=>{start();cover.setMode('free');notify('Free roam · nobody suspects you here')};
-$('mode').onchange=()=>{fly=false;cover.setMode($('mode').value)};$('restartStory').onclick=()=>{cover.restart();start(false)};
+$('mode').onchange=()=>{fly=false;cover.setMode($('mode').value)};menu.confirm($('restartStory'),'Restart now?',()=>{cover.restart();leaveMenu()});menu.confirm($('newWorld'),'Create now?',()=>{newWorld();leaveMenu()});
 function journal(open){if(open){cover.notebook();paused=true;keys.clear();outline.visible=false;document.exitPointerLock?.();$('journal').classList.remove('hidden');$('closeJournal').focus()}else{$('journal').classList.add('hidden');start()}}
 function showSafe(open){if(open){$('safeNote').textContent='';store.render();paused=true;keys.clear();outline.visible=false;$('targetHint').classList.remove('show');document.exitPointerLock?.();$('safe').classList.remove('hidden');$(heist.wallet.cash?'deposit':'closeSafe').focus()}else{$('safe').classList.add('hidden');heist.closeSafe();start()}}
 function showStore(open){$('store').classList.toggle('hidden',!open);if(open){paused=true;keys.clear();outline.visible=false;$('storeNote').textContent='';$('targetHint').classList.remove('show');document.exitPointerLock?.();$('closeStore').focus()}else start()}
 $('closeStore').onclick=()=>showStore(false);$('withdraw').onclick=()=>{heist.withdraw();if($('withdraw').disabled)$('closeSafe').focus()};
 $('deposit').onclick=()=>{heist.deposit();$('closeSafe').focus()};$('closeSafe').onclick=()=>showSafe(false);
-$('cameraBtn').onclick=()=>{$('menu').classList.add('hidden');start();photos.open(true)};$('photoTake').onclick=()=>photos.take();$('photoClose').onclick=()=>photos.open(false);window.addEventListener('wheel',e=>{if(photos.on&&!paused)photos.wheel(e.deltaY)},{passive:true});
+$('cameraBtn').onclick=()=>{start();photos.open(true)};$('photoTake').onclick=()=>photos.take();$('photoClose').onclick=()=>photos.open(false);window.addEventListener('wheel',e=>{if(photos.on&&!paused)photos.wheel(e.deltaY)},{passive:true});
 $('outfitBtn').onclick=()=>cover.change();$('journalBtn').onclick=()=>journal(true);$('closeJournal').onclick=()=>journal(false);
-$('resumeBtn').onclick=()=>start();$('closeMenu').onclick=()=>{paused=false;$('menu').classList.add('hidden');if(started)start(false)};$('menuBtn').onclick=showMenu;$('helpBtn').onclick=showMenu;$('homeBtn').onclick=()=>{home();start()};$('resetBtn').onclick=resetWorld;$('newWorld').onclick=newWorld;
+$('resumeBtn').onclick=()=>leaveMenu();$('menuBtn').onclick=()=>showMenu();$('helpBtn').onclick=()=>showMenu('controls');$('homeBtn').onclick=()=>{home();start()};$('resetBtn').onclick=resetWorld;
 $('timeBtn').onclick=skipTime;$('weatherBtn').onclick=()=>{setWeather();notify(raining?'Rain moving in':'Clear skies')};
 {const m=$('music'),say=()=>$('musicLevel').textContent=m.value>0?m.value+'%':'Off';m.value=Math.round(music.volume*100);m.oninput=()=>{music.set(m.value/100);say()};say()}
 $('quality').onchange=()=>{quality=$('quality').value;post.quality=quality;tune(mats,quality==='low');geo.leaf.setDrawRange(0,quality==='low'?28*6:quality==='high'?Infinity:40*6);spare=2;probe.set(quality!=='low');renderer.setPixelRatio(quality==='low'?.75:quality==='high'?Math.min(devicePixelRatio,1.75):Math.min(devicePixelRatio,1.25));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=quality!=='low';life.castShadows(quality==='high');scene.traverse(o=>{if(o.isMesh)for(const m of[o.material].flat())m.needsUpdate=true});renderer.shadowMap.needsUpdate=true;notify('Graphics quality: '+quality)};
 document.querySelectorAll('.tool').forEach(b=>b.onclick=()=>selectTool(+b.dataset.tool));
 window.addEventListener('keydown',e=>{
- if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
+ if(!menu.open&&['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault(); // in the menu they press buttons and move sliders
  if((e.code==='Escape'||e.code==='KeyJ')&&!$('journal').classList.contains('hidden')){journal(false);return}
  if((e.code==='Escape'||e.code==='KeyE')&&!$('safe').classList.contains('hidden')){if(!e.repeat){e.preventDefault();showSafe(false)}return}
  if((e.code==='Escape'||e.code==='KeyE')&&!$('store').classList.contains('hidden')){if(!e.repeat){e.preventDefault();showStore(false)}return}
  if(e.code==='KeyP'&&!e.repeat&&started&&!paused){photos.open(!photos.on);return}
  if(e.code==='KeyJ'&&started&&!paused){photos.open(false);journal(true);return}
- if(e.code==='Escape'){if(paused){paused=false;$('menu').classList.add('hidden')}else if(started&&!document.pointerLockElement)showMenu();return}
+ if(e.code==='Escape'){if(menu.open){if(!menu.back())leaveMenu(false)}else if(paused)return;else if(started&&!document.pointerLockElement)showMenu();return}
  if(paused||!started)return;keys.add(e.code);if(e.repeat)return;
  if(photos.on&&(e.code==='KeyF'||e.code==='Enter')){photos.take();return}if(photos.on&&(/^Digit/.test(e.code)||e.code==='KeyE'))return;
  if(/^Digit[1-4]$/.test(e.code)&&cover.question)cover.choose(+e.code.slice(-1)-1);else if(/^Digit[1-6]$/.test(e.code))selectTool(Number(e.code.slice(-1)));
