@@ -26,6 +26,7 @@
 - Banks with guards, cameras, an alarm and a vault to rob; a safe in the embassy that keeps the money when the player is caught
 - Wardens on patrol, on foot and by police car, who chase by car and shoot; the player has health
 - Damage has consequences: residents talk about the building that "fell down by itself", wardens guard big repairs, and one mission leaves in the repair truck
+- A realistic look: photographed surfaces and clouds (loaded while the game starts), live reflections in cars and glass, blades of grass, fuller trees, smoother cars and film-like colours
 - Free roam mode: no suspicion, with flight
 
 ## Milestones

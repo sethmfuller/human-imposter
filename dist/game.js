@@ -1,5 +1,6 @@
 import * as THREE from './three.module.min.js';
-import {makeMaterials,Atmosphere,Post,U} from './gfx.js';
+import {makeMaterials,tune,Atmosphere,Post,U} from './gfx.js';
+import {loadScans} from './scans.js';import {Probe} from './probe.js';import {Grass} from './grass.js';
 import {GLASS,gapAt} from './glass.js';
 import {VEHICLES,buildVehicle,foliage,pineLayer,pane,prism,pistolGeometry,machineGunGeometry,bazookaGeometry,rackBike} from './models.js';
 import {USES,assignUse,furnish,dressExterior,isOpen} from './purposes.js';
@@ -56,15 +57,17 @@ function forget(key){if(removed.delete(key)){damageCount();save()}}
 function damageCount(){storedDamage=0;for(const s of removed.values())storedDamage+=s.size;$('damage').textContent=storedDamage;$('explored').textContent=visited.size}damageCount();
 // Seamless handcrafted material maps. The texture detail is generated entirely locally.
 function texture(size,draw,repeat=1){const c=document.createElement('canvas');c.width=c.height=size;const ctx=c.getContext('2d');draw(ctx,size);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());t.repeat.set(repeat,repeat);return t}
-const mats=makeMaterials(renderer);
-mats.vtrim=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.35});mats.cglass=new THREE.MeshStandardMaterial({color:0x0c1114,roughness:.05,metalness:.2,envMapIntensity:1.3});
+// The photographs of surfaces come first; the city is built with them.
+const scans=await loadScans(renderer,k=>$('loadbar').style.transform=`scaleX(${k})`);$('loadingText').textContent='Building the city they copied…';
+const mats=makeMaterials(renderer,scans);
+mats.vtrim=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.35});mats.cglass=new THREE.MeshStandardMaterial({color:0x0c1114,roughness:.05,metalness:.2,envMapIntensity:1.3});mats.cglass.userData.probe=.9;
 mats.vlight=mats.neon.clone();mats.vlight.onBeforeCompile=mats.neon.onBeforeCompile;mats.vlight.customProgramCacheKey=mats.neon.customProgramCacheKey;mats.vlight.vertexColors=true;mats.vlight.emissiveIntensity=.5;
-const geo={box:new THREE.BoxGeometry(1,1,1),cyl:new THREE.CylinderGeometry(.5,.5,1,16),cone:new THREE.ConeGeometry(.5,1,16),sphere:new THREE.IcosahedronGeometry(.5,1),ball:new THREE.SphereGeometry(.5,12,8),trunk:new THREE.CylinderGeometry(.34,.5,1,9),roof:new THREE.ConeGeometry(.707,1,4).rotateY(Math.PI/4),plane:new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),tile:new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),pane:pane(),prism:prism(),leaf:foliage(26,.62,77),leaflo:foliage(11,.86,31),pine:pineLayer(91)};
+const geo={box:new THREE.BoxGeometry(1,1,1),cyl:new THREE.CylinderGeometry(.5,.5,1,16),cone:new THREE.ConeGeometry(.5,1,16),sphere:new THREE.IcosahedronGeometry(.5,1),ball:new THREE.SphereGeometry(.5,12,8),trunk:new THREE.CylinderGeometry(.34,.5,1,9),roof:new THREE.ConeGeometry(.707,1,4).rotateY(Math.PI/4),plane:new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),tile:new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),pane:pane(),prism:prism(),leaf:foliage(64,.45,77),leaflo:foliage(11,.86,31),pine:pineLayer(91)};
 geo.door=geo.box; // Same box, but its own batch: moving doors then re-upload only a few matrices.
 for(const t in VEHICLES){const v=buildVehicle(t);for(const k in v)geo['v_'+t+'_'+k]=v[k]}{const b=rackBike();geo.bike_paint=b.paint;geo.bike_trim=b.trim}geo.v_truck_open_trim=buildVehicle('truck',true).trim;
 // Guns on display in the weapons stores: the models the player holds, lying along x.
 for(const[k,g]of[['w_pistol',pistolGeometry],['w_mg',machineGunGeometry],['w_tube',bazookaGeometry]])geo[k]=g().whole.rotateY(Math.PI/2).translate(k==='w_pistol'?0:-.15,0,0);
-const CARMATS=[['paint','carPaint'],['glass','cglass'],['trim','vtrim'],['light','vlight']],atmosphere=new Atmosphere(renderer,scene),post=new Post(renderer);
+const CARMATS=[['paint','carPaint'],['glass','cglass'],['trim','vtrim'],['light','vlight']],atmosphere=new Atmosphere(renderer,scene,scans),post=new Post(renderer),probe=new Probe(renderer,scene),grass=new Grass(scene);
 // Batch every chunk independently; this keeps streaming and culling inexpensive.
 function shape(ch,x,y,z,sx,sy,sz,color,geometry='box',mat='paint',p=null,rx=0,ry=0,rz=0){
  if(mat==='leaf')geometry=geometry==='cone'?'pine':ch.detail?'leaf':'leaflo';
@@ -159,9 +162,9 @@ function road(ch,l){
 function tree(ch,x,z,s=1,type='broad'){
  const r=ch.r,colors=type==='autumn'?[0xc98f3c,0xd6a648,0xb0722f,0xb9652f]:type==='maple'?[0x8c1f3c,0xa62a48,0x74203a,0xb8405c]:[0x587a3c,0x6c8f46,0x7f9f50,0x648741,0x4c6e37],y=.18;
  let p=part(ch,'Tree',x,y+1.6*s,z,.52*s,3.2*s,.52*s,0x75523d,{kind:'tree'});p.bounds=aabb(x,y+2.5*s+(ch.up||0),z,3.8*s,5*s,3.8*s);
- shape(ch,x,y+1.55*s,z,.40*s,3.1*s,.40*s,0x6d5846,'trunk','concrete',p,.025,0,.05);
+ shape(ch,x,y+1.55*s,z,.40*s,3.1*s,.40*s,0x6d5846,'trunk','bark',p,.025,0,.05);
  if(type==='pine'){for(let i=0;i<4;i++)shape(ch,x,y+(1.8+i*.9)*s,z,(3.9-i*.72)*s,2.3*s,(3.9-i*.72)*s,pick(r,[0x3d5f3c,0x4a6e42,0x365537]),'cone','leaf',p,0,i*.31);return}
- for(let n=0;n<3;n++){let a=n*2.1+range(r,-.3,.3);shape(ch,x+Math.cos(a)*.47*s,y+2.75*s,z+Math.sin(a)*.47*s,.21*s,1.65*s,.21*s,0x6d5846,'trunk','concrete',p,Math.sin(a)*.55,0,-Math.cos(a)*.55)}
+ for(let n=0;n<3;n++){let a=n*2.1+range(r,-.3,.3);shape(ch,x+Math.cos(a)*.47*s,y+2.75*s,z+Math.sin(a)*.47*s,.21*s,1.65*s,.21*s,0x6d5846,'trunk','bark',p,Math.sin(a)*.55,0,-Math.cos(a)*.55)}
  const leafCount=ch.detail?15:5;
  for(let i=0;i<leafCount;i++){let a=i*2.4,d=i===0?0:range(r,.28,1.45)*s;let size=range(r,1.7,2.8)*s;shape(ch,x+Math.cos(a)*d,y+(i===0?4.3:range(r,2.9,4.35))*s,z+Math.sin(a)*d,size,size*range(r,.85,1.18),size,pick(r,colors),ch.detail?'leaf':'sphere','leaf',p,range(r,-.35,.35),r()*6.28)}
 }
@@ -173,7 +176,7 @@ function planter(ch,x,z,w=3,d=1.1,angle=0,flower=false){
 function lamp(ch,x,z,angle=0){
  let p=part(ch,'Street light',x,2.4,z,.24,4.8,.24,0x3e5356,{kind:'prop'});let dx=Math.cos(angle),dz=Math.sin(angle);
  shape(ch,x,.38,z,.43,.56,.43,0x657271,'cyl','metal',p);shape(ch,x,2.51,z,.13,4.45,.13,0x3d4b50,'cyl','metal',p);
- shape(ch,x+dx*.48,4.6,z+dz*.48,1.2,.14,.11,0x46595c,'box','metal',p,0,-angle);box(ch,x+dx*1.03,4.55,z+dz*1.03,.59,.20,.38,0x536267,p,'metal');box(ch,x+dx*1.03,4.43,z+dz*1.03,.44,.06,.29,0xffe1ae,p,'glow');shape(ch,x+dx*1.6,.172,z+dz*1.6,9,1,9,0xffc98a,'plane','lightpool',p);addLight(ch,x+dx*1.03,4.2,z+dz*1.03);
+ shape(ch,x+dx*.48,4.6,z+dz*.48,1.2,.14,.11,0x46595c,'box','metal',p,0,-angle);box(ch,x+dx*1.03,4.55,z+dz*1.03,.59,.20,.38,0x536267,p,'metal');box(ch,x+dx*1.03,4.43,z+dz*1.03,.44,.06,.29,0xffe1ae,p,'glow');shape(ch,x+dx*1.6,.242,z+dz*1.6,9,1,9,0xffc98a,'plane','lightpool',p);addLight(ch,x+dx*1.03,4.2,z+dz*1.03);
 }
 const r2=(x,z)=>rand(hash(Math.round(x*8),Math.round(z*8),555));
 function outdoorSpot(x,z,yaw,act,h=0,front=0,p=null,o={}){return{x,y:.16,z,ax:x+Math.sin(yaw)*front,az:z+Math.cos(yaw)*front,yaw,act,h,p,staff:false,f:0,b:null,used:null,...o}}
@@ -695,7 +698,7 @@ function setTime(force=true){
  for(const ch of chunks.values())for(const m of ch.signs)m.material.emissiveIntensity=.06+n*.85;
  if(force||Math.abs(hour-sunHour)>.07){sunHour=hour;lastLight=''}
 }
-let exposure=1;const LAMPLIGHT=new THREE.Color(0xffe9cc),MURK=new THREE.Color(0x1a1815);
+let exposure=1,spare=2;const LAMPLIGHT=new THREE.Color(0xffe9cc),MURK=new THREE.Color(0x1a1815);
 function skipTime(){const stops=[8,13,18.6,22];hour=stops.find(s=>s>hour+.2)??8;setTime();life.people.forEach(p=>{if(p.state==='act'&&p.until<1e8)p.until=Math.min(p.until,life.t+Math.random()*9)});for(const ch of chunks.values())for(const r of ch.sub)r.check=Math.random()*3;notify(clockText())}
 function setWeather(){raining=!raining;$('weatherBtn').textContent=raining?'☂ Rain':'☀ Clear';setTime()}
 const rainN=340,rainPositions=new Float32Array(rainN*6),rainDrops=[];for(let i=0;i<rainN;i++)rainDrops.push({x:Math.random()*32-16,y:Math.random()*19,z:Math.random()*32-16});
@@ -838,7 +841,7 @@ $('outfitBtn').onclick=()=>cover.change();$('journalBtn').onclick=()=>journal(tr
 $('resumeBtn').onclick=()=>start();$('closeMenu').onclick=()=>{paused=false;$('menu').classList.add('hidden');if(started)start(false)};$('menuBtn').onclick=showMenu;$('helpBtn').onclick=showMenu;$('homeBtn').onclick=()=>{home();start()};$('resetBtn').onclick=resetWorld;$('newWorld').onclick=newWorld;
 $('timeBtn').onclick=skipTime;$('weatherBtn').onclick=()=>{setWeather();notify(raining?'Rain moving in':'Clear skies')};
 {const m=$('music'),say=()=>$('musicLevel').textContent=m.value>0?m.value+'%':'Off';m.value=Math.round(music.volume*100);m.oninput=()=>{music.set(m.value/100);say()};say()}
-$('quality').onchange=()=>{quality=$('quality').value;post.quality=quality;renderer.setPixelRatio(quality==='low'?.75:quality==='high'?Math.min(devicePixelRatio,1.75):Math.min(devicePixelRatio,1.25));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=quality!=='low';life.castShadows(quality==='high');scene.traverse(o=>{if(o.isMesh)for(const m of[o.material].flat())m.needsUpdate=true});renderer.shadowMap.needsUpdate=true;notify('Graphics quality: '+quality)};
+$('quality').onchange=()=>{quality=$('quality').value;post.quality=quality;tune(mats,quality==='low');geo.leaf.setDrawRange(0,quality==='low'?28*6:quality==='high'?Infinity:40*6);spare=2;probe.set(quality!=='low');renderer.setPixelRatio(quality==='low'?.75:quality==='high'?Math.min(devicePixelRatio,1.75):Math.min(devicePixelRatio,1.25));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=quality!=='low';life.castShadows(quality==='high');scene.traverse(o=>{if(o.isMesh)for(const m of[o.material].flat())m.needsUpdate=true});renderer.shadowMap.needsUpdate=true;notify('Graphics quality: '+quality)};
 document.querySelectorAll('.tool').forEach(b=>b.onclick=()=>selectTool(+b.dataset.tool));
 window.addEventListener('keydown',e=>{
  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
@@ -882,6 +885,8 @@ let frame=0,last=performance.now(),smoothed=.02,lastLight='';
 function animate(now){
  requestAnimationFrame(animate);let elapsed=(now-last)/1000,dt=Math.min(.35,elapsed);last=now;smoothed=smoothed*.94+elapsed*.06;
  if(quality==='auto'&&frame>30&&frame%40===0&&smoothed>.024&&renderer.getPixelRatio()>.73){renderer.setPixelRatio(Math.max(.70,renderer.getPixelRatio()*.83));renderer.setSize(innerWidth,innerHeight)}
+ // Still too slow: first the reflections of the surroundings stop being renewed, then the blades of grass go.
+ else if(quality==='auto'&&frame>30&&frame%60===0&&smoothed>.026&&spare>0)spare--;
  if(!paused&&started){subway.update(dt);physics.update(Math.min(dt,.1))}let steps=Math.max(1,Math.ceil(dt/.036));for(let i=0;i<steps;i++)move(dt/steps);stream();if(!paused)soak(dt);updateCamera(dt);hum();music.update(audio,{suspicion:cover.story?cover.cover.value:0,exposed:cover.story&&cover.cover.exposed,quiet:paused||!started});updateEffects(dt);updateRain(dt);
  if(tool===MACHINEGUN&&!paused&&(keys.has('Fire')||keys.has('KeyF')))useTool();
  weapons.update(paused?0:Math.min(dt,.1),tool,started&&!paused&&!vehicle&&!bikes.on&&!photos.on&&!hide.on&&!climb.on);
@@ -896,7 +901,9 @@ function animate(now){
  const lx=Math.round(player.x/16)*16,lz=Math.round(player.z/16)*16,ly=Math.round(Math.max(0,heightAt(player.x,player.z))/12)*12,lk=lx+','+lz+','+ly;if(lk!==lastLight){lastLight=lk;sun.target.position.set(lx,ly,lz);sun.position.copy(atmosphere.mat.uniforms.sunDir.value).multiplyScalar(130).add(sun.target.position);sun.target.updateMatrixWorld();renderer.shadowMap.needsUpdate=true}
  // Moving things cast real shadows on High; elsewhere they use soft contact shadows.
  if(quality==='high'&&frame%2===0)renderer.shadowMap.needsUpdate=true;
- atmosphere.sky.position.copy(camera.position);U.time.value=(now/1000)%3600;mats.water.normalMap.offset.set((now/9000)%1,(now/13000)%1);post.render(scene,camera,exposure,now/1000,{wet:wetness,rain:raining,sun:atmosphere.mat.uniforms.sunDir.value,light:atmosphere.mat.uniforms.sunCol.value,shafts:raining||deep>.05?0:1-U.night.value,rush:driving.rush});photos.drawn(renderer.domElement);frame++
+ atmosphere.sky.position.copy(camera.position);grass.update(chunks,camera.position.x,camera.position.z,camera.rotation.y,quality==='low'||deep>.5?0:quality==='high'?1:spare?.4:0);
+ if(quality!=='low'&&(spare>1||!probe.env||quality==='high'))probe.update(dt,camera.position,[grass.mesh,...camera.children,vehicle?.model].filter(Boolean));
+ U.time.value=(now/1000)%3600;mats.water.normalMap.offset.set((now/9000)%1,(now/13000)%1);post.render(scene,camera,exposure,now/1000,{wet:wetness,rain:raining,sun:atmosphere.mat.uniforms.sunDir.value,light:atmosphere.mat.uniforms.sunCol.value,shafts:raining||deep>.05?0:1-U.night.value,rush:driving.rush});photos.drawn(renderer.domElement);frame++
 }
 // Everything the feature modules need from the engine.
 const E={groundAt,covered:v=>inTunnel(v.x,v.y,v.z)>.3,releaseParked:()=>releaseParked(),claim:(p,yes)=>claim(p,yes),planter,bench,floorAt:(...a)=>floorAt(...a),nearness:(x,z)=>nearness(x,z),jolt(k){if(!weapons.calm)weapons.shake=Math.max(weapons.shake,k)},
@@ -931,4 +938,4 @@ try{lastCenter=chunkKey(coord(player.x),coord(player.z));currentChunk=layout(coo
 window.imposter={get seed(){return worldSeed},get position(){return {...player}},get loadedBlocks(){return chunks.size},get explored(){return visited.size},get removed(){return storedDamage},get pending(){return pendingChunks.length},get people(){return life.people.length},get traffic(){return life.cars.length},get time(){return clockText()}};
 document.body.classList.toggle('story',cover.story);cover.render();
 // Testing hooks: only with #dev in the address.
-if(location.hash==='#dev')window.dev={climb,hide,jobs,photos,music,address,driving,getVehicle:()=>vehicle,bodywork,physics,bikes,rides,crew,subway,valley,groundAt,floorAt,blocked,estate,heightAt,home,store,pursuit,heist,openAir,cover,weapons,recorded,sound,createChunk,disposeChunk,furnishFloor,setAlive,useTool,selectTool,interact,post,sun,lampPool,life,chunks,player,renderer,mats,layout,scene,camera,E,roomsUpdate,go(x,z,yaw=0,y=.16,pitch=0){Object.assign(player,{x,z,y,yaw,pitch,vy:0});lastCenter='';stream();while(pendingChunks.length&&pendingChunks[0].d<=1.5){const n=pendingChunks.shift(),o=chunks.get(n.k);if(o)disposeChunk(o);chunks.set(n.k,createChunk(n.ix,n.iz,n.detail))}roomsUpdate(0,true)},time(h){hour=h;setTime();for(const ch of chunks.values())for(const r of ch.sub)r.check=0},rain:setWeather,fly(v){fly=v},enter:()=>{const c=findCar();if(c)enterCar(c);return !!c},keys};
+if(location.hash==='#dev')window.dev={get spare(){return spare},probe,grass,scans,climb,hide,jobs,photos,music,address,driving,getVehicle:()=>vehicle,bodywork,physics,bikes,rides,crew,subway,valley,groundAt,floorAt,blocked,estate,heightAt,home,store,pursuit,heist,openAir,cover,weapons,recorded,sound,createChunk,disposeChunk,furnishFloor,setAlive,useTool,selectTool,interact,post,sun,lampPool,life,chunks,player,renderer,mats,layout,scene,camera,E,roomsUpdate,go(x,z,yaw=0,y=.16,pitch=0){Object.assign(player,{x,z,y,yaw,pitch,vy:0});lastCenter='';stream();while(pendingChunks.length&&pendingChunks[0].d<=1.5){const n=pendingChunks.shift(),o=chunks.get(n.k);if(o)disposeChunk(o);chunks.set(n.k,createChunk(n.ix,n.iz,n.detail))}roomsUpdate(0,true)},time(h){hour=h;setTime();for(const ch of chunks.values())for(const r of ch.sub)r.check=0},rain:setWeather,wet(on){if(raining!==on)setWeather();wetness=on?1:0},settle(){while(pendingChunks.length){const n=pendingChunks.shift(),o=chunks.get(n.k);if(o)disposeChunk(o);chunks.set(n.k,createChunk(n.ix,n.iz,n.detail))}},fly(v){fly=v},enter:()=>{const c=findCar();if(c)enterCar(c);return !!c},keys};

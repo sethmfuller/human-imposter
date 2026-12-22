@@ -22,7 +22,7 @@ import {SPEECHES,moment,lasts,assembling,GATHER,START,LATEST} from '../dist/addr
 import {mix,chordAt,score,STEPS} from '../dist/music.js';
 import {review,keep,MAX} from '../dist/photo.js';
 import {OUTFITS,excused,Disguise,gossip,MAX_PAPERS} from '../dist/disguise.js';
-import {rounds} from '../dist/hide.js';
+import {rounds} from '../dist/hide.js';import {patches,minus,CELL as SQUARE} from '../dist/grass.js';import {SURFACES,EXTRA,files} from '../dist/scans.js';import {smooth} from '../dist/models.js';import {existsSync} from 'node:fs';
 import {LESSONS,pick as lesson,ease as start,Lessons,SHOWN} from '../dist/lessons.js';
 import {fits,sites,climbTo,thud,buildEscape} from '../dist/climb.js';
 import {pour,punctual,due,WAGES,LINE,ZONE,LATE as OVERDUE} from '../dist/jobs.js';
@@ -252,3 +252,9 @@ test('lessons come one at a time, danger first, and never again once they are le
 });
 test('the first missions are easier, and each one a little less so',()=>{for(let i=0;i<6;i++){const a=start(i),b=start(i+1);assert.ok(a.rate<=b.rate&&a.squad<=b.squad&&a.wave>=b.wave&&a.hide<=b.hide&&a.armed<=b.armed,'mission '+i)}assert.deepEqual(start(5),start(50));assert.equal(start(5).rate,1)});
 test('an alarm exposes the player whatever they wear',()=>{const c=new Cover();c.gentle=.3;c.add(100,'x');assert.equal(c.exposed,false);c.expose('Bank alarm');assert.equal(c.exposed,true);assert.equal(c.why,'Bank alarm')});
+test('every photographed surface the game asks for is there',()=>{const L=files(Object.keys(SURFACES));assert.equal(L.length,Object.keys(SURFACES).length*3+EXTRA.length);for(const[,url]of L)assert.ok(existsSync(new URL('../dist/'+url,import.meta.url)),url)});
+test('blades of grass stay on the lawns near the player',()=>{
+ const l={x0:0,z0:0,x1:10,z1:4,y:0},P=patches([l],5,2,30);assert.equal(P.length,5*2);for(const p of P)assert.ok(p.x+SQUARE>l.x0&&p.x<l.x1&&p.z+SQUARE>l.z0&&p.z<l.z1);assert.equal(patches([l],500,2,30).length,0);
+ const area=R=>R.reduce((s,r)=>s+(r.x1-r.x0)*(r.z1-r.z0),0);assert.equal(area(minus(l,{x0:2,x1:4,z0:1,z1:2})),38);assert.equal(area(minus(l,{x0:-5,x1:50,z0:-5,z1:50})),0);assert.deepEqual(minus(l,{x0:20,x1:30,z0:0,z1:4}),[l]);
+});
+test('car bodies bend gently: curves go through the stations and never beyond them',()=>{const rows=[[0,1,5],[1,2,5],[3,2,1],[4,0,0]],S=smooth(rows,4);assert.equal(S.length,13);rows.forEach((r,i)=>S[i*4].forEach((v,k)=>assert.ok(Math.abs(v-r[k])<1e-9)));for(const s of S){assert.ok(s[1]>=0&&s[1]<=2+1e-9);assert.ok(s[2]>=0&&s[2]<=5+1e-9)}});
