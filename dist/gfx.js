@@ -76,8 +76,9 @@ export function makeMaterials(renderer){
  m.slabs=std({map:m.ashlar.map,normalMap:m.ashlar.normalMap,roughness:.82,side:THREE.DoubleSide});uplit(m.ashlar,true);uplit(m.slabs,false);m.warm=std({color:0xffd9a0,emissive:0xffa548,emissiveIntensity:1,roughness:.5});
  m.cosy=m.paint.clone();m.cosy.onBeforeCompile=m.paint.onBeforeCompile;m.cosy.emissive.set(0xffffff);cosy(m.cosy,m.paint.customProgramCacheKey());
  m.rock=surf(6,.95,0,3,512,(c,h,n)=>{noise(c,n,[164,155,147],16);noise(h,n,[120,120,120],40);blotch(c,n,60,12,90,['rgba(64,50,44,.22)','rgba(226,206,180,.16)']);blotch(h,n,150,6,60,['rgba(235,235,235,.32)','rgba(14,14,14,.36)']);for(let i=0;i<46;i++){let x=R()*n,y=R()*n;for(const[g,st,w]of[[c,'rgba(40,30,28,.34)',1.6],[h,'rgba(0,0,0,.6)',3]]){g.strokeStyle=st;g.lineWidth=w;const k=rng(i*31+9);let a=x,b=y;g.beginPath();g.moveTo(a,b);for(let q=0;q<7;q++){a+=(k()-.5)*26;b+=k()*30;g.lineTo(a,b)}g.stroke()}}});
+ outdoors(m,renderer);
  m.ground=groundMaterial(m);m.falls=fallsMaterial();m.salon=windowMaterial(true);m.leaflit=leafMaterial(renderer,true);embassyMaterials(m,std);
- for(const st of['glass','loft','stone','color'])m['far'+st]=farMaterial(renderer,st);
+ for(const st in FAR)m['far'+st]=farMaterial(st,m.stains);
  return m
 }
 // Rough outlines of the Earth's land, as longitude and latitude.
@@ -145,7 +146,7 @@ function windowMaterial(always=false){
    vIV=vec3(dot(d,instanceMatrix[0].xyz)/max(sc.x,.0001),dot(d,instanceMatrix[1].xyz)/max(sc.y,.0001),dot(d,instanceMatrix[2].xyz)/max(sc.z,.0001)); vIP=vec3((position.xy+.5)*sc.xy,0.); vIS=sc.xy; vIO=floor(instanceMatrix[3].xyz*2.+.5); }
  #endif`);
   s.fragmentShader='varying vec3 vIP;varying vec3 vIV;varying vec2 vIS;varying vec3 vIO;uniform float uN;uniform float uD;\n'+HASH+s.fragmentShader.replace('#include <emissivemap_fragment>',`{
-  vec3 rd=normalize(vIV); rd.z=min(rd.z,-.02); float a=h1(vIO),b=h1(vIO+7.),c=h1(vIO+13.),e=h1(vIO+29.);
+  vec3 io=floor(vIO+.5),rd=normalize(vIV); rd.z=min(rd.z,-.02); float a=h1(vIO),b=h1(io+7.),c=h1(io+13.),e=h1(io+29.);
   float x0=-.35,x1=vIS.x+.35,y0=-.85,y1=vIS.y+.35,D=4.2+a*2.;
   float tx=((rd.x>0.?x1:x0)-vIP.x)/(abs(rd.x)<.0001?.0001:rd.x),ty=((rd.y>0.?y1:y0)-vIP.y)/(abs(rd.y)<.0001?.0001:rd.y),tz=-D/rd.z; float t=min(tx,min(ty,tz)); vec3 q=vIP+rd*t;
   vec3 wall=mix(vec3(.62,.56,.47),mix(vec3(.42,.52,.52),vec3(.70,.62,.55),b),a); vec3 rc;
@@ -155,12 +156,12 @@ function windowMaterial(always=false){
   float depth=clamp(1.15+q.z*.13,.3,1.);
   // A furniture layer part-way into the room.
   float tf=(-1.5-c*1.3)/rd.z; if(tf<t){ vec3 f=vIP+rd*tf; float u=(f.x-x0)/(x1-x0); float hgt=y0+.75+.25*step(.5,e); if(u>.12+.3*a&&u<.55+.35*a&&f.y<hgt){rc=mix(vec3(.24,.15,.09),mix(vec3(.18,.25,.33),vec3(.42,.20,.16),e),step(.5,b));depth=.75;} if(e>.62&&abs(u-.3-.3*a)<.05&&f.y<hgt+.55){rc=vec3(.05,.07,.09)+vec3(.10,.22,.36)*uN;} if(c>.66&&length(vec2((u-.86)*(x1-x0),f.y-hgt-.35))<.30) rc=vec3(.10,.22,.07); }
-  float lit=${always?'1.':'step(.46,h1(vIO+41.))'}; vec3 lamp=mix(${always?'vec3(1.,.60,.26)':'vec3(1.,.74,.42)'},vec3(.86,.92,1.),${always?'0.':'step(.72,b)'})*(.55+.6*c);
+  float lit=${always?'1.':'step(.46,h1(io+41.))'}; vec3 lamp=mix(${always?'vec3(1.,.60,.26)':'vec3(1.,.74,.42)'},vec3(.86,.92,1.),${always?'0.':'step(.72,b)'})*(.55+.6*c);
   vec3 room=rc*depth*${always?'vec3(1.,.80,.56)':'1.'}*(uD*.30+uN*lit*lamp*${always?'1.7':'.85'}+.012);
-  float bl=${always?'0.':'h1(vIO+53.)'}; if(bl>.58){ float cut=vIS.y*(1.-(bl-.58)*1.9); if(vIP.y>cut){ float st=.80+.20*smoothstep(.0,.3,fract(vIP.y*14.)); room=vec3(.72,.68,.60)*st*(uD*.42+uN*lit*lamp*.28+.012); } }
+  float bl=${always?'0.':'h1(io+53.)'}; if(bl>.58){ float cut=vIS.y*(1.-(bl-.58)*1.9); if(vIP.y>cut){ float st=.80+.20*smoothstep(.0,.3,fract(vIP.y*14.)); room=vec3(.72,.68,.60)*st*(uD*.42+uN*lit*lamp*.28+.012); } }
   if(e<.3){ float k=min(vIP.x,vIS.x-vIP.x); if(k<vIS.x*.16) room=mix(vec3(.60,.52,.44),vec3(.36,.42,.44),c)*(.75+.25*sin(vIP.x*46.))*(uD*.40+uN*lit*lamp*${always?'.9':'.3'}+.012); }
   float fr=pow(1.-clamp(-rd.z,0.,1.),4.); totalEmissiveRadiance+=room*(1.-fr*.85); diffuseColor.rgb=vec3(.012,.016,.018);
- }`)};
+ }`).replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n vec3 io=floor(vIO+.5);normal=normalize(normal+vec3(h1(io+3.)-.5+sin(vIP.y*2.1+io.x)*.12,h1(io+5.)-.5+sin(vIP.x*2.7+io.z)*.12,0.)*.05);')};
  m.customProgramCacheKey=()=>'window'+always;return m
 }
 // The hill: grass where it is flat, layered rock where it is steep. Both lie in world space, so the mesh needs no coordinates.
@@ -183,21 +184,79 @@ function fallsMaterial(){
   s.fragmentShader='varying vec2 vF;varying vec2 vS;uniform float uT;\n'+HASH+`float n3(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(vec3(i,2.)),h1(vec3(i+vec2(1.,0.),2.)),f.x),mix(h1(vec3(i+vec2(0.,1.),2.)),h1(vec3(i+1.,2.)),f.x),f.y);}\n`+s.fragmentShader.replace('#include <map_fragment>',`{float t=mod(uT,600.);float a=n3(vec2(vF.x*22.,vF.y*3.+t*2.3)),b=n3(vec2(vF.x*55.+9.,vF.y*6.+t*3.4));float w=a*.6+b*.5;diffuseColor.rgb*=.72+w*.5;diffuseColor.a=clamp(.30+w*.85,0.,.95)*smoothstep(0.,.10,vF.x)*smoothstep(1.,.90,vF.x);}`)};
  m.customProgramCacheKey=()=>'falls';return m
 }
-// Distant buildings: whole windows only (counts are rounded per wall), lit individually at night.
-function farMaterial(renderer,style){
- const wall={glass:'#8fa3a9',loft:'#d3c8bd',stone:'#ded8ca',color:'#dcd8cd'}[style],n=256;
- const {map,normalMap}=surface(renderer,n,1.6,(c,h)=>{noise(c,n,[216,212,204],6);c.fillStyle=wall;c.globalAlpha=.7;c.fillRect(0,0,n,n);c.globalAlpha=1;const g=style==='glass',x=g?8:62,y=g?10:46,w=n-2*x,q=n-y-(g?10:64);c.fillStyle='rgba(255,250,236,.55)';c.fillRect(x-10,y+q,w+20,12);h.fillStyle='#e0e0e0';h.fillRect(x-10,y+q,w+20,12);c.fillStyle='#39464c';c.fillRect(x,y,w,q);h.fillStyle='#404040';h.fillRect(x,y,w,q);const gr=c.createLinearGradient(0,y,0,y+q);gr.addColorStop(0,'#7f98a2');gr.addColorStop(1,'#43565f');c.fillStyle=gr;c.fillRect(x+7,y+7,w-14,q-14);c.fillStyle='#39464c';c.fillRect(n/2-3,y,6,q);c.fillStyle='rgba(50,44,38,.35)';c.fillRect(0,n-7,n,7)});
- const m=new THREE.MeshStandardMaterial({map,normalMap,roughness:.8,metalness:0});
- m.onBeforeCompile=s=>{s.uniforms.uN=U.night;
-  s.vertexShader='varying vec2 vC;varying float vSide;varying vec3 vIO;\n'+s.vertexShader.replace('#include <uv_vertex>',`#include <uv_vertex>
+// ---------- The outside of buildings ----------
+// Soft noise that tiles, for stains and faded paint. red: wide patches, green: finer ones, blue: narrow ones, stretched into streaks where they are used.
+function stainTexture(){
+ const n=256,mk=()=>{const c=document.createElement('canvas');c.width=c.height=n;return c.getContext('2d',{willReadFrequently:true})},L=[[90,30,80],[420,8,34],[900,3,13]].map(([count,a,b])=>{const c=mk();c.fillStyle='#808080';c.fillRect(0,0,n,n);blotch(c,n,count,a,b,['rgba(255,255,255,.30)','rgba(0,0,0,.30)']);return c.getImageData(0,0,n,n).data});
+ const c=mk(),o=c.createImageData(n,n);for(let i=0;i<o.data.length;i+=4){for(let k=0;k<3;k++)o.data[i+k]=L[k][i];o.data[i+3]=255}c.putImageData(o,0,0);const t=new THREE.CanvasTexture(c.canvas);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t
+}
+// What weather does to a wall. p: metres along the wall and above the street. Used by the detailed walls and by the distant ones, so both look alike.
+// A storey is 3.4 m, the lowest 4.35 m: rain washes dirt down from the ledge above each.
+const WEATHER=`vec3 weather(vec3 c,vec2 p,sampler2D t,float wet,out float rough){
+ vec3 a=texture2D(t,p/41.).rgb,b=texture2D(t,p/9.3+.37).rgb;float s=texture2D(t,vec2(p.x/7.,p.y/90.)).b;
+ float grey=dot(c,vec3(.3,.59,.11)),under=fract((p.y-4.58)/3.4);
+ c*=.80+.40*a.r;c=mix(c,vec3(grey)*vec3(1.08,1.05,.98),clamp((a.g-.42)*1.1,0.,.30));c*=.90+.20*b.g;
+ float run=smoothstep(.50,.74,s)*(.30+.70*under*under)*step(1.,p.y);c*=1.-run*.36;
+ float soil=smoothstep(1.7,0.,p.y-.2+(b.r-.5)*2.4);c=mix(c,c*vec3(.50,.46,.40),soil*.62);
+ rough=(b.g-.5)*.5+run*.12-wet*.28;return c*(1.-wet*.20);}
+`;
+// Only the outer face of a wall is weathered: facade() turns every piece so that its own +z looks at the street.
+// cells: bricks or blocks, [width, height] in metres, each with a tone of its own, so that the texture never seems to repeat. flat: the inner face is plain plaster.
+function outer(base,tile,stains,{cells=null,relief=1,flat=false,rough=.88,metal=0,maps=base}={}){
+ const m=worldUV(new THREE.MeshStandardMaterial({map:maps.map,normalMap:maps.normalMap,normalScale:new THREE.Vector2(relief,relief),roughness:rough,metalness:metal}),tile),was=m.onBeforeCompile;
+ m.onBeforeCompile=s=>{was(s);s.uniforms.uStain={value:stains};s.uniforms.uWet=U.wet;
+  s.vertexShader='varying vec4 vWall;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+ vWall=vec4(0.);
  #ifdef USE_INSTANCING
- { vec3 sc=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz)); vec3 an=abs(normal); vSide=1.-step(.5,an.y); float ww=an.x>.5?sc.z:sc.x; float pu=an.x>.5?position.z:position.x; vec2 N=vec2(max(1.,floor(ww/${style==='glass'?'3.1':'3.4'}+.5)),max(1.,floor(sc.y/3.4+.5))); vC=vec2(pu+.5,position.y+.5)*N; vMapUv=vC; vNormalMapUv=vC; vIO=floor(instanceMatrix[3].xyz)+floor(normal*3.); }
+ { vec3 q=(instanceMatrix*vec4(position,1.)).xyz,o=abs(mat3(instanceMatrix)*vec3(0.,0.,1.)); vWall=vec4(o.x>o.z?q.z:q.x,q.y,step(.5,normal.z),0.); ${flat?'if(normal.z<.5){vMapUv*=0.;vNormalMapUv*=0.;}':''} }
  #endif`);
-  s.fragmentShader='varying vec2 vC;varying float vSide;varying vec3 vIO;uniform float uN;\n'+HASH+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
-  vec2 fc=fract(vC); float g=${style==='glass'?'step(.05,fc.x)*step(fc.x,.95)*step(.06,fc.y)*step(fc.y,.94)':'step(.27,fc.x)*step(fc.x,.73)*step(.28,fc.y)*step(fc.y,.80)'}*vSide;
-  if(vSide<.5) diffuseColor.rgb=vec3(.42,.41,.39); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.10,.14,.16),g*.72);`)
-  .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(roughness,.10,g);')
-  .replace('#include <emissivemap_fragment>','float hh=h1(vec3(floor(vC),vIO.x+vIO.z*3.)+vIO);totalEmissiveRadiance+=g*step(.52,hh)*uN*mix(vec3(1.,.70,.36),vec3(.80,.90,1.),step(.86,hh))*(.12+hh*hh*.55);')};
+  s.fragmentShader='varying vec4 vWall;uniform sampler2D uStain;uniform float uWet;\n'+HASH+WEATHER+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+  float wr=0.;if(vWall.z>.5){${cells?`vec2 bk=vWall.xy/vec2(${cells[0].toFixed(3)},${cells[1].toFixed(3)});float fine=1.-smoothstep(.25,.8,max(fwidth(bk.x),fwidth(bk.y)));bk.x-=.5*mod(floor(bk.y),2.);float hb=h1(vec3(floor(bk),5.));diffuseColor.rgb*=1.+fine*(mix(.72,1.20,hb)-1.);if(hb>.93)diffuseColor.rgb*=1.-fine*.22;`:''}
+   diffuseColor.rgb=weather(diffuseColor.rgb,vWall.xy,uStain,uWet,wr);}`).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+wr,.22,1.);')};
+ const key='outer'+tile+(cells||'')+flat;m.customProgramCacheKey=()=>key;return m
+}
+function outdoors(m,renderer){
+ const t=m.stains=stainTexture();
+ // Dressed stone in courses of 40 cm.
+ const block=surface(renderer,512,1.7,(c,h,n)=>{noise(c,n,[222,216,204],8);noise(h,n,[160,160,160],14);blotch(c,n,60,8,60,['rgba(120,108,90,.10)','rgba(255,252,244,.14)']);for(let i=0;i<300;i++){const x=R()*n,y=R()*n;h.fillStyle='rgba(30,30,30,.4)';h.fillRect(x,y,rr(1,4),rr(.6,1.6))}const s=n/4;for(let j=0;j<4;j++)for(const[g,st,w]of[[c,'rgba(74,68,58,.62)',3],[h,'#242424',6]]){g.fillStyle=st;g.fillRect(0,j*s,n,w);for(let i=0;i<2;i++)g.fillRect(i*n/2+(j%2)*n/4,j*s,w,s)}});
+ const pebbles=surface(renderer,256,2.4,(c,h,n)=>{noise(c,n,[150,146,138],20);noise(h,n,[110,110,110],20);for(let i=0;i<1500;i++){const x=R()*n,y=R()*n,r=rr(1,3.4),v=rr(96,214);c.fillStyle=`rgb(${v},${v-3},${v-9})`;c.beginPath();c.arc(x,y,r,0,7);c.fill();h.fillStyle=`rgba(255,255,255,${rr(.3,.8)})`;h.beginPath();h.arc(x,y,r*.8,0,7);h.fill()}});
+ m.stucco=outer(m.paint,3,t,{relief:1.5});m.brickwall=outer(m.brick,1.6,t,{cells:[.2,.08],relief:1.15});m.limestone=outer(block,1.6,t,{cells:[.8,.4],flat:true,rough:.80});
+ m.cladding=outer(m.corrugated,1.6,t,{rough:.55,metal:.35});m.ledge=outer(m.concrete,3,t,{rough:.86});m.gravel=worldUV(new THREE.MeshStandardMaterial({...pebbles,roughness:.97}),1.7)
+}
+// Distant buildings. They have the storeys, the window sizes and the frames that facade() in game.js would give them, so nothing changes shape when the player comes near.
+// win and low: width, height and middle of a window upstairs and on the ground floor (a negative width is taken off the segment). wall: average colour of the detailed wall.
+const FAR={
+ stone:{win:[1.35,2.15,1.925],low:[-.44,2.75,1.92],frame:0x3c474b,wall:[.74,.70,.62],seg:3.5,hood:1},
+ loft:{win:[1.75,2.05,1.875],low:[-.44,2.75,1.92],frame:0x24292b,wall:[.60,.555,.50],seg:3.5,hood:1},
+ color:{win:[1.45,1.85,1.775],low:[-.44,2.75,1.92],frame:0xf1ede2,wall:[.80,.78,.73],seg:3.5,hood:.4},
+ garden:{win:[1.55,1.5,1.6],low:[1.9,1.65,1.75],frame:0xf1ede2,wall:[.80,.78,.73],seg:3.5,hood:0},
+ industrial:{win:[2.7,1.45,1.575],low:[-.44,1.5,2.55],frame:0x24292b,wall:[.62,.63,.61],seg:3.5,hood:0,ribs:1},
+ glass:{win:[-.12,2.78,1.88],low:[-.44,2.75,1.92],frame:0x2c3a42,wall:[.80,.82,.82],seg:3.1,hood:0}};
+function farMaterial(style,stains){
+ const S=FAR[style],f=C(S.frame),v=a=>`vec${a.length}(${a.map(x=>x.toFixed(4)).join()})`,m=new THREE.MeshStandardMaterial({roughness:.85,metalness:0});
+ m.onBeforeCompile=s=>{s.uniforms.uN=U.night;s.uniforms.uWet=U.wet;s.uniforms.uStain={value:stains};
+  s.vertexShader='varying vec4 vF;varying vec2 vG;varying vec3 vIO;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+ vF=vec4(0.);vG=vec2(0.);vIO=vec3(0.);
+ #ifdef USE_INSTANCING
+ { vec3 sc=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz)),q=(instanceMatrix*vec4(position,1.)).xyz,an=abs(normal); float ww=an.x>.5?sc.z:sc.x,n=max(3.,floor(ww/${S.seg.toFixed(2)}+.5));
+  float foot=instanceMatrix[3].y-sc.y*.5; vF=vec4(((an.x>.5?position.z:position.x)+.5)*n,(position.y+.5)*sc.y+(foot>1.?.95:0.),ww/n,step(foot,1.)); vG=vec2(an.x>.5?q.z:q.x,1.-step(.5,an.y)); vIO=floor(instanceMatrix[3].xyz)+floor(normal*3.); }
+ #endif`);
+  s.fragmentShader='varying vec4 vF;varying vec2 vG;varying vec3 vIO;uniform float uN;uniform float uWet;uniform sampler2D uStain;\n'+HASH+WEATHER+`
+ float inside(vec2 p,vec2 half_,vec2 w){vec2 d=smoothstep(-w,w,half_-abs(p));return d.x*d.y;}\n`+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+  float g=0.,wr=0.,cell=0.;if(vG.y>.5){
+   float up=step(4.35,vF.y),st=vF.w>.5?(up>.5?1.+floor((vF.y-4.35)/3.4):0.):1.+floor((vF.y-.95)/3.4),y=st>.5?mod(vF.y-(vF.w>.5?4.35:.95),3.4):vF.y;
+   vec3 o=st>.5?${v(S.win)}:${v(S.low)};float ww=o.x<0.?vF.z+o.x:min(o.x,vF.z-.7);vec2 p=vec2((fract(vF.x)-.5)*vF.z,y-o.z),h=vec2(ww,o.y)*.5,w=vec2(fwidth(vF.x)*vF.z,fwidth(vF.y))*.6+.004;w=min(w,vec2(.5));
+   diffuseColor.rgb*=${v(S.wall)};${S.ribs?'diffuseColor.rgb*=1.+.16*sin(vG.x*31.4)*(1.-smoothstep(.02,.10,w.x));':''}
+   diffuseColor.rgb=weather(diffuseColor.rgb,vec2(vG.x,vF.y+.13),uStain,uWet,wr);
+   ${S.hood?`diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.35,${S.hood.toFixed(1)}*step(.5,st)*inside(p-vec2(0.,h.y+.12),vec2(h.x+.15,.11),w));`:''}
+   diffuseColor.rgb*=1.-.45*inside(p-vec2(0.,-h.y-.14),vec2(h.x+.1,.06),w);
+   float open=inside(p,h,w),pane=inside(p,h-.085,w);pane*=1.-(1.-smoothstep(.02,.03+w.x,abs(p.x)))*${style==='glass'?'.8':'step(1.5,h.x*2.)*.8'};${style==='glass'?'':'pane*=1.-(1.-smoothstep(.02,.03+w.y,abs(p.y-(st>.5?.12:h.y*.54))))*.8;'}
+   vec3 io=floor(vIO+.5);cell=h1(vec3(floor(vF.x),st,io.x+io.z*3.)+io);vec3 inner=mix(vec3(.10,.115,.125),vec3(.38,.37,.34),cell)${style==='glass'?'*.85':''};if(cell>.62&&st>.5&&p.y>h.y*(1.6-cell*1.7))inner=vec3(.56,.53,.47);
+   inner*=1.-.5*smoothstep(h.y-.4,h.y,p.y);diffuseColor.rgb=mix(diffuseColor.rgb,${v([f.r,f.g,f.b])},open);diffuseColor.rgb=mix(diffuseColor.rgb,inner,pane);g=pane;
+  }else diffuseColor.rgb=vec3(.27,.26,.25);`)
+  .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(clamp(roughness+wr,.3,1.),.07+cell*.12,g);')
+  .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=normalize(normal+g*.07*vec3(cell-.5,fract(cell*7.)-.5,0.));')
+  .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=g*step(.54,cell)*uN*mix(vec3(1.,.70,.36),vec3(.80,.90,1.),step(.86,cell))*(.12+cell*cell*.55);')};
  m.customProgramCacheKey=()=>'far'+style;return m
 }
 

@@ -346,9 +346,10 @@ function doorsUpdate(dt){
 }
 function facade(ch,b,f,side,coord,len,py,h){
  const isX=side==='e'||side==='w',s=side==='e'||side==='s'?1:-1,r=ch.r,segments=segmentsOf(len,b.style),seg=len/segments,doorIndex=Math.floor(segments/2),house=b.use==='house',style=b.style;
- const mat=style==='loft'||(style==='garden'&&b.variant%3===1)?'brick':style==='industrial'?'corrugated':'paint',wall=b.color,trim=b.trim,faceY={s:0,n:Math.PI,e:Math.PI/2,w:-Math.PI/2}[side],clear=clearFloor(b,f);
+ const mat=style==='loft'||(style==='garden'&&b.variant%3===1)?'brickwall':style==='industrial'?'cladding':style==='stone'?'limestone':'stucco',wall=b.color,trim=b.trim,faceY={s:0,n:Math.PI,e:Math.PI/2,w:-Math.PI/2}[side],clear=clearFloor(b,f);
  const position=(along,high,depth)=>isX?[coord+s*depth,high,b.z+along]:[b.x+along,high,coord+s*depth];
- const piece=(u,v,depth,w,y,d,c,p,m=mat)=>{let [x,yy,z]=position(u,v,depth);box(ch,x,yy,z,isX?d:w,y,isX?w:d,c,p,m)};
+ // Turned so that the piece's own +z looks outwards: only that side is weathered (outer() in gfx.js).
+ const piece=(u,v,depth,w,y,d,c,p,m=mat)=>{let [x,yy,z]=position(u,v,depth);shape(ch,x,yy,z,w,y,d,c,'box',m==='concrete'?'ledge':m,p,0,faceY)};
  for(let i=0;i<segments;i++){
   const u=(i+.5)*seg-len/2,[px,,pz]=position(u,0,0),w=isX?.34:seg+.016,d=isX?seg+.016:.34;
   const door=f===0&&i===doorIndex&&(side==='s'||(side==='w'&&style!=='garden')),bay=f===0&&side==='s'&&!door&&(b.use==='fire'||b.use==='garage')&&Math.abs(i-doorIndex)<=1;
@@ -357,6 +358,7 @@ function facade(ch,b,f,side,coord,len,py,h){
    const dw=Math.min(2.0,seg*.70),hh=2.75,sw=(seg-dw)/2,leaf=house?[0x7a2f2a,0x2f4a63,0x3f5a46,0x6b4a32][b.variant%4]:0x23282b;
    for(const k of [-1,1]){piece(u+k*(dw/2+sw/2),py+hh/2,0,sw,hh,.36,wall,p,mat);const [xx,yy,zz]=position(u+k*(dw/2+sw/2),py+hh/2,0);collider(ch,xx,yy,zz,isX?.36:sw,hh,isX?sw:.36,p);piece(u+k*(dw/2+.02),py+hh/2,.15,.11,hh,.20,trim,p,'metal');}
    hangDoor(ch,p,b,isX,s,position(u,py,0),dw,hh,leaf,house);
+   if(!house)for(const k of [-1,1]){piece(u+k*(dw/2+.30),py+2.22,.27,.13,.32,.14,0xfff0d0,p,'glow');piece(u+k*(dw/2+.30),py+2.41,.27,.17,.05,.18,0x24292b,p,'metal')}
    piece(u,py+hh+(h-hh)/2,0,seg,h-hh,.36,wall,p,mat);piece(u,py+hh,.2,dw+.22,.13,.25,trim,p,'concrete');piece(u,py+.02,.35,dw+.3,.05,.9,0x3a3d3f,p,'rubber');
    const S=USES[b.use].sign;if(S){const sw2=Math.min(6.2,seg*1.75);if(side==='s'&&b.use!=='theatre')sign(ch,b.name,px,py+h-.42,pz+.33,sw2,.66,S[0],S[1],0,p);else if(side==='w')sign(ch,b.name,px-.33,py+h-.42,pz,sw2,.66,S[0],S[1],-Math.PI/2,p);if(side==='s'&&b.use==='theatre')sign(ch,b.name,px,4.0,pz+2.16,5.2,.72,'#fff3d6','#6a1420',0,p)}
    piece(u,py+h-.06,.2,seg+.018,.14,.22,trim,p,'concrete');continue
@@ -385,8 +387,27 @@ function facade(ch,b,f,side,coord,len,py,h){
   if(f>0&&(flat||b.use==='hotel')&&style!=='loft'&&side==='s'&&(i+b.variant)%2===1&&x>.34){piece(u,py+.06,.80,seg-.3,.14,1.25,0xc4bfb2,p,'concrete');piece(u,py+1.06,1.38,seg-.3,.06,.06,0x2b2f32,p,'metal');for(let k=0;k<7;k++)piece(u-(seg-.4)/2+k*(seg-.4)/6,py+.58,1.38,.03,.95,.03,0x2b2f32,p,'metal');for(const k of [-1,1])piece(u+k*(seg-.34)/2,py+1.06,.80,.05,.06,1.2,0x2b2f32,p,'metal')}
   if(style==='loft'&&f>0&&side==='e'&&(i===1||i===2)){piece(u,py+.02,.85,seg,.06,1.2,0x23282a,p,'metal');for(const q of [.5,1.0])piece(u,py+q,1.43,seg,.035,.035,0x23282a,p,'metal');for(let k=0;k<4;k++)piece(u-seg/2+k*seg/3,py+.5,1.43,.03,1,.03,0x23282a,p,'metal');if(i===1&&f<b.n){const [ax,ay,az]=position(u+seg*.45,py-h/2+.05,.95);shape(ch,ax,ay,az,.55,.05,h*1.22,0x23282a,'box','metal',p,-.96)}}
   piece(u,py+h-.08,.2,seg+.018,style==='glass'?.10:.16,style==='glass'?.08:.16,trim,p,style==='glass'?'metal':'concrete');
-  if(f===0&&!house)piece(u,py+.14,.20,seg,.28,.10,trim,p,'concrete')
+  if(f===0&&!house)piece(u,py+.14,.20,seg,.28,.10,trim,p,'concrete');
+  if(!house||f>0)trimFacade(b,f,i,{style,seg,segments,len,py,h,u,Y,ww,wh,trim,wall,mat,p,piece,side})
  }
+}
+// Relief on the outside of one segment. It only adds pieces to a part that exists already, and draws no random numbers, so layouts and saved damage stay as they are.
+function trimFacade(b,f,i,{style,seg,segments,len,py,h,u,Y,ww,wh,trim,wall,mat,p,piece,side}){
+ const top=f===b.n-1,last=i===segments-1,v=b.variant;
+ if(top&&style!=='glass'&&style!=='garden'){
+  piece(u,py+h-.26,.31,seg+.018,.20,.34,trim,p,'concrete');const n=style==='stone'?3:style==='loft'?5:style==='color'&&v%2?3:0;
+  for(let k=0;k<n;k++)piece(u-seg/2+(k+.5)*seg/n,py+h-.50,.27,style==='loft'?.22:.15,.28,.24,style==='loft'?wall:trim,p,style==='loft'?mat:'concrete')
+ }
+ if(f>0&&style==='stone'){for(const k of[-1,1])piece(u+k*(ww/2+.09),Y,.19,.17,wh+.04,.08,trim,p,'concrete');piece(u,Y+wh/2+.16,.24,.26,.38,.16,trim,p,'concrete')}
+ if(f>0&&style==='loft'&&v%2)piece(u,Y+wh/2+.14,.24,.24,.32,.14,trim,p,'concrete');
+ if(f>0&&style==='color'&&v%2)piece(u,Y+wh/2+.10,.25,ww+.34,.10,.22,trim,p,'concrete');
+ if(style==='garden')piece(u,Y+wh/2+.09,.20,ww+.26,.14,.08,0xf1ede2,p,'wood');
+ // Corner stones, long and short in turn.
+ if(f>0&&(style==='stone'||style==='color'&&v%2===0))for(const k of[i===0?-1:0,last?1:0])if(k)for(let j=0;j<4;j++){const w=j%2?.62:.40;piece(k*(len/2-w/2+.17),py+(j+.5)*h/4,.20,w,h/4-.05,.07,style==='stone'?trim:wall,p,'concrete')}
+ if(style==='glass'&&f>0){const n=p.entries.length;piece(u,Y,.06,.05,wh,.07,trim,p,'metal');piece(u,Y+wh*.30,.06,ww,.05,.07,trim,p,'metal');for(const e of p.entries.slice(n))e.bar=true}
+ if(style==='industrial')piece(u-seg/2,py+h/2,.22,.24,h,.16,trim,p,'metal');
+ // A rain pipe near the back corner of the long sides.
+ if((side==='e'||side==='w')&&i===0&&style!=='glass'){piece(u-seg/2+.62,py+h/2,.27,.11,h,.11,0x3d4344,p,'metal');piece(u-seg/2+.62,py+h*.62,.25,.19,.07,.16,0x3d4344,p,'metal')}
 }
 // Rooms are built only when the player is close. IDs are namespaced per floor, so damage survives rebuilding.
 function furnishFloor(ch,b,f){
@@ -406,11 +427,12 @@ function roomsUpdate(dt,all=false){
  todo.sort((a,b)=>a[0]-b[0]);for(const t of all?todo:todo.slice(0,1))furnishFloor(t[1],t[2],t[3])
 }
 function simpleBuilding(ch,b){
- const h=GF+(b.n-1)*FH,mat='far'+(b.style==='garden'?'color':b.style==='industrial'?'loft':b.style);
- if(b.style==='glass'&&b.n>=7){const base=GF+(Math.floor(b.n*.54)-1)*FH,top=FH*2,mid=h-base-top;box(ch,b.x,.13+base/2,b.z,b.w,base,b.d,b.color,null,mat);box(ch,b.x,.13+base+mid/2,b.z,b.w*.83,mid,b.d*.83,b.color,null,mat);box(ch,b.x,.13+h-top/2,b.z,b.w*.64,top,b.d*.64,b.color,null,mat);box(ch,b.x,h+.18,b.z,b.w*.64+.4,.34,b.d*.64+.4,b.trim,null,'metal')}
- else {box(ch,b.x,.13+h/2,b.z,b.w,h,b.d,b.color,null,mat);if(b.style!=='garden')box(ch,b.x,h+.18,b.z,b.w+.4,.34,b.d+.4,b.trim,null,'concrete')}
+ const h=GF+(b.n-1)*FH,mat='far'+b.style;
+ if(b.style==='glass'&&b.n>=7){const base=GF+(Math.floor(b.n*.54)-1)*FH,top=FH*2,mid=h-base-top;box(ch,b.x,.13+base/2,b.z,b.w,base,b.d,b.trim,null,mat);box(ch,b.x,.13+base+mid/2,b.z,b.w*.83,mid,b.d*.83,b.trim,null,mat);box(ch,b.x,.13+h-top/2,b.z,b.w*.64,top,b.d*.64,b.trim,null,mat);box(ch,b.x,h+.18,b.z,b.w*.64+.4,.34,b.d*.64+.4,b.trim,null,'metal')}
+ else {box(ch,b.x,.13+h/2,b.z,b.w,h,b.d,b.style==='glass'?b.trim:b.color,null,mat);for(let f=1;f<b.n;f++)box(ch,b.x,.15+GF+(f-1)*FH,b.z,b.w+.56,.16,b.d+.56,b.trim,null,'ledge');if(b.style!=='garden'){box(ch,b.x,h+.30,b.z,b.w+.60,.80,b.d+.60,b.trim,null,'ledge');box(ch,b.x,h-.13,b.z,b.w+.96,.2,b.d+.96,b.trim,null,'ledge')}}
  if(b.style==='garden')shape(ch,b.x,h+1.6,b.z,b.w+1.1,3,b.d+1.2,roofColor(b),'prism','roof');
  else if(b.n>=4)box(ch,b.x-b.w*.12,h+1.0,b.z-b.d*.16,b.w*.42,1.8,b.d*.35,b.trim,null,'paint')
+ if(b.style!=='garden'){const k=b.style==='glass'&&b.n>=7?.64:1;box(ch,b.x,h+(k<1?.36:.71),b.z,b.w*k-.2,.03,b.d*k-.2,[0xb9b3a6,0x9a9a98,0xc4b8a2,0x8d9194,0xb0a89c][b.variant],null,'gravel')}
 }
 const roofColor=b=>[0x6a4a40,0x4d5357,0x7a5242,0x5b5148,0x55605a][b.variant];
 function building(ch,layoutB){
@@ -439,7 +461,11 @@ function building(ch,layoutB){
  }else{
   for(let s of [-1,1]){box(ch,b.x,roof+.35,b.z+s*rd/2,rw+.32,.72,.26,b.trim,roofSlab,'concrete');box(ch,b.x+s*rw/2,roof+.35,b.z,.26,.72,rd,b.trim,roofSlab,'concrete')}
   box(ch,b.liftX,roof+.04,b.liftZ,1.76,.06,1.76,0xc9b875,roofSlab,'metal');
-  const h=b.n>7?3.3:2.6,p=object(ch,'Rooftop service room',b.x-rw*.17,roof+h/2,b.z-rd*.14,rw*.34,h,rd*.28,b.trim,b.style==='loft'?'brick':'paint',{b,level:b.n,kind:'roof'});box(ch,p.x,roof+h+.1,p.z,p.w+.35,.21,p.d+.35,0xbcc1b1,p,'metal');
+  // Gravel, a coping on the parapet, and vents.
+  box(ch,b.x,roof+.012,b.z,rw-.2,.022,rd-.2,[0xb9b3a6,0x9a9a98,0xc4b8a2,0x8d9194,0xb0a89c][b.variant],roofSlab,'gravel');
+  for(let s of [-1,1]){box(ch,b.x,roof+.74,b.z+s*rd/2,rw+.44,.07,.38,0xb9bcb6,roofSlab,'metal');box(ch,b.x+s*rw/2,roof+.74,b.z,.38,.07,rd,0xb9bcb6,roofSlab,'metal')}
+  for(let k=0;k<3;k++){const vx=b.x-rw*.36+k*.9,vz=b.z+rd*.40;shape(ch,vx,roof+.22,vz,.16,.42,.16,0x7e8688,'cyl','metal',roofSlab);shape(ch,vx,roof+.46,vz,.28,.10,.28,0x7e8688,'cone','metal',roofSlab)}
+  const h=b.n>7?3.3:2.6,p=object(ch,'Rooftop service room',b.x-rw*.17,roof+h/2,b.z-rd*.14,rw*.34,h,rd*.28,b.trim,b.style==='loft'?'brickwall':'stucco',{b,level:b.n,kind:'roof'});box(ch,p.x,roof+h+.1,p.z,p.w+.35,.21,p.d+.35,0xbcc1b1,p,'metal');
   if(b.n>4){shape(ch,p.x,roof+h+1.75,p.z,.13,3.3,.13,0xbac7c4,'cyl','metal',p);box(ch,p.x,roof+h+2.8,p.z,1.85,.08,.11,0xe0d7bc,p,'metal');shape(ch,p.x,roof+h+3.45,p.z,.2,.2,.2,0xff2a20,'ball','neon',p)}
   for(let j=0;j<3;j++){const v=object(ch,'HVAC unit',b.x+rw*.25,roof+.55,b.z+rd*.05+j*1.9,1.55,.94,1.3,0xb4babb,'metal',{b,level:b.n,kind:'roof'});shape(ch,v.x,roof+1.04,v.z,1.0,.05,1.0,0x2c3032,'cyl','metal',v);for(let k=0;k<4;k++)box(ch,v.x,roof+.3+k*.16,v.z+.66,1.35,.04,.01,0x5a6063,v,'plain')}
   if(b.style==='loft'){const t=part(ch,'Water tower',b.x-rw*.26,roof+2.6,b.z+rd*.24,2.4,5.2,2.4,0x7a5a42,{b,level:b.n,kind:'roof'});for(const a of [-.8,.8])for(const c of [-.8,.8])box(ch,t.x+a,roof+1,t.z+c,.14,2,.14,0x4a4440,t,'metal');shape(ch,t.x,roof+3.2,t.z,2.4,2.5,2.4,0x8a6648,'cyl','planks',t);shape(ch,t.x,roof+4.95,t.z,2.7,1.1,2.7,0x4d5357,'cone','roof',t)}
