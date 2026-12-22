@@ -53,4 +53,4 @@ body.driving .health{bottom:66px;width:220px}
 .ride-hud{display:flex;align-items:center;gap:7px;bottom:150px;padding:4px 6px 4px 13px;white-space:nowrap}.ride-hud.hidden{display:none}.ride-hud b{font-size:17px}.ride-hud span{display:inline;font-size:11px;font-weight:700;letter-spacing:0}.ride-hud button{pointer-events:auto;padding:5px 9px;font-size:12px}
 @media(max-width:1100px){.ride-hud{bottom:168px}}
 /* On a bike the rider is in the middle of the picture, so the panel is one line at the bottom. */
-body.cycling #vehicleHud{display:flex;align-items:center;gap:7px;bottom:46px;padding:5px 14px;white-space:nowrap}body.cycling #vehicleHud.hidden{display:none}body.cycling #vehicleHud b{font-size:18px}body.cycling #vehicleHud span{display:inline;margin:0;font-size:11px;letter-spacing:.3px}body.cycling .health{bottom:88px}
+body.driving #vehicleHud{display:flex;align-items:center;gap:7px;bottom:46px;padding:5px 14px;white-space:nowrap}body.driving #vehicleHud.hidden{display:none}body.driving #vehicleHud b{font-size:18px}body.driving #vehicleHud span{display:inline;margin:0;font-size:11px;letter-spacing:.3px}body.driving .health{bottom:88px}

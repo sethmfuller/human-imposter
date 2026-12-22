@@ -61,8 +61,8 @@ export class Bodywork{
   if(c.wreck)return m.copy(c.wreck.m);m.makeRotationFromEuler(EU.set(c.pitch+(c.slope||0),c.yaw,0,'YXZ'));m.setPosition(c.x,(c.y||0)+.02,c.z);return this.tip(c,m)
  }
  tip(c,m){const f=c.harm?.flat;if(!f)return m;const l=lean(c.type,f);B.makeRotationFromEuler(EU.set(l.pitch,0,l.roll,'YXZ'));B.setPosition(0,l.y,0);return m.multiply(B)}
- // Places the player's own car: position, slope, and flat tires.
- seat(v){const m=v.model;if(v.wreck)A.copy(v.wreck.m);else{A.makeRotationFromEuler(EU.set(v.pitch,v.yaw,0,'YXZ'));A.setPosition(v.x,v.y,v.z);this.tip(v,A)}A.decompose(m.position,m.quaternion,m.scale)}
+ // Places the player's own car: position, slope, flat tires, and how it leans in curves.
+ seat(v){const m=v.model;if(v.wreck)A.copy(v.wreck.m);else{A.makeRotationFromEuler(EU.set(v.pitch,v.yaw,0,'YXZ'));A.setPosition(v.x,v.y,v.z);this.tip(v,A);if(v.roll||v.squat)A.multiply(B.makeRotationFromEuler(EU.set(v.squat,0,v.roll,'YXZ')))}A.decompose(m.position,m.quaternion,m.scale)}
  // ---------- Bullets ----------
  parts(type,door){const k=type+(type==='truck'&&door>.1?'_open':'');let l=this.meshes.get(k);if(!l)this.meshes.set(k,l=['paint','glass','trim','light'].map(n=>{const g=n==='glass'?this.glass(type).g:n==='trim'&&this.E.geo['v_'+k+'_trim']||this.E.geo['v_'+type+'_'+n],m=new THREE.Mesh(g,new THREE.MeshBasicMaterial());m.name=n;return m}));return l}
  // Where a line of fire meets the car itself, not just the box around it: {c,t,kind,p,n,pane,wheel} in the car's own metres, or null. Broken windows let it through.
