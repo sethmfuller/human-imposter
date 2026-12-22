@@ -23,6 +23,7 @@ Alternatively, run `python3 -m http.server 8000 --directory dist`.
 - `dist/store.js` — weapons stores: goods, prices and the counter
 - `dist/embassy.js`, `dist/estate.js`, `dist/scenery.js`, `dist/forms.js` — the embassy, the hill it stands on, and their shapes
 - `dist/heist.js` — money, bank vaults and the safe in the embassy
+- `dist/crew.js` — the alien repair crew that puts damaged blocks back together
 - `dist/glass.js` — windows that shatter when shot
 - `dist/gfx.js` — procedural materials, `Atmosphere` (sun, sky and environment by hour) and `Post` (ambient occlusion, bloom, tone mapping; quality `auto`/`low`/`high`).
 - `dist/models.js`: vehicle, foliage and people geometry. Vehicles face -z, people face +z.
@@ -47,6 +48,8 @@ Run `npm run check` to check the JavaScript syntax and `npm test` to test the ga
 Weapons stores (marked **W** on the map) sell a machine gun (**5**, hold to keep firing) for $6,000 and a bazooka (**6**) for $15,000, plus rounds, rockets and charges. They only take the cash you carry; the safe in the embassy lets you take money out. Bought guns are yours for good, even after being caught or in a new world.
 
 Weapons are always at hand: **1** punch, **2** pistol (unlimited ammunition), **3** explosive charge (five-second fuse), and **4** repairs damage. Fists and pistol knock out anybody, wardens included. The pistol also shatters windows, but nothing else in the city; jump through a broken one if it is big enough. Charges blow up any structure. You carry up to five; restock at the crate in the embassy's weapons room, behind the entrance hall.
+
+What you destroy does not stay destroyed. About 20 seconds after the last damage on a block, an orange Housekeeper truck (orange on the map) drives there and a crew floats the pieces back into place. They wait while you are inside the building. Knock them out or blow up the truck and another comes later. Blocks you leave behind are repaired while you are away. Only the embassy is yours to repair.
 
 You have 100 health. Wardens shoot during a chase, and moving cars hurt: both cost health, which returns after a few seconds without harm. At zero you wake up in the embassy without the money you carried. Wardens patrol on foot and beside parked police cars; if you drive away they get in and follow. Your own car kills anybody you hit at speed, and people notice.
 

@@ -13,7 +13,7 @@ import {alienName,SKIN,ACCENT,EYE,LINES} from './culture.js';
 const TAU=Math.PI*2,pick=a=>a[Math.floor(Math.random()*a.length)],rnd=(a,b)=>a+Math.random()*(b-a),angle=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const TOP=[0x2f3d52,0x8c3b32,0xe8e4da,0x4f6a52,0xc9a24a,0x5d7f95,0x222629,0xb5654a,0x7a6a8c,0xd9c7a8,0x3f5e58,0x9c4a5e],BOTTOM=[0x26303f,0x34465e,0x1f2224,0x5a4c3c,0x6b6f72,0x8a7a5e,0x3a3f36],DRESSES=[0xd9a02c,0xd8553f,0x2f8f8a,0xe08aa0,0x6a5bb0,0x4f8fc4,0x7fa84a,0xe9dcc0];
 const SUIT={chef:{top:0xf4f3ef,bottom:0x2a2d30,hat:0xf8f8f5},med:{top:0x3f8f94,bottom:0x3f8f94},doctor:{top:0xf6f7f7,bottom:0x34465e,coat:0xf6f7f7},police:{top:0x1c2a4a,bottom:0x161c2a,hat:0x141b2c},fire:{top:0x8c1f1a,bottom:0x26282a},apron:{apron:0x2f4a40},hivis:{vest:0xe8791c,bottom:0x34404a,hat:0xf0c020},mech:{top:0x2c4a6a,bottom:0x2c4a6a},suit:{top:0x23282f,bottom:0x1f242b},patient:{top:0xbfd6dc,bottom:0xbfd6dc},red:{top:0x8c1f2a,bottom:0x17191b},warden:{top:0x15181f,bottom:0x101218,vest:0x2a2f3a},sport:{top:0x2aa39a,bottom:0x17191b}};
-const DRESS={Warden:'warden',Barista:'apron',Bartender:'suit',Baker:'chef',Chef:'chef',Nurse:'med','Ward nurse':'med',Doctor:'doctor',Pharmacist:'doctor','Police officer':'police','Desk sergeant':'police',Detective:'suit','Security guard':'police',Security:'police','Museum guard':'suit','Fire captain':'fire','Warehouse worker':'hivis',Machinist:'hivis',Assembler:'hivis','Shift manager':'suit',Mechanic:'mech',Florist:'apron',Cashier:'apron','Hotel concierge':'red',Usher:'red',Concierge:'suit',Patient:'patient','Street food vendor':'apron',Trainer:'sport','Yoga instructor':'sport','Bank teller':'suit','Loan officer':'suit',Host:'suit'};
+const DRESS={Warden:'warden','Repair crew':'hivis',Foreman:'hivis',Barista:'apron',Bartender:'suit',Baker:'chef',Chef:'chef',Nurse:'med','Ward nurse':'med',Doctor:'doctor',Pharmacist:'doctor','Police officer':'police','Desk sergeant':'police',Detective:'suit','Security guard':'police',Security:'police','Museum guard':'suit','Fire captain':'fire','Warehouse worker':'hivis',Machinist:'hivis',Assembler:'hivis','Shift manager':'suit',Mechanic:'mech',Florist:'apron',Cashier:'apron','Hotel concierge':'red',Usher:'red',Concierge:'suit',Patient:'patient','Street food vendor':'apron',Trainer:'sport','Yoga instructor':'sport','Bank teller':'suit','Loan officer':'suit',Host:'suit'};
 const GUN=1.35,CYCLE=27,RUNOVER=3.5; // seconds for all lights; metres per second from which a car kills
 export class Life{
  constructor(E){
@@ -77,7 +77,7 @@ export class Life{
  go(p,x,z,then){p.path=null;p.state='plan';p.goal=[x,z];p.then=then;this.queue.push(p)}
  toSpot(p,s){if(p.spot)p.spot.used=null;p.spot=s;s.used=p;this.go(p,s.ax,s.az,'spot')}
  think(p){
-  if(p.star&&!(p.fear>0))return this.starThink(p);if(p.leaving)return this.leaveThink(p);if(p.patrol)return this.beatThink(p);
+  if(p.star&&!(p.fear>0))return this.starThink(p);if(p.leaving)return this.leaveThink(p);if(p.patrol)return this.beatThink(p);if(p.works){p.fear=0;return this.E.crew.think(p)}
   p.act='idle';const r=p.room;
   if(p.fear>0){p.fear=0}
   if(r&&!r.gone){
@@ -97,6 +97,7 @@ export class Life{
   const t=p.then;p.then=null;
   if(t==='spot'&&p.spot){const s=p.spot;if(s.p&&!s.p.alive){s.used=null;p.spot=null;return this.think(p)}if(s.b){p.room=s.b.rooms[s.f];if(!p.role)p.role=null}p.state='settle';p.k=0;p.sx=p.x;p.sz=p.z;return}
   if(t==='lift'&&p.next){const{room,spot}=p.next;p.next=null;if(room.gone){return this.think(p)}p.room=room;p.y=room.y;p.spot=spot;this.go(p,spot.ax,spot.az,'spot');return}
+  if(t==='work'&&p.works)return this.E.crew.arrived(p);
   if(t==='kerb'){p.state='wait';p.act='idle';return}
   p.state='pause';p.act=Math.random()<.4?'phone':'idle';p.until=this.t+rnd(.5,4)
  }
@@ -217,18 +218,23 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
   const f=((s/C-.5)%1+1)%1*C;if(f<13||f>C-13||!street(axis,line,Math.floor(s/C+.5)))return;const c={type,axis,line,dir,s,v:first?7:9,cruise:rnd(8.2,11.5),L:VEHICLES[type].L,W:VEHICLES[type].W,color:new THREE.Color(type==='taxi'?0xe0a81e:type==='bus'?pick([0x2f6a9c,0xb8402c,0x3f7a5a]):type==='police'?0xf0f0ee:type==='van'||type==='truck'?pick([0xf0f0ec,0xc9ccce,0x27405c]):pick([0x8c2a24,0x27405c,0xc9ccce,0xf0f0ec,0x1c1f22,0x5a6266,0x2f4a3c,0xb08a4a,0x3f6f8c,0x6b2230])),stuck:0,pitch:0,brake:false,turn:null,honk:0};
   this.plan(c);this.lane(c);const d=Math.hypot(c.x-pl.x,c.z-pl.z);if(d<16)return;if(this.cars.filter(o=>o.type===type).length>=15)return;for(const o of this.cars)if(Math.hypot(o.x-c.x,o.z-c.z)<14)return;this.cars.push(c)
  }
+ // A truck of the repair crew knows its way: c.steer(k) gives the turn at crossing k.
  // What to do at the next crossing. Some roads end at the wall of the embassy's grounds, so only streets that go on can be chosen.
  plan(c){
   const q=Math.random(),C=this.E.CELL,k=c.dir>0?Math.ceil((c.s+6)/C-.5):Math.floor((c.s-6)/C-.5),turn=R=>{const d=R*(c.axis==='z'?-c.dir:c.dir);return street(c.axis==='z'?'x':'z',k,d>0?c.line+1:c.line)},open={S:street(c.axis,c.line,c.dir>0?k+1:k),R:turn(1),L:turn(-1)};
+  const way=c.steer?.(k);if(way){c.move=way;return}
   c.move=c.type==='bus'||c.type==='truck'||q<.56?'S':q<.80?'R':'L';if(!open[c.move])c.move=['S','R','L'].find(m=>open[m])
  }
  drive(c,dt,obstacles){
   const C=this.E.CELL;let v0=c.cruise*(this.rain?.8:1),gap=1e3,lead=v0;const fx=-Math.sin(c.yaw),fz=-Math.cos(c.yaw),rx=-fz,rz=fx,see=(o,hl,hw,ov)=>{if(Math.abs((o.y||0)-(c.y||0))>2.5)return;const dx=o.x-c.x,dz=o.z-c.z,f=dx*fx+dz*fz,l=Math.abs(dx*rx+dz*rz);if(f<=0||f>32||l>c.W/2+hw+.12)return;const g=f-c.L/2-hl;if(g<gap){gap=g;lead=ov}};
-  const patient=c.stuck<9,siren=!c.turn&&this.E.pursuit.sirens.some(q=>Math.hypot(q.x-c.x,q.z-c.z)<40);if(siren)v0=2.5;if(!c.turn)c.pull=Math.max(0,Math.min(.9,(c.pull||0)+(siren?1.2:-.6)*dt));
+  const patient=c.stuck<9,siren=!c.turn&&this.E.pursuit.sirens.some(q=>Math.hypot(q.x-c.x,q.z-c.z)<40);if(siren)v0=2.5;
+  // c.park: where to stop, and how far to move over for it. bay: metres to go on that road.
+  const P=c.park,bay=P&&!c.turn&&P.axis===c.axis&&P.line===c.line&&P.dir===c.dir?(P.s-c.s)*c.dir:1e3,over=bay<9&&bay>-2?P.pull:siren?.9:0,was=c.pull||0;if(!c.turn)c.pull=was<over?Math.min(over,was+(P?1.5:1.2)*dt):Math.max(over,was-(was>.9?1.1:.6)*dt);if(bay>-2&&bay<30)v0=Math.min(v0,2.6+Math.max(0,bay-7)*.4);
   if(patient)for(const o of this.cars){if(o===c)continue;const al=Math.cos(o.yaw-c.yaw);if(al<-.7&&!c.turn&&!o.turn)continue;see(o,Math.abs(al)>.7?o.L/2:o.W/2,Math.abs(al)>.7?o.W/2:o.L/2,Math.max(0,o.v*al))}
   let person=false,you=false;const g0=gap;for(const o of obstacles){const g=gap;see(o,o.r,o.r,0);if(gap<g)you=!!o.you}person=gap<g0;
   if(!c.turn){
    const k=c.dir>0?Math.ceil((c.s+6)/C-.5):Math.floor((c.s-6)/C-.5),mid=(k+.5)*C,dist=(mid-c.s)*c.dir,I=c.axis==='z'?c.line+1:k+1,K=c.axis==='z'?k+1:c.line+1,sig=this.signal(I,K)[c.axis],stop=dist-10.1-c.L/2;
+   if(c.steer&&c.next!==k){c.next=k;this.plan(c)} // one that has to get somewhere decides at every crossing
    if(c.move!=='S')v0=Math.min(v0,4.2+Math.max(0,dist-8)*.32);
    if(stop>-1.2&&(sig==='r'||sig==='y'&&stop>c.v*c.v/7))if(stop<gap){gap=Math.max(.05,stop+1.6);lead=0}
    if(dist-6.2<=c.v*dt+.05&&dist>4&&c.move!=='S'){
@@ -236,6 +242,7 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
     if(yieldTo){gap=.05;lead=0}else{c.pull=0;const R=c.move==='R'?1:-1,cx=c.axis==='z'?(c.line+.5)*C:mid,cz=c.axis==='z'?mid:(c.line+.5)*C,nx=rx*R,nz=rz*R,mx=-nz,mz=nx,o=1.75;c.turn={u:0,p:[[c.x,c.z],[cx+rx*o+mx*o,cz+rz*o+mz*o],[cx+nx*6.2+mx*o,cz+nz*6.2+mz*o]],nx,nz,cx,cz};const q=c.turn.p;c.turn.len=(Math.hypot(q[1][0]-q[0][0],q[1][1]-q[0][1])+Math.hypot(q[2][0]-q[1][0],q[2][1]-q[1][1])+Math.hypot(q[2][0]-q[0][0],q[2][1]-q[0][1]))/2}
    }else if(dist<5.5&&dist>0&&c.move==='S')c.passed=true
   }else v0=4.6;
+  if(bay>-2&&bay<30&&bay+2<gap){gap=Math.max(.05,bay+2);lead=0}
   const want=2.0+c.v*1.0+Math.max(0,c.v*(c.v-lead)/5.6);let a=2.4*(1-(c.v/v0)**4-(gap<900?(want/Math.max(.3,gap))**2:0));a=Math.max(-8.5,Math.min(2.4,a));if(gap<.5&&!(you&&c.v>2.5))c.v=0; // brakes only do so much for a player who steps out in front
   c.v=Math.max(0,c.v+a*dt);c.brake=a<-.7||c.v<.3;c.pitch+=((a<0?-.018:.012)*Math.min(1,Math.abs(a)/3)-c.pitch)*Math.min(1,dt*5);
   c.stuck=c.v<.25&&!(gap<3&&lead===0&&!person&&!c.turn&&c.stuck<1)?c.stuck+dt:Math.max(0,c.stuck-dt*3);if(person&&c.v<.3&&c.stuck>1.6&&this.t>c.honk&&this.E.openAir()>.1&&Math.hypot(c.x-this.E.player.x,c.z-this.E.player.z)<9){c.honk=this.t+rnd(3,7);this.E.sound('honk',this.E.openAir())}
@@ -252,7 +259,7 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
   // Fill the streets at once when the game starts in them. Coming down from the embassy they fill up ahead of the player instead.
   if(!this.primed&&onGrounds(pl.x,pl.z,E.CELL))this.primed=true;if(!this.primed&&det.length>=4){this.primed=true;for(let i=0;i<110&&this.cars.length<cars;i++)this.spawnCar(true);for(let i=0;i<target;i++)this.spawnPed(det,true)}
   if((this.slow-=dt)<=0){this.slow=.5;let out=0;for(const p of this.people.slice()){if(!p.room&&!p.staff&&!p.still)out++;if(p.dist>98||p.room?.gone||p.leaving&&p.state!=='down'&&p.dist>10&&!this.inView(p))this.remove(p)}
-   for(const c of this.cars.slice()){const d=Math.hypot(c.x-pl.x,c.z-pl.z);if(d>150||c.stuck>25&&d>35)this.cars.splice(this.cars.indexOf(c),1)}
+   for(const c of this.cars.slice()){const d=Math.hypot(c.x-pl.x,c.z-pl.z);if(d>150&&!c.works||c.stuck>25&&d>35)this.cars.splice(this.cars.indexOf(c),1)}
    for(let i=0;i<(out<target*.6?14:3)&&out+i<target;i++)this.spawnPed(det,false);if(flow<cars)for(let i=0;i<3;i++)this.spawnCar(false);
    for(const ch of det){for(const s of ch.spots)if(s.staff&&!s.used&&!(s.rest>this.t)&&hour>7.5&&hour<21&&!rain&&this.people.length<this.max-6){const p=this.person({role:s.role,staff:true});p.ch=ch;this.occupy(p,s);p.until=1e9}else if(s.staff&&s.used&&(rain||hour>21||hour<7.5)){const p=s.used;s.used=null;p.spot=null;p.staff=false;p.role=null;p.state='think'}
     // Off-screen shift changes keep rooms in step with the clock.
@@ -265,7 +272,7 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
    if(veh&&Math.abs(veh.speed)>=RUNOVER&&p.dist<5&&p.y<1&&p.state!=='down'){const[u,v]=toCar(veh,p.x,p.z),V=VEHICLES[veh.type];if(Math.abs(u)<V.W/2+.3&&Math.abs(v)<V.L/2+.35&&E.clear(veh.x,1.1,veh.z,p.x,p.y+1.1,p.z)){this.runOver(p,veh);continue}}
    if(veh&&Math.abs(veh.speed)>.5&&Math.abs(veh.speed)<RUNOVER&&p.dist<5&&p.y<.5&&p.state!=='down'&&!SEATED.has(p.act)){const s=Math.sin(veh.yaw),q=Math.cos(veh.yaw),dx=p.x-veh.x,dz=p.z-veh.z,l=dx*q-dz*s,f=-(dx*s+dz*q)*Math.sign(veh.speed);if(Math.abs(l)<1.6&&f>-2.6&&f<4.6){const k=(l<0?-1:1)*dt*7;p.x+=q*k;p.z-=s*k}}}
   if(!veh&&(pl.y<.12||valleyRow(Math.floor(pl.z/E.CELL+.5))))obst.push({x:pl.x,z:pl.z,y:pl.y,r:.6,you:true});if(veh)obst.push({x:veh.x,z:veh.z,y:veh.y,r:1.5});const pv=E.getParked();if(pv)obst.push({x:pv.x,z:pv.z,y:pv.y,r:1.3});
-  const h=Math.min(dt,.06);for(const c of this.cars)if(c.way)E.valley.drive(c,h,obst);else if(!c.unit)this.drive(c,h,obst);
+  const h=Math.min(dt,.06);for(const c of this.cars)if(c.way)E.valley.drive(c,h,obst);else if(!c.unit&&!c.parked)this.drive(c,h,obst);
   this.draw(dt);this.sky(dt,det)
  }
  spawnPed(det,first){if(!det.length||this.people.length>=this.max-10)return;const pl=this.E.player,ch=pick(det),s=rnd(-18,18),k=Math.random()<.5?19.6:-19.6,sw=Math.random()<.5,x=ch.l.x+(sw?s:k),z=ch.l.z+(sw?k:s),d=Math.hypot(x-pl.x,z-pl.z);if(d<(first?7:26))return;const n=ch.nav||=buildNav(ch,null,this.E.activePart);if(!isFree(n,x,z))return;const p=this.person({dog:Math.random()<.13,kid:Math.random()<.08,formal:Math.random()<.18});p.ch=ch;p.x=x;p.z=z;p.dist=d;if(p.dog){p.dog.x=x-.8;p.dog.z=z}if(Math.random()<.07&&!p.dog&&!p.kid&&!p.six){p.jog=true;p.speed=3.1;p.top.set(pick([0x2aa39a,0xe8791c,0xd0305a]));p.bag=null}}
@@ -280,12 +287,13 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
   this.crowd.lend(seen);
   for(const{p,d:camd}of seen){
    const moving=p.state==='walk'||p.state==='crossing'||p.state==='hunt'&&p.v>.1,o=p.to;if(moving){o.fill(0);p.state==='hunt'||p.fear>0||p.jog&&!p.room?run(o,p.ph,1):walk(o,p.ph,(p.speed-1.1)*1.2)}else pose(o,p.talk>0&&!SEATED.has(p.act)?'chat':p.act,this.t+p.seed,p.seed);
-   const umb=this.rain&&p.state!=='down'&&!p.room&&p.y<.3&&!p.kid&&!p.fear&&!SEATED.has(p.act);if(umb){o[J.RP]=.75;o[J.RE]=1.65;o[J.RY]=.2;o[J.RR]=.08}
+   const umb=this.rain&&!p.works&&p.state!=='down'&&!p.room&&p.y<.3&&!p.kid&&!p.fear&&!SEATED.has(p.act);if(umb){o[J.RP]=.75;o[J.RE]=1.65;o[J.RY]=.2;o[J.RR]=.08}
    const k=Math.min(1,dt*(moving?16:9)),c=p.cur;for(let i=0;i<N;i++)c[i]+=(o[i]-c[i])*k;this.body(p,c,camd,umb)
   }
   const Y=.045;for(const c of this.cars){const cy=c.y||0;if(cy>-1&&E.player.y<-9)continue;this.sph.center.set(c.x,cy+1,c.z);this.sph.radius=5.5;const vis=this.fr.intersectsSphere(this.sph);this.sph.radius=1.6;if(!vis&&Math.hypot(c.x-cam.position.x,c.z-cam.position.z)>45)continue;const m=this.m[0];this.eu.set(c.pitch+(c.slope||0),c.yaw,0,'YXZ');m.makeRotationFromEuler(this.eu);m.setPosition(c.x,cy+.02,c.z);
    const V=this.V[c.type];for(let i=0;i<4;i++){const q=V[i],n=q.count;if(n>=16)continue;m.toArray(q.instanceMatrix.array,n*16);if(i===0)c.color.toArray(q.instanceColor.array,n*3);else q.instanceColor.array.fill(1,n*3,n*3+3);q.count=n+1}
    if(c.siren){const k=Math.floor(this.t*5)%2?1:-1;this.prim('brake',m,k*.28,1.57,.3,.50,.15,.28,k<0?0xff2010:0x2450ff)}
+   if(c.works&&Math.floor(this.t*3)%2)this.prim('brake',m,0,2.56,-2.7,.9,.16,.22,0xffa01c);
    this.prim('blob',m,0,Y,0,c.W*1.45,1,c.L*1.22,0xffffff);if(c.brake)for(const k of[-1,1])this.prim('brake',m,k*c.W*.34,c.type==='bus'||c.type==='truck'?.98:.80,c.L/2-.045,.30,.10,.10,0xff2a18);if(U.night.value>.15){this.prim('beam',m,0,.06,-c.L/2-5.2,5.4,1,12,0xfff0d0);this.prim('beam',m,0,.06,c.L/2+1.2,2.6,1,2.6,0x8a1008)}}
   for(const k in this.M){const q=this.M[k];q.visible=q.count>0;q.instanceMatrix.needsUpdate=true;q.instanceColor.needsUpdate=true}for(const t in this.V)for(const q of this.V[t]){q.visible=q.count>0;q.instanceMatrix.needsUpdate=true;q.instanceColor.needsUpdate=true}
  }
@@ -319,6 +327,8 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
   const w=!moving&&p.talk<=0&&PROP[p.act];if(!w||p.state==='settle'&&p.k<.5)return;
   switch(w){
    case'gun':this.put('gun',R);this.prim('brake',R,0,-.100+(MUZZLE[2]+.004)*GUN,.066+.010*GUN,.012,.010,.010,0xff2a18);break;
+   case'wand':C(R,0,-.20,.03,.035,.30,.035,0x3a4046);this.prim('brake',R,0,-.38,.03,.05,.07,.05,0x4dffd0);(p.tip||=new THREE.Vector3()).setFromMatrixPosition(this.m[13]);p.tipped=this.t;break; // where the crew's beams start
+
    case'phone':B(R,.012,-.09,.03,.075,.145,.010,0x111417,.25);break;case'book':B(R,.10,-.12,.05,.30,.018,.21,0x7a2f2a,.6);B(R,.10,-.112,.055,.28,.012,.19,0xf3eee0,.6);break;
    case'cup':C(R,0,-.09,.055,.075,.10,.075,0xf6f3ea,Math.PI/2);break;case'food':C(R,0,-.09,.05,.06,.18,.06,0xc98a45,Math.PI/2);break;case'fork':B(R,0,-.11,.04,.012,.012,.17,0xd0d3d5);break;case'pen':B(R,0,-.10,.03,.010,.13,.010,0x2a4a9c,.4);break;
    case'hammer':B(R,0,-.09,.13,.03,.03,.32,0x8a6240);B(R,0,-.09,.29,.05,.13,.05,0x3a3e41);break;case'wrench':B(R,0,-.16,.04,.03,.26,.02,0xc4c8ca);break;

@@ -14,6 +14,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/store.js`: weapons stores. `GOODS`, `refusal()` and `buy()` (pure: what is sold, and when it cannot be bought) and `Store` (the counter and its panel).
 - `dist/heist.js`: money. `Wallet` (pure), `fortify()` (the vault in every bank), `buildSafe()` (the player's safe) and `Heist` (cracking, taking, depositing, cameras, alarm).
 - `dist/pursuit.js`: what can hurt the player. `Health`, `route()`, `impact()` and `aimChance()` (pure) and `Pursuit` (wardens' gunfire, police cars, patrols, traffic hitting the player).
+- `dist/crew.js`: the Housekeepers' repair crew. `Schedule`, `order()` and `directions()` (pure) and `Crew` (truck, workers, flying pieces).
 - `dist/glass.js`: `paneHit()` (which pane a bullet meets) and `Shards` (the pieces falling out of the frame).
 - `dist/audio.js`: `Sounds`, the recorded effects and background loops, with their volumes. `sound()` in `game.js` plays these and falls back to its generated cues. Files are cut from the raw library (`assets/sounds/`, not in git) by `tools/pack_sounds.py`.
 - `dist/embassy.js`: the player's hub, a hand-made building that is the same in every world. Tables for walls, rooms, furniture, shells and pavilions.
@@ -129,6 +130,13 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - Cameras count as watchers (`Heist.watching()`). Their dome is a pane of glass, so the pistol blinds them. Spots marked `guard` are filled first and stay occupied after closing. Bank guards are wardens (`p.guard`) who only see what is in front of them, until `callGuards()` turns them into hunters when a chase starts nearby.
 - Money is saved under `human-imposter-money-v1`, separately from the world: `cash` is lost when caught, `safe` never is, not even in a new world. Opened vaults and taken racks are in the world save (`vaults`). Restore world locks vaults but does not refill them.
 - An entry with `off` set is not drawn (money that is not there). Move or hide single entries with `E.place(e)`.
+
+### The repair crew
+- `setAlive()` and `breakPane()` call `crew.damaged()`. After `QUIET` seconds without new damage on a block (and no chase), `dispatch()` sends a truck. One job at a time: `drive`, `work`, `pack`.
+- The truck is ordinary traffic with `works`, `steer(k)` (its turn at each crossing) and `park` (where to stop); `Life.drive()` moves it until it is `parked`. Afterwards `leave()` makes it normal traffic.
+- Workers are people with `p.works` (their job); `Life.think()` and `arrive()` hand them to `Crew`. Fewer workers standing means slower repairs.
+- `held()` lists what must wait: pieces where the player or their car stands, the whole building the player is in, and buildings still collapsing. Never repair around the player, or they are walled in.
+- Damaged blocks without detail nearby are forgotten after `AWAY` seconds (`forget()` in `game.js`); they are drawn whole anyway. The embassy's estate is never repaired: aliens do not enter it. River valleys are only repaired this way.
 
 ### Weapons
 - Fists affect people only. Bullets also break window glass, one pane at a time. Explosions (charges and rockets, both through `detonate()`) are the only thing that damages anything else, through `setAlive()`; keep it that way.

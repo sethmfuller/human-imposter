@@ -10,6 +10,7 @@ import {Wallet} from '../dist/heist.js';
 import {Health,MAX_HEALTH,REST,impact,aimChance,route} from '../dist/pursuit.js';
 import {Gait,bend} from '../dist/legs.js';
 import {aroundCar,toCar} from '../dist/nav.js';
+import {Schedule,order,directions,follow,kerbs} from '../dist/crew.js';
 import {BLOCK,buildEmbassy,embassyLayout,embassySpawn} from '../dist/embassy.js';
 import {onGrounds,gatePost,around,inEstate,street,heightAt,hitGround,DRIVE,HEART,HILL,AREA,EDGE} from '../dist/estate.js';
 import {valleyOf,valleyRow,subwayLine,stationBlock,roadV,roadTurn,roadY,bridge,groundAt,solidAt,walled,seeThrough,street as anyStreet,trainAt,trainNear,SPACING,PLATFORM,hitGround as groundHit} from '../dist/ground.js';
@@ -98,3 +99,9 @@ test('streets stop at a valley unless a bridge crosses it',()=>{assert.equal(any
 test('the way from the square to the platform has no gap and no high step',()=>{const Z=135;let y=.14;const go=(ax,az,bx,bz)=>{for(let i=0;i<=200;i++){const x=ax+(bx-ax)*i/200,z=az+(bz-az)*i/200,n=groundAt(x,z,y);assert.ok(Math.abs(n-y)<.12,`step at ${x},${z}`);assert.ok(!walled(x,n,z,.32),`wall at ${x},${z}`);y=n}};go(0,109.9,0,135);go(0,135,16,135);assert.equal(y,PLATFORM);assert.ok(groundAt(0,115,1)<-1&&groundAt(30,135,1)>0)});
 test('trains keep their timetable: they stop at every station and never jump',()=>{for(const dir of[-1,1]){let was=trainAt(0,dir,0).x;for(let t=.05;t<100;t+=.05){const a=trainAt(t,dir,0);assert.ok((a.x-was)*dir>=-1e-6&&Math.abs(a.x-was)<1.3);if(a.dwell>=0)assert.ok(Math.abs(a.x/SPACING-Math.round(a.x/SPACING))<1e-9);was=a.x}for(const x of[-900,5,700])assert.ok(Math.abs(trainAt(33,dir,trainNear(33,dir,x)).x-x)<=SPACING/2+.01)}});
 test('bullets stop at the ground, a bridge deck or a tunnel wall',()=>{const hit=(o,d,l=200)=>groundHit({x:o[0],y:o[1],z:o[2]},{x:d[0],y:d[1],z:d[2]},l);assert.ok(Math.abs(hit([27,10,V.z],[0,-1,0])-(10-groundAt(27,V.z,5)))<.1);assert.ok(hit([V.x0,-4,V.z+roadV(0)],[0,0,-1])<6.5);assert.ok(Math.abs(hit([200,2,0],[0,-1,0])-2)<.05)});
+
+test('a repair crew waits until a block has been quiet for a while',()=>{const s=new Schedule();s.touch('1,1');s.tick(15,['1,1','2,0']);s.touch('1,1');s.tick(10,['1,1','2,0']);assert.deepEqual(s.due(20),['2,0']);s.tick(10,['1,1']);assert.deepEqual(s.due(20),['1,1'],'a repaired block is forgotten')});
+test('repairs go from the ground up, one building at a time, and loose things last',()=>{const A={},B={},p=(b,minY)=>({b,bounds:{minY}}),L=[p(null,0),p(A,9),p(B,3),p(A,0),p(B,0),p(B,6)];const seq=(l,c)=>order(l,c).map(q=>(q.b===A?'A':q.b===B?'B':'-')+q.bounds.minY).join(' ');assert.equal(seq(L),'B0 B3 B6 A0 A9 -0');assert.equal(seq(L,A),'A0 A9 B0 B3 B6 -0')});
+test('a repair truck finds every side of a block by road, using only streets that exist',()=>{
+ for(const[ix,iz]of[[0,0],[1,-1],[2,4],[-2,1],[3,3]])for(const to of kerbs(ix,iz)){const i=k=>k.dir>0?k.k:k.k+1;if(!anyStreet(to.axis,to.line,i(to)))continue;
+  for(const from of kerbs(ix+1,iz)){if(!anyStreet(from.axis,from.line,i(from)))continue;const way=directions(from,to,anyStreet);assert.ok(way,JSON.stringify([from,to]));let s=from;for(const m of way){s=follow(s,m);assert.ok(anyStreet(s.axis,s.line,i(s)))}assert.deepEqual(s,to)}}});
