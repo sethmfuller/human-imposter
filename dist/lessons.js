@@ -9,7 +9,8 @@ export const LESSONS=[
  {id:'gaze',text:'Stop a few steps away and keep somebody in the middle of the view until you have noted what they do.',when:s=>s.mission==='watching',done:s=>s.progress>0||s.mission!=='watching'},
  {id:'customs',text:'Residents mention their customs when you talk to them. J opens your notebook, where they are written down.',touch:'Residents mention their customs when you talk to them. They are written down in your notebook.',when:s=>s.mission==='manners',done:s=>s.mission!=='manners'},
  {id:'mimic',text:'Stand near somebody who is busy, let go of the other keys and hold Q.',touch:'Stand near somebody who is busy and hold the Mimic button.',when:s=>s.mission==='mimic',done:s=>s.progress>1||s.mission!=='mimic'},
- {id:'search',text:'The marker shows where to search. Press E there and stay close, while nobody looks. If they do, wait or mimic.',touch:'The marker shows where to search. Tap Interact there and stay close, while nobody looks. If they do, wait or mimic.',when:s=>s.mission==='shelf',done:s=>s.mission!=='shelf'}
+ {id:'search',text:'The marker shows where to search. Press E there and stay close, while nobody looks. If they do, wait or mimic.',touch:'The marker shows where to search. Tap Interact there and stay close, while nobody looks. If they do, wait or mimic.',when:s=>s.mission==='shelf',done:s=>s.mission!=='shelf'},
+ {id:'squad',text:'Your soldiers do what you say. Z: follow me. X: hold here. V: attack what is in the middle of the view. Walk with them in the open, and everybody knows.',touch:'Your soldiers do what you say: use the three buttons under their names. Walk with them in the open, and everybody knows.',when:s=>s.squad,done:s=>s.squad===false}
 ];
 // What to teach now: danger first, then in order.
 export const pick=(taught,s)=>LESSONS.find(l=>!taught.includes(l.id)&&l.when(s)&&!l.done(s))||null;

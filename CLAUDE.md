@@ -45,6 +45,9 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/ground.js`: what is solid, everywhere (pure, no Three.js): streets, the hill, river valleys with their winding road, tunnel and bridges, and the subway with its timetable. `street()` here says which streets exist.
 - `dist/valley.js`: what the valleys look like (`buildValley()`) and `Valley` (boats, traffic on the winding road).
 - `dist/subway.js`: `buildEntrance()` (the square with the stairs) and `Subway` (stations, tunnels, trains, passengers).
+- `dist/basement.js`: what is under the embassy. `call()` (pure: when the lift goes) and `Basement` (the odd book, the lift in the office floor, the chamber, the console, the columns of light).
+- `dist/soldier.js`: the player's soldiers' armour, `soldierGeometry()`.
+- `dist/squad.js`: what soldiers do. `slot()`, `inLine()`, `stepAside()`, `choose()` and `rival()` (pure) and `Squad` (orders, following, fighting, radio, the panel).
 - `dist/scenery.js`: what the hill looks like: `Estate` (land, driveway, water, rocks, mist) and `buildGrounds()` (outer wall, gate, trees, lamps).
 - `dist/forms.js`: curved shapes for both (shells, discs, the great tree, the ship, pinnacles).
 - `dist/nav.js`: walkable grid and A* pathfinding. `dist/poses.js`: activity poses and walk/run cycles.
@@ -123,6 +126,20 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - Its furniture uses `placeItem()` from `purposes.js`, but the activity spots are dropped, so residents never go there on purpose.
 - `embassy: 2` in the world save means the embassy stands on its hill. `load()` drops the removed parts of older saves for the old block 0,1 and for the estate.
 - The sky's `estate` uniform (two moons, far mountains) and the clearer air fade in with `upHill`.
+
+### The basement and the soldiers
+- This is step 1 of the invasion in `docs/INVASION.md`.
+- The chamber (`CHAMBER`) and the lift (`LIFT`) are in `ground.js`, like the subway: `walled()`, `seeThrough()` and `hitGround()` have a case for them. What it looks like is a set (`E.newSet()`), not a chunk, and cannot be damaged.
+- The podium, the office floor and the land have a hole above the lift; the moving `deck` fills it. `Basement.update()` runs before `move()`, so the lift carries the player.
+- Whatever only asks for x and z finds the embassy above. Ask `basement.inside()` too, as `insideBuilding()` does (there it is no building).
+- Soldiers are people in `life.people` with `soldier: true` and state `squad`; `Life.step()` hands them to `Squad.step()`. They have no chunk, are never witnesses (`G.people()` leaves them out), and the player's bullets, punches and car do not hurt them; explosions do.
+- `body()` draws them with the pieces of `ARMOUR`. The rifle is laid from the right hand to the left (`Life.rifle()`), so a pose only has to bring both hands to it.
+- Following: straight if the way is free, else in the player's own steps (`trail`), else over the block's grid. Whoever is far behind or stuck turns up again out of the player's sight (`rejoin()`).
+- They never shoot through a friend, and step out of the way when the player holds a gun and they stand in front of it.
+- `p.foe` on a warden is the soldier they fight. `Life.hunt()` then ignores the player, and `Squad.duel()` fires instead of `Pursuit.guns()`.
+- On cars `unit` is `true`; on people it is the car they stand beside. Use `isCar()` where both can come.
+- In story mode, being seen with them is the offence `army`, and a fight exposes the player. Wardens on patrol are only attacked on an order.
+- Whatever takes the player to the embassy calls `squad.retreat()`. The squad is not saved.
 
 ### City Hall and the mayor
 - `makeLayout()` returns `hallLayout()` for block 0,1 (`civic: true`), and `createChunk()` calls `buildHall()`. Part IDs are `0,1:hall/<name>#n`, by the same rules as in the embassy: add and reorder entries, never rename them.

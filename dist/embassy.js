@@ -7,6 +7,7 @@
 import {placeItem} from './purposes.js';
 import {buildSafe} from './heist.js';
 import {HEART,HILL,COURT} from './estate.js';
+import {CELL,LIFT} from './ground.js';
 import {globe,swoop,ribbon,turned,disc,ringFlat,outline,oculus,ship,greatTree} from './forms.js';
 
 export const BLOCK={...HEART,key:HEART.ix+','+HEART.iz};
@@ -58,6 +59,7 @@ const FURNITURE=[
  ['office.rug','rug',-9.7,-4.5,1],['office.desk','desk',-11.5,-4.5,3,{c:0x6b4a32}],
  ['office.chair1','armchair',-8.5,-5.6,3,{c:NAVY}],['office.chair2','armchair',-8.5,-3.4,3,{c:NAVY}],
  ['office.books1','bookshelf',-12.2,-.29,2,{c:0x6b4a32}],['office.books2','bookshelf',-10.5,-.29,2,{c:0x6b4a32}],['office.books3','bookshelf',-8.8,-.29,2,{c:0x6b4a32}],
+ ['office.oddbook','oddbook',-8.28,-.40,0],
  ['office.lamp','lampstand',-13.5,-.5,0],['office.plant','plant',-13.4,-8.4,0],['office.art','painting',-13.77,-4.5,1],['office.flag','deskflag',-13.2,-6.0,0],
  // Named for the room it used to stand in, because saved damage depends on the name.
  ['operations.city','citymodel',-7.2,-7.7,0],
@@ -85,6 +87,8 @@ const OWN={
   for(let i=0;i<4;i++){const x=-.6+i*.4;S('box',x,.83,0,.30,.06,.40,0x1b1f21,'rubber');for(const k of[-1,0,1])S('cyl',x+k*.085,.89,0,.08,.32,.08,0xb8402c,'fabric',Math.PI/2);S('ball',x,.95,0,.035,.035,.035,0xff2a18,'neon')}}],
  // The player's money. heist.js builds it, because its door moves.
  safe:['Your safe',2.8,2.6,.6,true,()=>{}],
+ // One book that does not match the others. Pulling it wakes the lift.
+ oddbook:['A gardening book',.10,.30,.30,false,S=>{S('box',0,1.47,-.06,.075,.29,.26,0xc2381f,'paint');S('box',0,1.55,-.193,.078,.05,.006,0xf0c860,'chrome');S('box',0,1.38,-.193,.078,.02,.006,0xf0c860,'chrome')}],
  deskflag:['Standing flag',.5,2.3,.5,true,S=>{S('cyl',0,.03,0,.42,.06,.42,GOLD,'chrome');S('cyl',0,1.15,0,.04,2.3,.04,GOLD,'chrome');S('ball',0,2.32,0,.10,.10,.10,GOLD,'chrome');S('box',.02,1.55,.10,.10,1.2,.34,NAVY,'fabric');S('box',.02,.93,.10,.11,.05,.35,GOLD,'fabric')}],
  // The six districts and the plaza in miniature.
  citymodel:['City model',2.6,1.15,1.8,true,S=>{
@@ -155,9 +159,12 @@ export function buildEmbassy(E,ch,l){
   light:(x,y,z,own=null)=>E.addLight(ch,o.x+x,BASE+y,o.z+z,own)};
  podium(K);walls(K);glazing(K);inside(K);roofs(K);rotunda(K);tower(K);pavilions(K);shells(K);canopy(K);pad(K);terrace(K);forecourt(K)
 }
+// The piece of the office floor that is a lift, in metres from the middle of the building.
+export const HATCH={x:LIFT.x-BLOCK.ix*CELL,z:LIFT.z-BLOCK.iz*CELL,h:LIFT.half};
 function podium({E,ch,o,put}){
  const slab=(x0,x1,z0,z1,y=0,h=.95,c=STONE)=>E.floor(ch,o.x+(x0+x1)/2,BASE+y-h/2,o.z+(z0+z1)/2,x1-x0,h,z1-z0,c,'ashlar');
- slab(-19.5,31,-9.4,9.6);slab(-17,16,-17.6,-9.4);slab(16,31,-12.2,-9.4);slab(-11.5,2.5,-19.4,-17.6);for(let i=1;i<5;i++)slab(-11.5-i*.12,2.5+i*.12,-19.4-i*.46,-19.4,-i*.15,.95-i*.15,PALE);
+ // Around the lift in the office floor (basement.js), which goes down through the hill.
+ {const{x,z,h}=HATCH;slab(-19.5,31,-9.4,z-h);slab(-19.5,31,z+h,9.6);slab(-19.5,x-h,z-h,z+h);slab(x+h,31,z-h,z+h)}slab(-17,16,-17.6,-9.4);slab(16,31,-12.2,-9.4);slab(-11.5,2.5,-19.4,-17.6);for(let i=1;i<5;i++)slab(-11.5-i*.12,2.5+i*.12,-19.4-i*.46,-19.4,-i*.15,.95-i*.15,PALE);
  for(let i=0;i<5;i++)put(null,'box',-4.5,-i*.15-.05,-19.42-i*.46,13.8,.025,.03,0xffd9a0,'warm');
  put(null,'plane',-4.5,.012,-13.4,13,1,8,0xe9e4d6,'marble')
 }
@@ -191,9 +198,9 @@ function glazing({E,ch,o,piece,put}){
 function inside({E,ch,b,o,put,light}){
  const own=[];
  for(const{name,area:[x0,x1,z0,z1],floor:[mat,c],lights}of ROOMS){
-  put(null,'plane',(x0+x1)/2,.012,(z0+z1)/2,x1-x0,1,z1-z0,c,mat);lights.forEach(([x,z])=>light(x,3.9,z,b));
+  const lay=(a,b,p,q)=>put(null,'plane',(a+b)/2,.012,(p+q)/2,b-a,1,q-p,c,mat),{x:hx,z:hz,h:hh}=HATCH,lift=name==='office';if(lift){lay(x0,x1,z0,hz-hh);lay(x0,x1,hz+hh,z1);lay(x0,hx-hh,hz-hh,hz+hh);lay(hx+hh,x1,hz-hh,hz+hh)}else lay(x0,x1,z0,z1);lights.forEach(([x,z])=>light(x,3.9,z,b));
   // Warm light on the floor and the back wall, so that the rooms glow when seen from outside at night.
-  const n=Math.max(1,Math.round((x1-x0)/7));for(let i=0;i<n;i++){const x=x0+(i+.5)*(x1-x0)/n,w=(x1-x0)/n*1.5;put(null,'plane',x,.05,(z0+z1)/2,w,1,(z1-z0)*1.4,0xffb868,'lightpool');put(null,'plane',x,2.6,z1-.16,w,1,6,0xffb060,'lightpool',-Math.PI/2)}
+  const n=Math.max(1,Math.round((x1-x0)/7));for(let i=0;i<n;i++){const x=x0+(i+.5)*(x1-x0)/n,w=(x1-x0)/n*1.5;if(lift)put(null,'plane',(x0+hx-hh)/2,.05,(z0+z1)/2,hx-hh-x0,1,(z1-z0)*1.4,0xffb868,'lightpool');else put(null,'plane',x,.05,(z0+z1)/2,w,1,(z1-z0)*1.4,0xffb868,'lightpool');put(null,'plane',x,2.6,z1-.16,w,1,6,0xffb060,'lightpool',-Math.PI/2)}
  }
  for(const{name,along,at,from,to,doors}of PARTITIONS){
   const X=along==='x',DH=2.5;
@@ -209,6 +216,7 @@ function inside({E,ch,b,o,put,light}){
   const x=u+SHIFT[name.split('.')[0]];if(!OWN[kind])return placeItem(E,ch,b,kind,x-PLAN.x,z,k,{y:BASE,level:0,r:E.rand(seedOf(name)),spots:own,o:opt});
   const[label,w,h,d,solid,build]=OWN[kind],p=E.part(ch,label,o.x+x,BASE+h/2,o.z+z,w,h,d,NAVY,{b,level:0,kind:'furniture',solid});build((g,dx,y,dz,sx,sy,sz,c,m,rx=0)=>E.shape(ch,o.x+x+dx,BASE+y,o.z+z+dz,sx,sy,sz,c,g,m,p,rx));
   if(kind==='safe'){buildSafe(E,ch,p,BASE);E.sign(ch,'YOUR SAFE · E',o.x+x,BASE+2.42,o.z+z-.32,1.4,.26,'#1f3354','#f0dca4',Math.PI,p)}
+  if(kind==='oddbook')ch.secret=p;
   if(kind==='charges'){ch.supply=p;E.sign(ch,'CHARGES · E',o.x+x,BASE+1.75,o.z+8.80,1.5,.36,'#3a1512','#ffd9a0',Math.PI,p)}
  });
  E.sign(ch,'WEAPONS ROOM',o.x-4.5,BASE+2.86,o.z+3.40,1.9,.36,'#1f3354','#f0dca4',Math.PI);

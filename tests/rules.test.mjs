@@ -268,3 +268,31 @@ test('only pieces that would leave a visible shadow are drawn into the shadow ma
  assert.equal(sortCasters(b,g),2);assert.deepEqual(b.entries.map(q=>q.n),[1,3,0,2]);assert.deepEqual(b.entries.map(q=>q.index),[0,1,2,3]);
  const m=new THREE.InstancedMesh(g,new THREE.MeshBasicMaterial(),4);m.castShadow=true;limitShadow(m,2);m.onBeforeShadow();assert.equal(m.count,2);m.onAfterShadow();assert.equal(m.count,4);const o=new THREE.InstancedMesh(g,m.material,4);o.castShadow=true;limitShadow(o,0);assert.equal(o.castShadow,false);
 });
+import {call as sendLift,MARKS,BOARD,PAD} from '../dist/basement.js';import {CHAMBER,LIFT,inBasement,below as underneath} from '../dist/ground.js';import {SLOTS,slot,inLine,stepAside,choose,rival} from '../dist/squad.js';
+
+test('the lift to the basement waits for soldiers, but not for ever, and does not leave with nobody on it',()=>{
+ const l=o=>sendLift({at:'top',home:'top',armed:true,on:true,waiting:0,boarding:0,aboard:0,patience:4,...o});
+ assert.equal(l({}),'bottom');assert.equal(l({at:'bottom'}),'top');assert.equal(l({at:null}),null,'it is moving');assert.equal(l({armed:false}),null,'the player has only just arrived');
+ assert.equal(l({boarding:2}),null);assert.equal(l({boarding:2,patience:0}),'bottom');
+ assert.equal(l({on:false}),null);assert.equal(l({on:false,waiting:2}),'bottom','soldiers are on the other level');
+});
+test('the basement is a closed room under the embassy: ground to stand on, walls, and no view out',()=>{
+ const y=CHAMBER.floor;for(const[x,z]of[...MARKS,[LIFT.x+4,LIFT.z]]){assert.ok(inBasement(x,y+1,z));assert.ok(Math.abs(groundAt(x,z,y+.1)-y)<.2);assert.ok(!walled(x,y+.1,z,.3))}
+ assert.ok(walled(CHAMBER.x1-.1,y+.1,PAD.z,.3));assert.ok(walled(PAD.x,y+.1,CHAMBER.z0+.1,.3));
+ assert.ok(CHAMBER.top<LIFT.top-1,'a ceiling below the floor of the office');assert.ok(!seeThrough(PAD.x,y+1,PAD.z,PAD.x,LIFT.top+1.5,PAD.z));assert.ok(seeThrough(PAD.x,y+1,PAD.z,PAD.x-3,y+1,PAD.z));
+ for(const[x,z]of BOARD)assert.ok(Math.abs(x-LIFT.x)<LIFT.half&&Math.abs(z-LIFT.z)<LIFT.half);
+});
+test('soldiers walk beside and behind the player, whichever way they go',()=>{
+ for(const yaw of[0,1,2.5,-2]){const f=[-Math.sin(yaw),-Math.cos(yaw)];const at=SLOTS.map((_,i)=>slot(i,10,20,yaw));for(const[x,z]of at)assert.ok((x-10)*f[0]+(z-20)*f[1]<0,'never in front');for(let i=0;i<4;i++)for(let j=0;j<i;j++)assert.ok(Math.hypot(at[i][0]-at[j][0],at[i][1]-at[j][1])>1)}
+ const[x,z]=slot(0,0,0,0);assert.ok(x>0&&z>0,'facing north, the leader is to the east and behind');
+});
+test('nobody shoots through a friend, and soldiers leave the player’s line of fire',()=>{
+ const a={x:0,z:0},b={x:0,z:-20};assert.ok(inLine(a,b,{x:.3,z:-8}));assert.ok(!inLine(a,b,{x:1.2,z:-8}));assert.ok(!inLine(a,b,{x:0,z:3}),'behind');assert.ok(!inLine(a,b,{x:0,z:-24}),'beyond');
+ const pl={x:0,z:0,yaw:0};assert.equal(stepAside(pl,{x:0,z:4}),null);assert.equal(stepAside(pl,{x:3,z:-5}),null);assert.equal(stepAside(pl,{x:.3,z:-30}),null);
+ for(const x of[-.4,.4]){const s=stepAside(pl,{x,z:-5});assert.ok(Math.sign(s[0])===Math.sign(x)&&Math.abs(s[1])<1e-9)}
+ const e=stepAside({x:0,z:0,yaw:-Math.PI/2},{x:5,z:.4});assert.ok(e&&e[1]>0,'also when the player faces east');
+});
+test('soldiers take the nearest enemy in sight, or the one they were told; wardens turn on whoever is closer',()=>{
+ const A={},B={},C={},L=[{q:A,d:20,seen:true},{q:B,d:8,seen:false},{q:C,d:18,seen:true}];assert.equal(choose(L),C);assert.equal(choose(L,A),A,'no change of mind for two metres');assert.equal(choose(L,null,A),A);assert.equal(choose(L,null,B),C,'not through a wall');assert.equal(choose([]),null);
+ assert.equal(rival(L,30),C);assert.equal(rival(L,10),null,'the player is nearer');
+});

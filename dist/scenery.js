@@ -2,6 +2,7 @@
 // buildGrounds() fills one block of it with things that can: walls, the gate, trees and lamps. The shape of the ground is in estate.js.
 import * as THREE from './three.module.min.js';
 import {HEART,EDGE,GATE,HILL,ROAD,DRIVE,COURT,POOLS,RIVER,GRID,N,STEP,riverX,inEstate,onGrounds,heightAt,onDrive,noise} from './estate.js';
+import {LIFT} from './ground.js';
 import {boulder,pinnacle,strip,disc} from './forms.js';
 import {named,raised} from './embassy.js';
 import {U} from './gfx.js';
@@ -56,7 +57,8 @@ export class Estate{
   this.land(add,M);this.drive(add,M);this.water(add,M);this.rocks(M);this.brush(M);this.mist()
  }
  land(add,M){
-  const n=N+1,p=new Float32Array(n*n*3),q=new Float32Array(n*n*3),I=[];for(let j=0;j<n;j++)for(let i=0;i<n;i++){const k=j*n+i,x=i*STEP-EDGE,z=j*STEP-EDGE,H=(a,b)=>GRID[Math.max(0,Math.min(N,b))*n+Math.max(0,Math.min(N,a))],v=new THREE.Vector3(H(i-1,j)-H(i+1,j),STEP*2,H(i,j-1)-H(i,j+1)).normalize();p.set([x,GRID[k],z],k*3);q.set([v.x,v.y,v.z],k*3);if(i<N&&j<N)I.push(k,k+n,k+1,k+1,k+n,k+n+1)}
+  const n=N+1,p=new Float32Array(n*n*3),q=new Float32Array(n*n*3),I=[];for(let j=0;j<n;j++)for(let i=0;i<n;i++){const k=j*n+i,x=i*STEP-EDGE,z=j*STEP-EDGE,H=(a,b)=>GRID[Math.max(0,Math.min(N,b))*n+Math.max(0,Math.min(N,a))],v=new THREE.Vector3(H(i-1,j)-H(i+1,j),STEP*2,H(i,j-1)-H(i,j+1)).normalize();p.set([x,GRID[k],z],k*3);q.set([v.x,v.y,v.z],k*3);// The lift to the basement goes through here, under the house.
+   const open=x+STEP>LIFT.x-CX-LIFT.half&&x<LIFT.x-CX+LIFT.half&&z+STEP>LIFT.z-CZ-LIFT.half&&z<LIFT.z-CZ+LIFT.half;if(i<N&&j<N&&!open)I.push(k,k+n,k+1,k+1,k+n,k+n+1)}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('normal',new THREE.BufferAttribute(q,3));g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(n*n*2),2));g.setIndex(I);add(g,M.ground,{cast:true})
  }
  drive(add,M){

@@ -103,7 +103,7 @@ The victory is complete by itself. Then the roles are reversed:
 
 Each step can be played by itself.
 
-1. The hidden entrance, the beam chamber, and Okafor with three troopers who follow, hold and attack. Wardens fight back. **This is the riskiest part:** soldiers must move and fight sensibly in the streets without getting stuck or walking into the player's line of fire.
+1. **Built.** The hidden entrance, the beam chamber, and Okafor with three troopers who follow, hold and attack. Wardens fight back. **This is the riskiest part:** soldiers must move and fight sensibly in the streets without getting stuck or walking into the player's line of fire.
 2. Soldiers who go down, capture, the armoured vehicle and the prison
 3. The other three leaders and the command view
 4. The military base, sabotage and the shield

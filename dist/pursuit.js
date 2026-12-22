@@ -147,7 +147,7 @@ export class Pursuit {
         for (const p of on) {
             if (!this.chasing) return; // the last shot ended it
             const pl = E.player, d = Math.hypot(p.x - pl.x, p.z - pl.z), y = p.y + 1.42 * p.scale; p.reload = (p.reload ?? rnd(.8, 2.2)) - dt;
-            if (p.stun > 0 || p.ride || this.sheltered) { p.aim = 0; continue }
+            if (p.foe) continue; if (p.stun > 0 || p.ride || this.sheltered) { p.aim = 0; continue } // whoever has a soldier in front of them is squad.js's
             if (p.aim > 0) { p.aim -= dt; if (p.aim > 0) continue; p.reload = rnd(1.4, 2.6); aiming--; if (this.sees(p.x, y, p.z)) this.fire(p.x + Math.sin(p.yaw) * .75, y, p.z + Math.cos(p.yaw) * .75, d) }
             else if (p.reload <= 0 && aiming < MAX_AIMING && d > 2.6 && d < RANGE && Math.abs(p.y - pl.y) < 7 && this.sees(p.x, y, p.z)) { p.aim = AIM; aiming++ }
         }

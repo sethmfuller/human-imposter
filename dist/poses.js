@@ -28,6 +28,9 @@ const ACT={
  watchStand(o,t){arms(o,.38,1.65,1.25,.34,1.60,1.25);set(o,{look:sin(t*.35)*.2,side:sin(t*.6)*.03})},
  guard(o,t){arms(o,.30,.9,1.1,.30,.9,1.1);set(o,{look:sin(t*.3)*.6})},
  aim(o){arms(o,1.42,.30,.50,1.50,.06,.06,-.05,0);set(o,{twist:-.10,lP:.16,lK:.12,rP:-.16,rK:.08,drop:-.015,lean:.04})},
+ // A rifle in both hands: carried low, and at the shoulder. Soldiers keep these arms while they walk and run (soldierArms()).
+ rifle(o,t,p){soldierArms(o,0);set(o,{look:sin(t*.45+p)*.55,side:sin(t*.5+p)*.02})},
+ ready(o){soldierArms(o,1);set(o,{lP:.34,lK:.30,rP:-.22,rK:.22,lR:.06,rR:.10,drop:-.05,lean:.10})},
  teach(o,t){const k=max(0,sin(t*.4));arms(o,.2+max(0,sin(t*.9))*.7,.8,.1,1.1+k*.5,.5+abs(sin(t*4))*.12*k,.1);set(o,{twist:.35,look:.6})},
  stock(o,t){const k=.5+.5*sin(t*.8);arms(o,.5+k*.9,.9-k*.4,.25,.5+k*.9,.9-k*.4,.25);squat(o,.7*(1-k));set(o,{lean:.32*(1-k)})},
  pack(o,t){arms(o,.75+sin(t*3)*.2,.8,.35,.75+cos(t*3)*.2,.8,.35);set(o,{lean:.14,nod:.4,twist:sin(t*1.1)*.22})},
@@ -80,6 +83,8 @@ const ACT={
  down(o,t,p){const a=sin(p)*.35;arms(o,.25+a,.35,.2,.15-a,.5,.1,.95+a*.5,.75-a*.5);set(o,{lie:1,look:.35*Math.sign(a||1),lP:.10+a*.3,lK:.35,rK:.12,lR:.22,rR:.18})},
  sleep(o,t){arms(o,.05,.6,.7,.05,.25,.2);set(o,{lie:1,look:.25,lK:.12,rK:.05,lean:sin(t*1.1)*.012})}
 };
+// up: 0 for the rifle held low across the body, 1 for the shoulder. The chest turns with it, so that both hands reach.
+export function soldierArms(o,up){if(up){arms(o,1.42,.12,1.15,.58,1.83,.63,-.21,.51);set(o,{twist:-.55,look:.52,nod:.05,side:0})}else{arms(o,.76,.07,1.2,-.17,1.58,.32,-.16,.09);set(o,{twist:-.08})}}
 export function walk(o,ph,k){ // k: 0 slow stroll .. 1 brisk
  const s=sin(ph),c=cos(ph),a=.40+k*.12;arms(o,-s*a*.75,.22+max(0,-s)*.25,.12,s*a*.75,.22+max(0,s)*.25,.12);
  set(o,{lP:s*a+.02,rP:-s*a+.02,lK:.10+max(0,c)*(.78+k*.1),rK:.10+max(0,-c)*(.78+k*.1),drop:-.022-abs(s)*.028,twist:-s*.09,side:c*.02,lean:.03+k*.03,nod:-.02});

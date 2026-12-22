@@ -109,13 +109,13 @@ export class Weapons {
     // The person a shot would hit, or null. spread: how far the bullet may stray.
     inSights(spread = 0) {
         this.eye(); if (spread) this.d.add(V(Math.random() - .5, Math.random() - .5, Math.random() - .5).multiplyScalar(spread * 2)).normalize(); const E = this.E, car = this.vehicle(PISTOL_RANGE)?.t ?? PISTOL_RANGE, hits = [];
-        for (const p of E.life.people) { if (p.state === 'down') continue; const t = E.rayAABB(bodyBox(p, E.life.seated(p)), this.o, this.d, car); if (t !== null) hits.push([t, p]) }
+        for (const p of E.life.people) { if (p.state === 'down' || p.soldier) continue; const t = E.rayAABB(bodyBox(p, E.life.seated(p)), this.o, this.d, car); if (t !== null) hits.push([t, p]) }
         hits.sort((a, b) => a[0] - b[0]); for (const [t, p] of hits) { const w = this.trace(this.o, this.d, t, b => holds(b, p)); if (!w.at) return { p, t, head: this.atHead(p), panes: w.panes } } return null
     }
     // The person a punch would hit: the one nearest the middle of the view within reach.
     inReach() {
         this.eye(); const E = this.E, pl = E.player, fx = -Math.sin(pl.yaw), fz = -Math.cos(pl.yaw); let best = null, score = 0;
-        for (const p of E.life.people) { if (p.state === 'down' || Math.abs(p.y - pl.y) > 1.3) continue; const dx = p.x - pl.x, dz = p.z - pl.z, l = Math.hypot(dx, dz) || .01; if (l > PUNCH_REACH) continue; const c = l < .5 ? 1 : (dx * fx + dz * fz) / l, v = c + (PUNCH_REACH - l) * .2; if (c < .7 || v <= score || !this.clearTo(p, p.x, p.y + (E.life.seated(p) || p.act === 'sleep' ? .9 : 1.2) * p.scale, p.z)) continue; best = p; score = v }
+        for (const p of E.life.people) { if (p.state === 'down' || p.soldier || Math.abs(p.y - pl.y) > 1.3) continue; const dx = p.x - pl.x, dz = p.z - pl.z, l = Math.hypot(dx, dz) || .01; if (l > PUNCH_REACH) continue; const c = l < .5 ? 1 : (dx * fx + dz * fz) / l, v = c + (PUNCH_REACH - l) * .2; if (c < .7 || v <= score || !this.clearTo(p, p.x, p.y + (E.life.seated(p) || p.act === 'sleep' ? .9 : 1.2) * p.scale, p.z)) continue; best = p; score = v }
         return best
     }
     // Where a charge would go: on the surface in front, or on the ground at the player's feet.
@@ -151,7 +151,7 @@ export class Weapons {
     }
     fly(r, dt) {
         const E = this.E; r.v = Math.min(ROCKET_SPEED[1], r.v + 90 * dt); const step = r.v * dt; let t = Math.min(this.cast(r.p, r.d, step)?.t ?? step, this.traffic(r.p, r.d, step));
-        for (const p of E.life.people) if (p.state !== 'down') { const q = E.rayAABB(bodyBox(p, E.life.seated(p)), r.p, r.d, t); if (q !== null && q < t) t = q }
+        for (const p of E.life.people) if (p.state !== 'down' && !p.soldier) { const q = E.rayAABB(bodyBox(p, E.life.seated(p)), r.p, r.d, t); if (q !== null && q < t) t = q }
         r.p.addScaledVector(r.d, t); r.gone += t; r.m.position.copy(r.p).addScaledVector(r.off, Math.max(0, 1 - r.gone / 14)); if (r.gone < 1.1) r.m.position.addScaledVector(r.d, 1.1 - r.gone); r.m.rotateZ(dt * 9); r.fire.scale.z = .4 + Math.random() * .3;
         if ((r.puff -= dt) <= 0) { r.puff = .035; E.puff(r.m.position.x, r.m.position.y, r.m.position.z, .35, 1) }
         if (t >= step && r.gone < ROCKET_RANGE) return; this.rockets.splice(this.rockets.indexOf(r), 1); this.discard(r.m); this.detonate(r.p.addScaledVector(r.d, -.08), ROCKET_BLAST, 'The rocket went off')
@@ -166,15 +166,15 @@ export class Weapons {
         this.shatter((hit || w).panes);
         if (heard) { E.cover.event('shot', pl.x, pl.z); E.life.scare(pl.x, pl.z, 24) } if (hit) E.cover.event('attack', hit.p.x, hit.p.z); if (hit) E.life.scare(hit.p.x, hit.p.z, 12)
     }
-    // A warden's bullet, from a to b. hit: whether it was well aimed; a miss goes wide and may break a window.
-    // Returns true if it reaches the player: a car in between stops it.
-    incoming(ax, ay, az, bx, by, bz, hit) {
+    // A warden's or a soldier's bullet, from a to b. hit: whether it was well aimed; a miss goes wide and may break a window.
+    // Returns true if it reaches the other end: a car in between stops it.
+    incoming(ax, ay, az, bx, by, bz, hit, color) {
         const E = this.E, from = V(ax, ay, az), to = V(bx, by, bz), side = Math.random() < .5 ? -1 : 1; if (!hit) { const l = Math.hypot(bx - ax, bz - az) || 1, k = side * (.7 + Math.random() * 1.1); to.x += (bz - az) / l * k; to.z -= (bx - ax) / l * k; to.y += Math.random() * .8 - .3 }
         this.o.copy(from); this.d.copy(to).sub(from); const l = this.d.length() || 1; this.d.divideScalar(l); const own = E.getVehicle(), auto = own ? null : this.E.bodywork.first(this.o, this.d, PISTOL_RANGE, E.rides.car), car = auto?.t ?? PISTOL_RANGE;
         // Behind the wheel, the car takes the marks as well, but keeps its tires.
         if (own) { const h = E.bodywork.cast(own, this.o, this.d, PISTOL_RANGE); if (h) E.bodywork.mark(h, this.d, false) }
-        if (hit && car > l) { this.tracer(from.clone().addScaledVector(this.d, Math.max(1, l - .7)), from); this.flash(from, 0xffd27a, .22, .07); return true }
-        const w = this.trace(this.o, this.d, car), t = w.at?.t ?? car, end = from.clone().addScaledVector(this.d, t); this.tracer(end, from); this.flash(from, 0xffd27a, .22, .07); if (t < PISTOL_RANGE) { this.flash(end, 0xffd9a0, .12, .12); if (!w.at && auto) E.bodywork.mark(auto, this.d); if (w.at) E.puff(end.x, end.y, end.z, .22, 2) } this.shatter(w.panes); return false
+        if (hit && car > l) { this.tracer(from.clone().addScaledVector(this.d, Math.max(1, l - .7)), from, color); this.flash(from, color || 0xffd27a, .22, .07); return true }
+        const w = this.trace(this.o, this.d, car), t = w.at?.t ?? car, end = from.clone().addScaledVector(this.d, t); this.tracer(end, from, color); this.flash(from, color || 0xffd27a, .22, .07); if (t < PISTOL_RANGE) { this.flash(end, 0xffd9a0, .12, .12); if (!w.at && auto) E.bodywork.mark(auto, this.d); if (w.at) E.puff(end.x, end.y, end.z, .22, 2) } this.shatter(w.panes); return false
     }
     shatter(panes) {
         let first = null; for (const { e, t } of panes) if (this.E.breakPane(e)) { const at = this.o.clone().addScaledVector(this.d, t); this.shards.burst(e, at, this.d); if (!first || t < first.t) first = { t, at } }
@@ -206,7 +206,7 @@ export class Weapons {
         const far = E.camera.position.distanceTo(q); E.sound('boom', Math.max(.2, 1 / (1 + (far / 40) ** 2))); if (!this.calm) this.shake = Math.max(this.shake, Math.min(1, 9 / Math.max(6, far)));
         this.flash(q, 0xfff0c0, 2.6, .16); this.flash(q, 0xff8a2a, 4.6, .42); for (let i = 0; i < 5; i++)this.flash(q.clone().add(V((Math.random() - .5) * 4, Math.random() * 2.6, (Math.random() - .5) * 4)), i % 2 ? 0xffb44a : 0xe8501c, 1.4 + Math.random() * 1.5, .30 + Math.random() * .3);
         E.ring(q); E.puff(q.x, q.y + .6, q.z, 6, 14);
-        let n = 0; for (const p of E.life.people.slice()) if (p.state !== 'down' && Math.hypot(p.x - q.x, p.y + .9 - q.y, p.z - q.z) < r) { E.life.down(p, q.x, q.z, 4); n++ }
+        let n = 0; for (const p of E.life.people.slice()) if (p.state !== 'down' && Math.hypot(p.x - q.x, p.y + .9 - q.y, p.z - q.z) < r) { if (p.soldier) { E.squad.hurt(p, 60, q.x, q.z); continue } E.life.down(p, q.x, q.z, 4); n++ }
         for (const v of E.life.cars.slice()) if (Math.hypot(v.x - q.x, v.z - q.z) < r * .75 && q.y - (v.y || 0) < 4 && q.y - (v.y || 0) > -2) { E.life.cars.splice(E.life.cars.indexOf(v), 1); E.fragment({ x: v.x, y: (v.y || 0) + .8, z: v.z, w: v.W, h: 1.3, d: v.L, color: v.color.getHex() }, 12); E.puff(v.x, (v.y || 0) + 1, v.z, 3, 5) }
         // The player may have driven far enough for the block to unload. Its damage waits until it is loaded again.
         const cut = E.chunkAt(q.x, q.z)?.detail ? this.wreck(q, r) : (this.late.push({ q, r }), 0); E.physics.blast(q, r);
@@ -219,8 +219,8 @@ export class Weapons {
     }
     // ---------- Effects ----------
     flash(at, color, size, life) { const m = new THREE.Mesh(this.E.geo.ball, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .9, depthWrite: false, blending: THREE.AdditiveBlending })); m.position.copy(at); m.scale.setScalar(size * .3); this.E.scene.add(m); this.flashes.push({ m, size, age: 0, life }) }
-    tracer(end, from) {
-        if (!from) this.E.camera.updateMatrixWorld(true); const a = from || this.muzzle.getWorldPosition(V()), l = a.distanceTo(end); if (l < 1) return; const m = new THREE.Mesh(this.E.geo.box, new THREE.MeshBasicMaterial({ color: 0xffe2a8, transparent: true, opacity: .7, depthWrite: false })); m.position.copy(a).add(end).multiplyScalar(.5); m.lookAt(end); m.scale.set(.014, .014, l); this.E.scene.add(m); this.flashes.push({ m, age: 0, life: .06 })
+    tracer(end, from, color = 0xffe2a8) {
+        if (!from) this.E.camera.updateMatrixWorld(true); const a = from || this.muzzle.getWorldPosition(V()), l = a.distanceTo(end); if (l < 1) return; const m = new THREE.Mesh(this.E.geo.box, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .7, depthWrite: false })); m.position.copy(a).add(end).multiplyScalar(.5); m.lookAt(end); m.scale.set(.014, .014, l); this.E.scene.add(m); this.flashes.push({ m, age: 0, life: .06 })
     }
     dispose(o) { o.traverse(m => { if (m.isMesh) m.material.dispose() }) }
     saveArms() { this.unsaved = 0; try { localStorage.setItem(ARMS, JSON.stringify(this.arms.pack())) } catch { } }
