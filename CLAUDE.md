@@ -297,6 +297,11 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `interact()` handles talking (`life.talkTarget()`), restocking charges (`weapons.interact()`), lifts (`findLift()`) and parked cars (`findCar()`).
 - `save()` debounces world state to `localStorage` under the key `human-imposter-world-v1`: seed, removed part IDs, visited chunks, discovered districts, charges left and vaults. `load()` also reads `sunbreak-world-v3` saves, and v2 saves without their removed parts, whose IDs no longer match. If you change that schema, update `load()`, `resetWorld()` and `newWorld()` to match.
 
+## How much to test
+- Test in proportion to the change, and use common sense. Once is enough: don't repeat a check that passed.
+- After a merge without conflicts, push. Don't run the tests again.
+- Text and documentation need no tests. `npm run check` and `npm test` are enough for most code; keep `npm run smoke`, pictures and timings for changes to the engine or the look.
+
 ## Conventions
 - Put changes in the module that owns the concern. Modules receive engine helpers through the `E` object from `game.js`; they do not import `game.js`.
 - New UI goes in `index.html` (markup, with element IDs), `style.css` (styles) and `game.js` (wiring, with elements looked up through the `$()` ID helper).
