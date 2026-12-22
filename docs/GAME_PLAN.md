@@ -4,6 +4,8 @@
 
 **Rule for every feature:** the world looks human; the people never do. Comedy first, unease underneath, and no villains.
 
+**Next big feature:** a human army under the embassy, and an invasion of the city. The design is in [INVASION.md](INVASION.md). It gives the game a real enemy, the alien general and army, so "no villains" will no longer hold for them.
+
 ## What exists now
 
 - The embassy: a hand-made hub on a hill south of the city, with a driveway down to the gate, where the player always starts
