@@ -11,7 +11,7 @@ import {Health,MAX_HEALTH,REST,impact,aimChance,route} from '../dist/pursuit.js'
 import {Gait,bend} from '../dist/legs.js';
 import {aroundCar,toCar} from '../dist/nav.js';
 import {Schedule,order,directions,follow,kerbs} from '../dist/crew.js';
-import {reach,inBed,overSide,REACH,SLOW} from '../dist/ride.js';import {VEHICLES} from '../dist/models.js';
+import {reach,inBed,overSide,REACH,SLOW,atDoors,intoHold} from '../dist/ride.js';import {VEHICLES} from '../dist/models.js';
 import {BLOCK,buildEmbassy,embassyLayout,embassySpawn} from '../dist/embassy.js';
 import {onGrounds,gatePost,around,inEstate,street,heightAt,hitGround,DRIVE,HEART,HILL,AREA,EDGE} from '../dist/estate.js';
 import {valleyOf,valleyRow,subwayLine,stationBlock,roadV,roadTurn,roadY,bridge,groundAt,solidAt,walled,seeThrough,street as anyStreet,trainAt,trainNear,SPACING,PLATFORM,hitGround as groundHit} from '../dist/ground.js';
@@ -115,3 +115,9 @@ test('nobody walks out of the bed, and it lies inside the car',()=>{
 test('lying in a pickup hides from the street, but not from right beside it or from above',()=>{
  const D=VEHICLES.pickup.deck;for(const d of[3,8,20])assert.equal(overSide(D,1.5,d),false,d+' m');assert.equal(overSide(D,1.6,.9),true);assert.equal(overSide(D,9,12),true)});
 test('riding on a pickup only raises suspicion when somebody sees it',()=>{const c=new Cover();run(c,10,0,['ride']);assert.equal(c.value,0);run(c,3,1,['ride']);assert.ok(c.value>8&&!c.exposed)});
+test('a truck is only opened from behind, while it stands still',()=>{
+ const H=VEHICLES.truck.hold,at=H.door+.8;assert.ok(atDoors(H,0,at,0));assert.ok(!atDoors(H,0,at,3));assert.ok(!atDoors(H,2,at,0));assert.ok(!atDoors(H,0,-4,0));
+ assert.ok(atDoors(H,0,at+1.8,1.5,true),'a truck that starts to move can still be held on to');assert.ok(!atDoors(H,0,at+1.8,1.5));assert.ok(!atDoors(H,0,at,6,true));
+ for(const[u,v]of[[0,9],[-3,-9]]){const[a,b]=inBed(H,u,v);assert.ok(Math.abs(a)<H.wide/2&&b<H.door&&b>-1.6)}});
+test('nobody sees into a truck unless its doors are open and they stand behind it',()=>{
+ const H=VEHICLES.truck.hold;assert.ok(!intoHold(H,0,8,0));assert.ok(intoHold(H,0,8,.16));assert.ok(!intoHold(H,4,8,.16));assert.ok(intoHold(H,2,8,1));for(const o of[0,.16,1])assert.ok(!intoHold(H,0,-8,o))});

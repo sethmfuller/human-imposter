@@ -15,7 +15,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/heist.js`: money. `Wallet` (pure), `fortify()` (the vault in every bank), `buildSafe()` (the player's safe) and `Heist` (cracking, taking, depositing, cameras, alarm).
 - `dist/pursuit.js`: what can hurt the player. `Health`, `route()`, `impact()` and `aimChance()` (pure) and `Pursuit` (wardens' gunfire, police cars, patrols, traffic hitting the player).
 - `dist/crew.js`: the Housekeepers' repair crew. `Schedule`, `order()` and `directions()` (pure) and `Crew` (truck, workers, flying pieces).
-- `dist/ride.js`: riding along with traffic. `reach()`, `inBed()` and `overSide()` (pure) and `Rides` (climbing on, being carried, hopping off, being out of sight).
+- `dist/ride.js`: riding along with traffic. `reach()`, `inBed()`, `overSide()`, `atDoors()` and `intoHold()` (pure) and `Rides` (climbing on, being carried, hopping off, being out of sight).
 - `dist/glass.js`: `paneHit()` (which pane a bullet meets) and `Shards` (the pieces falling out of the frame).
 - `dist/audio.js`: `Sounds`, the recorded effects and background loops, with their volumes. `sound()` in `game.js` plays these and falls back to its generated cues. Files are cut from the raw library (`assets/sounds/`, not in git) by `tools/pack_sounds.py`.
 - `dist/embassy.js`: the player's hub, a hand-made building that is the same in every world. Tables for walls, rooms, furniture, shells and pavilions.
@@ -142,6 +142,8 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 
 ### Riding along
 - A vehicle with a `deck` in `VEHICLES` (the pickup) can be climbed on. Deck sizes are in the car's own metres: `u` to its right, `v` to its rear, as in `toCar()`.
+- A `hold` is a deck behind doors (the truck). Trucks in traffic use the hollow geometry `v_truck_open_trim`; `Life.doors()` draws their doors from `c.door` (0 shut, 1 open), which only `Rides.swing()` changes. Parked trucks are parts and use the closed geometry.
+- A witnessed break-in sets `on.report`; `search()` then stops the truck (`c.held`), exposes the player and lets the first warden at the back open it. `rides.searched` counts as a watcher, so that chase does not time out.
 - `Rides.carry()` runs right after `life.update()`, and the camera is updated again after it, or the view trembles against the car.
 - While `rides.on` is set, `move()` only calls `walk()`, and collisions and `struck()` are skipped. Whatever moves the player somewhere else (`wakeUp()`, `home()`) must call `rides.drop()` first.
 - `rides.hidden(x, y, z)` says whether the player is out of sight from there. Everything that looks for the player must ask it besides `clear()`.

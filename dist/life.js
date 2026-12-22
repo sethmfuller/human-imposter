@@ -24,7 +24,7 @@ export class Life{
   const sc=document.createElement('canvas');sc.width=sc.height=64;const c=sc.getContext('2d'),gr=c.createRadialGradient(32,32,2,32,32,32);gr.addColorStop(0,'rgba(0,0,0,.62)');gr.addColorStop(.6,'rgba(0,0,0,.34)');gr.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=gr;c.fillRect(0,0,64,64);
   this.M.blob=mk(E.geo.plane,new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(sc),transparent:true,depthWrite:false}),n+90,false);this.M.blob.renderOrder=1;
   this.M.beam=mk(E.geo.plane,E.mats.lightpool,90,false);this.M.beam.renderOrder=2;
-  this.V={};for(const t of['sedan','hatch','suv','taxi','van','pickup','bus','truck','police'])this.V[t]=E.CARMATS.map(([k,m])=>mk(E.geo['v_'+t+'_'+k],E.mats[m],16,k==='paint'||k==='glass'));
+  this.V={};for(const t of['sedan','hatch','suv','taxi','van','pickup','bus','truck','police'])this.V[t]=E.CARMATS.map(([k,m])=>mk(E.geo['v_'+t+'_open_'+k]||E.geo['v_'+t+'_'+k],E.mats[m],16,k==='paint'||k==='glass'));
   // The wardens' pistol, turned from the way it is modelled to the way it lies in a hand: barrel along the arm. Their hands are large.
   {const g=pistolGeometry().whole,m=new THREE.Matrix4().set(-GUN,0,0,0, 0,0,GUN,-.100, 0,GUN,0,.066, 0,0,0,1);this.M.gun=mk(g.applyMatrix4(m),std({vertexColors:true,roughness:.42,metalness:.4}),40,false)}
   this.M.brake=mk(G.box,E.mats.neon,90,false);
@@ -214,7 +214,7 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
  // Streets are flat except on the bridges over a river valley.
  climb(c){if(!valleyRow(Math.floor(c.z/this.E.CELL+.5))){c.y=0;c.slope=0;return}const g=z=>this.E.groundAt(c.x,z,1.5);c.y=g(c.z)-.035;c.slope=Math.atan2(g(c.z-Math.cos(c.yaw))-g(c.z+Math.cos(c.yaw)),2)}
  spawnCar(first){
-  const C=this.E.CELL,pl=this.E.player,axis=Math.random()<.5?'x':'z',pa=axis==='z'?pl.z:pl.x,pb=axis==='z'?pl.x:pl.z,near=Math.floor(pb/C),line=near+pick([-1,0,0,1,-2]),dir=Math.random()<.5?1:-1,s=pa+(first?rnd(-115,115):(Math.random()<.5?-1:1)*rnd(88,125)),q=Math.random(),type=q<.28?'sedan':q<.45?'hatch':q<.62?'suv':q<.75?'taxi':q<.82?'van':q<.93?'pickup':q<.96?'bus':q<.985?'truck':'police';
+  const C=this.E.CELL,pl=this.E.player,axis=Math.random()<.5?'x':'z',pa=axis==='z'?pl.z:pl.x,pb=axis==='z'?pl.x:pl.z,near=Math.floor(pb/C),line=near+pick([-1,0,0,1,-2]),dir=Math.random()<.5?1:-1,s=pa+(first?rnd(-115,115):(Math.random()<.5?-1:1)*rnd(88,125)),q=Math.random(),type=q<.28?'sedan':q<.45?'hatch':q<.62?'suv':q<.75?'taxi':q<.81?'van':q<.90?'pickup':q<.93?'bus':q<.985?'truck':'police';
   const f=((s/C-.5)%1+1)%1*C;if(f<13||f>C-13||!street(axis,line,Math.floor(s/C+.5)))return;const c={type,axis,line,dir,s,v:first?7:9,cruise:rnd(8.2,11.5),L:VEHICLES[type].L,W:VEHICLES[type].W,color:new THREE.Color(type==='taxi'?0xe0a81e:type==='bus'?pick([0x2f6a9c,0xb8402c,0x3f7a5a]):type==='police'?0xf0f0ee:type==='van'||type==='truck'?pick([0xf0f0ec,0xc9ccce,0x27405c]):pick([0x8c2a24,0x27405c,0xc9ccce,0xf0f0ec,0x1c1f22,0x5a6266,0x2f4a3c,0xb08a4a,0x3f6f8c,0x6b2230])),stuck:0,pitch:0,brake:false,turn:null,honk:0};
   this.plan(c);this.lane(c);const d=Math.hypot(c.x-pl.x,c.z-pl.z);if(d<16)return;if(this.cars.filter(o=>o.type===type).length>=15)return;for(const o of this.cars)if(Math.hypot(o.x-c.x,o.z-c.z)<14)return;this.cars.push(c)
  }
@@ -243,6 +243,7 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
    }
   }else v0=4.6;
   if(bay>-2&&bay<30&&bay+2<gap){gap=Math.max(.05,bay+2);lead=0}
+  if(c.held){gap=.05;lead=0} // stopped by wardens
   const want=2.0+c.v*1.0+Math.max(0,c.v*(c.v-lead)/5.6);let a=2.4*(1-(c.v/v0)**4-(gap<900?(want/Math.max(.3,gap))**2:0));a=Math.max(-8.5,Math.min(2.4,a));if(gap<.5&&!(you&&c.v>2.5))c.v=0; // brakes only do so much for a player who steps out in front
   c.v=Math.max(0,c.v+a*dt);c.brake=a<-.7||c.v<.3;c.pitch+=((a<0?-.018:.012)*Math.min(1,Math.abs(a)/3)-c.pitch)*Math.min(1,dt*5);
   c.stuck=c.v<.25&&!(gap<3&&lead===0&&!person&&!c.turn&&c.stuck<1)?c.stuck+dt:Math.max(0,c.stuck-dt*3);if(person&&c.v<.3&&c.stuck>1.6&&this.t>c.honk&&this.E.openAir()>.1&&Math.hypot(c.x-this.E.player.x,c.z-this.E.player.z)<9){c.honk=this.t+rnd(3,7);this.E.sound('honk',this.E.openAir())}
@@ -292,11 +293,14 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
   }
   const Y=.045;for(const c of this.cars){const cy=c.y||0;if(cy>-1&&E.player.y<-9)continue;this.sph.center.set(c.x,cy+1,c.z);this.sph.radius=5.5;const vis=this.fr.intersectsSphere(this.sph);this.sph.radius=1.6;if(!vis&&Math.hypot(c.x-cam.position.x,c.z-cam.position.z)>45)continue;const m=this.m[0];this.eu.set(c.pitch+(c.slope||0),c.yaw,0,'YXZ');m.makeRotationFromEuler(this.eu);m.setPosition(c.x,cy+.02,c.z);
    const V=this.V[c.type];for(let i=0;i<4;i++){const q=V[i],n=q.count;if(n>=16)continue;m.toArray(q.instanceMatrix.array,n*16);if(i===0)c.color.toArray(q.instanceColor.array,n*3);else q.instanceColor.array.fill(1,n*3,n*3+3);q.count=n+1}
+   if(c.type==='truck')this.doors(m,c.door||0);
    if(c.siren){const k=Math.floor(this.t*5)%2?1:-1;this.prim('brake',m,k*.28,1.57,.3,.50,.15,.28,k<0?0xff2010:0x2450ff)}
    if(c.works&&Math.floor(this.t*3)%2)this.prim('brake',m,0,2.56,-2.7,.9,.16,.22,0xffa01c);
    this.prim('blob',m,0,Y,0,c.W*1.45,1,c.L*1.22,0xffffff);if(c.brake)for(const k of[-1,1])this.prim('brake',m,k*c.W*.34,c.type==='bus'||c.type==='truck'?.98:.80,c.L/2-.045,.30,.10,.10,0xff2a18);if(U.night.value>.15){this.prim('beam',m,0,.06,-c.L/2-5.2,5.4,1,12,0xfff0d0);this.prim('beam',m,0,.06,c.L/2+1.2,2.6,1,2.6,0x8a1008)}}
   for(const k in this.M){const q=this.M[k];q.visible=q.count>0;q.instanceMatrix.needsUpdate=true;q.instanceColor.needsUpdate=true}for(const t in this.V)for(const q of this.V[t]){q.visible=q.count>0;q.instanceMatrix.needsUpdate=true;q.instanceColor.needsUpdate=true}
  }
+ // The rear doors of a truck. open: 0 shut, 1 wide open.
+ doors(m,open){const H=VEHICLES.truck.hold,w=H.wide/2,h=H.high,y=H.floor+h/2-.02;for(const k of[-1,1]){const g=this.local(this.m[1],m,k*w,y,H.door+.02,0,k*open*1.95,0);this.prim('box',g,-k*w/2,0,0,w-.015,h,.05,0xdedbd2);this.prim('box',g,-k*(w-.10),0,.035,.035,h*.96,.03,0x70767a);this.prim('box',g,-k*(w-.20),-.25,.05,.20,.05,.04,0x33383b);this.prim('box',g,-k*w/2,0,-.03,w-.06,h-.1,.012,0x8a7150)}}
  body(p,c,camd,umb){
   // The modelled resident uses the same joints; only what is drawn differs. Far away it falls back to the simple body.
   const own=this.crowd.of(p),put=own?()=>{}:(n,m,c)=>this.put(n,m,c);if(own)own.begin(p);
