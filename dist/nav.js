@@ -4,9 +4,21 @@ export function buildNav(ch,room,active){
  const c=CELLSIZE,b=room?.b,set=b?b.setback(room.f):1,w=room?b.w*set+.4:42.6,d=room?b.d*set+.4:42.6,cx=room?b.x:ch.l.x,cz=room?b.z:ch.l.z,W=Math.ceil(w/c),H=Math.ceil(d/c),x0=cx-W*c/2,z0=cz-H*c/2,grid=new Uint8Array(W*H).fill(1),y=room?room.y:.18,pad=.20;
  const mark=(a,v,only)=>{const i0=Math.max(0,Math.ceil((a.minX-pad-x0)/c-.5)),i1=Math.min(W-1,Math.floor((a.maxX+pad-x0)/c-.5)),j0=Math.max(0,Math.ceil((a.minZ-pad-z0)/c-.5)),j1=Math.min(H-1,Math.floor((a.maxZ+pad-z0)/c-.5));for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)if(!only||grid[j*W+i])grid[j*W+i]=v};
  if(!room)for(const q of ch.buildings)mark({minX:q.x-q.w/2,maxX:q.x+q.w/2,minZ:q.z-q.d/2,maxZ:q.z+q.d/2},4); // walking through a shop is no shortcut
- for(const a of ch.colliders)if(active(a.p)&&a.p?.kind!=='vehicle'&&a.minY<y+1.6&&a.maxY>y+.28)mark(a,0);
+ for(const a of ch.colliders)if(active(a.p)&&a.p?.kind!=='vehicle'&&!(a.door?.vault&&a.door.open)&&a.minY<y+1.6&&a.maxY>y+.28)mark(a,0);
  return{W,H,x0,z0,c,grid,stamp:0}
 }
+// The next point to go to on the way from a to b without crossing a box around the origin: b itself, or a corner to go round.
+// hx, hz: half the size of the box. out: how far outside the box its corners are taken. near: a corner this close counts as reached.
+export function roundBox(a,b,hx,hz,out,near){
+ const corners=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>[i*(hx+out),j*(hz+out)]),len=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]);
+ const open=(p,q)=>{let lo=0,hi=1;for(const[a,d,R]of[[p[0],q[0]-p[0],hx],[p[1],q[1]-p[1],hz]]){if(Math.abs(d)<1e-6){if(Math.abs(a)>=R)return true;continue}const u=(-R-a)/d,v=(R-a)/d;lo=Math.max(lo,Math.min(u,v));hi=Math.min(hi,Math.max(u,v))}return lo>=hi};
+ const cost=(p,seen)=>{if(open(p,b))return len(p,b);let m=1e9;for(const c of corners)if(!seen.includes(c)&&open(p,c))m=Math.min(m,len(p,c)+cost(c,[...seen,c]));return m};
+ if(open(a,b))return b;let best=b,min=1e9;for(const c of corners){if(len(a,c)<near||!open(a,c))continue;const v=len(a,c)+cost(c,[c]);if(v<min){min=v;best=c}}return best
+}
+// A point relative to a car, [across, along], and back again.
+export const toCar=(c,x,z)=>{const s=Math.sin(c.yaw),q=Math.cos(c.yaw),dx=x-c.x,dz=z-c.z;return[dx*q-dz*s,dx*s+dz*q]};
+export const fromCar=(c,u,v)=>{const s=Math.sin(c.yaw),q=Math.cos(c.yaw);return[c.x+u*q+v*s,c.z-u*s+v*q]};
+export function aroundCar(c,ax,az,bx,bz){const b=toCar(c,bx,bz),n=roundBox(toCar(c,ax,az),b,c.W/2+.4,c.L/2+.4,.2,.25);return n===b?[bx,bz]:fromCar(c,...n)}
 let G=new Float32Array(0),F,P,S,run=0;
 function free(n,x,z,R=6){const i=Math.floor((x-n.x0)/n.c),j=Math.floor((z-n.z0)/n.c);for(let r=0;r<=R;r++){let best=-1,bd=1e9;for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++){if(Math.max(Math.abs(a),Math.abs(b))!==r)continue;const p=i+a,q=j+b;if(p<0||q<0||p>=n.W||q>=n.H||!n.grid[q*n.W+p])continue;const e=(n.x0+(p+.5)*n.c-x)**2+(n.z0+(q+.5)*n.c-z)**2;if(e<bd){bd=e;best=q*n.W+p}}if(best>=0)return best}return-1}
 export const isFree=(n,x,z)=>{const i=Math.floor((x-n.x0)/n.c),j=Math.floor((z-n.z0)/n.c);return i>=0&&j>=0&&i<n.W&&j<n.H&&n.grid[j*n.W+i]>0};

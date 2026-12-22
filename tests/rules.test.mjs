@@ -5,6 +5,8 @@ import {Cover,OFFENCES,shuffled} from '../dist/infiltration.js';
 import {CUSTOMS,MISSIONS,missionAt,alienName,LINES} from '../dist/culture.js';
 import {USES,assignUse} from '../dist/purposes.js';
 import {Supply,MAX_CHARGES} from '../dist/weapons.js';
+import {Wallet} from '../dist/heist.js';
+import {aroundCar,toCar} from '../dist/nav.js';
 import {onGrounds,gatePost,around,BLOCK,buildEmbassy,embassyLayout,embassySpawn} from '../dist/embassy.js';
 
 const run=(c,s,...a)=>{let r=null;for(let t=0;t<s;t+=.1)r=c.tick(.1,...a)||r;return r};
@@ -27,8 +29,8 @@ function embassy(){
  const l=embassyLayout(54,{name:'Market Quarter'}),ch={key:BLOCK.key,detail:true,l,parts:[],colliders:[],buildings:[],ns:'',nsCount:0},none=()=>{};
  const box=(x,y,z,w,h,d)=>({minX:x-w/2,maxX:x+w/2,minY:y-h/2,maxY:y+h/2,minZ:z-d/2,maxZ:z+d/2}),collider=(ch,...a)=>ch.colliders.push(box(...a));
  const part=(ch,name,x,y,z,w,h,d,c,o={})=>{const p={id:ch.key+':'+(ch.ns?ch.ns+ch.nsCount++:ch.parts.length),name,kind:o.kind,solid:o.solid!==false,entries:[],...box(x,y,z,w,h,d)};if(p.solid)ch.colliders.push(p);ch.parts.push(p);o.b?.parts.push(p);return p};
- const prop=ch=>part(ch,'Prop',0,-9,0,0,0,0);
- buildEmbassy({part,collider,box:none,shape:none,floor:none,sign:none,addLight:none,hangDoor:none,tree:prop,lamp:prop,traffic:prop,car:prop,rand:()=>()=>.5},ch,l);return ch
+ const entry=()=>({matrix:new THREE.Matrix4()}),prop=ch=>part(ch,'Prop',0,-9,0,0,0,0);
+ buildEmbassy({part,collider,box:entry,shape:entry,floor:none,sign:none,addLight:none,hangDoor:none,place:none,tree:prop,lamp:prop,traffic:prop,car:prop,rand:()=>()=>.5},ch,l);return ch
 }
 test('every embassy piece has its own name, so saved damage survives changes to the building',()=>{const c=embassy(),ids=c.parts.map(p=>p.id);assert.equal(new Set(ids).size,ids.length);assert.ok(ids.every(i=>i.startsWith(BLOCK.key+':embassy/')))});
 test('the player starts inside the embassy with room to stand',()=>{const c=embassy(),s=embassySpawn(54),b=c.buildings[0];assert.ok(Math.abs(s.x-b.x)<b.w/2&&Math.abs(s.z-b.z)<b.d/2);assert.deepEqual(c.colliders.filter(q=>s.x+.6>q.minX&&s.x-.6<q.maxX&&s.z+.6>q.minZ&&s.z-.6<q.maxZ&&q.minY<s.y+1.8&&q.maxY>s.y+.1),[])});
@@ -49,3 +51,7 @@ test('only a broken window that is big enough lets the player through',()=>{
  const gap=(w,h,x=0,broken=true,yaw=0)=>{const e=glassEntry(0,2,0,yaw,w,h);e.broken=broken;return gapAt({window:true,broken:broken?1:0,entries:[e]},yaw?0:x,yaw?x:0,.32,1.73)};
  assert.ok(Math.abs(gap(2,2.6).sill-.7)<.01);assert.ok(gap(2,2.6,.6));assert.ok(gap(2,2.6,.6,true,Math.PI/2));assert.equal(gap(2,2.6,.9),null);assert.equal(gap(2,2.6,0,false),null);assert.equal(gap(2,1.5),null);assert.equal(gap(.6,2.6),null)
 });
+test('being caught costs the money on the player, never the money in the safe',()=>{const w=new Wallet();w.earn(3000);assert.equal(w.deposit(),3000);w.earn(500);assert.equal(w.lose(),500);assert.deepEqual([w.cash,w.safe],[0,3000]);assert.equal(w.lose(),0);assert.equal(w.deposit(),0);assert.equal(w.safe,3000)});
+test('damaged money saves start empty',()=>{for(const bad of[undefined,null,{},{cash:'9',safe:NaN},{cash:-5,safe:1.5}]){const w=new Wallet(bad);assert.deepEqual([w.cash,w.safe],[0,0])}assert.equal(new Wallet({cash:5,safe:7}).safe,7)});
+test('the embassy has a safe',()=>assert.equal(embassy().safe?.p.id,BLOCK.key+':embassy/operations.vault#0'));
+test('wardens go round a car, never through it',()=>{const c={x:3,z:-2,yaw:.7,W:1.9,L:4.6};for(let a=0;a<6.28;a+=.3)for(let b=0;b<6.28;b+=.7){let x=3+Math.cos(a)*6,z=-2+Math.sin(a)*6,n=0;const gx=3+Math.cos(b)*5,gz=-2+Math.sin(b)*5;while(Math.hypot(gx-x,gz-z)>.15){const[tx,tz]=aroundCar(c,x,z,gx,gz),d=Math.hypot(tx-x,tz-z);x+=(tx-x)/d*.1;z+=(tz-z)/d*.1;const[u,v]=toCar(c,x,z);assert.ok(Math.abs(u)>1.2||Math.abs(v)>2.55,'inside the car');assert.ok(n++<400,'never arrived')}}});

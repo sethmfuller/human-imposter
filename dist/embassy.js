@@ -3,6 +3,8 @@
 // Positions are metres from the middle of the building: x is east, z is south, and the front door faces north to the plaza.
 // Every entry has a name, and saved damage is filed under that name. Add, move and reorder entries freely, but do not rename or reuse names.
 import {placeItem} from './purposes.js';
+import {roundBox} from './nav.js';
+import {buildSafe} from './heist.js';
 
 export const BLOCK={ix:0,iz:1,key:'0,1'};
 const W=28,D=18,OZ=4,BASE=.23,WALL=4.6,T=.34; // OZ: how far the building sits south of the middle of its block
@@ -49,6 +51,8 @@ const FURNITURE=[
  ['office.chair1','armchair',-8.5,-5.6,3,{c:NAVY}],['office.chair2','armchair',-8.5,-3.4,3,{c:NAVY}],
  ['office.books1','bookshelf',-12.2,-.29,2,{c:0x6b4a32}],['office.books2','bookshelf',-10.5,-.29,2,{c:0x6b4a32}],['office.books3','bookshelf',-8.8,-.29,2,{c:0x6b4a32}],
  ['office.lamp','lampstand',-13.5,-.5,0],['office.plant','plant',-13.4,-8.4,0],['office.art','painting',-13.77,-4.5,1],['office.flag','deskflag',-13.2,-6.0,0],
+ // Named for the room it used to stand in, because saved damage depends on the name.
+ ['operations.city','citymodel',-7.2,-7.7,0],
  ['quarters.bed','bed',-12.7,3,1,{c:NAVY}],['quarters.nightstand','nightstand',-13.55,1.75,1],['quarters.wardrobe','wardrobe',-10.2,.41,0],['quarters.dresser','dresser',-8.2,.34,0],
  ['quarters.rug','rug',-9.4,3,0],['quarters.chair','armchair',-5.2,4.3,3],['quarters.plant','plant',-13.4,5.1,0],
  ['bath.tub','bathtub',-12.6,8.42,2],['bath.toilet','toilet',-10.7,8.46,2],['bath.basin','basin',-9.4,8.56,2],['bath.washer','washer',-10.4,6.06,0],
@@ -56,11 +60,11 @@ const FURNITURE=[
  ['briefing.books','bookshelf',12.6,-.29,2],['briefing.cooler','cooler',5,-.4,2],['briefing.plant','plant',13.4,-8.4,0],
  ['lounge.kitchen','kitchen',11.9,.43,0],['lounge.fridge','fridge',9.7,.46,0],['lounge.dining','dining',11.2,4.4,0],
  ['lounge.rug','rug',6.6,7,0],['lounge.sofa','sofa',6.6,5.3,0],['lounge.coffee','coffee',6.6,6.8,0],['lounge.tv','tv',6.6,8.6,2],['lounge.plant','plant',13.4,8.3,0],
- ['operations.city','citymodel',0,6.2,0],['operations.lockers','lockers',-4.15,6.3,1],['operations.bench','workbench',4,6.3,3],['operations.vault','vault',0,8.5,2],
+ ['operations.lockers','lockers',-4.15,6.3,1],['operations.bench','workbench',4,6.3,3],['operations.vault','safe',0,8.5,0],
  // The weapons room: guns on the wall, and the crate where the player restocks charges.
  ['operations.rack','weaponrack',-2.95,8.62,0],['operations.charges','charges',2.95,8.42,0]
 ];
-// Things only the embassy has. They do not turn: these two face north, into the room. [label, width, height, depth, solid, build]. S draws a shape relative to the middle of the piece at floor level.
+// Things only the embassy has. They do not turn: these face north, into the room. [label, width, height, depth, solid, build]. S draws a shape relative to the middle of the piece at floor level.
 const OWN={
  runner:['Hall carpet',2.3,.02,10,false,S=>{S('box',0,.022,0,2.3,.02,10,GOLD,'carpet');S('box',0,.027,0,2.06,.02,9.76,NAVY,'carpet')}],
  weaponrack:['Weapon rack',2.4,2.3,.36,true,S=>{
@@ -70,6 +74,8 @@ const OWN={
  charges:['Charge crate',1.8,1.0,.7,true,S=>{
   S('box',0,.40,0,1.8,.80,.7,0x4f5a3a,'planks');for(const x of[-.86,.86])S('box',x,.40,0,.08,.84,.74,0x2c3338,'metal');S('box',0,.40,-.356,.90,.26,.01,0xe0a81e,'plain');for(const x of[-.3,0,.3])S('box',x,.40,-.363,.10,.26,.01,0x15171a,'plain');
   for(let i=0;i<4;i++){const x=-.6+i*.4;S('box',x,.83,0,.30,.06,.40,0x1b1f21,'rubber');for(const k of[-1,0,1])S('cyl',x+k*.085,.89,0,.08,.32,.08,0xb8402c,'fabric',Math.PI/2);S('ball',x,.95,0,.035,.035,.035,0xff2a18,'neon')}}],
+ // The player's money. heist.js builds it, because its door moves.
+ safe:['Your safe',2.8,2.6,.6,true,()=>{}],
  deskflag:['Standing flag',.5,2.3,.5,true,S=>{S('cyl',0,.03,0,.42,.06,.42,GOLD,'chrome');S('cyl',0,1.15,0,.04,2.3,.04,GOLD,'chrome');S('ball',0,2.32,0,.10,.10,.10,GOLD,'chrome');S('box',.02,1.55,.10,.10,1.2,.34,NAVY,'fabric');S('box',.02,.93,.10,.11,.05,.35,GOLD,'fabric')}],
  // The six districts and the plaza in miniature.
  citymodel:['City model',2.6,1.15,1.8,true,S=>{
@@ -98,10 +104,7 @@ export const onGrounds=(x,z,cell,margin=0)=>Math.abs(x-BLOCK.ix*cell)<EDGE+margi
 export const gatePost=(cell,k)=>[BLOCK.ix*cell+k*GATE,BLOCK.iz*cell-EDGE-1.6];
 // The next point to run to on the way from a to b without crossing the grounds: b itself, or a corner to go round.
 export function around(ax,az,bx,bz,cell){
- const X=BLOCK.ix*cell,Z=BLOCK.iz*cell,R=EDGE+.6,C=EDGE+1.6,corners=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>[X+i*C,Z+j*C]);
- const open=(p,q)=>{let lo=0,hi=1;for(const[a,d,m]of[[p[0],q[0]-p[0],X],[p[1],q[1]-p[1],Z]]){if(Math.abs(d)<1e-6){if(Math.abs(a-m)>=R)return true;continue}const u=(m-R-a)/d,v=(m+R-a)/d;lo=Math.max(lo,Math.min(u,v));hi=Math.min(hi,Math.max(u,v))}return lo>=hi};
- const len=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]),b=[bx,bz],cost=(p,seen)=>{if(open(p,b))return len(p,b);let m=1e9;for(const c of corners)if(!seen.includes(c)&&open(p,c))m=Math.min(m,len(p,c)+cost(c,[...seen,c]));return m};
- const a=[ax,az];if(open(a,b))return b;let best=b,min=1e9;for(const c of corners){if(len(a,c)<.7||!open(a,c))continue;const v=len(a,c)+cost(c,[c]);if(v<min){min=v;best=c}}return best
+ const X=BLOCK.ix*cell,Z=BLOCK.iz*cell,b=[bx-X,bz-Z],n=roundBox([ax-X,az-Z],b,EDGE+.6,EDGE+.6,1,.7);return n===b?[bx,bz]:[n[0]+X,n[1]+Z]
 }
 
 // ---------- Building ----------
@@ -170,6 +173,7 @@ function inside(E,ch,b){
  for(const[name,kind,x,z,k,o]of FURNITURE)named(ch,name,()=>{
   if(!OWN[kind])return placeItem(E,ch,b,kind,x,z,k,{y:BASE,level:0,r:E.rand(seedOf(name)),spots:own,o});
   const[label,w,h,d,solid,build]=OWN[kind],p=E.part(ch,label,b.x+x,BASE+h/2,b.z+z,w,h,d,NAVY,{b,level:0,kind:'furniture',solid});build((g,dx,y,dz,sx,sy,sz,c,m,rx=0)=>E.shape(ch,b.x+x+dx,BASE+y,b.z+z+dz,sx,sy,sz,c,g,m,p,rx));
+  if(kind==='safe'){buildSafe(E,ch,p,BASE);E.sign(ch,'YOUR SAFE · E',b.x+x,BASE+2.42,b.z+z-.32,1.4,.26,'#1f3354','#f0dca4',Math.PI,p)}
   if(kind==='charges'){ch.supply=p;E.sign(ch,'CHARGES · E',b.x+x,BASE+1.75,b.z+8.80,1.5,.36,'#3a1512','#ffd9a0',Math.PI,p)}
  })
  E.sign(ch,'WEAPONS ROOM',b.x,BASE+2.86,b.z+3.40,1.9,.36,'#1f3354','#f0dca4',Math.PI);

@@ -13,6 +13,7 @@
 - Loop: talk, observe, mimic, learn customs, pass checks, search buildings
 - An 11-mission story with two endings, then endless assignments
 - Weapons: fists and a pistol that knock people out, and a limited supply of charges that bring buildings down
+- Banks with guards, cameras, an alarm and a vault to rob; a safe in the embassy that keeps the money when the player is caught
 - Free roam mode: no suspicion, with flight
 
 ## Milestones

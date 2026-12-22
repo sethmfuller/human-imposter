@@ -150,8 +150,9 @@ export class Weapons{
   const cut=E.chunkAt(q.x,q.z)?.detail?this.wreck(q):(this.late.push(q),0);
   E.cover.event('destroy',q.x,q.z);E.life.scare(q.x,q.z,34);E.notify(cut||n?[cut&&cut+' pieces destroyed',n&&n+(n===1?' resident':' residents')+' out cold'].filter(Boolean).join(' · '):'The charge went off')
  }
+ // Money survives a blast, so a vault can be blown open.
  wreck(q,show=true){
-  const hit=[];for(const ch of this.E.localChunks(q.x,q.z,1))for(const p of ch.parts){if(!p.alive||p.occupied)continue;const d=Math.hypot(Math.max(0,Math.abs(p.x-q.x)-p.w/2),Math.max(0,Math.abs(p.y-q.y)-p.h/2),Math.max(0,Math.abs(p.z-q.z)-p.d/2));if(d<BLAST)hit.push([d,p])}
+  const hit=[];for(const ch of this.E.localChunks(q.x,q.z,1))for(const p of ch.parts){if(!p.alive||p.occupied||p.loot)continue;const d=Math.hypot(Math.max(0,Math.abs(p.x-q.x)-p.w/2),Math.max(0,Math.abs(p.y-q.y)-p.h/2),Math.max(0,Math.abs(p.z-q.z)-p.d/2));if(d<BLAST)hit.push([d,p])}
   hit.sort((a,b)=>a[0]-b[0]);const every=Math.max(1,Math.floor(hit.length/16));let n=0;for(const[,p]of hit)if(this.E.setAlive(p,false,show&&n%every===0))n++;return n
  }
  // ---------- Effects ----------

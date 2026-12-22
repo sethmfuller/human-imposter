@@ -29,3 +29,10 @@ body.driving #reticle{display:none}
 /* ---------- Weapons ---------- */
 .ammo{position:absolute;right:6px;top:4px;font-size:12px;font-weight:850;font-variant-numeric:tabular-nums}.ammo.empty{color:#ff8a78}.tool.active .ammo.empty{color:#a3200f}.tool-icon svg{display:block}
 .fuse{position:absolute;left:50%;top:calc(50% + 66px);transform:translateX(-50%);padding:7px 13px;border-radius:7px;background:#4a1812e0;border:1px solid var(--danger);font-size:15px;font-weight:800;font-variant-numeric:tabular-nums;pointer-events:none;white-space:nowrap}
+
+
+/* ---------- Money ---------- */
+.purse{display:flex;justify-content:space-between;gap:8px;padding:9px 13px;background:var(--panel);border:1px solid var(--line);border-radius:10px;font-size:10px;font-weight:800;letter-spacing:.7px;color:#d1d9d4}.purse b{display:block;margin-top:2px;font-size:16px;letter-spacing:0;color:var(--accent);font-variant-numeric:tabular-nums}
+/* The panel sits low, so the open safe stays in view behind it. */
+.safe{place-items:end center;padding-bottom:36px;background:none;backdrop-filter:none}.safe p{margin:0;font-size:14px;line-height:1.45;color:#d6dedb}.primary:disabled{opacity:.45;cursor:default}
+#caughtMoney:empty{display:none}#caughtMoney{color:var(--accent)}

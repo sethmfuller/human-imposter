@@ -11,6 +11,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/models.js`: vehicle, foliage and people geometry. Vehicles face -z, people face +z.
 - `dist/purposes.js`: building uses (`USES`), the mix per district (`MIX`), opening hours, furniture (`ITEMS`) and `furnish()`.
 - `dist/weapons.js`: what the player carries. `Supply` (pure charge count) and `Weapons` (fists, pistol, charges, explosions, what is drawn in the hands).
+- `dist/heist.js`: money. `Wallet` (pure), `fortify()` (the vault in every bank), `buildSafe()` (the player's safe) and `Heist` (cracking, taking, depositing, cameras, alarm).
 - `dist/glass.js`: `paneHit()` (which pane a bullet meets) and `Shards` (the pieces falling out of the frame).
 - `dist/audio.js`: `Sounds`, the recorded effects and background loops, with their volumes. `sound()` in `game.js` plays these and falls back to its generated cues. Files are cut from the raw library (`assets/sounds/`, not in git) by `tools/pack_sounds.py`.
 - `dist/embassy.js`: the player's hub, a hand-made building that is the same in every world. Tables for walls, rooms, furniture and grounds.
@@ -62,6 +63,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `Crowd.lend()` serves wardens first, so a chase is never drawn with simple bodies.
 - One resident per civilian design (`p.star`, on block 0,0) keeps the model's original colours. `starCheck()` and `starThink()` in `life.js` place them and keep them on their block.
 - Doors: `hangDoor()` and `hangShutter()` add moving entries to the `Doorway` and shutter bay parts, in their own `door|…` batches; `poseDoor()` moves them. The player opens them with E (`doorInReach()`); only uses in `AUTOMATIC` open by themselves. Residents open a door when their path leads through it (`headsThrough()`), and never use shutters. Shut doors stop the player in `blocked()` but are left out of `ch.colliders`, so paths go through them. Shut wooden doors and shutters also block `clearLine()`.
+- `openAir()` says how much of the outdoors the player hears: 1 outside, and indoors whatever comes through this building's open doors. `ambient()` scales street, rain and traffic by it.
 - `lampPool` is a fixed set of point lights that is shown or hidden as a whole. Changing the number of visible lights recompiles every shader.
 
 ### The embassy
@@ -78,9 +80,16 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `Infiltration` reaches the engine only through the `G` object built in `game.js`. `Cover` has no DOM or Three.js, so test rule changes in `tests/`.
 - Offences are listed in `OFFENCES`: `rate` applies while somebody watches, `hit` is one-off. Residents must face the player with a clear line of sight (`clearLine()`).
 - To add a mission, add it to `MISSIONS` in `culture.js`. New kinds also need a goal in `goal()` and a call to `advance()`.
-- Wardens are people with `role:'Warden'` and state `hunt`; `Life.hunt()` moves them.
+- Wardens are people with `role:'Warden'` and state `hunt`; `Life.hunt()` moves them. They go round the player's car (`aroundCar()`), and stand around it (`post()`) while the player sits inside. After a chase, `dismiss()` lets them walk off; they are removed only when out of view, or turned back by `spawnWarden()`.
 - Story progress is saved under `human-imposter-story-v1`, separately from the world.
 - Free roam (`mode: 'free'`) turns all of this off and allows flight.
+
+### Banks and money
+- `furnish()` calls `fortify()` for the back room of a bank. Its parts are named `key:vault{building}.{n}`, apart from the other furniture, so do not reorder them.
+- A vault opens by its lock (E for `CRACK` seconds) or with a charge. Cash racks (`p.loot`) survive explosions. Breaking any piece of the vault rings the alarm, which exposes the player through `Infiltration.expose()` without a witness.
+- Cameras count as watchers (`Heist.watching()`). Their dome is a pane of glass, so the pistol blinds them. Spots marked `guard` are filled first and stay occupied after closing. Bank guards are wardens (`p.guard`) who only see what is in front of them, until `callGuards()` turns them into hunters when a chase starts nearby.
+- Money is saved under `human-imposter-money-v1`, separately from the world: `cash` is lost when caught, `safe` never is, not even in a new world. Opened vaults and taken racks are in the world save (`vaults`). Restore world locks vaults but does not refill them.
+- An entry with `off` set is not drawn (money that is not there). Move or hide single entries with `E.place(e)`.
 
 ### Weapons
 - Fists affect people only. The pistol also breaks window glass, one pane at a time. Charges are the only thing that damages anything else, through `setAlive()`; keep it that way.
@@ -97,7 +106,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `animate()` drives movement, streaming, camera, effects, rain and rendering.
 - `blocked()`, `floorAt()` and `ceiling()` query chunk colliders and floors. `useTool()` hands slots 1 to 3 to `Weapons` and handles Repair (slot 4) itself; `target()` finds the removed piece to repair.
 - `interact()` handles talking (`life.talkTarget()`), restocking charges (`weapons.interact()`), lifts (`findLift()`) and parked cars (`findCar()`).
-- `save()` debounces world state to `localStorage` under the key `human-imposter-world-v1`: seed, removed part IDs, visited chunks, discovered districts and charges left. `load()` also reads `sunbreak-world-v3` saves, and v2 saves without their removed parts, whose IDs no longer match. If you change that schema, update `load()`, `resetWorld()` and `newWorld()` to match.
+- `save()` debounces world state to `localStorage` under the key `human-imposter-world-v1`: seed, removed part IDs, visited chunks, discovered districts, charges left and vaults. `load()` also reads `sunbreak-world-v3` saves, and v2 saves without their removed parts, whose IDs no longer match. If you change that schema, update `load()`, `resetWorld()` and `newWorld()` to match.
 
 ## Conventions
 - Put changes in the module that owns the concern. Modules receive engine helpers through the `E` object from `game.js`; they do not import `game.js`.

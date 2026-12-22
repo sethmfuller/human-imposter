@@ -2,7 +2,7 @@
 import * as THREE from './three.module.min.js';
 import {USES,isOpen} from './purposes.js';
 import {VEHICLES,peopleGeometry} from './models.js';
-import {buildNav,findPath,isFree} from './nav.js';
+import {buildNav,findPath,isFree,toCar,fromCar,aroundCar} from './nav.js';
 import {pose,walk,run,PROP,SEATED,J,N} from './poses.js';
 import {U} from './gfx.js';
 import {Crowd} from './resident.js';
@@ -54,25 +54,26 @@ export class Life{
   if(s.used||s.p&&!s.p.alive)return 0;const h=this.hour,night=h>=22.5||h<6.3;if(s.act==='sleep')return s.role==='Patient'?3:s.b?.use==='hotel'?(night?4:.12):night?9:home?.05:.1;if(home&&night)return .12;if(s.act==='cook'||s.act==='eat')return (h>6.5&&h<9)||(h>11.5&&h<14)||(h>17.5&&h<21)?3:.7;if(s.act==='tv')return h>17?3:1;return 1
  }
  choose(list,home,kid){let sum=0;const w=list.map(s=>{const v=(!!s.kid&&!kid?0:s.kid&&kid?3:1)*this.wants(s,home);sum+=v;return v});if(sum<=0)return null;let q=Math.random()*sum;for(let i=0;i<list.length;i++)if((q-=w[i])<=0&&w[i]>0)return list[i];return null}
+ // Guards work nights; everybody else goes home at closing time.
  quota(r){const u=r.b.use,open=isOpen(u,this.hour),S=r.spots,staff=S.filter(s=>s.staff).length,pub=S.length-staff,h=this.hour,home=this.residential(r);
   if(home){const night=h>=22||h<7;return{staff:0,pub:Math.min(pub,r.b.use==='house'?night?(r.f?3:0):h>8.5&&h<16?2:3:(night?3:h>8.5&&h<16?2:4))}}
-  if(!open)return{staff:0,pub:0};const busy={cafe:.55,restaurant:h>11&&h<14||h>17?.6:.25,bar:h>18||h<2?.7:.3,school:.85,theatre:.7,library:.35,gym:.5,hospital:.6,museum:.45,arcade:.5}[u]??.32;const cap=u==='school'?26:u==='theatre'?34:16;
+  if(!open)return{staff:S.filter(s=>s.guard).length,pub:0};const busy={cafe:.55,restaurant:h>11&&h<14||h>17?.6:.25,bar:h>18||h<2?.7:.3,school:.85,theatre:.7,library:.35,gym:.5,hospital:.6,museum:.45,arcade:.5}[u]??.32;const cap=u==='school'?26:u==='theatre'?34:16;
   return{staff:Math.min(14,Math.ceil(staff*.85)),pub:Math.min(cap,Math.round(pub*(r.f>0&&u==='office'?.3:busy)))}
  }
  populate(r,quiet=true){
   const q=this.quota(r),home=this.residential(r),here=this.people.filter(p=>p.room===r||p.spot&&r.spots.includes(p.spot));let ns=here.filter(p=>p.staff).length,np=here.length-ns;
-  const add=staff=>{let n=0;for(const q of this.people)if(q.room){n++;q.dist=Math.hypot(q.x-this.E.player.x,q.z-this.E.player.z)}if(n>=150){let far=null;for(const q of this.people)if(q.dist>38&&q.room&&q.room!==r&&(!far||q.dist>far.dist))far=q;if(!far){r.check=1.5;r.short=true;return false}this.remove(far)}const s=this.choose(r.spots.filter(s=>!!s.staff===staff),home,Math.random()<.5);if(!s)return false;const p=this.person({role:s.role,staff,kid:s.kid||home&&!staff&&s.act!=='sleep'&&Math.random()<.18&&!SEATED.has(s.act),formal:r.b.use==='office'&&Math.random()<.6});p.ch=r.ch;p.room=r;this.occupy(p,s);p.until=this.t+rnd(6,45);return true};
+  const add=staff=>{let n=0;for(const q of this.people)if(q.room){n++;q.dist=Math.hypot(q.x-this.E.player.x,q.z-this.E.player.z)}if(n>=150){let far=null;for(const q of this.people)if(q.dist>38&&q.room&&q.room!==r&&(!far||q.dist>far.dist))far=q;if(!far){r.check=1.5;r.short=true;return false}this.remove(far)}let list=r.spots.filter(s=>!!s.staff===staff);if(staff){const g=list.filter(s=>s.guard&&!s.used);if(g.length)list=g;else if(!home&&!isOpen(r.b.use,this.hour))return false}const s=this.choose(list,home,Math.random()<.5);if(!s)return false;const p=this.person({role:s.role,staff,kid:s.kid||home&&!staff&&s.act!=='sleep'&&Math.random()<.18&&!SEATED.has(s.act),formal:r.b.use==='office'&&Math.random()<.6});p.ch=r.ch;p.room=r;if(s.guard)this.uniform(p).guard=true;this.occupy(p,s);p.until=this.t+rnd(6,45);return true};
   while(ns<q.staff&&add(true))ns++;while(np<q.pub&&add(false))np++
  }
  occupy(p,s){if(p.spot&&p.spot!==s)p.spot.used=null;s.used=p;p.spot=s;p.state='act';p.act=s.act;p.x=s.x;p.z=s.z;p.y=s.y;p.yaw=s.yaw;if(s.b&&s.f===0)p.room=s.b.rooms[0]||p.room;const sleeper=s.act==='sleep';p.until=this.t+(sleeper?rnd(90,200):p.staff?rnd(18,50):SEATED.has(s.act)?rnd(22,60):rnd(9,24))}
  go(p,x,z,then){p.path=null;p.state='plan';p.goal=[x,z];p.then=then;this.queue.push(p)}
  toSpot(p,s){if(p.spot)p.spot.used=null;p.spot=s;s.used=p;this.go(p,s.ax,s.az,'spot')}
  think(p){
-  if(p.star&&!(p.fear>0))return this.starThink(p);
+  if(p.star&&!(p.fear>0))return this.starThink(p);if(p.leaving)return this.leaveThink(p);
   p.act='idle';const r=p.room;
   if(p.fear>0){p.fear=0}
   if(r&&!r.gone){
-   const home=this.residential(r),open=home||isOpen(r.b.use,this.hour);
+   const home=this.residential(r),open=home||p.guard||isOpen(r.b.use,this.hour);
    if(r.f===0&&!p.staff&&(!open||Math.random()<(home?.10:.38))||r.f===0&&p.staff&&!open){p.staff=false;if(p.spot){p.spot.used=null;p.spot=null}p.room=null;return this.think(p)}
    if(!p.staff&&Math.random()<.14){const o=r.b.rooms.filter(q=>q?.spots&&q!==r&&!q.gone);if(o.length){const q=pick(o),s=this.choose(q.spots.filter(s=>!s.staff),home,p.kid);if(s){if(p.spot)p.spot.used=null;p.spot=null;s.used=p;p.next={room:q,spot:s};return this.go(p,r.b.liftX,r.b.liftZ,'lift')}}}
    const s=this.choose(r.spots.filter(s=>!!s.staff===p.staff&&s!==p.spot&&(!p.staff||!s.role||s.role===p.role)),home,p.kid);if(s)return this.toSpot(p,s);
@@ -133,7 +134,7 @@ export class Life{
   if(this.t>p.until){this.E.puff(p.x,p.y+.3,p.z,.8,4);this.remove(p)}
  }
  near(p){return this.hash.get(Math.floor(p.x/3)+','+Math.floor(p.z/3))||[]}
- scare(x,z,r){for(const p of this.people){if(p.act==='sleep'||p.warden||p.state==='down'||Math.hypot(p.x-x,p.z-z)>r)continue;if(p.spot){p.spot.used=null;p.spot=null}if(p.next){p.next.spot.used=null;p.next=null}if(p.state==='crossing')continue;p.cross=null;p.fear=rnd(4,7);const n=this.navOf(p);let b=null,bd=0;for(let i=0;i<9;i++){const a=n.x0+Math.random()*n.W*n.c,c=n.z0+Math.random()*n.H*n.c;if(!isFree(n,a,c))continue;const d=Math.hypot(a-x,c-z);if(d>bd){bd=d;b=[a,c]}}if(b){this.go(p,b[0],b[1],'think');if(p.room&&p.room.f===0)p.room=null}}}
+ scare(x,z,r){for(const p of this.people){if(p.act==='sleep'||p.warden&&!p.guard||p.state==='down'||Math.hypot(p.x-x,p.z-z)>r)continue;if(p.guard){if(p.state==='act')p.yaw=Math.atan2(x-p.x,z-p.z);continue}if(p.spot){p.spot.used=null;p.spot=null}if(p.next){p.next.spot.used=null;p.next=null}if(p.state==='crossing')continue;p.cross=null;p.fear=rnd(4,7);const n=this.navOf(p);let b=null,bd=0;for(let i=0;i<9;i++){const a=n.x0+Math.random()*n.W*n.c,c=n.z0+Math.random()*n.H*n.c;if(!isFree(n,a,c))continue;const d=Math.hypot(a-x,c-z);if(d>bd){bd=d;b=[a,c]}}if(b){this.go(p,b[0],b[1],'think');if(p.room&&p.room.f===0)p.room=null}}}
  dirty(ch){ch.nav=null;for(const r of ch.sub)r.nav=null}
  // ---------- The modelled resident ----------
  // One of each design, in its original colours. They live on the first block, so they are always easy to find.
@@ -149,26 +150,48 @@ export class Life{
  }
  // ---------- Wardens ----------
  // They run straight at the player where they can, and use the block's walking grid where walls are in the way.
- // They arrive behind the player, so there is always a way to run.
- spawnWarden(){const E=this.E,pl=E.player;for(let i=0;i<40;i++){const a=pl.yaw+rnd(-1.3,1.3)*(1+i/20),r=rnd(24,34),x=pl.x+Math.sin(a)*r,z=pl.z+Math.cos(a)*r,ch=E.chunkAt(x,z);if(!ch?.detail||onGrounds(x,z,E.CELL,1)||E.blocked(x,.2,z)||ch.buildings.some(b=>Math.abs(x-b.x)<b.w/2+.4&&Math.abs(z-b.z)<b.d/2+.4))continue;const p=this.person({role:'Warden',staff:true});Object.assign(p,{x,z,y:.16,ch,state:'hunt',fear:0,scale:rnd(1.12,1.2),style:p.style==='crest'?'crest':'antennae',tail:false,bag:null,speed:rnd(6.3,7)});return p}return null}
+ uniform(p){return Object.assign(p,{scale:rnd(1.12,1.2),style:p.style==='crest'?'crest':'antennae',tail:false,bag:null})}
+ // Wardens on guard at a bank nearby leave their post and join the chase. From then on they are like any other.
+ callGuards(){const L=this.people.filter(p=>p.guard&&p.state!=='down'&&p.dist<35);for(const p of L){if(p.spot){p.spot.used=null;p.spot=null}if(p.next){p.next.spot.used=null;p.next=null}p.huntSpeed=rnd(6.3,7);Object.assign(p,{guard:false,room:null,cross:null,act:'idle',talk:0});this.recall(p)}return L}
+ // They arrive behind the player, so there is always a way to run. Any who are still walking away from the last chase turn back first.
+ spawnWarden(){const E=this.E,pl=E.player,back=this.people.find(p=>p.leaving&&!p.up&&p.state!=='down'&&p.dist<45);if(back){this.recall(back);return back}for(let i=0;i<40;i++){const a=pl.yaw+rnd(-1.3,1.3)*(1+i/20),r=rnd(24,34),x=pl.x+Math.sin(a)*r,z=pl.z+Math.cos(a)*r,ch=E.chunkAt(x,z);if(!ch?.detail||onGrounds(x,z,E.CELL,1)||E.blocked(x,.2,z)||ch.buildings.some(b=>Math.abs(x-b.x)<b.w/2+.4&&Math.abs(z-b.z)<b.d/2+.4)||i<30&&this.inView({x,y:.16,z}))continue;const p=this.person({role:'Warden',staff:true});Object.assign(p,{x,z,y:.16,ch,state:'hunt',fear:0,speed:rnd(6.3,7)});return this.uniform(p)}return null}
+inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(this.sph)}
+ // The chase is over: they walk off, and are only taken away once nobody is looking.
+ dismiss(p){if(p.dead||p.state==='down')return;p.huntSpeed=p.speed;Object.assign(p,{leaving:true,state:'think',path:null,act:'idle',speed:1.7,waiting:false,grab:0,room:null})}
+ recall(p){Object.assign(p,{leaving:false,state:'hunt',path:null,then:null,speed:p.huntSpeed})}
+ leaveThink(p){
+  const L=p.ch?.l,pl=this.E.player;if(p.up||!L){p.state='pause';p.act='idle';p.until=this.t+3;return}
+  // The walking grid ends at the kerb, so from the road they first step onto the pavement.
+  const kx=Math.max(-19.6,Math.min(19.6,p.x-L.x)),kz=Math.max(-19.6,Math.min(19.6,p.z-L.z));if(Math.hypot(p.x-L.x-kx,p.z-L.z-kz)>1.5){p.path=[[L.x+kx,L.z+kz]];p.i=0;p.then='think';p.state='walk';return}
+  let best=null,far=-1;
+  for(let i=0;i<6;i++){const s=rnd(-18,18),k=Math.random()<.5?19.6:-19.6,q=Math.random()<.5?[L.x+s,L.z+k]:[L.x+k,L.z+s],d=Math.hypot(q[0]-pl.x,q[1]-pl.z);if(d>far&&!onGrounds(q[0],q[1],this.E.CELL)){far=d;best=q}}
+  if(best)this.go(p,best[0],best[1],'think');else{p.state='pause';p.until=this.t+3}
+ }
+ // The car the player drives or has left standing. Wardens go round it and never stand inside it.
+ ownCar(){const c=this.E.getVehicle()||this.E.getParked();return c?{x:c.x,z:c.z,yaw:c.yaw,L:VEHICLES[c.type].L,W:VEHICLES[c.type].W}:null}
+ // Where they stand around a car with the player in it: at the doors, in front, behind, then by the wheels.
+ post(p,c){const S=c.W/2+.6,E=c.L/2+.6,posts=[[-S,-.4],[S,-.4],[0,-E],[0,E],[-S,1],[S,1]].map(q=>fromCar(c,...q)).filter(([x,z])=>!this.E.blocked(x,.2,z,.24)),k=this.people.filter(q=>q.state==='hunt').indexOf(p);return posts.length?posts[k%posts.length]:fromCar(c,-S,0)}
  hunt(p,dt){
   const E=this.E,pl=E.player,safe=onGrounds(pl.x,pl.z,E.CELL);p.ch=E.chunkAt(p.x,p.z)||p.ch;
+  const car=this.ownCar(),driving=!!E.getVehicle(),inCar=(x,z,r)=>{const[u,v]=toCar(car,x,z);return Math.abs(u)<car.W/2+r&&Math.abs(v)<car.L/2+r};
+  if(car&&p.y<1.2&&inCar(p.x,p.z,.3)){const[u,v]=toCar(car,p.x,p.z),X=car.W/2+.31,Z=car.L/2+.31,side=X-Math.abs(u)<Z-Math.abs(v),[x,z]=fromCar(car,side?(u<0?-X:X):u,side?v:v<0?-Z:Z);if(!E.blocked(x,p.y+.02,z,.2)){p.x=x;p.z=z}}
   if(p.stun>0){p.stun-=dt;p.v=0;p.act='flinch';return}p.act='idle';
   // The embassy is out of bounds: they wait at the gate while the player is inside, and otherwise go round it.
-  const T=safe?gatePost(E.CELL,((this.people.indexOf(p)%3)-1)*.9):[pl.x,pl.z],next=around(p.x,p.z,T[0],T[1],E.CELL),detour=safe||next[0]!==T[0]||next[1]!==T[1],dx=next[0]-p.x,dz=next[1]-p.z,d=Math.hypot(dx,dz)||.01,up=safe?0:pl.y-p.y;
+  const T=safe?gatePost(E.CELL,((this.people.indexOf(p)%3)-1)*.9):driving?this.post(p,car):[pl.x,pl.z];let next=around(p.x,p.z,T[0],T[1],E.CELL);if(car&&p.y<1.2&&Math.hypot(p.x-car.x,p.z-car.z)<14&&!inCar(next[0],next[1],.4)&&!inCar(p.x,p.z,.29))next=aroundCar(car,p.x,p.z,next[0],next[1]);const detour=safe||next[0]!==T[0]||next[1]!==T[1],dx=next[0]-p.x,dz=next[1]-p.z,d=Math.hypot(dx,dz)||.01,up=safe?0:pl.y-p.y;
   p.waiting=safe&&next[0]===T[0]&&next[1]===T[1]&&d<1.2;if(p.waiting){p.v=0;p.path=null;p.act='guard';p.yaw+=angle(Math.atan2(pl.x-p.x,pl.z-p.z)-p.yaw)*Math.min(1,dt*6);return}
+  if(driving&&!detour&&d<.3){p.v=0;p.path=null;p.act='guard';p.yaw+=angle(Math.atan2(car.x-p.x,car.z-p.z)-p.yaw)*Math.min(1,dt*8);return}
   // Different floor: take the lift, a few seconds behind the player.
   p.lift=Math.abs(up)>2&&d<30?(p.lift||0)+dt:0;if(p.lift>7){p.lift=0;const b=E.insideBuilding();p.path=null;if(b&&pl.y>2){p.x=b.liftX;p.z=b.liftZ;p.y=pl.y;p.up=true}else{p.y=.2;p.up=false}}
-  p.re=(p.re??0)-dt;if(p.re<=0){p.re=.6;p.path=null;if(!detour&&!E.clear(p.x,p.y+.9,p.z,pl.x,pl.y+.9,pl.z)&&!p.up&&Math.abs(up)<2){const n=p.ch?.l&&(p.ch.nav||=buildNav(p.ch,null,E.activePart));if(n&&p.ch===E.chunkAt(pl.x,pl.z)){p.path=findPath(n,p.x,p.z,pl.x,pl.z);p.i=0}}}
+  p.re=(p.re??0)-dt;if(p.re<=0){p.re=.6;p.path=null;if(!detour&&!E.clear(p.x,p.y+.9,p.z,pl.x,pl.y+.9,pl.z)&&!p.up&&Math.abs(up)<2){const n=p.ch?.l&&(p.ch.nav||=buildNav(p.ch,null,E.activePart));if(n&&p.ch===E.chunkAt(pl.x,pl.z)){p.path=findPath(n,p.x,p.z,T[0],T[1]);p.i=0}}}
   let gx=dx/d,gz=dz/d;if(p.path){let g=p.path[p.i];while(g&&Math.hypot(g[0]-p.x,g[1]-p.z)<.35)g=p.path[++p.i];if(g){const l=Math.hypot(g[0]-p.x,g[1]-p.z);gx=(g[0]-p.x)/l;gz=(g[1]-p.z)/l}}
-  const sp=p.speed*(this.rain?.95:1),try1=a=>{const c=Math.cos(a),s=Math.sin(a),ux=gx*c-gz*s,uz=gx*s+gz*c,x=p.x+ux*sp*dt,z=p.z+uz*sp*dt;if(E.blocked(x,p.y+.02,z,.24)||onGrounds(x,z,E.CELL,.4)&&!onGrounds(p.x,p.z,E.CELL,.4))return false;p.x=x;p.z=z;p.yaw+=angle(Math.atan2(ux,uz)-p.yaw)*Math.min(1,dt*9);return true};
-  p.v=0;if(d>(detour?.2:.9))for(const a of[0,.5,-.5,1,-1,1.5,-1.5,2.2,-2.2].map(a=>a*(p.seed>50?-1:1)))if(try1(a)){p.v=sp;break}
+  const sp=p.speed*(this.rain?.95:1),try1=a=>{const c=Math.cos(a),s=Math.sin(a),ux=gx*c-gz*s,uz=gx*s+gz*c,x=p.x+ux*sp*dt,z=p.z+uz*sp*dt;if(E.blocked(x,p.y+.02,z,.24)||car&&p.y<1.2&&inCar(x,z,.29)&&!inCar(p.x,p.z,.29)||onGrounds(x,z,E.CELL,.4)&&!onGrounds(p.x,p.z,E.CELL,.4))return false;p.x=x;p.z=z;p.yaw+=angle(Math.atan2(ux,uz)-p.yaw)*Math.min(1,dt*9);return true};
+  p.v=0;if(d>(detour||driving?.2:.9))for(const a of[0,.5,-.5,1,-1,1.5,-1.5,2.2,-2.2].map(a=>a*(p.seed>50?-1:1)))if(try1(a)){p.v=sp;break}
   p.ph+=p.v*dt*TAU/(2.3*p.scale);if(!p.up){const g=this.groundAt(p);p.y+=(g-p.y)*Math.min(1,dt*14)}
  }
  // ---------- Talking ----------
  talkTarget(){const pl=this.E.player,fx=-Math.sin(pl.yaw),fz=-Math.cos(pl.yaw);let b=null,s=1.2;for(const p of this.people){if(p.dist>3||p.state==='down'||Math.abs(p.y-pl.y)>1.2)continue;const dx=p.x-pl.x,dz=p.z-pl.z,d=Math.hypot(dx,dz)||.01,c=(dx*fx+dz*fz)/d;if(c<.72)continue;const v=c+(3-d)*.25;if(v>s-.2&&v>=(b?.v??0)){b={p,v}}}return b?.p||null}
  describe(p){if(p.state==='down')return'Out cold';if(p.role)return p.role;const V={cook:'Cooking',eat:'Having a meal',tv:'Watching TV',sleep:'Asleep',read:'Reading',type:'Working',shelf:'Browsing',run:'Working out',dance:'Dancing',yoga:'Practising yoga',look:'Admiring the art',drink:'Having a drink',wash:'Washing up',phone:'On the phone',phoneSit:'On the phone',play:'Gaming',chat:'Chatting',chatSit:'Chatting',wait:'Waiting',photo:'Sightseeing',order:'Ordering',swing:'Playing',play2:'Playing',kneel:'Playing',pool:'Playing pool',paint:'Painting',write:'Studying',curl:'Working out',lift:'Working out',piano:'Playing piano',browse:'Browsing',watch:'Watching the show'};if(p.state==='act'&&V[p.act])return V[p.act];return p.dog?'Walking the dog':p.state==='walk'&&p.spot?.b?'Heading to '+USES[p.spot.b.use].label.toLowerCase():'Out for a walk'}
- talk(p){const L=p.fear>0?LINES.flee:LINES[p.role]||(p.state==='act'&&LINES[p.act])||(p.room&&this.homely(p.room.b.use)&&LINES.home)||(p.dog&&LINES.walkDog)||(this.rain&&LINES.rain)||(this.hour>21||this.hour<5?LINES.night:LINES.any);if(p.act!=='sleep')p.talk=3.2;return{name:p.name,what:this.describe(p),line:pick(L)}}
+ talk(p){const L=p.fear>0?LINES.flee:p.guard?LINES.bankWarden:LINES[p.role]||(p.state==='act'&&LINES[p.act])||(p.room&&this.homely(p.room.b.use)&&LINES.home)||(p.dog&&LINES.walkDog)||(this.rain&&LINES.rain)||(this.hour>21||this.hour<5?LINES.night:LINES.any);if(p.act!=='sleep')p.talk=3.2;return{name:p.name,what:this.describe(p),line:pick(L)}}
  // ---------- Traffic ----------
  lane(c){const C=this.E.CELL,r=(c.line+.5)*C;if(c.axis==='z'){c.x=r-c.dir*1.75;c.z=c.s;c.yaw=c.dir<0?0:Math.PI}else{c.x=c.s;c.z=r+c.dir*1.75;c.yaw=c.dir>0?-Math.PI/2:Math.PI/2}}
  spawnCar(first){
@@ -192,7 +215,7 @@ export class Life{
    }else if(dist<5.5&&dist>0&&c.move==='S')c.passed=true
   }else v0=4.6;
   const want=2.0+c.v*1.0+Math.max(0,c.v*(c.v-lead)/5.6);let a=2.4*(1-(c.v/v0)**4-(gap<900?(want/Math.max(.3,gap))**2:0));a=Math.max(-8.5,Math.min(2.4,a));if(gap<.5)c.v=0;c.v=Math.max(0,c.v+a*dt);c.brake=a<-.7||c.v<.3;c.pitch+=((a<0?-.018:.012)*Math.min(1,Math.abs(a)/3)-c.pitch)*Math.min(1,dt*5);
-  c.stuck=c.v<.25&&!(gap<3&&lead===0&&!person&&!c.turn&&c.stuck<1)?c.stuck+dt:Math.max(0,c.stuck-dt*3);if(person&&c.v<.3&&c.stuck>1.6&&this.t>c.honk&&!this.E.insideBuilding()&&Math.hypot(c.x-this.E.player.x,c.z-this.E.player.z)<9){c.honk=this.t+rnd(3,7);this.E.sound('honk')}
+  c.stuck=c.v<.25&&!(gap<3&&lead===0&&!person&&!c.turn&&c.stuck<1)?c.stuck+dt:Math.max(0,c.stuck-dt*3);if(person&&c.v<.3&&c.stuck>1.6&&this.t>c.honk&&this.E.openAir()>.1&&Math.hypot(c.x-this.E.player.x,c.z-this.E.player.z)<9){c.honk=this.t+rnd(3,7);this.E.sound('honk',this.E.openAir())}
   if(c.turn){const T=c.turn;T.u=Math.min(1,T.u+c.v*dt/T.len);const u=T.u,[A,B,D]=T.p,w=1-u;c.x=w*w*A[0]+2*w*u*B[0]+u*u*D[0];c.z=w*w*A[1]+2*w*u*B[1]+u*u*D[1];const tx=w*(B[0]-A[0])+u*(D[0]-B[0]),tz=w*(B[1]-A[1])+u*(D[1]-B[1]);c.yaw=Math.atan2(-tx,-tz);
    if(u>=1){c.axis=Math.abs(T.nx)>.5?'x':'z';c.dir=Math.sign(c.axis==='x'?T.nx:T.nz);c.line=Math.round((c.axis==='x'?T.cz:T.cx)/C-.5);c.s=c.axis==='x'?c.x:c.z;c.turn=null;this.plan(c);this.lane(c)}}
   else{c.s+=c.v*dt*c.dir;this.lane(c);if(c.passed){const k=((c.s/C-.5)%1+1)%1*C,after=c.dir>0?k:C-k;if(after>7&&after<20){c.passed=false;this.plan(c)}}}
@@ -204,7 +227,7 @@ export class Life{
   this.t+=dt;this.hour=hour;this.rain=rain;const E=this.E,pl=E.player,det=[...E.chunks.values()].filter(c=>c.detail);
   const target=Math.round((hour>7&&hour<20?72:hour>=20&&hour<23?50:hour>=5&&hour<=7?34:20)*(rain?.6:1)),cars=Math.round((hour>6.5&&hour<21?30:hour>=21&&hour<24?18:9)*(E.lowQuality()?.6:1));
   if(!this.primed&&det.length>=4){this.primed=true;for(let i=0;i<110&&this.cars.length<cars;i++)this.spawnCar(true);for(let i=0;i<target;i++)this.spawnPed(det,true)}
-  if((this.slow-=dt)<=0){this.slow=.5;let out=0;for(const p of this.people.slice()){if(!p.room&&!p.staff)out++;if(p.dist>98||p.room?.gone)this.remove(p)}
+  if((this.slow-=dt)<=0){this.slow=.5;let out=0;for(const p of this.people.slice()){if(!p.room&&!p.staff)out++;if(p.dist>98||p.room?.gone||p.leaving&&p.state!=='down'&&p.dist>10&&!this.inView(p))this.remove(p)}
    for(const c of this.cars.slice()){const d=Math.hypot(c.x-pl.x,c.z-pl.z);if(d>150||c.stuck>25&&d>35)this.cars.splice(this.cars.indexOf(c),1)}
    for(let i=0;i<(out<target*.6?14:3)&&out+i<target;i++)this.spawnPed(det,false);if(this.cars.length<cars)for(let i=0;i<3;i++)this.spawnCar(false);
    for(const ch of det){for(const s of ch.spots)if(s.staff&&!s.used&&!(s.rest>this.t)&&hour>7.5&&hour<21&&!rain&&this.people.length<this.max-6){const p=this.person({role:s.role,staff:true});p.ch=ch;this.occupy(p,s);p.until=1e9}else if(s.staff&&s.used&&(rain||hour>21||hour<7.5)){const p=s.used;s.used=null;p.spot=null;p.staff=false;p.role=null;p.state='think'}
@@ -231,7 +254,7 @@ export class Life{
   }
   this.crowd.lend(seen);
   for(const{p,d:camd}of seen){
-   const moving=p.state==='walk'||p.state==='crossing'||p.state==='hunt'&&p.v>.1,o=p.to;if(moving){o.fill(0);p.warden||p.fear>0||p.jog&&!p.room?run(o,p.ph,1):walk(o,p.ph,(p.speed-1.1)*1.2)}else pose(o,p.talk>0&&!SEATED.has(p.act)?'chat':p.act,this.t+p.seed,p.seed);
+   const moving=p.state==='walk'||p.state==='crossing'||p.state==='hunt'&&p.v>.1,o=p.to;if(moving){o.fill(0);p.state==='hunt'||p.fear>0||p.jog&&!p.room?run(o,p.ph,1):walk(o,p.ph,(p.speed-1.1)*1.2)}else pose(o,p.talk>0&&!SEATED.has(p.act)?'chat':p.act,this.t+p.seed,p.seed);
    const umb=this.rain&&p.state!=='down'&&!p.room&&p.y<.3&&!p.kid&&!p.fear&&!SEATED.has(p.act);if(umb){o[J.RP]=.75;o[J.RE]=1.65;o[J.RY]=.2;o[J.RR]=.08}
    const k=Math.min(1,dt*(moving?16:9)),c=p.cur;for(let i=0;i<N;i++)c[i]+=(o[i]-c[i])*k;this.body(p,c,camd,umb)
   }
