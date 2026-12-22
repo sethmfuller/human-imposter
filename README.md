@@ -53,6 +53,8 @@ What you destroy does not stay destroyed. About 20 seconds after the last damage
 
 You have 100 health. Wardens shoot during a chase, and moving cars hurt: both cost health, which returns after a few seconds without harm. At zero you wake up in the embassy without the money you carried. Wardens patrol on foot and beside parked police cars; if you drive away they get in and follow. Your own car kills anybody you hit at speed, and people notice.
 
+You can ride in the back of a pickup: walk up to one that is waiting or moving slowly and press E. It takes you wherever the driver goes. People on the street can see you, and find it odd, unless you lie down with C. That also shakes off wardens. E or Space hops off.
+
 E talks, searches, drives, uses lifts, and opens and closes doors and shutters. Hospital, grocery and hotel doors open by themselves. Hold Q to mimic a resident. J opens your notebook.
 
 Saves from Sunbreak City are carried over; the oldest ones lose their list of removed pieces.

@@ -11,6 +11,7 @@ import {Health,MAX_HEALTH,REST,impact,aimChance,route} from '../dist/pursuit.js'
 import {Gait,bend} from '../dist/legs.js';
 import {aroundCar,toCar} from '../dist/nav.js';
 import {Schedule,order,directions,follow,kerbs} from '../dist/crew.js';
+import {reach,inBed,overSide,REACH,SLOW} from '../dist/ride.js';import {VEHICLES} from '../dist/models.js';
 import {BLOCK,buildEmbassy,embassyLayout,embassySpawn} from '../dist/embassy.js';
 import {onGrounds,gatePost,around,inEstate,street,heightAt,hitGround,DRIVE,HEART,HILL,AREA,EDGE} from '../dist/estate.js';
 import {valleyOf,valleyRow,subwayLine,stationBlock,roadV,roadTurn,roadY,bridge,groundAt,solidAt,walled,seeThrough,street as anyStreet,trainAt,trainNear,SPACING,PLATFORM,hitGround as groundHit} from '../dist/ground.js';
@@ -105,3 +106,12 @@ test('repairs go from the ground up, one building at a time, and loose things la
 test('a repair truck finds every side of a block by road, using only streets that exist',()=>{
  for(const[ix,iz]of[[0,0],[1,-1],[2,4],[-2,1],[3,3]])for(const to of kerbs(ix,iz)){const i=k=>k.dir>0?k.k:k.k+1;if(!anyStreet(to.axis,to.line,i(to)))continue;
   for(const from of kerbs(ix+1,iz)){if(!anyStreet(from.axis,from.line,i(from)))continue;const way=directions(from,to,anyStreet);assert.ok(way,JSON.stringify([from,to]));let s=from;for(const m of way){s=follow(s,m);assert.ok(anyStreet(s.axis,s.line,i(s)))}assert.deepEqual(s,to)}}});
+test('a pickup can be climbed on from beside or behind it, unless it goes too fast',()=>{
+ const P=VEHICLES.pickup,D=P.deck,side=P.W/2+.35,back=P.L/2+.35;
+ assert.notEqual(reach(D,side,1.6,0),null);assert.notEqual(reach(D,-side,1.6,SLOW),null);assert.notEqual(reach(D,0,back,0),null);
+ assert.equal(reach(D,side,1.6,SLOW+1),null);assert.equal(reach(D,0,-P.L/2-.4,0),null,'not from the bonnet');assert.equal(reach(D,side+REACH,1.6,0),null)});
+test('nobody walks out of the bed, and it lies inside the car',()=>{
+ const P=VEHICLES.pickup,D=P.deck;for(const[u,v]of[[9,9],[-9,-9],[0,1.5]]){const[a,b]=inBed(D,u,v);assert.ok(Math.abs(a)<P.W/2&&b>0&&b<P.L/2)}assert.deepEqual(inBed(D,.1,1.5),[.1,1.5])});
+test('lying in a pickup hides from the street, but not from right beside it or from above',()=>{
+ const D=VEHICLES.pickup.deck;for(const d of[3,8,20])assert.equal(overSide(D,1.5,d),false,d+' m');assert.equal(overSide(D,1.6,.9),true);assert.equal(overSide(D,9,12),true)});
+test('riding on a pickup only raises suspicion when somebody sees it',()=>{const c=new Cover();run(c,10,0,['ride']);assert.equal(c.value,0);run(c,3,1,['ride']);assert.ok(c.value>8&&!c.exposed)});

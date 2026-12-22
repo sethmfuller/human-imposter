@@ -3,7 +3,7 @@
 import {CUSTOMS,MISSIONS,missionAt} from './culture.js';
 import {dollars} from './heist.js';
 // rate = suspicion per second while a resident watches; hit = one-off when somebody sees it happen
-export const OFFENCES={run:{rate:7,label:'Running'},jump:{hit:5,label:'Jumping'},tool:{rate:9,label:'Carrying a weapon or tool'},shot:{hit:32,label:'Firing a gun'},attack:{hit:55,label:'Attacking a resident'},vault:{rate:24,label:'Breaking into the vault'},steal:{hit:50,label:'Stealing money'},destroy:{hit:45,label:'Blowing things up'},home:{rate:5,label:'In a private home'},closed:{rate:7,label:'Inside after closing'},close:{rate:7,label:'Standing too close'},search:{rate:15,label:'Searching'},wrong:{hit:22,label:'Wrong answer'},dodge:{hit:9,label:'Walked away mid-question'},crash:{hit:10,label:'Reckless driving'},runover:{hit:60,label:'Running somebody over'}};
+export const OFFENCES={run:{rate:7,label:'Running'},jump:{hit:5,label:'Jumping'},ride:{rate:3,label:'Riding on a pickup'},tool:{rate:9,label:'Carrying a weapon or tool'},shot:{hit:32,label:'Firing a gun'},attack:{hit:55,label:'Attacking a resident'},vault:{rate:24,label:'Breaking into the vault'},steal:{hit:50,label:'Stealing money'},destroy:{hit:45,label:'Blowing things up'},home:{rate:5,label:'In a private home'},closed:{rate:7,label:'Inside after closing'},close:{rate:7,label:'Standing too close'},search:{rate:15,label:'Searching'},wrong:{hit:22,label:'Wrong answer'},dodge:{hit:9,label:'Walked away mid-question'},crash:{hit:10,label:'Reckless driving'},runover:{hit:60,label:'Running somebody over'}};
 export const LEVELS=[[0,'Blending in'],[25,'Noticed'],[55,'Suspected'],[82,'Nearly exposed']];
 export class Cover{
  constructor(v=0){this.value=v;this.exposed=false;this.hidden=0;this.calm=0;this.why=''}
@@ -86,7 +86,7 @@ export class Infiltration{
  update(dt,mimicKey){
   if(!this.story)return;const G=this.G,pl=G.player,c=this.cover;
   if((this.clock-=dt)<=0){this.clock=.2;this.perceive()}
-  const off=[],st=G.state();if(st.running&&!c.exposed)off.push('run');if(st.guilty)off.push('vault');if(st.tool)off.push('tool');const b=st.building;if(b){if(b.use==='house')off.push('home');else if(!G.isOpen(b.use))off.push('closed')}
+  const off=[],st=G.state();if(st.running&&!c.exposed)off.push('run');if(st.riding)off.push('ride');if(st.guilty)off.push('vault');if(st.tool)off.push('tool');const b=st.building;if(b){if(b.use==='house')off.push('home');else if(!G.isOpen(b.use))off.push('closed')}
   if(this.stare>3)off.push('close');
   // Search
   if(this.search){const t=this.point();if(!t||Math.hypot(t.x-pl.x,t.z-pl.z)>2.3||c.exposed)this.search=0;else{off.push('search');this.search+=dt;if(this.search>=3.5){this.search=0;this.complete()}}}

@@ -50,3 +50,5 @@ body.driving .health{bottom:66px;width:220px}
 @media(max-width:650px){.health{bottom:116px;width:266px}}
 /* Bought guns widen the hotbar, so the key hints beside it make room. */
 @media(min-width:1101px){#game:has(.tool[data-tool="5"]:not(.hidden)) .bottom-left,#game:has(.tool[data-tool="6"]:not(.hidden)) .bottom-left{max-width:calc(50% - 280px)}}
+.ride-hud{display:flex;align-items:center;gap:7px;bottom:150px;padding:4px 6px 4px 13px;white-space:nowrap}.ride-hud.hidden{display:none}.ride-hud b{font-size:17px}.ride-hud span{display:inline;font-size:11px;font-weight:700;letter-spacing:0}.ride-hud button{pointer-events:auto;padding:5px 9px;font-size:12px}
+@media(max-width:1100px){.ride-hud{bottom:168px}}

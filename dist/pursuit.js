@@ -54,7 +54,7 @@ export class Pursuit {
     hurt(n, why) { if (this.health.hurt(n)) this.E.die(why); this.render() }
     // Somebody on foot in front of a moving car is thrown aside.
     struck() {
-        const E = this.E, pl = E.player; if (this.spared > 0 || E.getVehicle() ) return; const c = E.life.hit(pl.x, pl.z, .4, pl.y), n = c ? impact(c.v) : 0; if (!n) return;
+        const E = this.E, pl = E.player; if (this.spared > 0 || E.getVehicle() || E.rides.on) return; const c = E.life.hit(pl.x, pl.z, .4, pl.y), n = c ? impact(c.v) : 0; if (!n) return;
         const [u, v] = toCar(c, pl.x, pl.z); if (v > -c.L / 2 + 1.2) return; const side = u < 0 ? -1 : 1, s = Math.sin(c.yaw), q = Math.cos(c.yaw), k = Math.min(9, c.v * .75);
         this.spared = 1; E.knock(-s * k + q * side * 3, -q * k - s * side * 3); c.v *= .3; E.sound('punch', 1.6); this.hurt(n, 'car')
     }
@@ -84,17 +84,17 @@ export class Pursuit {
     }
     remove(c) { const i = this.E.life.cars.indexOf(c); if (i >= 0) this.E.life.cars.splice(i, 1); for (const p of c.crew) p.dead = true; c.crew = []; this.units = this.units.filter(q => q !== c) }
     // How many crews can see the player.
-    watching() { if (!this.chasing) return 0; const E = this.E, pl = E.player; return this.units.filter(c => c.crew.length && !c.leaving && Math.hypot(c.x - pl.x, c.z - pl.z) < SIGHT && E.clear(c.x, (c.y || 0) + 1.3, c.z, pl.x, pl.y + 1.45, pl.z)).length }
+    watching() { if (!this.chasing) return 0; const E = this.E, pl = E.player; return this.units.filter(c => c.crew.length && !c.leaving && Math.hypot(c.x - pl.x, c.z - pl.z) < SIGHT && !E.rides.hidden(c.x, (c.y || 0) + 1.3, c.z) && E.clear(c.x, (c.y || 0) + 1.3, c.z, pl.x, pl.y + 1.45, pl.z)).length }
     // Where the cars are going: the player, or the embassy gate while the player is inside.
     // Whether a car stands at the edge of the road.
     kerb(c) { const C = this.E.CELL, off = v => Math.abs(v - (Math.round(v / C - .5) + .5) * C); return Math.min(off(c.x), off(c.z)) > 3.2 }
-    goal() { const pl = this.E.player; if (!this.sheltered) return pl; const [x, z] = gatePost(this.E.CELL, 0); return { x, z } }
+    goal() { const pl = this.E.rides.target; if (!this.sheltered) return pl; const [x, z] = gatePost(this.E.CELL, 0); return { x, z } }
     drive(c, dt) {
         const E = this.E, pl = E.player, veh = E.getVehicle(), own = E.life.ownCar(), C = E.CELL, safe = this.sheltered;
         const goal = c.leaving ? { x: c.x + (c.x - pl.x) * 9, z: c.z + (c.z - pl.z) * 9 } : this.goal(), d = Math.hypot(goal.x - c.x, goal.z - c.z), way = around(c.x, c.z, goal.x, goal.z), R = route(c.x, c.z, way[0], way[1], C, street), along = R.axis === 'z', s = along ? c.z : c.x, left = R.to - s, line = (R.line + .5) * C;
         // Out of a parking space first: sideways, since there may be cars parked close in front and behind.
         const off = (along ? c.x : c.z) - line; if (c.parked && Math.abs(off) > 2.4) { c.v = 0; const m = -Math.sign(off) * 2.4 * dt; if (along) c.x += m; else c.z += m; return } c.parked = false;
-        const still = !veh || Math.abs(veh.speed) < 2.5, ram = veh && !c.leaving && !safe && d < 18 && Math.abs(veh.y - (c.y || 0)) < 2.5; let v0 = c.leaving ? 11 : TOP, ax, az;
+        const still = Math.abs(veh ? veh.speed : E.rides.speed) < 2.5, ram = veh && !c.leaving && !safe && d < 18 && Math.abs(veh.y - (c.y || 0)) < 2.5; let v0 = c.leaving ? 11 : TOP, ax, az;
         if (ram) { ax = goal.x; az = goal.z; v0 = Math.min(TOP, Math.max(8, Math.abs(veh.speed) + 6)) }
         else { const step = s + Math.sign(left || 1) * Math.max(4, Math.min(11, Math.abs(left))); ax = along ? line : step; az = along ? step : line; if (!R.last) v0 = Math.min(v0, Math.sqrt(70 + 18 * Math.max(0, Math.abs(left) - 7))) }
         if (!c.leaving && still && (R.last || ram)) v0 = Math.min(v0, Math.sqrt(14 * Math.max(0, (ram ? d : Math.abs(left)) - 7.5)));
@@ -117,7 +117,7 @@ export class Pursuit {
     shove(c, dx, dz) { if (!c.unit || this.E.blocked(c.x + dx, (c.y || 0) + .045, c.z + dz, .9)) return false; c.x += dx; c.z += dz; c.v *= .8; return true }
     // Wardens on foot run back to a car when the player drives off or gets far away.
     mount() {
-        const E = this.E, veh = E.getVehicle(), gone = veh && Math.abs(veh.speed) > 4 && !this.sheltered, on = E.cover.wardens.filter(p => p.state === 'hunt' && !p.dead), claims = c => on.filter(p => p.ride === c).length;
+        const E = this.E, veh = E.getVehicle(), gone = Math.abs(veh ? veh.speed : E.rides.speed) > 4 && !this.sheltered, on = E.cover.wardens.filter(p => p.state === 'hunt' && !p.dead), claims = c => on.filter(p => p.ride === c).length;
         for (const p of on) {
             if (p.ride && (!this.units.includes(p.ride) || Math.abs(p.ride.v) > 1 || !gone && p.dist < 25)) p.ride = null;
             if (!p.ride && !p.up && (gone && p.dist > 8 || p.dist > 45)) { let d = 32; for (const c of this.units) { const q = Math.hypot(c.x - p.x, c.z - p.z); if (q < d && Math.abs(c.v) < 1 && !c.leaving && c.crew.length + claims(c) < SEATS) { d = q; p.ride = c } } if (p.ride) p.seat = claims(p.ride) + p.ride.crew.length - 1 }
@@ -136,8 +136,8 @@ export class Pursuit {
         if (walk < BEATS) { const s = rnd(-18, 18), k = Math.random() < .5 ? 19.6 : -19.6, [x, z] = Math.random() < .5 ? [X + s, Z + k] : [X + k, Z + s]; if (hidden(x, z) && !E.blocked(x, .2, z, .3)) this.warden({ x, z, y: .16, ch, patrol: true, guard: true, speed: rnd(1.2, 1.5), state: 'think' }) }
     }
     // ---------- Gunfire ----------
-    speed() { const E = this.E, v = E.getVehicle(); return v ? Math.abs(v.speed) : E.pace() }
-    sees(x, y, z) { const E = this.E, pl = E.player; return E.clear(x, y, z, pl.x, pl.y + 1.2, pl.z) }
+    speed() { const E = this.E, v = E.getVehicle(); return v ? Math.abs(v.speed) : E.rides.on ? E.rides.speed : E.pace() }
+    sees(x, y, z) { const E = this.E, pl = E.player; return !E.rides.hidden(x, y, z) && E.clear(x, y, z, pl.x, pl.y + 1.2, pl.z) }
     // A warden stops, takes aim long enough for the player to notice, fires, and runs on. Life.hunt() holds still while p.aim is set.
     guns(dt) {
         const E = this.E, on = E.cover.wardens.filter(p => p.state === 'hunt' && !p.dead); let aiming = on.filter(p => p.aim > 0).length;

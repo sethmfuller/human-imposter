@@ -94,7 +94,7 @@ export class Weapons {
     }
     // Distance to the first moving car on a line, or the car the player left standing.
     traffic(o, d, limit) {
-        let t = limit; const own = this.E.getParked(), cars = own ? [...this.E.life.cars, { ...own, L: VEHICLES[own.type].L, W: VEHICLES[own.type].W }] : this.E.life.cars; for (const c of cars) { const s = Math.sin(c.yaw), q = Math.cos(c.yaw), x = o.x - c.x, z = o.z - c.z, L = c.L / 2, W = c.W / 2, r = this.E.rayAABB({ minX: -W, maxX: W, minY: .2, maxY: VEHICLES[c.type].H || 1.45, minZ: -L, maxZ: L }, { x: x * q - z * s, y: o.y - (c.y || 0), z: x * s + z * q }, { x: d.x * q - d.z * s, y: d.y, z: d.x * s + d.z * q }, t); if (r !== null && r < t) t = r } return t
+        let t = limit; const own = this.E.getParked(), cars = own ? [...this.E.life.cars, { ...own, L: VEHICLES[own.type].L, W: VEHICLES[own.type].W }] : this.E.life.cars; for (const c of cars) { if (c === this.E.rides.car) continue; const s = Math.sin(c.yaw), q = Math.cos(c.yaw), x = o.x - c.x, z = o.z - c.z, L = c.L / 2, W = c.W / 2, r = this.E.rayAABB({ minX: -W, maxX: W, minY: .2, maxY: VEHICLES[c.type].H || 1.45, minZ: -L, maxZ: L }, { x: x * q - z * s, y: o.y - (c.y || 0), z: x * s + z * q }, { x: d.x * q - d.z * s, y: d.y, z: d.x * s + d.z * q }, t); if (r !== null && r < t) t = r } return t
     }
     clearTo(p, x, y, z) { const o = this.o, d = V(x - o.x, y - o.y, z - o.z), l = d.length(); if (l < .05) return true; d.divideScalar(l); return !this.cast(o, d, l - .1, b => holds(b, p)) }
     // Whether the line of fire passes a standing person above the shoulders.
