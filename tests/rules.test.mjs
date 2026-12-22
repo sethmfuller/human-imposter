@@ -23,6 +23,7 @@ import {mix,chordAt,score,STEPS} from '../dist/music.js';
 import {review,keep,MAX} from '../dist/photo.js';
 import {OUTFITS,excused,Disguise,gossip,MAX_PAPERS} from '../dist/disguise.js';
 import {rounds} from '../dist/hide.js';
+import {pour,punctual,due,WAGES,LINE,ZONE,LATE as OVERDUE} from '../dist/jobs.js';
 import {PODIUM,AUDIENCE,HALL,ROOMS,MAYOR_SPOTS,hallLayout,buildHall,levelAt,isPrivate,inSession,handsAt} from '../dist/cityhall.js';
 
 const run=(c,s,...a)=>{let r=null;for(let t=0;t<s;t+=.1)r=c.tick(.1,...a)||r;return r};
@@ -230,3 +231,7 @@ test('clothes: put on in turn, kept by the wardens, sewn again by the tailor',()
 test('the embassy pays its bills from the safe, and a lawyer gets half of the money back',()=>{const w=new Wallet({cash:1000,safe:4500}),d=new Disguise(),a=new Arsenal(),s=new Supply(0);assert.equal(buy(good('scanner'),a,s,w,d),false);assert.equal(buy(good('tailor'),a,s,w,d),true);assert.deepEqual([w.cash,w.safe],[500,0]);assert.ok(d.up.includes('tailor'));assert.equal(buy(good('tailor'),a,s,w,d),false);assert.equal(w.lose(.5),250);assert.equal(w.cash,250)});
 test('rumours spread to whoever stands close, and are forgotten',()=>{const P=(x,o)=>({x,y:0,z:0,act:'idle',state:'act',...o}),a=P(0,{knows:{what:'shot',worn:null,until:10}}),b=P(1),c=P(9),w=P(.5,{warden:true});assert.equal(gossip([a,w,b,c],1,1,()=>0),1);assert.ok(b.knows&&!c.knows&&!w.knows);gossip([a,b],11,0);assert.ok(!a.knows&&!b.knows)});
 test('wardens search the nearest hiding places first, one each, and not twice',()=>{const p=[5,2,30,9].map(x=>({x,z:0})),at={x:0,z:0},w=[1,2,3,4];assert.deepEqual(rounds(p,w,at).map(q=>q?.x),[2,5,9,undefined]);assert.deepEqual(rounds(p,w.slice(0,1),at,new Set([p[1]])).map(q=>q.x),[5])});
+test('working like an alien calms people, working like a human does not',()=>{
+ assert.equal(pour(LINE),'perfect');assert.equal(pour(ZONE[0]),'good');assert.equal(pour(.9),'good');assert.equal(pour(.3),'poor');assert.equal(pour(1.1),'poor');assert.equal(punctual(-20),'perfect');assert.equal(punctual(0),'perfect');assert.equal(punctual(OVERDUE[0]+1),'good');assert.equal(punctual(OVERDUE[1]+1),'poor');
+ for(const w of Object.values(WAGES)){assert.ok(w.perfect[0]>w.good[0]&&w.good[0]>w.poor[0]);assert.ok(w.good[1]<0&&w.perfect[1]>w.poor[1]&&w.poor[1]>0)}assert.ok(due({x:0,z:0},{x:54,z:54})>10);
+});
