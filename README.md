@@ -22,6 +22,7 @@ Alternatively, run `python3 -m http.server 8000 --directory dist`.
 - `dist/weapons.js` — fists, pistol, explosive charges and restocking, machine gun and bazooka
 - `dist/store.js` — weapons and clothing stores, and improvements of the embassy: goods, prices and the counter
 - `dist/disguise.js`, `dist/hide.js`, `dist/jobs.js`, `dist/climb.js` — disguises and gossip, hiding places, undercover jobs, fire escapes
+- `dist/masonry.js`, `dist/wardrobe.js` — mouldings and roof machinery; uniforms, clothes, hats and glasses
 - `dist/scans.js`, `dist/probe.js`, `dist/grass.js` — photographed surfaces, live reflections, blades of grass
 - `dist/lessons.js` — what the first missions teach, and how much easier they are
 - `dist/music.js`, `dist/photo.js` — music that follows suspicion, photo mode

@@ -31,6 +31,8 @@ const limb=(rings,seg=9,deg=80)=>skin(rings.map(([y,rx,rz=rx,cz=0,cx=0])=>Array.
 const M=(x,y,z,sx=1,sy=1,sz=1,rx=0,ry=0,rz=0)=>new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz)),new THREE.Vector3(sx,sy,sz));
 const BOX=new THREE.BoxGeometry(1,1,1),CYL=new THREE.CylinderGeometry(.5,.5,1,26),SPH=new THREE.SphereGeometry(.5,10,8),LAMP=new THREE.SphereGeometry(.5,16,10);
 
+export {limb,crease,M as at,BOX,CYL,SPH};
+
 // ---------- Vehicles ----------
 // Body station: [z, half width, bottom, top]. Cabin station: [z, half width at belt, half width at top, belt, top].
 const bodyRing=([z,w,y0,y2])=>{const h=y2-y0,s=[[.80,0],[.965,.09],[1,.34],[.995,.62],[.955,.86],[.84,.97],[.45,1.012]];return[...s.map(([a,b])=>[w*a,y0+h*b,z]),...s.slice().reverse().map(([a,b])=>[-w*a,y0+h*b,z])]};

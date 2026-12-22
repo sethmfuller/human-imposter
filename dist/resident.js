@@ -4,6 +4,7 @@ import * as THREE from './three.module.min.js';
 import {U} from './gfx.js';
 import {Gait,bend} from './legs.js';
 import {J} from './poses.js';
+import {tailor,VERTEX,FRAGMENT,FINE,kitOf,PRINTS,gear,gearMaterial} from './wardrobe.js';
 
 const Y=new THREE.Vector3(0,1,0),X=new THREE.Vector3(1,0,0),DOWN=new THREE.Vector3(0,-1,0),Z=new THREE.Vector3(0,0,1);
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),smooth=(a,b,v)=>{const t=clamp((v-a)/(b-a));return t*t*(3-2*t)};
@@ -193,20 +194,22 @@ function skinWeights(g,M,index,passes){
 // The lighter meshes have no texture coordinates. `photo` holds the full model seen from the front and from the back, and is projected onto them.
 const HALF_W=.28,TALL=1.0016;
 // Designs with `colours` have them in the lighter meshes instead, as square roots, one for each point.
-function surface(M,src,u,photo){const jaw=M.jaw?.map(v=>v.toFixed(4)),R=M.lid.toFixed(4),points=!!M.colours&&!src;
+function surface(M,src,u,photo){const jaw=M.jaw?.map(v=>v.toFixed(4)),R=M.lid.toFixed(4),points=!!M.colours&&!src,W=M===TOURIST||M===SARA?tailor(M):null;
  const m=new THREE.MeshStandardMaterial(photo||points?{roughness:.75,metalness:0,side:THREE.DoubleSide,vertexColors:points}:{map:src.map,roughnessMap:src.roughnessMap,roughness:1,metalness:0});
  m.onBeforeCompile=s=>{Object.assign(s.uniforms,u,{uDay:U.day});if(photo)s.uniforms.uPhoto={value:photo};
-  s.vertexShader='varying vec3 vRest,vRestN;uniform float uTalk;uniform vec2 uLap;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
- vRest=position;vRestN=normal;${jaw?`{ float j=(1.-smoothstep(${jaw[0]},${jaw[1]},position.y))*smoothstep(${jaw[2]},${jaw[3]},position.y)*smoothstep(.0,.05,position.z);transformed.y-=j*uTalk*.0085; }`:''}${M.shape||''}`);
-  s.fragmentShader='varying vec3 vRest,vRestN;uniform float uDay,uLid,uTint;uniform vec3 uSkin,uShirt,uShorts,uBall,uEye;float gEye=0.,gSkin=0.;\n'+(photo?'uniform sampler2D uPhoto;\n':'')+s.fragmentShader
+  s.vertexShader='varying vec3 vRest,vRestN;uniform float uTalk;uniform vec2 uLap;\n'+(W?'uniform float uKit;'+W.define:'')+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+ vRest=position;vRestN=normal;${jaw?`{ float j=(1.-smoothstep(${jaw[0]},${jaw[1]},position.y))*smoothstep(${jaw[2]},${jaw[3]},position.y)*smoothstep(.0,.05,position.z);transformed.y-=j*uTalk*.0085; }`:''}${W?VERTEX:''}${M.shape||''}`);
+  s.fragmentShader='varying vec3 vRest,vRestN;uniform float uDay,uLid,uTint;uniform vec3 uSkin,uShirt,uShorts,uBall,uEye;float gEye=0.,gSkin=0.;\n'+(W?W.define+FRAGMENT:'')+(photo?'uniform sampler2D uPhoto;\n':'')+s.fragmentShader
    .replace('#include <color_fragment>','').replace('#include <map_fragment>',(points?'diffuseColor.rgb=vColor.rgb*vColor.rgb;':photo?`{ float h=vRest.y/${TALL},x=vRest.x/${(HALF_W*4).toFixed(2)};diffuseColor.rgb=mix(texture2D(uPhoto,vec2(.75-x,h)).rgb,texture2D(uPhoto,vec2(.25+x,h)).rgb,smoothstep(-.12,.12,vRestN.z)); }`:'#include <map_fragment>')+`
- { vec3 c=diffuseColor.rgb;float y=vRest.y,ax=abs(vRest.x),rg=c.r/max(c.g,.01);vec2 e=${M.eye};float face=step(.03,vRest.z),cover=1.;vec3 skin;${M.paint}
+ { vec3 c=diffuseColor.rgb;float y=vRest.y,ax=abs(vRest.x),rg=c.r/max(c.g,.01);vec2 e=${M.eye};float face=step(.03,vRest.z),cover=1.;vec3 skin;${M.paint}${W?'\n   if(uTint>0.)dress(c);':''}
    float lid=step(length(e),${R})*face*cover*step(${R}*(1.045-2.09*uLid),e.y)*step(.02,uLid);
    diffuseColor.rgb=mix(c,skin*(.65+.2*smoothstep(-.03,.03,e.y)),lid);gEye*=1.-lid;gSkin=max(gSkin,lid); }`)
-   .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=mix(mix(clamp(roughnessFactor,.35,1.),.46,gSkin*.7),.06,gEye);')
+   .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+ roughnessFactor=mix(mix(${W?'mix(clamp(roughnessFactor,.35,1.),.88,gCloth)':'clamp(roughnessFactor,.35,1.)'},.46,gSkin*.7),.06,gEye);`)
+   .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+(src?FINE:''))
    .replace('#include <opaque_fragment>',`{ float f=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);vec3 up=(viewMatrix*vec4(0.,1.,0.,0.)).xyz;float sky=.4+.6*clamp(dot(normal,up)*.5+.5,0.,1.);
    outgoingLight+=diffuseColor.rgb*gSkin*f*f*.20*(.15+.85*uDay);
-   outgoingLight+=(diffuseColor.rgb*.8+vec3(.08,.11,.15))*pow(f,3.5)*.42*sky*(.2+.8*uDay);${M.glow?` outgoingLight+=diffuseColor.rgb*gEye*${M.glow.toFixed(2)};`:''} }
+   outgoingLight+=(diffuseColor.rgb*.8+vec3(.08,.11,.15))*pow(f,3.5)*.42*sky*(.2+.8*uDay);${W?' roughness_=0.;outgoingLight+=diffuseColor.rgb*gShine*(.10+.5*(1.-uDay));'.replace(' roughness_=0.;',' '):''}${M.glow?` outgoingLight+=diffuseColor.rgb*gEye*${M.glow.toFixed(2)};`:''} }
  #include <opaque_fragment>`)};
  m.customProgramCacheKey=()=>'resident-'+M.file+!!src;return m
 }
@@ -234,7 +237,7 @@ export class Model{
 const UP_CLOSE=8,NEARBY=22;
 export class Resident{
  constructor(scene,model){this.scene=scene;this.model=model;this.D=new Map();this.G={L:new THREE.Matrix4(),R:new THREE.Matrix4()};this.grip=0;this.clock=0;this.level=-1;
-  const c=()=>({value:new THREE.Color(1,1,1)});this.u={uTalk:{value:0},uLap:{value:new THREE.Vector2()},uLid:{value:0},uTint:{value:1},uSkin:c(),uShirt:c(),uShorts:c(),uBall:c(),uEye:c()};this.id=new THREE.Quaternion();this.q=new THREE.Quaternion();this.q2=new THREE.Quaternion();this.yawI=new THREE.Quaternion();this.m=new THREE.Matrix4();this.root=new THREE.Matrix4();this.v=new THREE.Vector3();this.w=new THREE.Vector3();
+  const c=()=>({value:new THREE.Color(1,1,1)});this.u={uTalk:{value:0},uLap:{value:new THREE.Vector2()},uLid:{value:0},uTint:{value:1},uKit:{value:0},uPrint:{value:0},uExtra:c(),uSkin:c(),uShirt:c(),uShorts:c(),uBall:c(),uEye:c()};this.id=new THREE.Quaternion();this.q=new THREE.Quaternion();this.q2=new THREE.Quaternion();this.yawI=new THREE.Quaternion();this.m=new THREE.Matrix4();this.root=new THREE.Matrix4();this.v=new THREE.Vector3();this.w=new THREE.Vector3();
   this.sway={a:0,b:0,va:0,vb:0,p:new THREE.Vector3(),v:new THREE.Vector3(),on:false};this.build(model)}
  build(model){
   const M=model.table,B=this.B={},list=this.bones=[],group=this.group=new THREE.Group(),PAR=M.parent?{...PARENT,...M.parent}:PARENT;
@@ -254,6 +257,9 @@ export class Resident{
  // A new wearer: their colours, and a head and antennae of their own size.
  wear(p){this.p=p;const u=this.u;u.uTint.value=p.original?0:1;u.uSkin.value.copy(p.skin);u.uShirt.value.copy(p.top);u.uShorts.value.copy(p.bottom);u.uBall.value.copy(p.hair);u.uEye.value.copy(p.eye);
   const a=p.original?.5:p.seed*7.13%1,b=p.original?.5:p.seed*3.77%1;this.B.head.o.scale.setScalar((p.kid?1.22:.90+a*.22));for(const s of['_l','_r'])this.B['antenna'+s].o.scale.setScalar(.75+b*.5);
+  if(this.worn)for(const o of this.worn)o.removeFromParent();this.worn=[];
+  if(this.model.table===TOURIST||this.model.table===SARA){const o=p.original,kit=o?'':p.kit||'';u.uKit.value=kitOf(kit);u.uPrint.value=o||kit?0:p.print||0;u.uExtra.value.copy(p.over||p.hair);
+   for(const[bone,g]of gear(kit||(o?null:p.extra),p.over||p.hair,this.model.table)){const q=new THREE.Mesh(g,gearMaterial);q.frustumCulled=false;q.receiveShadow=true;this.B[bone].o.add(q);this.worn.push(q)}}
   this.wide=1+(p.wide-1)*.6;this.level=-1;this.sway.on=false;this.grip=0}
  // Levels overlap a little, so nobody flickers between two of them at the border.
  detail(d,allowFull){const k=this.level,a=UP_CLOSE*(k===0?1.12:1),b=NEARBY*(k>=0&&k<2?1.1:1),n=d<a&&allowFull?0:d<b?1:2;if(n!==k){this.level=n;this.bodies.forEach((q,i)=>q.visible=i===n)}}
@@ -412,7 +418,7 @@ export class Mayor extends Hexapod{
 
 // ---------- The crowd ----------
 export class Crowd{
- constructor(scene,renderer){this.scene=scene;this.renderer=renderer;this.models=[];this.loaded=false;this.used=new Map();this.failed=false;this.near=60;this.max=36;this.casts=false}
+ constructor(scene,renderer){this.scene=scene;this.renderer=renderer;this.models=[];this.loaded=false;this.used=new Map();this.failed=false;this.near=60;this.max=36;this.full=4;this.casts=false}
  get ready(){return this.loaded}
  // A design that fails to load leaves a gap in `models`; its wearers keep the simple body.
  async load(){for(const[i,t]of DESIGNS.entries())try{const m=await new Model(t).load(this.renderer);m.free=[];this.models[i]=m}catch(e){this.failed=true;console.warn('Modelled residents unavailable; using the simple bodies instead.',e)}this.loaded=this.models.some(m=>m)}
@@ -422,7 +428,7 @@ export class Crowd{
  lend(list){
   if(!this.ready)return;const near=list.filter(o=>o.p.plain&&this.models[o.p.look]&&(o.d<this.near||o.p.six)).sort((a,b)=>(b.p.warden-a.p.warden)||(!!(b.p.six||b.p.mayor)-!!(a.p.six||a.p.mayor))||a.d-b.d).slice(0,this.max),keep=new Set(near.map(o=>o.p));
   for(const[p,r]of this.used)if(!keep.has(p)){r.group.visible=false;this.used.delete(p);r.model.free.push(r)}
-  near.forEach(({p,d},i)=>{let r=this.used.get(p);if(!r){const m=this.models[p.look];r=m.free.pop();if(!r){r=new(m.table.six?Hexapod:m.table.mayor?Mayor:Resident)(this.scene,m)}r.wear(p);this.used.set(p,r)}r.detail(d,i<4);for(const q of r.bodies)q.castShadow=this.casts})
+  near.forEach(({p,d},i)=>{let r=this.used.get(p);if(!r){const m=this.models[p.look];r=m.free.pop();if(!r){r=new(m.table.six?Hexapod:m.table.mayor?Mayor:Resident)(this.scene,m)}r.wear(p);this.used.set(p,r)}r.detail(d,i<this.full);for(const q of r.bodies)q.castShadow=this.casts;if(r.worn)for(const q of r.worn){q.castShadow=this.casts;q.visible=d<34}})
  }
  of(p){return this.used.get(p)||null}
 }

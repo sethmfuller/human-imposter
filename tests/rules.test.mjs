@@ -1,3 +1,4 @@
+import {DRESS} from '../dist/life.js';import {KITS,kitOf,casual,PRINTS,EXTRAS,FRAGMENT} from '../dist/wardrobe.js';import {masonry} from '../dist/masonry.js';
 import * as THREE from '../dist/three.module.min.js';import {paneHit,gapAt} from '../dist/glass.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -258,3 +259,7 @@ test('blades of grass stay on the lawns near the player',()=>{
  const area=R=>R.reduce((s,r)=>s+(r.x1-r.x0)*(r.z1-r.z0),0);assert.equal(area(minus(l,{x0:2,x1:4,z0:1,z1:2})),38);assert.equal(area(minus(l,{x0:-5,x1:50,z0:-5,z1:50})),0);assert.deepEqual(minus(l,{x0:20,x1:30,z0:0,z1:4}),[l]);
 });
 test('car bodies bend gently: curves go through the stations and never beyond them',()=>{const rows=[[0,1,5],[1,2,5],[3,2,1],[4,0,0]],S=smooth(rows,4);assert.equal(S.length,13);rows.forEach((r,i)=>S[i*4].forEach((v,k)=>assert.ok(Math.abs(v-r[k])<1e-9)));for(const s of S){assert.ok(s[1]>=0&&s[1]<=2+1e-9);assert.ok(s[2]>=0&&s[2]<=5+1e-9)}});
+test('every job with a uniform has one that can be sewn',()=>{for(const[role,suit]of Object.entries(DRESS))if(suit!=='warden')assert.ok(kitOf(suit)>0,role+' '+suit);for(let k=1;k<KITS.length-1;k++)assert.ok(FRAGMENT.includes('k=='+k+')'),KITS[k])});
+test('clothes on days off belong to the person, and differ between people',()=>{const prints=new Set(),extras=new Set();for(let i=0;i<2000;i++){const s=i/20,a=casual(s);assert.deepEqual(a,casual(s));assert.ok(PRINTS[a.print]&&(a.extra===null||EXTRAS.includes(a.extra)));prints.add(a.print);extras.add(a.extra)}assert.equal(prints.size,PRINTS.length);assert.equal(extras.size,EXTRAS.length+1)});
+test('mouldings take the place of a box: one unit in size, closed, and without holes in their numbers',()=>{for(const[k,g]of Object.entries(masonry())){const p=g.attributes.position;assert.ok(g.attributes.uv,k);for(const a of[p,g.attributes.normal])for(const v of a.array)assert.ok(Number.isFinite(v),k);if(/fan|dish|louver/.test(k))continue;g.computeBoundingBox();for(const c of'xyz'){assert.ok(Math.abs(g.boundingBox.min[c]+.5)<1e-6&&Math.abs(g.boundingBox.max[c]-.5)<1e-6,k+c)}
+ const n=g.toNonIndexed().attributes.position,a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3();let v=0;for(let i=0;i<n.count;i+=3)v+=a.fromBufferAttribute(n,i).dot(b.fromBufferAttribute(n,i+1).cross(c.fromBufferAttribute(n,i+2)))/6;assert.ok(v>.3&&v<=1.0001,k+' '+v)}});
