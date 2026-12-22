@@ -55,6 +55,8 @@ You have 100 health. Wardens shoot during a chase, and moving cars hurt: both co
 
 You can ride in the back of a pickup: walk up to one that is waiting or moving slowly and press E. It takes you wherever the driver goes. People on the street can see you, and find it odd, unless you lie down with C. That also shakes off wardens. E or Space hops off.
 
+Trucks are better hiding places. Stand behind one that waits at a light and press E to force its back doors. Inside nobody sees you; C opens the doors a crack to look out. If somebody saw you get in, the wardens will stop the truck and search it.
+
 E talks, searches, drives, uses lifts, and opens and closes doors and shutters. Hospital, grocery and hotel doors open by themselves. Hold Q to mimic a resident. J opens your notebook.
 
 Saves from Sunbreak City are carried over; the oldest ones lose their list of removed pieces.

@@ -40,8 +40,9 @@ const HATCH={L:4.1,W:1.78,H:1.53,wb:[-1.25,1.25],wr:.325,body:[[-2.03,.66,.36,.6
 const SUV={L:4.75,W:1.94,H:1.80,wb:[-1.44,1.46],wr:.385,body:[[-2.37,.74,.44,.84],[-2.30,.88,.32,.98],[-2.0,.95,.27,1.05],[-1.0,.97,.26,1.12],[1.6,.97,.26,1.16],[2.2,.95,.28,1.16],[2.37,.88,.38,1.08]],cab:[[-1.12,.86,.82,1.08,1.12],[-.38,.87,.72,1.12,1.70],[.4,.87,.73,1.13,1.76],[1.75,.87,.72,1.14,1.72],[2.22,.85,.78,1.14,1.2]],roof:[-.34,1.78],rails:1};
 const PICKUP={L:5.3,W:1.96,H:1.80,wb:[-1.65,1.62],wr:.395,body:[[-2.65,.74,.46,.88],[-2.57,.90,.34,1.0],[-2.2,.96,.29,1.06],[-1.2,.97,.28,1.12],[.80,.97,.28,1.14],[.88,.97,.28,.78],[2.5,.96,.30,.78],[2.64,.93,.38,.76]],cab:[[-1.36,.86,.82,1.08,1.12],[-.66,.87,.72,1.12,1.70],[-.1,.87,.73,1.13,1.76],[.55,.87,.72,1.14,1.72],[.80,.86,.80,1.14,1.2]],roof:[-.62,.58],bed:1,deck:{half:.62,front:1.15,rear:2.25,floor:.80,rail:1.21}};
 const VAN={L:5.3,W:2.0,H:2.35,wb:[-1.7,1.6],wr:.36,body:[[-2.65,.78,.42,.90],[-2.56,.93,.30,1.04],[-2.2,.985,.24,1.14],[-1.75,.995,.24,1.22]],cab:[[-2.22,.90,.86,1.10,1.15],[-1.35,.93,.84,1.18,2.12],[-1.05,.93,.84,1.18,2.2]],box:[[-1.76,.995,.24,1.24],[-1.42,.995,.24,2.12],[-1.1,.995,.24,2.33],[2.45,.995,.24,2.35],[2.62,.97,.28,2.28],[2.65,.93,.32,2.2]]};
-export const VEHICLES={sedan:SEDAN,hatch:HATCH,suv:SUV,pickup:PICKUP,van:VAN,taxi:{...SEDAN,taxi:1},police:{...SEDAN,police:1},truck:{L:7.4,W:2.3,H:3.2,truck:1,wb:[-2.5,2.0],wr:.46},bus:{L:10.6,W:2.5,H:3.05,bus:1,wb:[-3.3,2.9],wr:.48},fire:{L:8.2,W:2.4,H:3.1,fire:1,wb:[-2.7,2.3],wr:.5}};
-export function buildVehicle(type){
+export const VEHICLES={sedan:SEDAN,hatch:HATCH,suv:SUV,pickup:PICKUP,van:VAN,taxi:{...SEDAN,taxi:1},police:{...SEDAN,police:1},truck:{L:7.4,W:2.3,H:3.2,truck:1,wb:[-2.5,2.0],wr:.46,hold:{half:.78,front:.1,rear:3.05,floor:.83,door:3.62,wide:2.24,high:2.33}},bus:{L:10.6,W:2.5,H:3.05,bus:1,wb:[-3.3,2.9],wr:.48},fire:{L:8.2,W:2.4,H:3.1,fire:1,wb:[-2.7,2.3],wr:.5}};
+// open: the truck as it drives in traffic, hollow and without its rear doors. Life draws those, because they move.
+export function buildVehicle(type,open=false){
  const s=VEHICLES[type],P=[],G=[],T=[],Lt=[],hw=s.W/2,hl=s.L/2;
  const box=(list,x,y,z,a,b,c,col,rx=0,ry=0,rz=0)=>list.push({g:BOX,m:M(x,y,z,a,b,c,rx,ry,rz),c:col}),cyl=(list,x,y,z,a,b,c,col,rx=0,ry=0,rz=0)=>list.push({g:CYL,m:M(x,y,z,a,b,c,rx,ry,rz),c:col});
  const strut=(list,a,b,w,d,col)=>{const u=new THREE.Vector3(...a),v=new THREE.Vector3(...b),q=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),v.clone().sub(u).normalize());list.push({g:BOX,m:new THREE.Matrix4().compose(u.clone().add(v).multiplyScalar(.5),q,new THREE.Vector3(w,u.distanceTo(v),d)),c:col})};
@@ -78,7 +79,12 @@ export function buildVehicle(type){
  }else if(s.truck){
   P.push({g:skin([[-3.68,.98,.5,1.3],[-3.6,1.08,.45,2.0],[-3.2,1.1,.42,2.42],[-2.0,1.1,.42,2.46],[-1.9,1.06,.46,2.4]].map(bodyRing),34)});
   box(G,0,1.86,-3.50,1.9,.72,.12,undefined,-.30);for(const k of[-1,1]){box(G,k*1.09,1.80,-2.85,.05,.62,.85);box(T,k*1.28,1.8,-3.3,.12,.5,.2,0x15181a);box(T,k*.55,.62,.9,.16,.22,5.4,0x222527);box(T,k*1.12,.72,.5,.04,.34,2.2,0x3a3e40)}
-  box(T,0,1.97,.98,2.3,2.45,5.3,0xe9e7e0);box(T,0,.78,.98,2.32,.08,5.32,0x777b7d);box(T,0,3.2,.98,2.32,.05,5.32,0x9a9d9f);box(T,0,1.97,3.64,.02,2.3,.02,0x444444);front(-3.67,.80,.78);back(3.64,.62,.9,.3,.14);box(T,0,.55,-3.66,2.1,.24,.14,0x17191b);box(T,0,1.1,-3.68,1.2,.24,.06,0x0d0f10)
+  if(open){const W=0xe9e7e0,I=0x9b8260;box(T,0,.775,.98,2.3,.06,5.3,0x5b4a36);box(T,0,3.165,.98,2.3,.06,5.3,W);box(T,0,1.97,-1.64,2.3,2.45,.06,W);
+   for(const k of[-1,1]){box(T,k*1.125,1.97,.98,.05,2.45,5.3,W);box(T,k*1.12,1.97,3.60,.06,2.45,.06,W);for(let i=0;i<5;i++)box(T,k*1.085,1.05+i*.44,.98,.03,.425,5.16,i%2?I:0x8a7150);for(let i=0;i<4;i++)box(T,k*1.06,1.97,-1.2+i*1.45,.03,2.3,.07,0x5d6265)}
+   box(T,0,1.97,-1.60,2.1,2.3,.02,0x8a7150);for(let i=0;i<9;i++)box(T,-.92+i*.23,.807,.98,.012,.012,5.2,0x33281c);
+   // Cargo at the front end: boxes the driver has never asked about.
+   box(T,-.62,1.18,-1.12,.84,.74,.8,0xb58c58);box(T,-.62,1.552,-1.12,.12,.012,.81,0xd8c79a);box(T,.42,1.08,-1.10,.98,.54,.84,0xa67d4a);box(T,.38,1.62,-1.14,.66,.52,.62,0xc09a66);box(T,.38,1.62,-.825,.30,.20,.012,0xf2efe4);box(T,-.6,1.80,-1.2,.5,.48,.5,0x4f6a72)}
+  else box(T,0,1.97,.98,2.3,2.45,5.3,0xe9e7e0);box(T,0,.78,.98,2.32,.08,5.32,0x777b7d);box(T,0,3.2,.98,2.32,.05,5.32,0x9a9d9f);if(!open)box(T,0,1.97,3.64,.02,2.3,.02,0x444444);front(-3.67,.80,.78);back(3.64,.62,.9,.3,.14);box(T,0,.55,-3.66,2.1,.24,.14,0x17191b);box(T,0,1.1,-3.68,1.2,.24,.06,0x0d0f10)
  }else if(s.fire){
   P.push({g:skin([[-4.08,1.05,.45,2.4],[-3.98,1.17,.40,2.7],[-3.6,1.2,.38,2.8],[-1.3,1.2,.38,2.8],[-1.2,1.16,.42,2.75]].map(bodyRing),34)});box(P,0,1.5,1.45,2.36,2.2,5.2);box(G,0,2.0,-4.02,2.0,.85,.12);
   for(const k of[-1,1]){box(G,k*1.19,2.0,-3.2,.05,.7,.95);box(G,k*1.19,2.0,-1.95,.05,.7,.95);box(T,k*1.19,1.2,0,.03,.10,8,0xf2efe4);for(let i=0;i<4;i++)box(T,k*1.185,1.75,-.55+i*1.25,.03,1.0,1.1,0xb9bdbf);box(T,k*.34,2.86,1.2,.08,.10,5.6,0xc9cccd)}
