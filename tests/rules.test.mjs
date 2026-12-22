@@ -1,4 +1,4 @@
-import * as THREE from '../dist/three.module.min.js';import {paneHit} from '../dist/glass.js';
+import * as THREE from '../dist/three.module.min.js';import {paneHit,gapAt} from '../dist/glass.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Cover,OFFENCES,shuffled} from '../dist/infiltration.js';
@@ -26,7 +26,7 @@ test('residents have alien names and something to say',()=>{assert.match(alienNa
 function embassy(){
  const l=embassyLayout(54,{name:'Market Quarter'}),ch={key:BLOCK.key,detail:true,l,parts:[],colliders:[],buildings:[],ns:'',nsCount:0},none=()=>{};
  const box=(x,y,z,w,h,d)=>({minX:x-w/2,maxX:x+w/2,minY:y-h/2,maxY:y+h/2,minZ:z-d/2,maxZ:z+d/2}),collider=(ch,...a)=>ch.colliders.push(box(...a));
- const part=(ch,name,x,y,z,w,h,d,c,o={})=>{const p={id:ch.key+':'+(ch.ns?ch.ns+ch.nsCount++:ch.parts.length),name,kind:o.kind,solid:o.solid!==false,...box(x,y,z,w,h,d)};if(p.solid)ch.colliders.push(p);ch.parts.push(p);o.b?.parts.push(p);return p};
+ const part=(ch,name,x,y,z,w,h,d,c,o={})=>{const p={id:ch.key+':'+(ch.ns?ch.ns+ch.nsCount++:ch.parts.length),name,kind:o.kind,solid:o.solid!==false,entries:[],...box(x,y,z,w,h,d)};if(p.solid)ch.colliders.push(p);ch.parts.push(p);o.b?.parts.push(p);return p};
  const prop=ch=>part(ch,'Prop',0,-9,0,0,0,0);
  buildEmbassy({part,collider,box:none,shape:none,floor:none,sign:none,addLight:none,hangDoor:none,tree:prop,lamp:prop,traffic:prop,car:prop,rand:()=>()=>.5},ch,l);return ch
 }
@@ -44,4 +44,8 @@ test('a bullet meets a pane only where the glass really is, whichever way it fac
  const o=new THREE.Vector3(0,1.5,0),d=new THREE.Vector3(0,0,-1),at=(e,limit=50)=>paneHit(e,slabTest,o,d,limit);
  for(const g of['box','pane']){assert.ok(Math.abs(at(glassEntry(0,1.5,-5,0,2,2,g))-5)<.05);assert.equal(at(glassEntry(1.2,1.5,-5,0,2,2,g)),null);assert.equal(at(glassEntry(0,1.5,-5,0,2,2,g),4),null);assert.equal(at(glassEntry(.5,1.5,-5,Math.PI/2,2,2,g)),null)}
  const t=at(glassEntry(0,1.5,-5,Math.PI/4,2,2));assert.ok(t>4.9&&t<5.1)
+});
+test('only a broken window that is big enough lets the player through',()=>{
+ const gap=(w,h,x=0,broken=true,yaw=0)=>{const e=glassEntry(0,2,0,yaw,w,h);e.broken=broken;return gapAt({window:true,broken:broken?1:0,entries:[e]},yaw?0:x,yaw?x:0,.32,1.73)};
+ assert.ok(Math.abs(gap(2,2.6).sill-.7)<.01);assert.ok(gap(2,2.6,.6));assert.ok(gap(2,2.6,.6,true,Math.PI/2));assert.equal(gap(2,2.6,.9),null);assert.equal(gap(2,2.6,0,false),null);assert.equal(gap(2,1.5),null);assert.equal(gap(.6,2.6),null)
 });

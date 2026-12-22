@@ -12,6 +12,17 @@ export function paneHit(e,rayAABB,o,d,limit){
  const t=e.batch.geometry==='pane'?.02:.5;return rayAABB({minX:-.5,maxX:.5,minY:-.5,maxY:.5,minZ:-t,maxZ:t},O,D,limit)
 }
 
+// The way through a wall left by a broken pane, for a body of radius r and height h: {sill, top, isX}, or null when it is too
+// small, or the body is not in line with it. Any distance through the wall counts; the caller knows where the wall is.
+export function gapAt(p,x,z,r,h){
+ if(!p?.broken||!p.window)return null;
+ for(const e of p.entries)if(e.broken){
+  const m=e.matrix.elements,half=i=>(Math.abs(m[i])+Math.abs(m[4+i])+(e.batch.geometry==='pane'?0:Math.abs(m[8+i])))/2,X=half(0),Y=half(1),Z=half(2),isX=X<Z,wide=isX?Z:X,off=Math.abs(isX?z-m[14]:x-m[12]);
+  if(wide>=r+.05&&2*Y>=h+.05&&off<=wide-r+.02)return{sill:m[13]-Y,top:m[13]+Y,isX}
+ }
+ return null
+}
+
 export class Shards{
  constructor(scene,floorAt){
   this.scene=scene;this.floorAt=floorAt;this.live=[];

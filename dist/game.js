@@ -1,6 +1,6 @@
 import * as THREE from './three.module.min.js';
 import {makeMaterials,Atmosphere,Post,U} from './gfx.js';
-import {GLASS} from './glass.js';
+import {GLASS,gapAt} from './glass.js';
 import {VEHICLES,buildVehicle,foliage,pineLayer,pane,prism} from './models.js';
 import {USES,assignUse,furnish,dressExterior,isOpen} from './purposes.js';
 import {Life} from './life.js';
@@ -98,12 +98,13 @@ function makeLayout(ix,iz){
 // Broken panes are saved with the removed parts, as the part's ID and which of its panes it is.
 const paneId=e=>e.p.id+'~'+e.p.entries.filter(q=>GLASS.has(q.batch.mat)).indexOf(e);
 function buildMeshes(ch,batches,group,shadows){
- const gone=removed.get(ch.key);
+ const gone=removed.get(ch.key),cracked=new Set();
  for(const b of batches.values()){
   const mesh=new THREE.InstancedMesh(geo[b.geometry],mats[b.mat],b.entries.length);mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  for(const e of b.entries){if(gone&&e.p&&GLASS.has(b.mat)&&gone.has(paneId(e))){e.broken=true;e.p.broken=(e.p.broken||0)+1}mesh.setMatrixAt(e.index,e.broken||e.p&&(!e.p.alive||e.p.occupied)?ZERO:e.matrix);mesh.setColorAt(e.index,e.color)}
+  for(const e of b.entries){if(gone&&e.p&&GLASS.has(b.mat)&&gone.has(paneId(e))){e.broken=true;e.p.broken=(e.p.broken||0)+1;cracked.add(e.p)}mesh.setMatrixAt(e.index,e.broken||e.p&&(!e.p.alive||e.p.occupied)?ZERO:e.matrix);mesh.setColorAt(e.index,e.color)}
   mesh.castShadow=shadows&&!['road','pave','grass','water','glow','ceiling','neon','screen','glass','window','lightpool','vlight'].includes(b.mat);mesh.receiveShadow=true;if(b.mat==='glass')mesh.renderOrder=3;if(b.mat==='lightpool')mesh.renderOrder=2;mesh.computeBoundingSphere();if(b.geometry==='door')mesh.boundingSphere.radius+=2;group.add(mesh);b.mesh=mesh;
  }
+ for(const p of cracked)visibility(p)
 }
 function batchFinalize(ch){buildMeshes(ch,ch.batches,ch.group,ch.detail);scene.add(ch.group)}
 function addLight(ch,x,y,z,b=null){ch.lights.push({x,y,z,b})}
@@ -344,7 +345,7 @@ function facade(ch,b,f,side,coord,len,py,h){
   const fw=style==='glass'?.07:.085;
   if(style==='glass'&&f>0){piece(u-seg/2,py+h/2,.16,.09,h,.14,trim,p,'metal')}
   else{for(const k of [-1,1]){piece(u+k*(ww/2-fw/2),Y,.05,fw,wh,.10,frame,p,'metal');piece(u,Y+k*(wh/2-fw/2),.05,ww,fw,.10,frame,p,'metal')}
-   if(f>0||house){piece(u,Y+(house?0:.12),.05,ww,.05,.07,frame,p,'metal');if(ww>1.5)piece(u,Y,.05,.05,wh,.07,frame,p,'metal')}else{piece(u,Y+wh*.27,.05,ww,.05,.08,frame,p,'metal');if(style==='industrial')for(const k of [-.25,.25])piece(u+k*ww,Y,.05,.05,wh,.07,frame,p,'metal')}
+   if(f>0||house){const n=p.entries.length;piece(u,Y+(house?0:.12),.05,ww,.05,.07,frame,p,'metal');if(ww>1.5)piece(u,Y,.05,.05,wh,.07,frame,p,'metal');for(const e of p.entries.slice(n))e.bar=true}else{piece(u,Y+wh*.27,.05,ww,.05,.08,frame,p,'metal');if(style==='industrial')for(const k of [-.25,.25])piece(u+k*ww,Y,.05,.05,wh,.07,frame,p,'metal')}
    piece(u,py+lo-.05,.20,ww+.22,.10,.22,trim,p,'concrete')}
   if(f>0&&(style==='stone'||style==='loft'||(style==='color'&&b.variant%2===0)))piece(u,Y+wh/2+.12,.19,ww+.30,.22,.12,trim,p,'concrete');
   if(style==='garden'&&!isX)for(const k of [-1,1])piece(u+k*(ww/2+.20),Y,.19,.34,wh+.05,.05,[0x3f5a46,0x2f4a63,0x7a3a30,0x4a4038,0x5d6f6a][b.variant],p,'wood');
@@ -472,7 +473,7 @@ function fragment(p,count=6){
  }
 }
 function visibility(p){
- const visible=p.alive&&!p.occupied;for(const e of p.entries){if(e.batch.mesh){e.batch.mesh.setMatrixAt(e.index,visible&&!e.broken?e.matrix:ZERO);e.batch.mesh.instanceMatrix.needsUpdate=true}}
+ const visible=p.alive&&!p.occupied;for(const e of p.entries){if(e.batch.mesh){e.batch.mesh.setMatrixAt(e.index,visible&&!e.broken&&!(e.bar&&p.broken)?e.matrix:ZERO);e.batch.mesh.instanceMatrix.needsUpdate=true}}
  for(const m of p.extra)m.visible=visible;renderer.shadowMap.needsUpdate=true
 }
 // A bullet takes out one pane and leaves the rest of its part standing. Repairing the part puts the glass back.
@@ -532,12 +533,16 @@ function localChunks(x=player.x,z=player.z,r=1){let a=[],cx=coord(x),cz=coord(z)
 function overlap(c,x,y,z,r=.33,h=EYE){return x+r>c.minX&&x-r<c.maxX&&z+r>c.minZ&&z-r<c.maxZ&&y+h>c.minY+.02&&y+.09<c.maxY}
 function activePart(p){return !p||p.alive&&!p.occupied}
 // Residents open doors for themselves, so their own checks pass doors=false.
+const STEP=.29;
 function blocked(x,y,z,r=.32,h=EYE,doors=true){
- for(const ch of localChunks(x,z,1)){if(doors)for(const o of ch.doors)if(!o.shutter&&doorShut(o)&&overlap(o.c,x,y,z,r,h))return true;for(const c of ch.colliders){if(!activePart(c.p)||c.door&&!doorShut(c.door))continue;if(overlap(c,x,y,z,r,h))return true}for(const c of ch.floors){if(!activePart(c.p)||c.maxY<y+.29||c.minY>y+h-.08)continue;if(overlap(c,x,y,z,r,h))return true}}
+ for(const ch of localChunks(x,z,1)){if(doors)for(const o of ch.doors)if(!o.shutter&&doorShut(o)&&overlap(o.c,x,y,z,r,h))return true;for(const c of ch.colliders){if(!activePart(c.p)||c.door&&!doorShut(c.door))continue;if(overlap(c,x,y,z,r,h)){const g=gapAt(c.p,x,z,r,h);if(!g||y+STEP<g.sill||y+h>g.top+.02)return true}}for(const c of ch.floors){if(!activePart(c.p)||c.maxY<y+.29||c.minY>y+h-.08)continue;if(overlap(c,x,y,z,r,h))return true}}
  return false
 }
 function floorAt(x,z,y,old){
- let highest=.035;for(const ch of localChunks(x,z,1))for(const f of ch.floors){if(!activePart(f.p))continue;if(x>=f.minX&&x<=f.maxX&&z>=f.minZ&&z<=f.maxZ&&f.maxY<=Math.max(y,old)+.31)highest=Math.max(highest,f.maxY)}return highest
+ let highest=.035;for(const ch of localChunks(x,z,1))for(const f of ch.floors){if(!activePart(f.p))continue;if(x>=f.minX&&x<=f.maxX&&z>=f.minZ&&z<=f.maxZ&&f.maxY<=Math.max(y,old)+.31)highest=Math.max(highest,f.maxY)}
+ // The sill of a broken window carries the player until they are clear of the wall on the other side.
+ for(const ch of localChunks(x,z,1))for(const c of ch.colliders)if(c.p?.broken&&activePart(c.p)&&x>c.minX-.34&&x<c.maxX+.34&&z>c.minZ-.34&&z<c.maxZ+.34){const g=gapAt(c.p,x,z,.32,EYE);if(g&&g.sill<=Math.max(y,old)+STEP)highest=Math.max(highest,g.sill)}
+ return highest
 }
 function ceiling(x,z,y,newY){for(const ch of localChunks(x,z,1))for(const f of ch.floors){if(!activePart(f.p))continue;if(x>f.minX&&x<f.maxX&&z>f.minZ&&z<f.maxZ&&y+EYE<=f.minY+.03&&newY+EYE>f.minY)return f.minY-EYE-.03}return null}
 const rayDir=new THREE.Vector3(),rayOrigin=new THREE.Vector3();
@@ -552,7 +557,7 @@ function pulseRingAt(c){
  const m=new THREE.Mesh(new THREE.RingGeometry(.88,1,48),new THREE.MeshBasicMaterial({color:0xffd393,side:THREE.DoubleSide,transparent:true,opacity:.8,depthWrite:false}));m.position.copy(c);m.rotation.x=-Math.PI/2;m.position.y+=.15;scene.add(m);rings.push({m,age:0})
 }
 function repair(center,dist){
- let n=0;for(const ch of localChunks(center.x,center.z,2))for(const p of ch.parts){if(p.alive&&!p.broken||p.occupied||Math.hypot(p.x-center.x,p.y-center.y,p.z-center.z)>dist)continue;if(p.alive){if(mend(p))n++;continue}if(p.collider&&overlap(p.collider,player.x,player.y,player.z,.45,EYE))continue;if(setAlive(p,true,false,false))n++}
+ let n=0;for(const ch of localChunks(center.x,center.z,2))for(const p of ch.parts){if(p.alive&&!p.broken||p.occupied||Math.hypot(p.x-center.x,p.y-center.y,p.z-center.z)>dist)continue;if(p.collider&&overlap(p.collider,player.x,player.y,player.z,.45,EYE))continue;if(p.alive){if(mend(p))n++;continue}if(setAlive(p,true,false,false))n++}
  if(n){for(let i=collapseQueue.length-1;i>=0;i--){const q=collapseQueue[i];if(Math.hypot(q.b.x-center.x,q.b.z-center.z)<dist+5){q.b.collapsing=false;collapseQueue.splice(i,1)}}sound('repair');notify(n+' section'+(n===1?'':'s')+' restored')}else notify('No removed sections nearby')
 }
 function useTool(){

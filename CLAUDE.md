@@ -86,6 +86,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - Fists affect people only. The pistol also breaks window glass, one pane at a time. Charges are the only thing that damages anything else, through `setAlive()`; keep it that way.
 - Panes are entries of a part with material `glass` or `window`. `breakPane()` hides one and `mend()` puts them back; `setAlive()`, Repair and Restore world call `mend()`. A broken pane is saved among the removed parts as `partID~n`, so do not reorder the panes within a part.
 - `Weapons.trace()` follows a bullet: it flies on through glass in parts marked `p.window` (facades, glass doors, embassy windows, bus shelters) and can hit somebody behind it. Glass on furniture breaks but does not let it through.
+- The player can jump through a broken pane that is wide and tall enough (`gapAt()`): `blocked()` lets them pass once they are level with the sill, and `floorAt()` makes the sill a step. Entries marked `bar` (glazing bars) vanish with the glass.
 - Only glass makes a sound when a bullet hits it. Cars (any part with `carPaint`) get a brighter spark and no dust.
 - Charges are limited to `MAX_CHARGES` and refilled only at the crate in the embassy's weapons room (`ch.supply`, set in `embassy.js`), or by starting a new world. The weapons room keeps the name `operations` in the tables, because saved damage depends on it.
 - `Life.down()` takes a person out: state `down`, on the ground for 14 seconds, then removed. Code that looks for people must skip that state.
