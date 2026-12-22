@@ -79,7 +79,7 @@ export function makeMaterials(renderer,scans={}){
  m.carpet=surf('carpet',1,.98,0,2,256,(c,h,n)=>{noise(c,n,[214,212,208],24);noise(h,n,[128,128,128],90)});
  m.ceiling=std({roughness:.95,emissive:0xfff3e0,emissiveIntensity:.12});m.rubber=std({roughness:.9});m.plain=std({roughness:.6});m.ceramic=std({roughness:.12});
  m.chrome=std({roughness:.16,metalness:1});
- m.carPaint=new THREE.MeshPhysicalMaterial({roughness:.42,metalness:.22,clearcoat:1,clearcoatRoughness:.05});
+ m.carPaint=new THREE.MeshPhysicalMaterial({roughness:.42,metalness:.22,specularIntensity:.25,clearcoat:.5,clearcoatRoughness:.05}); // the clear coat mirrors the street; the paint under it must keep its colour;
  m.glow=std({emissive:0xffe2b4,emissiveIntensity:.8,roughness:.5});
  m.screen=std({color:0xffffff,emissive:0xffffff,emissiveIntensity:.8,roughness:.3});tintEmissive(m.screen);
  m.neon=std({color:0xffffff,emissive:0xffffff,emissiveIntensity:1.6,roughness:.4});tintEmissive(m.neon);
@@ -93,7 +93,7 @@ export function makeMaterials(renderer,scans={}){
  m.cosy=m.paint.clone();m.cosy.onBeforeCompile=m.paint.onBeforeCompile;m.cosy.emissive.set(0xffffff);cosy(m.cosy,m.paint.customProgramCacheKey());
  m.rock=surf('rock',6,.95,0,3,512,(c,h,n)=>{noise(c,n,[164,155,147],16);noise(h,n,[120,120,120],40);blotch(c,n,60,12,90,['rgba(64,50,44,.22)','rgba(226,206,180,.16)']);blotch(h,n,150,6,60,['rgba(235,235,235,.32)','rgba(14,14,14,.36)']);for(let i=0;i<46;i++){let x=R()*n,y=R()*n;for(const[g,st,w]of[[c,'rgba(40,30,28,.34)',1.6],[h,'rgba(0,0,0,.6)',3]]){g.strokeStyle=st;g.lineWidth=w;const k=rng(i*31+9);let a=x,b=y;g.beginPath();g.moveTo(a,b);for(let q=0;q<7;q++){a+=(k()-.5)*26;b+=k()*30;g.lineTo(a,b)}g.stroke()}}});
  // Reflections of the surroundings, see probe.js.
- for(const[k,v]of Object.entries({carPaint:1,chrome:1.1,metal:.9,water:1,marble:.8,ceramic:.8,tiles:.8,glass:1.15,window:1}))m[k].userData.probe=v;
+ for(const[k,v]of Object.entries({carPaint:.85,chrome:1.1,metal:.9,water:1,marble:.8,ceramic:.8,tiles:.8,glass:1.15,window:1}))m[k].userData.probe=v;
  m.bark=scans.bark?worldUV(scanned(std({roughness:.95}),scans.bark),scans.bark.tile):m.concrete;
  outdoors(m,renderer,scans);
  m.ground=groundMaterial(m);m.falls=fallsMaterial();m.salon=windowMaterial(true);m.leaflit=leafMaterial(renderer,true,scans.leaves);embassyMaterials(m,std);

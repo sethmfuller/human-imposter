@@ -60,7 +60,7 @@ function texture(size,draw,repeat=1){const c=document.createElement('canvas');c.
 // The photographs of surfaces come first; the city is built with them.
 const scans=await loadScans(renderer,k=>$('loadbar').style.transform=`scaleX(${k})`);$('loadingText').textContent='Building the city they copied…';
 const mats=makeMaterials(renderer,scans);
-mats.vtrim=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.35});mats.cglass=new THREE.MeshStandardMaterial({color:0x0c1114,roughness:.05,metalness:.2,envMapIntensity:1.3});mats.cglass.userData.probe=1.2;
+mats.vtrim=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.35});mats.cglass=new THREE.MeshStandardMaterial({color:0x0c1114,roughness:.05,metalness:.2,envMapIntensity:1.3});mats.cglass.userData.probe=.9;
 mats.vlight=mats.neon.clone();mats.vlight.onBeforeCompile=mats.neon.onBeforeCompile;mats.vlight.customProgramCacheKey=mats.neon.customProgramCacheKey;mats.vlight.vertexColors=true;mats.vlight.emissiveIntensity=.5;
 const geo={box:new THREE.BoxGeometry(1,1,1),cyl:new THREE.CylinderGeometry(.5,.5,1,16),cone:new THREE.ConeGeometry(.5,1,16),sphere:new THREE.IcosahedronGeometry(.5,1),ball:new THREE.SphereGeometry(.5,12,8),trunk:new THREE.CylinderGeometry(.34,.5,1,9),roof:new THREE.ConeGeometry(.707,1,4).rotateY(Math.PI/4),plane:new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),tile:new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),pane:pane(),prism:prism(),leaf:foliage(64,.45,77),leaflo:foliage(11,.86,31),pine:pineLayer(91)};
 geo.door=geo.box; // Same box, but its own batch: moving doors then re-upload only a few matrices.
