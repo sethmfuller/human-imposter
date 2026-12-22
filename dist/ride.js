@@ -66,7 +66,8 @@ export class Rides{
   const f=this.force,E=this.E,pl=E.player;if(!f)return;const[u,v]=toCar(f.c,pl.x,pl.z);
   if(!E.life.cars.includes(f.c)||E.getVehicle()||!atDoors(VEHICLES[f.c.type].hold,u,v,f.c.v,true)){this.force=null;E.notify('The truck got away.');return}
   f.t+=dt;if((f.tick-=dt)<=0){f.tick=.55;E.sound('set',.8)}if(f.t<FORCE)return;
-  this.force=null;E.sound('carOpen');f.c.wait=1.1;this.swing(f.c,1);E.cover.event('breakin',pl.x,pl.z);const seen=E.cover.story&&E.cover.watch>0;this.board(f.c);
+  this.force=null;E.sound('carOpen');f.c.wait=1.1;this.swing(f.c,1);// In a hi-vis vest, whoever opens the repair truck belongs to it.
+  const mate=f.c===E.crew.truck&&E.cover.me.as==='vest';if(!mate)E.cover.event('breakin',pl.x,pl.z);const seen=!mate&&E.cover.story&&E.cover.watch>0;this.board(f.c);
   if(seen){this.on.report=REPORT;E.notify('Somebody saw you get in. They are telling the wardens.')}
  }
  // A truck that was reported is stopped, and the first warden to reach it opens the doors.

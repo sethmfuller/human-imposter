@@ -184,6 +184,9 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `held()` lists what must wait: pieces where the player or their car stands, the whole building the player is in, and buildings still collapsing. Never repair around the player, or they are walled in.
 - Damaged blocks without detail nearby are forgotten after `AWAY` seconds (`forget()` in `game.js`); they are drawn whole anyway. The embassy's estate is never repaired: aliens do not enter it. River valleys are only repaired this way.
 
+- `job.guards` are wardens at repairs of `SITE` pieces or more, in story mode; they have `p.site` until the crew leaves. `Life.news()` lets residents talk about damage (`E.removed`) and recent repairs (`crew.mended`) on their block.
+- `crew.truck` is the last truck sent, also after it has become ordinary traffic. The mission of kind `ride` counts the metres the player spends hidden in it.
+
 ### Riding along
 - A vehicle with a `deck` in `VEHICLES` (the pickup) can be climbed on. Deck sizes are in the car's own metres: `u` to its right, `v` to its rear, as in `toCar()`.
 - Parked ones count too, and so does the one the player drove: `rides.standing()` lists them, and `take()` turns one into an entry of `life.cars` when the player climbs in. At the cab of a parked pickup E still drives it (`beside()`).

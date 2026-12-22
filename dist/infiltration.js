@@ -46,15 +46,15 @@ export class Infiltration{
  need(){return this.mission.steps?.length||this.mission.n||1}
  // The step of an errand the player is at.
  get task(){return this.mission.kind==='errand'?this.mission.steps[this.s.progress]:null}
- advance(kind,n=1){if(!this.story||this.mission.kind!==kind)return;this.s.progress=Math.min(this.need(),this.s.progress+n);if(this.s.progress>=this.need()-1e-6)this.complete();else if(kind!=='mimic')this.save();this.render()}
+ advance(kind,n=1){if(!this.story||this.mission.kind!==kind)return;this.s.progress=Math.min(this.need(),this.s.progress+n);if(this.s.progress>=this.need()-1e-6)this.complete();else if(kind!=='mimic'&&kind!=='ride')this.save();this.render()}
  complete(extra){const m=this.mission;this.s.mission++;this.s.progress=0;this.s.recent=[];this.s.target=null;this.search=0;this.save();this.G.sound('good');this.G.speak({name:m.title,what:'Complete',line:extra||m.done},8);this.brief=9;this.render()}
  target(){ // the building the current mission points at; the same one until the mission ends
-  const m=this.mission;if(m.kind==='choice')return{x:this.G.home.x,z:this.G.home.z,name:'Sunbreak Plaza',home:true};if(m.kind==='errand'||m.kind==='applaud')return this.hall();if(m.kind!=='intel')return null;
+  const m=this.mission;if(m.kind==='choice')return{x:this.G.home.x,z:this.G.home.z,name:'Sunbreak Plaza',home:true};if(m.kind==='errand'||m.kind==='applaud')return this.hall();if(m.kind==='ride'){const t=this.G.truck();return t&&!t.in?{x:t.x,y:3.6,z:t.z,name:'Repair truck'}:null}if(m.kind!=='intel')return null;
   if(!this.s.target||this.s.target.use!==m.use){const t=this.G.nearest(m.use);if(!t)return null;this.s.target={use:m.use,...t};this.save()}return this.s.target
  }
  // City Hall is the same in every world. Errands lead to a place in it, or to the mayor.
  hall(){const h=this.G.hall,a=this.task?.at,m=a==='mayor'?this.G.people().find(p=>p.mayor&&p.state!=='down'):null;return{x:h.x+(m?m.x-h.x:Array.isArray(a)?a[0]:0),y:m?m.y+1.3:1.9,z:h.z+(m?m.z-h.z:Array.isArray(a)?a[1]:a?12:-17),name:'City Hall',hall:true,near:a==='mayor'?!!m:!!a&&this.G.hall.near()}}
- point(){const t=this.target();if(!t)return null;if(t.hall)return t;if(t.home)return{x:t.x,y:1.2,z:t.z,name:t.name,near:true};const b=this.G.buildingAt(t),L=b?.rooms[0]?.spots?.filter(s=>!s.staff&&s.ax!==undefined);if(L?.length){const s=L[(t.i*7+this.s.mission*5)%L.length];return{x:s.ax,y:b.floors[0]+1.15,z:s.az,name:t.name,near:true}}return{x:t.x,y:2,z:t.z,name:t.name,near:!!b}}
+ point(){const t=this.target();if(!t)return null;if(t.hall||this.mission.kind==='ride')return t;if(t.home)return{x:t.x,y:1.2,z:t.z,name:t.name,near:true};const b=this.G.buildingAt(t),L=b?.rooms[0]?.spots?.filter(s=>!s.staff&&s.ax!==undefined);if(L?.length){const s=L[(t.i*7+this.s.mission*5)%L.length];return{x:s.ax,y:b.floors[0]+1.15,z:s.az,name:t.name,near:true}}return{x:t.x,y:2,z:t.z,name:t.name,near:!!b}}
  // ---------- Clothes ----------
  change(){
   if(!this.story)return;const m=this.me;if(!m.own.length){this.G.notify('You only have your own clothes. Uniforms come off people who lie down, or from a clothing store.');return}
@@ -114,7 +114,7 @@ export class Infiltration{
   if((this.clock-=dt)<=0){this.clock=.2;this.perceive()}
   const off=[],st=G.state();if(st.running&&!c.exposed)off.push('run');if(st.riding)off.push('ride');if(st.guilty)off.push('vault');if(st.tool)off.push('tool');const b=st.building;if(b){if(b.use==='house')off.push('home');else if(!G.isOpen(b.use))off.push('closed')}if(st.private&&!this.task?.search)off.push('records');
   if(this.stare>3)off.push('close');if(this.known&&c.value<60)off.push('known');
-  this.time+=dt;if(this.me.blown>0)this.me.blown-=dt;c.gentle=OUTFITS[this.me.as]?.calm||1;c.need=this.me.up.includes('scanner')?5:8;this.colleague(dt);
+  this.time+=dt;if(this.me.blown>0)this.me.blown-=dt;c.gentle=OUTFITS[this.me.as]?.calm||1;c.need=this.me.up.includes('scanner')?5:8;this.colleague(dt);if(this.mission.kind==='ride'){const t=G.truck();if(t?.in)this.advance('ride',t.speed*dt)}
   // Search
   if(this.search){const t=this.point();if(!t||Math.hypot(t.x-pl.x,t.z-pl.z)>2.3||c.exposed)this.search=0;else{off.push('search');this.search+=dt;if(this.search>=3.5){this.search=0;this.task?this.did():this.complete()}}}
   // Mimic
@@ -166,7 +166,7 @@ export class Infiltration{
   $('coverWhy').textContent=c.exposed?(this.watch?'They can see you':'Hidden · '+Math.max(1,Math.ceil(c.need-c.hidden))+' s'):this.mimicking?'Copying: '+this.G.describe(this.mimicking):c.why||(this.watch>this.cams?this.watch-this.cams+(this.watch-this.cams>1?' residents see you':' resident sees you'):this.cams?'A security camera sees you':'Nobody is watching');
   $('outfit').textContent=this.me.worn?OUTFITS[this.me.worn].name+(this.me.blown>0?' · doubted':''):'Your own clothes';$('missionTitle').textContent=m.title;$('missionGoal').textContent=this.goal();const n=this.need();$('missionBar').style.width=(this.search?this.search/3.5:s.progress/n)*100+'%'
  }
- goal(){const m=this.mission,k=Math.floor(this.s.progress),n=m.n;switch(m.kind){case'talk':return`Talk to residents · ${k}/${n}`;case'observe':return`Record different behaviours · ${k}/${n}`;case'learn':return`Learn customs by talking · ${k}/${n}`;case'mimic':return`Hold Q or Mimic near a busy resident · ${k}/${n} s`;case'check':return`Answer checks correctly · ${k}/${n}`;case'errand':return this.task.goal;case'applaud':return`Clap in the crowd at City Hall · ${k}/${n}`;case'choice':return'Go to Sunbreak Plaza and use the transmitter';default:return'Search '+(this.target()?.name||'the building')}}
+ goal(){const m=this.mission,k=Math.floor(this.s.progress),n=m.n;switch(m.kind){case'talk':return`Talk to residents · ${k}/${n}`;case'observe':return`Record different behaviours · ${k}/${n}`;case'learn':return`Learn customs by talking · ${k}/${n}`;case'mimic':return`Hold Q or Mimic near a busy resident · ${k}/${n} s`;case'check':return`Answer checks correctly · ${k}/${n}`;case'errand':return this.task.goal;case'ride':{const t=this.G.truck();return t?.in?`Stay hidden in the truck · ${k}/${n} m`:t?'Force the back doors of the repair truck':'Damage something and wait for the repair crew'}case'applaud':return`Clap in the crowd at City Hall · ${k}/${n}`;case'choice':return'Go to Sunbreak Plaza and use the transmitter';default:return'Search '+(this.target()?.name||'the building')}}
  notebook(){
   const s=this.s,el=(t,x,c)=>{const e=document.createElement(t);e.textContent=x;if(c)e.className=c;return e},J=$('journalBody');J.replaceChildren();
   J.append(el('h3','Current mission'),el('p',this.mission.title+'. '+this.mission.brief),el('h3','Customs '+s.learned.length+' / '+CUSTOMS.length));
