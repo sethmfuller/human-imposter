@@ -1,3 +1,4 @@
+import * as THREE from '../dist/three.module.min.js';import {paneHit} from '../dist/glass.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Cover,OFFENCES,shuffled} from '../dist/infiltration.js';
@@ -37,3 +38,10 @@ test('charges run out and only a refill brings them back',()=>{const s=new Suppl
 test('saved charges are restored, and saves without them start full',()=>{assert.equal(new Supply(2).left,2);assert.equal(new Supply(0).left,0);for(const bad of[undefined,null,NaN,'3',99])assert.equal(new Supply(bad).left,MAX_CHARGES);assert.equal(new Supply(-4).left,0)});
 test('the embassy has a charge crate to restock from',()=>assert.equal(embassy().supply?.id,BLOCK.key+':embassy/operations.charges#0'));
 test('wardens reach the gate from anywhere without crossing the embassy grounds',()=>{for(let a=0;a<6.28;a+=.2)for(const r of[26,45]){let x=Math.cos(a)*r,z=54+Math.sin(a)*r,n=0;const[gx,gz]=gatePost(54,0);assert.ok(!onGrounds(gx,gz,54,.4));while(Math.hypot(gx-x,gz-z)>.4){const[tx,tz]=around(x,z,gx,gz,54),d=Math.hypot(tx-x,tz-z);x+=(tx-x)/d*.25;z+=(tz-z)/d*.25;assert.ok(!onGrounds(x,z,54,.4),'crossed at '+x+','+z);assert.ok(n++<800,'never arrived from angle '+a)}}});
+const glassEntry=(x,y,z,yaw,w,h,geometry='box')=>({matrix:new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),yaw),new THREE.Vector3(w,h,geometry==='pane'?1:.03)),batch:{geometry}});
+const slabTest=(b,o,d,limit)=>{let a=0,z=limit;for(const k of['x','y','z']){const K=k.toUpperCase();if(Math.abs(d[k])<1e-6){if(o[k]<b['min'+K]||o[k]>b['max'+K])return null;continue}const p=(b['min'+K]-o[k])/d[k],q=(b['max'+K]-o[k])/d[k];a=Math.max(a,Math.min(p,q));z=Math.min(z,Math.max(p,q));if(a>z)return null}return a};
+test('a bullet meets a pane only where the glass really is, whichever way it faces',()=>{
+ const o=new THREE.Vector3(0,1.5,0),d=new THREE.Vector3(0,0,-1),at=(e,limit=50)=>paneHit(e,slabTest,o,d,limit);
+ for(const g of['box','pane']){assert.ok(Math.abs(at(glassEntry(0,1.5,-5,0,2,2,g))-5)<.05);assert.equal(at(glassEntry(1.2,1.5,-5,0,2,2,g)),null);assert.equal(at(glassEntry(0,1.5,-5,0,2,2,g),4),null);assert.equal(at(glassEntry(.5,1.5,-5,Math.PI/2,2,2,g)),null)}
+ const t=at(glassEntry(0,1.5,-5,Math.PI/4,2,2));assert.ok(t>4.9&&t<5.1)
+});

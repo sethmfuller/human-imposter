@@ -1,5 +1,6 @@
 import * as THREE from './three.module.min.js';
 import {makeMaterials,Atmosphere,Post,U} from './gfx.js';
+import {GLASS} from './glass.js';
 import {VEHICLES,buildVehicle,foliage,pineLayer,pane,prism} from './models.js';
 import {USES,assignUse,furnish,dressExterior,isOpen} from './purposes.js';
 import {Life} from './life.js';
@@ -94,10 +95,13 @@ function makeLayout(ix,iz){
  bs.forEach((b,i)=>{b.lotZ=b.z-z;b.i=i;assignUse(b,i,ix,iz,b.style,hash)});
  return {ix,iz,x,z,theme:t,park,bs,landmark:ix===0&&iz===0?'Sunbreak Plaza':pick(r,landmarks)}
 }
+// Broken panes are saved with the removed parts, as the part's ID and which of its panes it is.
+const paneId=e=>e.p.id+'~'+e.p.entries.filter(q=>GLASS.has(q.batch.mat)).indexOf(e);
 function buildMeshes(ch,batches,group,shadows){
+ const gone=removed.get(ch.key);
  for(const b of batches.values()){
   const mesh=new THREE.InstancedMesh(geo[b.geometry],mats[b.mat],b.entries.length);mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  for(const e of b.entries){mesh.setMatrixAt(e.index,e.p&&(!e.p.alive||e.p.occupied)?ZERO:e.matrix);mesh.setColorAt(e.index,e.color)}
+  for(const e of b.entries){if(gone&&e.p&&GLASS.has(b.mat)&&gone.has(paneId(e))){e.broken=true;e.p.broken=(e.p.broken||0)+1}mesh.setMatrixAt(e.index,e.broken||e.p&&(!e.p.alive||e.p.occupied)?ZERO:e.matrix);mesh.setColorAt(e.index,e.color)}
   mesh.castShadow=shadows&&!['road','pave','grass','water','glow','ceiling','neon','screen','glass','window','lightpool','vlight'].includes(b.mat);mesh.receiveShadow=true;if(b.mat==='glass')mesh.renderOrder=3;if(b.mat==='lightpool')mesh.renderOrder=2;mesh.computeBoundingSphere();if(b.geometry==='door')mesh.boundingSphere.radius+=2;group.add(mesh);b.mesh=mesh;
  }
 }
@@ -187,7 +191,7 @@ function streetProps(ch,l){
  }
 }
 const cyl=(ch,p,x,y,z,a,h,c,m='metal')=>shape(ch,x,y,z,a,h,a,c,'cyl',m,p);
-function shelter(ch,x,z){const p=part(ch,'Bus shelter',x,1.3,z-.6,3.8,2.6,.2,0x33383b,{kind:'prop'});for(const k of [-1.85,1.85])for(const a of [-.6,.5])box(ch,x+k,1.3,z+a,.08,2.3,.08,0x2b2f32,p,'metal');box(ch,x,2.5,z-.05,4.1,.10,1.6,0x2b2f32,p,'metal');box(ch,x,1.35,z-.62,3.6,1.9,.03,0xdff2f4,p,'glass');box(ch,x-1.85,1.35,z-.1,.03,1.7,.9,0xffffff,p,'screen');box(ch,x+.3,.62,z-.35,2.4,.06,.40,0x9b7550,p,'wood');for(const k of [-.6,.3,1.2])ch.spots.push(outdoorSpot(x+k,z-.30,0,'wait',.62,.8,p));for(const k of [-.9,1.4])ch.spots.push(outdoorSpot(x+k,z+.55,0,'phone',0,0,p));sign(ch,'BUS · 14',x+2.35,2.5,z+.5,.8,.34,'#1d4f8c','#ffffff');box(ch,x+2.35,1.35,z+.48,.06,2.4,.06,0x8c9194,p,'metal')}
+function shelter(ch,x,z){const p=part(ch,'Bus shelter',x,1.3,z-.6,3.8,2.6,.2,0x33383b,{kind:'prop'});p.window=true;for(const k of [-1.85,1.85])for(const a of [-.6,.5])box(ch,x+k,1.3,z+a,.08,2.3,.08,0x2b2f32,p,'metal');box(ch,x,2.5,z-.05,4.1,.10,1.6,0x2b2f32,p,'metal');box(ch,x,1.35,z-.62,3.6,1.9,.03,0xdff2f4,p,'glass');box(ch,x-1.85,1.35,z-.1,.03,1.7,.9,0xffffff,p,'screen');box(ch,x+.3,.62,z-.35,2.4,.06,.40,0x9b7550,p,'wood');for(const k of [-.6,.3,1.2])ch.spots.push(outdoorSpot(x+k,z-.30,0,'wait',.62,.8,p));for(const k of [-.9,1.4])ch.spots.push(outdoorSpot(x+k,z+.55,0,'phone',0,0,p));sign(ch,'BUS · 14',x+2.35,2.5,z+.5,.8,.34,'#1d4f8c','#ffffff');box(ch,x+2.35,1.35,z+.48,.06,2.4,.06,0x8c9194,p,'metal')}
 function cart(ch,x,z,q){const c=pick(q,[0xc8402c,0x2f7a6a,0xd9952a]),p=part(ch,'Food cart',x,1,z,2.0,2.0,1.0,c,{kind:'prop'});box(ch,x,.75,z,2.0,.85,.95,c,p,'plain');box(ch,x,1.20,z,2.1,.05,1.05,0xc9cdcf,p,'chrome');for(const k of [-.7,.7]){shape(ch,x+k,.32,z+.42,.5,.08,.5,0x17191b,'cyl','rubber',p,Math.PI/2);cyl(ch,p,x+k,1.75,z,.04,1.1,0xc9cdcf,'chrome')}for(let i=0;i<8;i++)box(ch,x-1.14+i*.325,2.35,z,.325,.07,1.7,i%2?0xf6f1e4:c,p,'fabric');for(let i=0;i<6;i++)shape(ch,x-.6+i*.22,1.28,z+.1,.09,.09,.24,pick(q,[0xc98a45,0xb0502c,0xe0c070]),'ball','plain',p);ch.spots.push(outdoorSpot(x,z-.85,0,'serve',0,0,p,{staff:true,role:'Street food vendor'}),outdoorSpot(x-.3,z+.95,Math.PI,'order',0,0,p),outdoorSpot(x+1.6,z+.5,-1.2,'eatStand',0,0,p))}
 function bikes(ch,x,z,q){const p=part(ch,'Bike rack',x,.55,z,3,1.1,1.7,0x8c9194,{kind:'prop'});for(let i=0;i<4;i++){const a=x-1.1+i*.75;box(ch,a+.3,.55,z,.05,.8,.05,0x8c9194,p,'chrome');if(q()<.75){const c=pick(q,[0xb0302a,0x2a6aa0,0x2f3336,0x5a8a4a]);for(const k of [-.52,.52]){shape(ch,a,.48,z+k,.64,.035,.64,0x15171a,'cyl','rubber',p,0,0,Math.PI/2);shape(ch,a,.48,z+k,.54,.04,.54,0xb9bdc0,'cyl','chrome',p,0,0,Math.PI/2)}shape(ch,a,.80,z-.02,.04,.04,.72,c,'box','plain',p,.1);shape(ch,a,.62,z+.12,.04,.55,.04,c,'box','plain',p,.35);shape(ch,a,.66,z-.30,.04,.55,.04,c,'box','plain',p,-.55);box(ch,a,1.0,z+.22,.12,.05,.26,0x1a1c1e,p,'plain');box(ch,a,1.05,z-.42,.5,.03,.03,0x1a1c1e,p,'metal')}}}
 function postbox(ch,x,z){const p=part(ch,'Post box',x,.8,z,.55,1.3,.5,0x2a4f8c,{kind:'prop'});box(ch,x,.72,z,.54,.95,.48,0x24508c,p,'plain');shape(ch,x,1.19,z,.48,.54,.48,0x24508c,'cyl','plain',p,0,0,Math.PI/2);box(ch,x,1.12,z+.245,.36,.05,.02,0x101418,p,'plain')}
@@ -270,7 +274,7 @@ function poseDoor(o){
    dummy.position.set(o.x+(o.isX?o.s*v:u),o.y+l.h,o.z+(o.isX?u:o.s*v));dummy.rotation.set(0,o.isX?Math.atan2(-du,o.s*dv):Math.atan2(-o.s*dv,du),0)
   }
   dummy.scale.set(l.w,l.t,l.d);dummy.updateMatrix();l.e.matrix.copy(dummy.matrix);
-  const mesh=l.e.batch.mesh;if(mesh){mesh.setMatrixAt(l.e.index,visible?l.e.matrix:ZERO);mesh.instanceMatrix.needsUpdate=true}
+  const mesh=l.e.batch.mesh;if(mesh){mesh.setMatrixAt(l.e.index,visible&&!l.e.broken?l.e.matrix:ZERO);mesh.instanceMatrix.needsUpdate=true}
  }
 }
 // A point relative to a door: [along the wall, out of the building].
@@ -319,7 +323,7 @@ function facade(ch,b,f,side,coord,len,py,h){
  for(let i=0;i<segments;i++){
   const u=(i+.5)*seg-len/2,[px,,pz]=position(u,0,0),w=isX?.34:seg+.016,d=isX?seg+.016:.34;
   const door=f===0&&i===doorIndex&&(side==='s'||(side==='w'&&style!=='garden')),bay=f===0&&side==='s'&&!door&&(b.use==='fire'||b.use==='garage')&&Math.abs(i-doorIndex)<=1;
-  const p=part(ch,door?'Doorway':f===0?'Storefront facade':'Facade panel',px,py+h/2,pz,w,h,d,wall,{b,level:f,support:f===0,solid:!door});
+  const p=part(ch,door?'Doorway':f===0?'Storefront facade':'Facade panel',px,py+h/2,pz,w,h,d,wall,{b,level:f,support:f===0,solid:!door});p.window=!house||!door;
   if(door){
    const dw=Math.min(2.0,seg*.70),hh=2.75,sw=(seg-dw)/2,leaf=house?[0x7a2f2a,0x2f4a63,0x3f5a46,0x6b4a32][b.variant%4]:0x23282b;
    for(const k of [-1,1]){piece(u+k*(dw/2+sw/2),py+hh/2,0,sw,hh,.36,wall,p,mat);const [xx,yy,zz]=position(u+k*(dw/2+sw/2),py+hh/2,0);collider(ch,xx,yy,zz,isX?.36:sw,hh,isX?sw:.36,p);piece(u+k*(dw/2+.02),py+hh/2,.15,.11,hh,.20,trim,p,'metal');}
@@ -468,13 +472,22 @@ function fragment(p,count=6){
  }
 }
 function visibility(p){
- const visible=p.alive&&!p.occupied;for(const e of p.entries){if(e.batch.mesh){e.batch.mesh.setMatrixAt(e.index,visible?e.matrix:ZERO);e.batch.mesh.instanceMatrix.needsUpdate=true}}
+ const visible=p.alive&&!p.occupied;for(const e of p.entries){if(e.batch.mesh){e.batch.mesh.setMatrixAt(e.index,visible&&!e.broken?e.matrix:ZERO);e.batch.mesh.instanceMatrix.needsUpdate=true}}
  for(const m of p.extra)m.visible=visible;renderer.shadowMap.needsUpdate=true
+}
+// A bullet takes out one pane and leaves the rest of its part standing. Repairing the part puts the glass back.
+function breakPane(e){
+ const p=e.p;if(e.broken||!activePart(p))return false;let set=removed.get(p.ch.key);if(!set){set=new Set();removed.set(p.ch.key,set)}
+ set.add(paneId(e));storedDamage++;e.broken=true;p.broken=(p.broken||0)+1;visibility(p);$('damage').textContent=storedDamage;save();return true
+}
+function mend(p){
+ if(!p.broken)return false;const set=removed.get(p.ch.key);for(const e of p.entries)if(e.broken){e.broken=false;if(set?.delete(paneId(e)))storedDamage--}
+ p.broken=0;if(set&&!set.size)removed.delete(p.ch.key);visibility(p);$('damage').textContent=storedDamage;save();return true
 }
 function setAlive(p,yes,particles=true,collapseCheck=true){
  if(p.alive===yes||p.occupied)return false;p.alive=yes;
  let set=removed.get(p.ch.key);if(!set){set=new Set();removed.set(p.ch.key,set)}
- if(yes){set.delete(p.id);storedDamage--}else{set.add(p.id);storedDamage++;if(particles){fragment(p,p.kind==='landmark'?14:p.kind==='tree'?9:6);puff(p.x,p.y,p.z,Math.min(3.7,Math.max(.9,p.w*.68,p.h*.56,p.d*.68)),p.kind==='landmark'?9:4)}}
+ if(yes){set.delete(p.id);storedDamage--;mend(p)}else{set.add(p.id);storedDamage++;if(particles){fragment(p,p.kind==='landmark'?14:p.kind==='tree'?9:6);puff(p.x,p.y,p.z,Math.min(3.7,Math.max(.9,p.w*.68,p.h*.56,p.d*.68)),p.kind==='landmark'?9:4)}}
  if(!set.size)removed.delete(p.ch.key);visibility(p);life.dirty(p.ch);$('damage').textContent=storedDamage;save();
  if(!yes&&p.b&&p.support&&collapseCheck){const b=p.b,broken=b.support.filter(a=>!a.alive).length;if(!b.collapsing&&broken>=Math.ceil(b.support.length*.63)){b.collapsing=true;collapseQueue.push({b,level:b.n,clock:.16});sound('collapse',nearness(b.x,b.z));notify('Structure destabilized · upper floors collapsing!')}}
  return true
@@ -489,7 +502,7 @@ function collapseUpdate(dt){
 // Short synthesised cues: [wave, start seconds, frequency from, to, length, volume]
 const CUES={beep:[['square',0,1500,1500,.05,.02]],set:[['square',0,300,180,.05,.03],['sine',.08,900,1300,.09,.03]],doorSlide:[['sine',0,130,210,.2,.018]],doorOpen:[['square',0,950,500,.03,.012],['triangle',.05,150,190,.24,.014]],doorClose:[['sine',0,200,120,.3,.012],['triangle',.5,85,55,.09,.03]],shutter:Array.from({length:15},(_,i)=>['square',i*.1,i%2?120:150,70,.06,.012]),good:[['sine',0,520,520,.12,.04],['sine',.1,780,780,.2,.04]],bad:[['square',0,190,120,.3,.025]],note:[['sine',0,1250,1500,.07,.02]],alarm:[0,.32,.64,.96].flatMap(t=>[['sawtooth',t,420,760,.16,.035],['sawtooth',t+.16,760,420,.16,.035]])};
 // Bursts of filtered noise under a falling tone: [noise seconds, filter from, to, noise volume, tone from, to, tone volume]
-const BANGS={shot:[.22,5200,500,.22,190,48,.16],boom:[1.5,1500,55,.5,95,24,.42],punch:[.09,900,180,.22,150,52,.2],whoosh:[.16,500,1500,.035,0,0,0]};let hiss=null;
+const BANGS={shot:[.22,5200,500,.22,190,48,.16],boom:[1.5,1500,55,.5,95,24,.42],punch:[.09,900,180,.22,150,52,.2],glass:[.5,9000,4500,.10,0,0,0],whoosh:[.16,500,1500,.035,0,0,0]};let hiss=null;
 function bang([len,a,b,vol,ta,tb,tv]){
  if(!hiss){const n=audio.sampleRate*2,d=(hiss=audio.createBuffer(1,n,audio.sampleRate)).getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1}
  const t=audio.currentTime,s=audio.createBufferSource(),f=audio.createBiquadFilter(),g=audio.createGain();s.buffer=hiss;f.type='lowpass';f.frequency.setValueAtTime(a,t);f.frequency.exponentialRampToValueAtTime(b,t+len);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0008,t+len);s.connect(f).connect(g).connect(audio.destination);s.start(t,Math.random()*.4,len+.05);
@@ -532,14 +545,14 @@ function rayAABB(b,o,d,limit){let mn=0,mx=limit;for(let [a,min,max] of [['x',b.m
 // The removed piece the player is looking at, for repairs.
 function target(){
  camera.getWorldDirection(rayDir);rayOrigin.copy(camera.position);let limit=26,pick=null;
- for(const ch of localChunks(player.x,player.z,1))for(const p of ch.parts){if(p.occupied||p.alive)continue;let d=rayAABB(p.bounds,rayOrigin,rayDir,limit);if(d!==null&&d<limit){limit=d;pick=p}}
+ for(const ch of localChunks(player.x,player.z,1))for(const p of ch.parts){if(p.occupied||p.alive&&!p.broken)continue;let d=rayAABB(p.bounds,rayOrigin,rayDir,limit);if(d!==null&&d<limit){limit=d;pick=p}}
  return pick
 }
 function pulseRingAt(c){
  const m=new THREE.Mesh(new THREE.RingGeometry(.88,1,48),new THREE.MeshBasicMaterial({color:0xffd393,side:THREE.DoubleSide,transparent:true,opacity:.8,depthWrite:false}));m.position.copy(c);m.rotation.x=-Math.PI/2;m.position.y+=.15;scene.add(m);rings.push({m,age:0})
 }
 function repair(center,dist){
- let n=0;for(const ch of localChunks(center.x,center.z,2))for(const p of ch.parts){if(p.alive||p.occupied||Math.hypot(p.x-center.x,p.y-center.y,p.z-center.z)>dist)continue;if(p.collider&&overlap(p.collider,player.x,player.y,player.z,.45,EYE))continue;if(setAlive(p,true,false,false))n++}
+ let n=0;for(const ch of localChunks(center.x,center.z,2))for(const p of ch.parts){if(p.alive&&!p.broken||p.occupied||Math.hypot(p.x-center.x,p.y-center.y,p.z-center.z)>dist)continue;if(p.alive){if(mend(p))n++;continue}if(p.collider&&overlap(p.collider,player.x,player.y,player.z,.45,EYE))continue;if(setAlive(p,true,false,false))n++}
  if(n){for(let i=collapseQueue.length-1;i>=0;i--){const q=collapseQueue[i];if(Math.hypot(q.b.x-center.x,q.b.z-center.z)<dist+5){q.b.collapsing=false;collapseQueue.splice(i,1)}}sound('repair');notify(n+' section'+(n===1?'':'s')+' restored')}else notify('No removed sections nearby')
 }
 function useTool(){
@@ -570,7 +583,7 @@ function interact(){
 function selectTool(i){if(started&&i===PISTOL&&tool!==PISTOL)sound('load');tool=i;document.querySelectorAll('.tool').forEach(b=>b.classList.toggle('active',+b.dataset.tool===i));$('touchAct').textContent=['','Punch','Fire','Set charge','Repair'][i];if(started)notify(['','Fists · knock out anyone within reach','Pistol · unlimited ammunition','Charges · '+weapons.supply.left+' left · blow up any structure','Repair · restore nearby damage'][i])}
 function home(){if(vehicle)exitCar();Object.assign(player,spawn,{vy:0,grounded:true});fly=false;lastCenter='';stream();notify('Returned to the embassy')}
 function resetWorld(){
- collapseQueue.length=0;for(const ch of chunks.values())for(const p of ch.parts)if(!p.alive)setAlive(p,true,false,false);
+ collapseQueue.length=0;for(const ch of chunks.values())for(const p of ch.parts)if(!p.alive)setAlive(p,true,false,false);else mend(p);
  weapons.clear();removed.clear();storedDamage=0;$('damage').textContent='0';for(const d of debris)scene.remove(d.m);debris.length=0;for(const d of dust){scene.remove(d.m);d.m.material.dispose()}dust.length=0;for(const ch of chunks.values())for(const b of ch.buildings)b.collapsing=false;
  save();notify('World restored')
 }
@@ -716,7 +729,7 @@ function animate(now){
  atmosphere.sky.position.copy(camera.position);U.time.value=(now/1000)%3600;mats.water.normalMap.offset.set((now/9000)%1,(now/13000)%1);post.render(scene,camera,exposure,now/1000);frame++
 }
 // Everything the feature modules need from the engine.
-const E={renderer,slabAbove:(b,f)=>b.parts.find(p=>p.kind==='slab'&&p.level===f+1)||null,scene,camera,mats,geo,CARMATS,CELL,chunks,player,hash,rand,shape,box,part,floor,collider,sign,addLight,hangDoor,tree,lamp,traffic,car,activePart,dustTexture,sound,getVehicle:()=>vehicle,getParked:()=>parkedVehicle,lowQuality:()=>quality==='low',insideBuilding,chunkAt:(x,z)=>chunks.get(chunkKey(coord(x),coord(z))),blocked:(x,y,z,r)=>blocked(x,y,z,r,EYE,false),clear:clearLine,localChunks,rayAABB,doorShut,floorAt,setAlive,puff,fragment,ring:pulseRingAt,notify,save};
+const E={renderer,slabAbove:(b,f)=>b.parts.find(p=>p.kind==='slab'&&p.level===f+1)||null,scene,camera,mats,geo,CARMATS,CELL,chunks,player,hash,rand,shape,box,part,floor,collider,sign,addLight,hangDoor,tree,lamp,traffic,car,activePart,dustTexture,sound,getVehicle:()=>vehicle,getParked:()=>parkedVehicle,lowQuality:()=>quality==='low',insideBuilding,chunkAt:(x,z)=>chunks.get(chunkKey(coord(x),coord(z))),blocked:(x,y,z,r)=>blocked(x,y,z,r,EYE,false),clear:clearLine,localChunks,rayAABB,doorShut,floorAt,setAlive,breakPane,nearness,puff,fragment,ring:pulseRingAt,notify,save};
 // Straight line of sight between two points. Colliders and shut wooden doors stop it; panes of glass have none of their own.
 const sightO=new THREE.Vector3(),sightD=new THREE.Vector3();
 function clearLine(ax,ay,az,bx,by,bz){sightO.set(ax,ay,az);sightD.set(bx-ax,by-ay,bz-az);const l=sightD.length();if(l<.4)return true;sightD.divideScalar(l);for(const ch of localChunks((ax+bx)/2,(az+bz)/2)){for(const c of ch.colliders)if(activePart(c.p)&&!(c.door&&!doorShut(c.door))){const t=rayAABB(c,sightO,sightD,l-.25);if(t!==null&&t>.12)return false}for(const o of ch.doors)if(o.house&&o.t<.25&&activePart(o.p)&&rayAABB(o.p.bounds,sightO,sightD,l-.25)!==null)return false}return true}

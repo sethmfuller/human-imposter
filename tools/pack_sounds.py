@@ -11,11 +11,13 @@ from concurrent.futures import ThreadPoolExecutor
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 RAW, OUT = ROOT / 'assets/sounds', ROOT / 'dist/assets/sounds'
 PUNCH = 'FGHTImpt_4 x Punch, Body 02'
-# name: list of layers, each (part of the file name, start, length). Layers are mixed together.
+# name: list of layers, each (part of the file name, start, length[, ffmpeg filter]). Layers are mixed together.
 EFFECTS = {
     'punch1': [(PUNCH, .14, .60)], 'punch2': [(PUNCH, 1.12, .65)], 'punch3': [(PUNCH, 2.18, .60)], 'punch4': [(PUNCH, 3.16, .70)],
     'whoosh': [('Woosh Sweep Slide Infographics Basic', 0, .5)],
     'shot': [('591428__gsparrysound__glock-17', 3.68, 1.3)], 'load': [('100804__fr3yr__glock19_reload', .13, .6)],
+    # There is no recording of a breaking window in the library: this is a sharp crack of ice over falling glass splinters.
+    'glass': [('ice, surface cracking, fissure, fast, hard-003', .3, .45, 'highpass=f=1100,volume=.8'), ('Glass Crystal Fragments Sharp', 1.2, 1.4, 'volume=1.1')],
     'boom': [('EffectiveTrailer_Booms_Vol2_075', 0, 6), ('EXPLDsgn_Explosion Small Blast', 0, 1.4)],
     'collapse': [('EffectiveTrailer_Booms_Vol2_214', 0, 6)],
     'beep': [('Thermometer_Beep11', 0, .24)], 'set': [('MECHLtch_Click Deep Mechanism Latch', 0, .37)],
@@ -51,10 +53,10 @@ def write(name, args, graph, channels, target, kind):
 
 def effect(item):
     name, layers = item; args, graph = [], ''
-    for i, (part, start, length) in enumerate(layers):
+    for i, (part, start, length, *extra) in enumerate(layers):
         args += ['-ss', str(start), '-t', str(length), '-i', raw(part)]
         # Cut the silence before the sound so it answers a key press at once, and fade the end so it never clicks.
-        graph += f'[{i}:a]aformat=channel_layouts=stereo,silenceremove=start_periods=1:start_threshold=-38dB,afade=t=out:st={length * .6}:d={length * .4}[a{i}];'
+        graph += f'[{i}:a]aformat=channel_layouts=stereo,silenceremove=start_periods=1:start_threshold=-38dB,{"".join(f + "," for f in extra)}afade=t=out:st={length * .6}:d={length * .4}[a{i}];'
     write(name, args, graph + ''.join(f'[a{i}]' for i in range(len(layers))) + f'amix={len(layers)}:normalize=0[o]', 1, -1, 'max')
 
 def loop(item):

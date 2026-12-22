@@ -136,7 +136,7 @@ function shell(E,ch,b){
    const a=from,c=u-w/2;if(c-a>.02){const p=panel('pier-'+last,'Embassy wall',(a+c)/2,c-a,{support:true});put(p,(a+c)/2,WALL/2,0,c-a+.004,WALL,T,STONE);trim(p,(a+c)/2,c-a+.004)}
    from=u+w/2;last=id;if(id==='end')break;
    if(id==='door'){frontDoor(E,ch,b,{isX,s,u,w,hi,at,put,name});continue}
-   const p=panel(id,'Embassy window',u,w),mid=(lo+hi)/2,wh=hi-lo;
+   const p=panel(id,'Embassy window',u,w),mid=(lo+hi)/2,wh=hi-lo;p.window=true;
    if(lo>0)put(p,u,lo/2,0,w,lo,T,STONE);put(p,u,(hi+WALL)/2,0,w,WALL-hi,T,STONE);trim(p,u,w);put(p,u,mid,.02,w,wh,.03,0xeaf6f6,'glass');
    for(const k of[-1,1]){put(p,u+k*(w/2-.045),mid,.03,.09,wh,.12,CREAM,'plain');put(p,u,mid+k*(wh/2-.045),.03,w,.09,.12,CREAM,'plain');put(p,u+k*(w/2+.09),mid,.19,.18,wh+.1,.08,CREAM,'concrete')}
    put(p,u,mid,.03,.05,wh,.08,CREAM,'plain');put(p,u,lo+wh*.68,.03,w,.05,.08,CREAM,'plain');put(p,u,lo-.05,.22,w+.5,.10,.24,CREAM,'concrete');put(p,u,hi+.14,.21,w+.5,.24,.16,CREAM,'concrete')

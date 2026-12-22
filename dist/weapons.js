@@ -1,8 +1,9 @@
 // What the player carries: fists, a pistol that never runs dry, and a few explosive charges.
-// Fists and pistol only ever affect people. Charges are the only thing that damages the city.
+// Fists only affect people. The pistol also breaks window glass. Charges are the only thing that damages anything else.
 // Supply is pure and tested in tests/. Weapons connects it to the running game through E, the engine helpers from game.js.
 import * as THREE from './three.module.min.js';
 import {VEHICLES} from './models.js';
+import {GLASS,paneHit,Shards} from './glass.js';
 
 export const MAX_CHARGES=5,FUSE=5;      // charges carried when full, and seconds from setting one to the bang
 export const BLAST=9;                   // metres; pieces and people inside this are hit. Any building falls to three well-placed charges or fewer
@@ -30,7 +31,7 @@ function bodyBox(p,seated){
 export class Weapons{
  constructor(E,charges){
   this.E=E;this.supply=new Supply(charges);this.live=[];this.late=[];this.flashes=[];this.wait=0;this.swing=0;this.kick=0;this.side=1;this.shake=0;this.calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-  this.o=V();this.d=V();this.models()
+  this.o=V();this.d=V();this.shards=new Shards(E.scene,E.floorAt);this.models()
  }
  // ---------- What is drawn in the hands ----------
  models(){
@@ -63,9 +64,21 @@ export class Weapons{
   let ground=false;if(d.y<0){const r=(.035-o.y)/d.y;if(r<t){t=r;box=null;ground=true}}
   return t<limit?{t,box,ground,point:o.clone().addScaledVector(d,t)}:null
  }
- // Distance to the first moving car on a line.
+ // What a bullet meets: the first thing that stops it (at), and the unbroken panes it goes through on the way (panes).
+ // It flies on through glass in a wall (p.window), broken or not. Glass on furniture breaks, but what is behind it stops the bullet.
+ trace(o,d,limit,skip=null){
+  const E=this.E,open=new Set(),panes=new Map(),near=(p,b,t)=>['x','y','z'].every(a=>{const q=o[a]+d[a]*t,A=a.toUpperCase();return q>b['min'+A]-.15&&q<b['max'+A]+.15});let at;
+  while((at=this.cast(o,d,limit,b=>open.has(b)||skip?.(b)))?.box?.p){
+   const{box:b}=at,p=b.p;let hit=null;for(const e of p.entries)if(GLASS.has(e.batch.mat)){const t=paneHit(e,E.rayAABB,o,d,limit);if(t!==null&&near(p,b,t)&&(p.window||t<at.t+.15)&&(!hit||t<hit.t))hit={e,t}}
+   if(hit&&!hit.e.broken)panes.set(hit.e,hit.t);if(!hit||!p.window)break;open.add(b)
+  }
+  // Glass doors that stand open or slide have no box of their own.
+  const end=at?at.t:limit;for(const ch of E.localChunks(E.player.x,E.player.z,2))for(const q of ch.doors)if(!q.shutter&&!q.house&&E.activePart(q.p))for(const{e}of q.leaves)if(!e.broken&&GLASS.has(e.batch.mat)){const t=paneHit(e,E.rayAABB,o,d,end);if(t!==null)panes.set(e,t)}
+  return{at,panes:[...panes].map(([e,t])=>({e,t}))}
+ }
+ // Distance to the first moving car on a line, or the car the player left standing.
  traffic(o,d,limit){
-  let t=limit;for(const c of this.E.life.cars){const s=Math.sin(c.yaw),q=Math.cos(c.yaw),x=o.x-c.x,z=o.z-c.z,L=c.L/2,W=c.W/2,r=this.E.rayAABB({minX:-W,maxX:W,minY:.2,maxY:VEHICLES[c.type].H||1.45,minZ:-L,maxZ:L},{x:x*q-z*s,y:o.y,z:x*s+z*q},{x:d.x*q-d.z*s,y:d.y,z:d.x*s+d.z*q},t);if(r!==null&&r<t)t=r}return t
+  let t=limit;const own=this.E.getParked(),cars=own?[...this.E.life.cars,{...own,L:VEHICLES[own.type].L,W:VEHICLES[own.type].W}]:this.E.life.cars;for(const c of cars){const s=Math.sin(c.yaw),q=Math.cos(c.yaw),x=o.x-c.x,z=o.z-c.z,L=c.L/2,W=c.W/2,r=this.E.rayAABB({minX:-W,maxX:W,minY:.2,maxY:VEHICLES[c.type].H||1.45,minZ:-L,maxZ:L},{x:x*q-z*s,y:o.y,z:x*s+z*q},{x:d.x*q-d.z*s,y:d.y,z:d.x*s+d.z*q},t);if(r!==null&&r<t)t=r}return t
  }
  clearTo(p,x,y,z){const o=this.o,d=V(x-o.x,y-o.y,z-o.z),l=d.length();if(l<.05)return true;d.divideScalar(l);return!this.cast(o,d,l-.1,b=>holds(b,p))}
  // Whether the line of fire passes a standing person above the shoulders.
@@ -74,7 +87,7 @@ export class Weapons{
  inSights(){
   this.eye();const E=this.E,car=this.traffic(this.o,this.d,PISTOL_RANGE),hits=[];
   for(const p of E.life.people){if(p.state==='down')continue;const t=E.rayAABB(bodyBox(p,E.life.seated(p)),this.o,this.d,car);if(t!==null)hits.push([t,p])}
-  hits.sort((a,b)=>a[0]-b[0]);for(const[t,p]of hits){const w=this.cast(this.o,this.d,t,b=>holds(b,p));if(!w)return{p,t,head:this.atHead(p)}}return null
+  hits.sort((a,b)=>a[0]-b[0]);for(const[t,p]of hits){const w=this.trace(this.o,this.d,t,b=>holds(b,p));if(!w.at)return{p,t,head:this.atHead(p),panes:w.panes}}return null
  }
  // The person a punch would hit: the one nearest the middle of the view within reach.
  inReach(){
@@ -99,9 +112,15 @@ export class Weapons{
  }
  shoot(){
   const E=this.E,hit=this.inSights(),pl=E.player;this.wait=SHOT_WAIT;this.kick=1;E.sound('shot');
-  const w=hit?null:this.cast(this.o,this.d,PISTOL_RANGE),car=hit?0:this.traffic(this.o,this.d,PISTOL_RANGE),t=hit?hit.t:Math.min(w?.t??PISTOL_RANGE,car),end=this.o.clone().addScaledVector(this.d,t);
-  this.tracer(end);if(hit){const p=hit.p;p.shots=(p.shots||0)+1;if(p.warden&&!hit.head&&p.shots<WARDEN_SHOTS){p.stun=.4;E.sound('punch',.7);E.puff(end.x,end.y,end.z,.25,2);E.notify('Warden hit! One more, or aim for the head')}else{E.life.down(p,pl.x,pl.z,1.6);E.notify(hit.head?'Headshot! '+p.name+' is out cold':p.name+' is out cold')}}else if(t<PISTOL_RANGE){this.flash(end,0xffd9a0,.10,.12);E.puff(end.x,end.y,end.z,.22,2)}
+  const car=hit?0:this.traffic(this.o,this.d,PISTOL_RANGE),w=hit?null:this.trace(this.o,this.d,car),t=hit?hit.t:w.at?.t??car,end=this.o.clone().addScaledVector(this.d,t);
+  this.tracer(end);if(hit){const p=hit.p;p.shots=(p.shots||0)+1;if(p.warden&&!hit.head&&p.shots<WARDEN_SHOTS){p.stun=.4;E.sound('punch',.7);E.puff(end.x,end.y,end.z,.25,2);E.notify('Warden hit! One more, or aim for the head')}else{E.life.down(p,pl.x,pl.z,1.6);E.notify(hit.head?'Headshot! '+p.name+' is out cold':p.name+' is out cold')}}else if(t<PISTOL_RANGE){const metal=!w.at||w.at.box?.p?.entries.some(e=>e.batch.mat==='carPaint');this.flash(end,metal?0xfff2c8:0xffd9a0,metal?.22:.10,.12);if(!metal)E.puff(end.x,end.y,end.z,.22,2);}
+  this.shatter((hit||w).panes);
   E.cover.event('shot',pl.x,pl.z);if(hit)E.cover.event('attack',hit.p.x,hit.p.z);E.life.scare(pl.x,pl.z,24);if(hit)E.life.scare(hit.p.x,hit.p.z,12)
+ }
+ shatter(panes){
+  let first=null;for(const{e,t}of panes)if(this.E.breakPane(e)){const at=this.o.clone().addScaledVector(this.d,t);this.shards.burst(e,at,this.d);if(!first||t<first.t)first={t,at}}
+  // Heard just after the shot, which would drown it out.
+  if(first)setTimeout(()=>this.E.sound('glass',this.E.nearness(first.at.x,first.at.z)),60)
  }
  felled(p){this.E.notify(p.name+' is out cold')}
  setCharge(){
@@ -141,7 +160,7 @@ export class Weapons{
   this.E.camera.updateMatrixWorld(true);const a=this.muzzle.getWorldPosition(V()),l=a.distanceTo(end);if(l<1)return;const m=new THREE.Mesh(this.E.geo.box,new THREE.MeshBasicMaterial({color:0xffe2a8,transparent:true,opacity:.7,depthWrite:false}));m.position.copy(a).add(end).multiplyScalar(.5);m.lookAt(end);m.scale.set(.014,.014,l);this.E.scene.add(m);this.flashes.push({m,age:0,life:.06})
  }
  dispose(o){o.traverse(m=>{if(m.isMesh)m.material.dispose()})}
- clear(){for(const c of this.live){this.E.scene.remove(c.m);this.dispose(c.m)}this.live.length=this.late.length=0;this.render()}
+ clear(){for(const c of this.live){this.E.scene.remove(c.m);this.dispose(c.m)}this.live.length=this.late.length=0;this.shards.clear();this.render()}
  reset(){this.clear();this.supply.refill();this.render()}
  // ---------- Frame ----------
  update(dt,slot,shown){
@@ -152,6 +171,7 @@ export class Weapons{
    c.beep-=dt;if(c.beep<=0){c.beep=c.left>2?1:c.left>1?.5:.2;c.on=.1;if(E.camera.position.distanceTo(c.m.position)<40)E.sound('beep')}c.on-=dt;c.m.lamp.scale.setScalar(c.on>0?.075:.026)
   }
   for(const q of this.late.slice())if(E.chunkAt(q.x,q.z)?.detail){this.late.splice(this.late.indexOf(q),1);this.wreck(q,false)}
+  this.shards.update(dt);
   for(const f of this.flashes.slice()){f.age+=dt;const k=f.age/f.life;if(k>=1){E.scene.remove(f.m);f.m.material.dispose();this.flashes.splice(this.flashes.indexOf(f),1);continue}if(f.size)f.m.scale.setScalar(f.size*(.3+.7*Math.sqrt(k)));f.m.material.opacity=.9*(1-k)}
   if(this.shake>.01){const s=this.shake*.035,c=E.camera;c.rotation.x+=(Math.random()-.5)*s;c.rotation.y+=(Math.random()-.5)*s;c.rotation.z+=(Math.random()-.5)*s;this.shake*=Math.pow(.03,dt)}
   this.held.visible=shown;if(shown)this.hands(slot);

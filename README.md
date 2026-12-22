@@ -20,6 +20,7 @@ Alternatively, run `python3 -m http.server 8000 --directory dist`.
 - `dist/style.css` — interface styles
 - `dist/game.js` — world generation, streaming, collision, controls, driving, damage, repair and weather
 - `dist/weapons.js` — fists, pistol, explosive charges and restocking
+- `dist/glass.js` — windows that shatter when shot
 - `dist/gfx.js` — procedural materials, `Atmosphere` (sun, sky and environment by hour) and `Post` (ambient occlusion, bloom, tone mapping; quality `auto`/`low`/`high`).
 - `dist/models.js`: vehicle, foliage and people geometry. Vehicles face -z, people face +z.
 - `dist/purposes.js`: building uses (`USES`), the mix per district (`MIX`), opening hours, furniture (`ITEMS`) and `furnish()`.
@@ -39,7 +40,7 @@ Run `npm run check` to check the JavaScript syntax and `npm test` to test the ga
 - **Go undercover:** a story of 11 missions, then endless assignments. Residents notice running, jumping, weapons, attacks, trespassing and wrong answers. If you are exposed, get out of sight.
 - **Free roam:** the same city with no suspicion, plus flight.
 
-Weapons are always at hand: **1** punch, **2** pistol (unlimited ammunition), **3** explosive charge (five-second fuse), and **4** repairs damage. Fists and pistol knock out anybody, wardens included, but never damage the city. Charges blow up any structure. You carry up to five; restock at the crate in the embassy's weapons room, behind the entrance hall.
+Weapons are always at hand: **1** punch, **2** pistol (unlimited ammunition), **3** explosive charge (five-second fuse), and **4** repairs damage. Fists and pistol knock out anybody, wardens included. The pistol also shatters windows, but nothing else in the city. Charges blow up any structure. You carry up to five; restock at the crate in the embassy's weapons room, behind the entrance hall.
 
 E talks, searches, drives, uses lifts, and opens and closes doors and shutters. Hospital, grocery and hotel doors open by themselves. Hold Q to mimic a resident. J opens your notebook.
 

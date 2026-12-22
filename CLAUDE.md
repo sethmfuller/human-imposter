@@ -11,6 +11,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/models.js`: vehicle, foliage and people geometry. Vehicles face -z, people face +z.
 - `dist/purposes.js`: building uses (`USES`), the mix per district (`MIX`), opening hours, furniture (`ITEMS`) and `furnish()`.
 - `dist/weapons.js`: what the player carries. `Supply` (pure charge count) and `Weapons` (fists, pistol, charges, explosions, what is drawn in the hands).
+- `dist/glass.js`: `paneHit()` (which pane a bullet meets) and `Shards` (the pieces falling out of the frame).
 - `dist/audio.js`: `Sounds`, the recorded effects and background loops, with their volumes. `sound()` in `game.js` plays these and falls back to its generated cues. Files are cut from the raw library (`assets/sounds/`, not in git) by `tools/pack_sounds.py`.
 - `dist/embassy.js`: the player's hub, a hand-made building that is the same in every world. Tables for walls, rooms, furniture and grounds.
 - `dist/nav.js`: walkable grid and A* pathfinding. `dist/poses.js`: activity poses and walk/run cycles.
@@ -82,7 +83,10 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - Free roam (`mode: 'free'`) turns all of this off and allows flight.
 
 ### Weapons
-- Fists and pistol affect people only. Charges are the only thing that damages the city, through `setAlive()`; keep it that way.
+- Fists affect people only. The pistol also breaks window glass, one pane at a time. Charges are the only thing that damages anything else, through `setAlive()`; keep it that way.
+- Panes are entries of a part with material `glass` or `window`. `breakPane()` hides one and `mend()` puts them back; `setAlive()`, Repair and Restore world call `mend()`. A broken pane is saved among the removed parts as `partID~n`, so do not reorder the panes within a part.
+- `Weapons.trace()` follows a bullet: it flies on through glass in parts marked `p.window` (facades, glass doors, embassy windows, bus shelters) and can hit somebody behind it. Glass on furniture breaks but does not let it through.
+- Only glass makes a sound when a bullet hits it. Cars (any part with `carPaint`) get a brighter spark and no dust.
 - Charges are limited to `MAX_CHARGES` and refilled only at the crate in the embassy's weapons room (`ch.supply`, set in `embassy.js`), or by starting a new world. The weapons room keeps the name `operations` in the tables, because saved damage depends on it.
 - `Life.down()` takes a person out: state `down`, on the ground for 14 seconds, then removed. Code that looks for people must skip that state.
 - A warden takes two body shots or one to the head (`WARDEN_SHOTS`, `HEAD`); punches and explosions, and any shot at a resident, take one.
