@@ -242,7 +242,7 @@ export class Resident{
   g.position.set(p.x,p.y,p.z);g.quaternion.setFromAxisAngle(Y,p.yaw);g.scale.set(SW,S,SW);
   const pel=D.get('pelvis'),chest=D.get('chest'),head=D.get('head'),q=this.q2;
   this.goal('pelvis',pel);for(const[n,k]of[['spine_01',.35],['spine_02',.7],['spine_03',1]])this.goal(n,q.slerpQuaternions(pel,chest,k));this.goal('neck',q.slerpQuaternions(chest,head,.5));this.goal('head',head);
-  this.grip+=((grip?1:0)-this.grip)*Math.min(1,dt*9);
+  this.grip+=(Number(grip)-this.grip)*Math.min(1,dt*9); // 1 closes the hand around a prop, 2 all the way around a pistol
   for(const k of[1,-1]){const s=k>0?'_l':'_r',lift=clamp((this.v.copy(DOWN).applyQuaternion(D.get('upperarm'+s)).y+1)/2);
    // Shoulders rise with a raised arm.
    this.goal('clavicle'+s,q.setFromAxisAngle(Z,k*lift*.40).premultiply(chest));for(const n of['upperarm','lowerarm','hand','thigh','calf','foot'])this.goal(n+s,D.get(n+s));

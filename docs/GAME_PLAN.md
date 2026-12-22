@@ -13,7 +13,9 @@
 - Loop: talk, observe, mimic, learn customs, pass checks, search buildings
 - An 11-mission story with two endings, then endless assignments
 - Weapons: fists and a pistol that knock people out, and a limited supply of charges that bring buildings down
+- Weapons stores that sell a machine gun, a bazooka and ammunition for stolen money
 - Banks with guards, cameras, an alarm and a vault to rob; a safe in the embassy that keeps the money when the player is caught
+- Wardens on patrol, on foot and by police car, who chase by car and shoot; the player has health
 - Free roam mode: no suspicion, with flight
 
 ## Milestones
@@ -40,7 +42,7 @@ Each milestone ends with something playable. Do them in order: later ones depend
 ### 4. A deeper disguise
 - Outfits that open doors: a medic's coat in the hospital, overalls in the garage
 - Residents who remember you, gossip, and hold grudges or friendships
-- Wardens on patrol, search behaviour, and hiding places
+- Wardens who search, and hiding places
 - Jobs you can work undercover
 
 ### 5. A longer story

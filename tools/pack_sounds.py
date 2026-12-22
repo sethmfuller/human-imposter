@@ -4,8 +4,9 @@ Run from the project folder:  python3 tools/pack_sounds.py      (needs ffmpeg)
 The raw library (assets/sounds/, about 7.8 GB) is the Sonniss GDC 2026 bundle, plus a pistol
 folder from Freesound, and is not in version control.
 To change a sound, edit its line and run this again. Volumes are set in dist/audio.js.
+To make only some of them, name them:  python3 tools/pack_sounds.py mg rocket
 """
-import pathlib, re, subprocess
+import pathlib, re, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -16,6 +17,9 @@ EFFECTS = {
     'punch1': [(PUNCH, .14, .60)], 'punch2': [(PUNCH, 1.12, .65)], 'punch3': [(PUNCH, 2.18, .60)], 'punch4': [(PUNCH, 3.16, .70)],
     'whoosh': [('Woosh Sweep Slide Infographics Basic', 0, .5)],
     'shot': [('591428__gsparrysound__glock-17', 3.68, 1.3)], 'load': [('100804__fr3yr__glock19_reload', .13, .6)],
+    # The machine gun and the rocket are made from what there is: the pistol, lower and cut short, and fire over a whoosh.
+    'mg': [('591428__gsparrysound__glock-17', 3.68, .30, 'aresample=44100,asetrate=35000,aresample=44100,bass=g=7:f=130')],
+    'rocket': [('FIREWhsh_Whoosh Fire Deep Growl', 0, 1.5, 'bass=g=4:f=110'), ('591428__gsparrysound__glock-17', 3.68, .8, 'aresample=44100,asetrate=22050,aresample=44100,lowpass=f=1600')],
     # There is no recording of a breaking window in the library: this is a sharp crack of ice over falling glass splinters.
     'glass': [('ice, surface cracking, fissure, fast, hard-003', .3, .45, 'highpass=f=1100,volume=.8'), ('Glass Crystal Fragments Sharp', 1.2, 1.4, 'volume=1.1')],
     'boom': [('EffectiveTrailer_Booms_Vol2_075', 0, 6), ('EXPLDsgn_Explosion Small Blast', 0, 1.4)],
@@ -65,8 +69,10 @@ def loop(item):
              f'[c]atrim={BLEND}:{n},asetpts=PTS-STARTPTS[mid];[in][tail]amix=2:normalize=0[head];[head]asplit[h1][h2];[h2]atrim=0:{SPARE}[again];[h1][mid][again]concat=3:v=0:a=1[o]')
     write(name, ['-ss', str(start), '-t', str(n + BLEND), '-i', raw(part)], graph, 2, -22, 'mean')
 
+def wanted(name): return len(sys.argv) < 2 or name in sys.argv[1:]
+
 OUT.mkdir(parents=True, exist_ok=True)
 with ThreadPoolExecutor(4) as pool:
-    jobs = [pool.submit(effect, i) for i in EFFECTS.items()] + [pool.submit(loop, i) for i in LOOPS.items()]
+    jobs = [pool.submit(effect, i) for i in EFFECTS.items() if wanted(i[0])] + [pool.submit(loop, i) for i in LOOPS.items() if wanted(i[0])]
     for j in jobs: j.result()
 print(sum(f.stat().st_size for f in OUT.glob('*.mp3')) // 1024, 'KB in', len(list(OUT.glob('*.mp3'))), 'files')

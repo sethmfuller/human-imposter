@@ -4,8 +4,10 @@ import assert from 'node:assert/strict';
 import {Cover,OFFENCES,shuffled} from '../dist/infiltration.js';
 import {CUSTOMS,MISSIONS,missionAt,alienName,LINES} from '../dist/culture.js';
 import {USES,assignUse} from '../dist/purposes.js';
-import {Supply,MAX_CHARGES} from '../dist/weapons.js';
+import {Supply,MAX_CHARGES,Arsenal,MAX_ROUNDS,MAX_ROCKETS} from '../dist/weapons.js';
+import {GOODS,buy} from '../dist/store.js';
 import {Wallet} from '../dist/heist.js';
+import {Health,MAX_HEALTH,REST,impact,aimChance,route} from '../dist/pursuit.js';
 import {Gait,bend} from '../dist/legs.js';
 import {aroundCar,toCar} from '../dist/nav.js';
 import {onGrounds,gatePost,around,BLOCK,buildEmbassy,embassyLayout,embassySpawn} from '../dist/embassy.js';
@@ -21,7 +23,7 @@ test('customs are complete and unique',()=>{assert.equal(new Set(CUSTOMS.map(c=>
 test('shuffling keeps every answer',()=>assert.deepEqual(shuffled(['a','b','c']).sort(),['a','b','c']));
 test('every mission can be finished',()=>{
  const placed=new Set();for(let x=-20;x<20;x++)for(let z=-20;z<20;z++)for(const kind of['loft','glass','garden','industrial','color','stone'])for(let i=0;i<2;i++){const b={};assignUse(b,i,x,z,kind,(a,c,s=1)=>(Math.imul(a,73856093)^Math.imul(c,19349663)^s)>>>0);placed.add(b.use)}
- for(let i=0;i<MISSIONS.length+48;i++){const m=missionAt(i);assert.ok(m.title&&m.brief,'mission '+i);if(m.kind==='intel'){assert.ok(USES[m.use],m.use);assert.ok(placed.has(m.use),m.use+' is never built')}else if(m.kind!=='choice')assert.ok(m.n>0)}});
+ for(let i=0;i<MISSIONS.length+48;i++){const m=missionAt(i);assert.ok(m.title&&m.brief,'mission '+i);if(m.kind==='intel'){assert.ok(USES[m.use],m.use);assert.ok(placed.has(m.use),m.use+' is never built')}else if(m.kind!=='choice')assert.ok(m.n>0)}assert.ok(placed.has('weapons'))});
 test('assignments are repeatable',()=>assert.deepEqual(missionAt(40),missionAt(40)));
 test('residents have alien names and something to say',()=>{assert.match(alienName(),/^\w+ \w+$/);for(const k in LINES)assert.ok(LINES[k].length&&LINES[k].every(Boolean),k)});
 
@@ -57,6 +59,11 @@ test('damaged money saves start empty',()=>{for(const bad of[undefined,null,{},{
 test('the embassy has a safe',()=>assert.equal(embassy().safe?.p.id,BLOCK.key+':embassy/operations.vault#0'));
 test('wardens go round a car, never through it',()=>{const c={x:3,z:-2,yaw:.7,W:1.9,L:4.6};for(let a=0;a<6.28;a+=.3)for(let b=0;b<6.28;b+=.7){let x=3+Math.cos(a)*6,z=-2+Math.sin(a)*6,n=0;const gx=3+Math.cos(b)*5,gz=-2+Math.sin(b)*5;while(Math.hypot(gx-x,gz-z)>.15){const[tx,tz]=aroundCar(c,x,z,gx,gz),d=Math.hypot(tx-x,tz-z);x+=(tx-x)/d*.1;z+=(tz-z)/d*.1;const[u,v]=toCar(c,x,z);assert.ok(Math.abs(u)>1.2||Math.abs(v)>2.55,'inside the car');assert.ok(n++<400,'never arrived')}}});
 
+test('health runs out once, and comes back after a rest',()=>{const h=new Health();assert.equal(h.hurt(40),false);h.tick(REST-.1);h.tick(.05);assert.equal(h.value,60);for(let i=0;i<200;i++)h.tick(.1);assert.equal(h.value,MAX_HEALTH);assert.equal(h.hurt(500),true);assert.equal(h.value,0);assert.equal(h.hurt(5),false);h.tick(60);assert.equal(h.value,0);h.fill();assert.equal(h.value,MAX_HEALTH)});
+test('a faster car hurts more, a crawling one not at all, and none kills a healthy player',()=>{assert.equal(impact(1),0);assert.ok(impact(5)>0&&impact(5)<impact(10));assert.ok(impact(99)<MAX_HEALTH)});
+test('wardens miss more often far away and against a running player',()=>{assert.ok(aimChance(5,0)>aimChance(25,0));assert.ok(aimChance(10,0)>aimChance(10,4));assert.ok(aimChance(10,4)>aimChance(10,9));assert.ok(aimChance(99,9)>0)});
+test('police cars reach any place by road, without cutting across a block',()=>{const C=54,mid=v=>(Math.round(v/C-.5)+.5)*C;let q=7;const r=()=>(q=q*16807%2147483647)/2147483647;for(let i=0;i<300;i++){let x=mid(r()*400-200),z=r()*400-200,n=0;const bx=r()*400-200,bz=r()*400-200;for(;;){const R=route(x,z,bx,bz,C),line=(R.line+.5)*C,s=R.axis==='z'?z:x,d=R.to-s;if(R.last&&Math.abs(d)<1)break;const m=Math.min(1,Math.abs(d))*Math.sign(d);if(R.axis==='z'){z+=m;x+=Math.max(-1,Math.min(1,line-x))}else{x+=m;z+=Math.max(-1,Math.min(1,line-z))}assert.ok(Math.min(Math.abs(x-mid(x)),Math.abs(z-mid(z)))<7,'off the road');assert.ok(n++<1500,'never arrived')}assert.ok(Math.min(Math.abs(x-bx),Math.abs(z-bz))<1.1)}});
+
 // Bob's six legs.
 const HOMES=[1,-1].flatMap(k=>[[.30,.285,0],[.40,-.06,1],[.29,-.37,0]].map(([x,z,g])=>({x:x*k,z,group:k>0?g:1-g}))),STEP={size:2.1,spread:2.1*.94,ground:()=>0};
 function stroll(speed,turn,o=STEP,each=()=>{}){const g=new Gait(HOMES),b={x:0,z:0,yaw:0};g.update(0,b,o);let steps=0;for(let t=0;t<6;t+=1/60){b.yaw+=turn/60;b.x+=Math.sin(b.yaw)*speed/60;b.z+=Math.cos(b.yaw)*speed/60;const was=g.feet.map(f=>({...f}));g.update(1/60,b,o);g.feet.forEach((f,i)=>{if(was[i].k>=1&&f.k<1)steps++});each(g,b,was)}return steps}
@@ -64,3 +71,9 @@ test('six legs: three feet always stand, and planted feet do not slide',()=>{for
 test('six legs: no foot is left behind, and nobody steps on the spot',()=>{for(const v of[1.3,1.65,4.6])stroll(v,0,STEP,(g,b)=>g.feet.forEach((f,i)=>{const h=g.home(i,b,STEP.spread,{});assert.ok(Math.hypot(f.x-h.x,f.z-h.z)<.30+v*.16,`${Math.hypot(f.x-h.x,f.z-h.z)} m at ${v} m/s`)}));assert.equal(stroll(0,0),0)});
 test('six legs: feet are pulled in between walls',()=>{const g=new Gait(HOMES),b={x:0,z:0,yaw:0},wall=x=>Math.abs(x)>.5;g.update(0,b,{...STEP,wall});for(const f of g.feet)assert.ok(Math.abs(f.x)<=.5)});
 test('a bent limb keeps the length of its bones and never overstretches',()=>{const d=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);for(const q of[[.3,.1,.2],[.1,-.1,0],[2,0,0],[0,.02,0]]){const p=[0,.2,0],k=bend(p,q,.28,.24,[0,1,0],[0,0,0]);assert.ok(Math.abs(d(p,k)-.28)<1e-6);assert.ok(Math.abs(d(k,q)-.24)<1e-6)}});
+// ---------- Weapons stores ----------
+const shop=(cash,arms={},charges=0)=>({w:new Wallet({cash}),a:new Arsenal(arms),s:new Supply(charges)}),good=id=>GOODS.find(g=>g.id===id);
+test('a gun is bought once, for cash, and comes with ammunition',()=>{for(const id of['mg','bazooka']){const{w,a,s}=shop(20000),g=good(id);assert.equal(buy(g,a,s,w),true);assert.equal(w.cash,20000-g.price);assert.ok(a[id]);assert.ok(a.rounds+a.rockets>0);assert.equal(buy(g,a,s,w),false);assert.equal(w.cash,20000-g.price)}});
+test('nothing is sold to somebody who cannot pay, and the safe does not count',()=>{const w=new Wallet({cash:100,safe:99999}),a=new Arsenal(),s=new Supply(0);for(const g of GOODS)assert.equal(buy(g,a,s,w),false);assert.deepEqual([w.cash,w.safe],[100,99999]);assert.equal(w.withdraw(5000),5000);assert.equal(w.cash,5100);assert.equal(w.withdraw(1e9),94999);assert.equal(w.withdraw(5),0)});
+test('ammunition needs its gun, and stops at what the player can carry',()=>{const{w,a,s}=shop(1e7);assert.equal(buy(good('rounds'),a,s,w),false);assert.equal(buy(good('rockets'),a,s,w),false);buy(good('mg'),a,s,w);buy(good('bazooka'),a,s,w);for(const[id,left,max]of[['rounds',()=>a.rounds,MAX_ROUNDS],['rockets',()=>a.rockets,MAX_ROCKETS],['charge',()=>s.left,MAX_CHARGES]]){let n=0;while(buy(good(id),a,s,w))assert.ok(n++<50);assert.equal(left(),max)}});
+test('bought guns are saved, and damaged saves give nothing away',()=>{const a=new Arsenal({mg:true,rounds:40,bazooka:true,rockets:2});assert.deepEqual(new Arsenal(JSON.parse(JSON.stringify(a.pack()))),a);assert.ok(a.take('rockets')&&a.take('rockets')&&!a.take('rockets'));for(const bad of[undefined,null,{},{mg:'yes',rounds:50},{rounds:9,rockets:9}]){const b=new Arsenal(bad);assert.deepEqual([b.mg,b.rounds,b.bazooka,b.rockets],[false,0,false,0]);assert.ok(b.owns(1)&&!b.owns(5)&&!b.owns(6))}assert.equal(new Arsenal({mg:true,rounds:1e9}).rounds,MAX_ROUNDS)});

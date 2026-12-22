@@ -8,7 +8,7 @@ const arms=(o,LP,LE,LY,RP,RE,RY,LR=.08,RR=.08)=>set(o,{LP,LE,LY,RP,RE,RY,LR,RR})
 const sit=(o,knee=1.5)=>set(o,{lP:1.52,rP:1.52,lK:knee,rK:knee,lR:.10,rR:.10});
 const squat=(o,k)=>set(o,{lP:k,rP:k,lK:k*1.75,rK:k*1.75,drop:-(1-cos(k*.92))*.92,lR:.16,rR:.16});
 // prop: what is drawn in the hands while doing it
-export const PROP={phone:'phone',phoneSit:'phone',read:'book',drink:'cup',drinkup:'cup',eatStand:'food',hammer:'hammer',overhead:'wrench',lift:'barbell',curl:'dumbbells',sing:'mic',guitar:'guitar',photo:'camera',paint:'brush',haircut:'scissors',nurse:'clip',stock:'carton',pack:null,cook:'pan',sweep:'broom',pool:'cue',teach:'chalk',shelf:null,serve:null,wash:null,drum:'sticks',eat:'fork',write:'pen',barista:'cup'};
+export const PROP={aim:'gun',phone:'phone',phoneSit:'phone',read:'book',drink:'cup',drinkup:'cup',eatStand:'food',hammer:'hammer',overhead:'wrench',lift:'barbell',curl:'dumbbells',sing:'mic',guitar:'guitar',photo:'camera',paint:'brush',haircut:'scissors',nurse:'clip',stock:'carton',pack:null,cook:'pan',sweep:'broom',pool:'cue',teach:'chalk',shelf:null,serve:null,wash:null,drum:'sticks',eat:'fork',write:'pen',barista:'cup'};
 export const SEATED=new Set(['tv','read','sit','eat','drink','type','type2','meet','wait','phoneSit','chatSit','watch','write','drum','piano','swing']);
 const ACT={
  idle(o,t){arms(o,.03,.18,.1,.03,.18,.1);set(o,{twist:sin(t*.4)*.06,look:sin(t*.31)*.35,side:sin(t*.5)*.02})},
@@ -26,6 +26,7 @@ const ACT={
  photo(o,t){arms(o,1.25,1.25,.5,1.25,1.25,.5);set(o,{nod:.0,twist:sin(t*.4)*.1})},
  watchStand(o,t){arms(o,.38,1.65,1.25,.34,1.60,1.25);set(o,{look:sin(t*.35)*.2,side:sin(t*.6)*.03})},
  guard(o,t){arms(o,.30,.9,1.1,.30,.9,1.1);set(o,{look:sin(t*.3)*.6})},
+ aim(o){arms(o,1.42,.30,.50,1.50,.06,.06,-.05,0);set(o,{twist:-.10,lP:.16,lK:.12,rP:-.16,rK:.08,drop:-.015,lean:.04})},
  teach(o,t){const k=max(0,sin(t*.4));arms(o,.2+max(0,sin(t*.9))*.7,.8,.1,1.1+k*.5,.5+abs(sin(t*4))*.12*k,.1);set(o,{twist:.35,look:.6})},
  stock(o,t){const k=.5+.5*sin(t*.8);arms(o,.5+k*.9,.9-k*.4,.25,.5+k*.9,.9-k*.4,.25);squat(o,.7*(1-k));set(o,{lean:.32*(1-k)})},
  pack(o,t){arms(o,.75+sin(t*3)*.2,.8,.35,.75+cos(t*3)*.2,.8,.35);set(o,{lean:.14,nod:.4,twist:sin(t*1.1)*.22})},

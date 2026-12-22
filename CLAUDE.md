@@ -8,10 +8,12 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 
 - `dist/game.js`: the core (world generation, chunk streaming, collision, controls, player driving, lifts, destruction/repair, clock and weather, UI wiring, animation loop). Lines are dense and long, so find code with `grep -n "function name(" dist/game.js` instead of paging through it.
 - `dist/gfx.js`: procedural materials, `Atmosphere` (sun, sky and environment by hour) and `Post` (ambient occlusion, bloom, tone mapping; quality `auto`/`low`/`high`).
-- `dist/models.js`: vehicle, foliage and people geometry. Vehicles face -z, people face +z.
+- `dist/models.js`: vehicle, foliage and people geometry, and what is held in the hands: the pistol (`pistolGeometry()`, shared by the player and the wardens), `machineGunGeometry()`, `bazookaGeometry()`, and the hands themselves (`gripGeometry()`, `foreGeometry()`, `fistGeometry()`, `packHandGeometry()`). All guns share the pistol's grip and the same fore-end, so the same two hands fit them. Vehicles face -z, people face +z.
 - `dist/purposes.js`: building uses (`USES`), the mix per district (`MIX`), opening hours, furniture (`ITEMS`) and `furnish()`.
-- `dist/weapons.js`: what the player carries. `Supply` (pure charge count) and `Weapons` (fists, pistol, charges, explosions, what is drawn in the hands).
+- `dist/weapons.js`: what the player carries. `Supply` (pure charge count), `Arsenal` (pure: bought guns and their ammunition) and `Weapons` (fists, pistol, machine gun, bazooka, charges, explosions, what is drawn in the hands).
+- `dist/store.js`: weapons stores. `GOODS`, `refusal()` and `buy()` (pure: what is sold, and when it cannot be bought) and `Store` (the counter and its panel).
 - `dist/heist.js`: money. `Wallet` (pure), `fortify()` (the vault in every bank), `buildSafe()` (the player's safe) and `Heist` (cracking, taking, depositing, cameras, alarm).
+- `dist/pursuit.js`: what can hurt the player. `Health`, `route()`, `impact()` and `aimChance()` (pure) and `Pursuit` (wardens' gunfire, police cars, patrols, traffic hitting the player).
 - `dist/glass.js`: `paneHit()` (which pane a bullet meets) and `Shards` (the pieces falling out of the frame).
 - `dist/audio.js`: `Sounds`, the recorded effects and background loops, with their volumes. `sound()` in `game.js` plays these and falls back to its generated cues. Files are cut from the raw library (`assets/sounds/`, not in git) by `tools/pack_sounds.py`.
 - `dist/embassy.js`: the player's hub, a hand-made building that is the same in every world. Tables for walls, rooms, furniture and grounds.
@@ -51,7 +53,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `setAlive()` is the only place damage and repair are applied. It updates the persistent removed IDs and calls `visibility()` to zero or restore instance matrices. Never just toggle a mesh's `visible` flag for a damageable part.
 
 ### Purposes, interiors and life
-- `assignUse()` gives each building a use from its own hash stream, so it does not disturb `layout()`'s random sequence. To add a building type, add it to `USES` and `MIX` in `purposes.js`.
+- `assignUse()` gives each building a use from its own hash stream, so it does not disturb `layout()`'s random sequence. To add a building type, add it to `USES` in `purposes.js` and let it replace a repeated entry in `MIX`. A list of a different length changes the use of every other building in those districts, and with it their saved damage.
 - Floors are furnished only near the player (`roomsUpdate()` → `furnishFloor()`). Their part IDs are namespaced `key:r{building}.{floor}.{n}`; saved damage depends on them, so changing furnishing order shifts saved damage.
 - Furniture items declare activity spots. `Life` sends people to spots along `nav.js` paths, and each spot's activity names a pose in `poses.js`. A new activity needs a pose.
 - `setAlive()` calls `life.dirty(ch)` so paths are rebuilt after damage or repair.
@@ -86,8 +88,19 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - Offences are listed in `OFFENCES`: `rate` applies while somebody watches, `hit` is one-off. Residents must face the player with a clear line of sight (`clearLine()`).
 - To add a mission, add it to `MISSIONS` in `culture.js`. New kinds also need a goal in `goal()` and a call to `advance()`.
 - Wardens are people with `role:'Warden'` and state `hunt`; `Life.hunt()` moves them. They go round the player's car (`aroundCar()`), and stand around it (`post()`) while the player sits inside. After a chase, `dismiss()` lets them walk off; they are removed only when out of view, or turned back by `spawnWarden()`.
+- A chase starts with `SQUAD` wardens on foot and one car; more come every `WAVE` seconds, up to `MAX_HUNTERS`.
 - Story progress is saved under `human-imposter-story-v1`, separately from the world.
 - Free roam (`mode: 'free'`) turns all of this off and allows flight.
+
+### Health, police cars and gunfire
+- `Pursuit.hurt(n, why)` is the only way the player loses health. At zero it calls `die()` in `game.js`, whose texts are in `DEATHS`; being caught and dying both end in `wakeUp()`. Health is not saved. It works in free roam too, where dying costs no money.
+- Police cars of this module are entries in `life.cars` with `unit: true`, so drawing, collisions, bullets and explosions treat them like traffic, but `Pursuit.drive()` moves them, not `Life.drive()`. Police cars without `unit` are ordinary traffic.
+- They follow the roads (`route()`) and only leave them to ram the player's car nearby. When the player is on foot or stopped, the crew gets out; when the player drives off, wardens run back (`p.ride`) and get in.
+- Wardens in a car have state `ride` and are not in `life.people`; only `c.crew` and `cover.wardens` hold them. `watching()` makes a crew count as a watcher during a chase.
+- `Life.hunt()` stands still while `p.aim` is set; `guns()` sets it and fires. Bullets go through `Weapons.incoming()`: cars stop them and glass breaks. Nobody shoots while the player is on the embassy grounds.
+- Wardens on patrol have `p.patrol` and `p.guard`, so they see like bank guards until `callGuards()` turns them into hunters. `p.unit` is the car they stand beside.
+- The player's car kills people it hits at `RUNOVER` m/s or faster (`Life.runOver()`, `p.killed`); below that they step aside. Traffic brakes for the player but cannot stop at once, and `struck()` handles the hit.
+- Ordinary traffic pulls over for `pursuit.sirens`.
 
 ### Banks and money
 - `furnish()` calls `fortify()` for the back room of a bank. Its parts are named `key:vault{building}.{n}`, apart from the other furniture, so do not reorder them.
@@ -97,12 +110,15 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - An entry with `off` set is not drawn (money that is not there). Move or hide single entries with `E.place(e)`.
 
 ### Weapons
-- Fists affect people only. The pistol also breaks window glass, one pane at a time. Charges are the only thing that damages anything else, through `setAlive()`; keep it that way.
+- Fists affect people only. Bullets also break window glass, one pane at a time. Explosions (charges and rockets, both through `detonate()`) are the only thing that damages anything else, through `setAlive()`; keep it that way.
 - Panes are entries of a part with material `glass` or `window`. `breakPane()` hides one and `mend()` puts them back; `setAlive()`, Repair and Restore world call `mend()`. A broken pane is saved among the removed parts as `partID~n`, so do not reorder the panes within a part.
 - `Weapons.trace()` follows a bullet: it flies on through glass in parts marked `p.window` (facades, glass doors, embassy windows, bus shelters) and can hit somebody behind it. Glass on furniture breaks but does not let it through.
 - The player can jump through a broken pane that is wide and tall enough (`gapAt()`): `blocked()` lets them pass once they are level with the sill, and `floorAt()` makes the sill a step. Entries marked `bar` (glazing bars) vanish with the glass.
 - Only glass makes a sound when a bullet hits it. Cars (any part with `carPaint`) get a brighter spark and no dust.
-- Charges are limited to `MAX_CHARGES` and refilled only at the crate in the embassy's weapons room (`ch.supply`, set in `embassy.js`), or by starting a new world. The weapons room keeps the name `operations` in the tables, because saved damage depends on it.
+- Slots: 1 fists, 2 pistol, 3 charge, 4 repair, 5 machine gun, 6 bazooka. 5 and 6 stay hidden until bought. `animate()` keeps firing the machine gun while `Fire` (mouse or touch) or F is in `keys`; everything else fires once per press.
+- A rocket follows the line of sight exactly; only its drawing starts at the tube. It explodes at the first solid thing, car or person, or after `ROCKET_RANGE`.
+- Weapons stores are buildings with use `weapons`; `furnish()` sets `b.till`, the counter to buy from. They take cash only (`Wallet.spend()`); the safe pays out through `Wallet.withdraw()`. Guns and ammunition are saved under `human-imposter-arms-v1`, separately from the world, and are never lost. `stores: 1` in the world save means it is newer than the stores; `clearStores()` drops outdated damage from older ones.
+- Charges are limited to `MAX_CHARGES`, refilled for free at the crate in the embassy's weapons room (`ch.supply`, set in `embassy.js`) or by starting a new world, and sold in weapons stores. The weapons room keeps the name `operations` in the tables, because saved damage depends on it.
 - `Life.down()` takes a person out: state `down`, on the ground for 14 seconds, then removed. Code that looks for people must skip that state.
 - A warden takes two body shots or one to the head (`WARDEN_SHOTS`, `HEAD`); punches and explosions, and any shot at a resident, take one.
 - Shots are heard by everybody nearby. Attacks and explosions raise suspicion only if a resident sees the player (`Infiltration.event()`). Taking out every warden delays the next ones by `REINFORCE` seconds.

@@ -136,3 +136,135 @@ export function peopleGeometry(){
  g.dogleg=limb([[.04,.045],[-.10,.034],[-.24,.022],[-.36,.022],[-.38,.03,.036,.01]],7);
  g.box=BOX;g.cyl=CYL;g.ball=SPH;return g
 }
+
+// ---------- The pistol, and the hand that holds it ----------
+// In metres. The barrel points to -z, up is +y, and the origin is where the slide, the frame and the grip meet.
+// A side profile, [z, y] points, given a width and rounded edges.
+function plate(points,width,bevel,hole){
+ const s=new THREE.Shape(points.map(p=>new THREE.Vector2(...p)));if(hole)s.holes.push(new THREE.Path(hole.map(p=>new THREE.Vector2(...p))));
+ const d=width-bevel*2;return crease(new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:true,bevelThickness:bevel,bevelSize:bevel,bevelOffset:-bevel,bevelSegments:2,curveSegments:8}).translate(0,0,-d/2).rotateY(-Math.PI/2),35)
+}
+// A soft tube through [x, y, z, radius across, radius up] points, with rounded ends.
+function tube(path,seg=14,sub=4){
+ const V=p=>new THREE.Vector3(p[0],p[1],p[2]),curve=new THREE.CatmullRomCurve3(path.map(V)),n=(path.length-1)*sub,rad=t=>{const k=Math.min(path.length-2,Math.floor(t*(path.length-1))),f=t*(path.length-1)-k,e=f*f*(3-2*f),a=path[k],b=path[k+1];return[a[3]+(b[3]-a[3])*e,(a[4]??a[3])+((b[4]??b[3])-(a[4]??a[3]))*e]},rings=[];
+ // The sides of a ring follow the ring before it, or a tube that turns past straight up or down would be twisted there.
+ let last=null;const ring=(c,d,rx,ry)=>{const side=new THREE.Vector3(0,1,0).cross(d);if(side.lengthSq()<.01)side.copy(last||{x:1,y:0,z:0}).addScaledVector(d,-side.dot(d));side.normalize();if(last&&side.dot(last)<0)side.negate();last=side.clone();const up=d.clone().cross(side);rings.push(Array.from({length:seg},(_,i)=>{const a=i/seg*Math.PI*2;return c.clone().addScaledVector(side,Math.cos(a)*rx).addScaledVector(up,Math.sin(a)*ry).toArray()}))};
+ const cap=(t,s)=>{const c=curve.getPoint(t),d=curve.getTangent(t),[rx,ry]=rad(t),r=Math.min(rx,ry);for(const a of s<0?[1.45,1.05,.55]:[.55,1.05,1.45])ring(c.clone().addScaledVector(d,s*Math.sin(a)*r),d,rx*Math.cos(a),ry*Math.cos(a))};
+ cap(0,-1);for(let i=0;i<=n;i++){const t=i/n;ring(curve.getPoint(t),curve.getTangent(t),...rad(t))}cap(1,1);return skin(rings,80)
+}
+export const MUZZLE=[0,.036,-.196];
+export function pistolGeometry(){
+ const STEEL=0x3a4046,DARK=0x15181b,BRIGHT=0xa3abb1,POLYMER=0x1d2023,PANEL=0x121416,b=(x,y,z,w,h,d,c,rx=0)=>({g:BOX,m:M(x,y,z,w,h,d,rx),c}),both=f=>[-1,1].flatMap(f);
+ const slide=[
+  {g:plate([[-.190,.024],[-.184,.017],[.040,.017],[.040,.052],[.036,.056],[-.182,.056],[-.190,.050]],.030,.0035),c:STEEL},
+  ...both(k=>[...Array.from({length:7},(_,i)=>b(k*.0149,.036,.034-i*.0052,.0008,.030,.0022,DARK,.16)),...Array.from({length:4},(_,i)=>b(k*.0149,.036,-.150-i*.0052,.0008,.030,.0022,DARK,.16))]),
+  b(.0085,.0525,-.066,.0140,.0080,.040,BRIGHT),b(.0150,.046,-.066,.0010,.0120,.040,BRIGHT),b(.0152,.044,-.042,.0014,.005,.012,DARK),
+  {g:CYL,m:M(0,.038,-.189,.0170,.008,.0170,Math.PI/2),c:BRIGHT},{g:CYL,m:M(0,.038,-.1932,.0110,.0006,.0110,Math.PI/2),c:0x030404},{g:CYL,m:M(0,.0235,-.1895,.0070,.004,.0070,Math.PI/2),c:DARK},
+  // Sights: a notch with two dots at the back, a post with one in front.
+  ...both(k=>[b(k*.0070,.0610,.030,.0066,.0090,.010,DARK),{g:SPH,m:M(k*.0070,.0618,.0352,.0034,.0034,.0014),c:0xe9f2e6}]),b(0,.0575,.030,.0200,.0030,.012,DARK),b(0,.0605,-.176,.0042,.0100,.011,DARK),{g:SPH,m:M(0,.0628,-.1703,.0032,.0032,.0014),c:0xffb13d}];
+ const frame=[
+  {g:plate([[-.178,.004],[-.172,.000],[-.080,-.002],[-.012,-.004],[.004,-.050],[.018,-.108],[.066,-.108],[.052,-.040],[.050,-.010],[.060,.008],[.056,.016],[.040,.018],[-.178,.018]],.030,.0045),c:POLYMER},
+  {g:plate([[-.010,.000],[-.080,.000],[-.080,-.030],[-.072,-.040],[-.016,-.040],[-.004,-.034]],.012,.0022,[[-.016,-.004],[-.010,-.028],[-.018,-.0345],[-.068,-.0345],[-.074,-.027],[-.074,-.004]]),c:POLYMER},
+  {g:plate([[-.036,-.002],[-.044,-.002],[-.043,-.014],[-.047,-.027],[-.041,-.028],[-.036,-.015]],.0075,.0012),c:DARK},
+  {g:plate([[.012,-.107],[.070,-.107],[.072,-.117],[.012,-.119]],.032,.003),c:DARK},
+  ...both(k=>[...Array.from({length:9},(_,i)=>b(k*.0151,-.030-i*.0078,.027+i*.0021,.0012,.0038,.030,PANEL,-.2)),...[0,1,2].map(i=>b(k*.0125,-.0010,-.112-i*.016,.006,.0060,.0060,DARK)),{g:CYL,m:M(k*.0150,.008,-.020,.006,.0016,.006,0,0,Math.PI/2),c:BRIGHT},{g:CYL,m:M(k*.0150,.006,.034,.0045,.0016,.0045,0,0,Math.PI/2),c:BRIGHT}]),
+  b(-.0158,.0125,.006,.0022,.0045,.034,DARK),{g:CYL,m:M(-.0160,-.020,.004,.0085,.003,.0085,0,0,Math.PI/2),c:DARK}];
+ return{slide:merge(slide),frame:merge(frame),whole:merge([...slide,...frame])}
+}
+// The player's right hand around the grip, and the arm behind it.
+export function gripGeometry(){
+ const SKIN=0xd9a07c,NAIL=0xf0b493,parts=[],add=(g,c=SKIN)=>parts.push({g,c});
+ // The palm behind the grip, then the back of the hand along its right side to the knuckles, and the ball and web of the thumb.
+ add(tube([[.030,-.078,.158,.026,.022],[.024,-.071,.130,.030,.026],[.014,-.060,.102,.034,.036],[.008,-.052,.080,.030,.040],[.010,-.048,.066,.024,.036]],20));
+ add(tube([[.020,-.056,.100,.020,.034],[.026,-.052,.070,.0175,.039],[.0295,-.050,.044,.0135,.037],[.0315,-.049,.026,.0095,.033]],18));
+ add(tube([[.008,-.062,.100,.024,.028],[-.004,-.040,.084,.021,.025],[-.010,-.022,.070,.0165,.019],[-.014,-.016,.060,.0140,.015]],16));
+ add(tube([[.022,-.026,.074,.016,.020],[.008,-.012,.071,.015,.014],[-.008,-.012,.066,.014,.014]],14));
+ // Three fingers close around the front of the grip, under the trigger guard.
+ [[-.052,.0108],[-.0725,.0104],[-.0915,.0092]].forEach(([y,r],i)=>{const z=-(y+.052)*.24;add(tube([[.030,y+.006,.050+z,r],[.034,y+.003,.026+z,r*1.08],[.031,y,.000+z,r],[.017,y-.001,-.0165+z,r*1.02],[-.004,y-.001,-.0175+z,r*.96],[-.021,y,-.004+z,r*.94],[-.0245,y,.013+z,r*.80]],12))});
+ for(const[y,z]of[[-.050,.026],[-.070,.031],[-.089,.035]])add(new THREE.SphereGeometry(.0088,10,8).translate(.0365,y,z));
+ // The first finger on the trigger.
+ add(tube([[.030,-.026,.046,.0125],[.032,-.019,.020,.0112],[.030,-.015,-.008,.0100],[.023,-.016,-.032,.0094],[.009,-.017,-.0445,.0084]],12));
+ // The thumb along the left side of the frame, with its nail.
+ add(tube([[-.012,-.018,.066,.0145],[-.024,-.011,.046,.0125],[-.0275,-.005,.022,.0112],[-.0270,-.001,-.002,.0104],[-.0255,.001,-.018,.0082]],12));
+ parts.push({g:SPH,m:M(-.0335,.004,-.013,.0070,.0130,.0175,0,-.15,.35),c:NAIL});
+ // The arm: a shirt cuff, then a jacket sleeve with a few folds.
+ const arm=t=>[.030+t*.06,-.074-t*.13,.150+t*.40],A=(t,r)=>[...arm(t),r,r];
+ return{skin:merge(parts),cuff:tube([A(-.030,.0315),A(.02,.0335),A(.07,.034)],22),sleeve:tube([A(.045,.0385),A(.06,.0425),A(.12,.0415),A(.17,.0455),A(.23,.0435),A(.32,.0490),A(.40,.0465),A(.52,.0530),A(.70,.0540),A(1,.0600)],22)}
+}
+// The rest of what the player can hold is drawn in the same space. Everything below shares the pistol's grip, so gripGeometry() fits it all.
+const SKIN=0xd9a07c,NAIL=0xf0b493,both=f=>[-1,1].flatMap(f),bar=(x,y,z,w,h,d,c,rx=0)=>({g:BOX,m:M(x,y,z,w,h,d,rx),c}),rod=(x,y,z,r,l,c)=>({g:CYL,m:M(x,y,z,r*2,l,r*2,Math.PI/2),c});
+// A sleeve and shirt cuff from a wrist, running back along a direction.
+function forearm(from,dir,length=1){
+ const l=Math.hypot(...dir),A=(t,r)=>[...from.map((v,i)=>v+dir[i]/l*t),r,r];
+ return{cuff:tube([A(-.010,.0315),A(.04,.0335),A(.09,.034)],22),sleeve:tube([[.065,.0385],[.08,.0425],[.14,.0415],[.19,.0455],[.25,.0435],[.34,.049],[.42,.0465],[.54,.053],[.72,.054],[length,.06]].map(q=>A(...q)),22)}
+}
+// A clenched right fist at the origin, knuckles towards -z, back of the hand up. Mirror it for the left.
+export function fistGeometry(){
+ const parts=[],add=(g,c=SKIN)=>parts.push({g,c});
+ add(tube([[0,-.003,.140,.024,.020],[0,-.001,.098,.029,.024],[0,.001,.060,.040,.028],[0,.001,.020,.045,.030],[.001,.001,-.018,.044,.027]],22));
+ // The palm the fingers close on.
+ parts.push({g:SPH,m:M(-.001,-.012,-.026,.092,.054,.084),c:SKIN});
+ // Each finger runs forward from its knuckle, folds down, and tucks its tip into the palm.
+ [[-.0335,0,.0125],[-.0110,.0025,.0130],[.0115,.0010,.0125],[.0330,-.0035,.0112]].forEach(([x,y,r],i)=>{const z=Math.abs(i-1)*.0045;add(tube([[x*.94,.010+y,-.004+z,r*1.02],[x,.013+y,-.034+z,r*1.1],[x,.007+y,-.060+z,r],[x,-.012+y,-.069+z,r*1.04],[x,-.030+y,-.056+z,r*.96],[x,-.032+y,-.030+z,r*.92],[x,-.026+y,-.012+z,r*.8]],14));add(new THREE.SphereGeometry(r*.92,12,9).translate(x,.017+y,-.037+z))});
+ // The thumb folds across the fingers from below.
+ add(tube([[-.010,-.003,.088,.016],[-.034,-.011,.046,.0190],[-.047,-.023,.008,.0160],[-.045,-.035,-.026,.0130],[-.028,-.043,-.046,.0122],[-.010,-.045,-.050,.0100]],14));
+ parts.push({g:SPH,m:M(-.014,-.045,-.0595,.0150,.0120,.0060,0,.1,0),c:NAIL});
+ const a=forearm([0,-.004,.130],[.02,-.10,1],1.1);return{skin:merge(parts),...a}
+}
+// A right hand holding a flat pack by its right edge: fingers below, thumb on top. The pack is .21 wide, .042 thick, and lies in x and z.
+export function packHandGeometry(){
+ const parts=[],add=(g,c=SKIN)=>parts.push({g,c});
+ add(tube([[.158,.018,.140,.026,.024],[.146,.008,.105,.030,.027],[.134,-.004,.060,.034,.028],[.126,-.010,.015,.034,.023],[.120,-.013,-.018,.030,.019]],20));
+ [.034,.011,-.012,-.034].forEach((z,i)=>add(tube([[.134,-.006,z+.006,.0125],[.122,-.015,z,.0122],[.090,-.0155,z-.004,.0112],[.050,-.0125,z-.007,.0102],[.022,-.0115,z-.008,.0086]].map(p=>[p[0]+(i===3?.004:0),p[1],p[2],p[3]*(i===3?.9:1)]),12)));
+ add(tube([[.146,.010,.086,.0195],[.140,.030,.056,.0170],[.126,.046,.030,.0142],[.112,.053,.006,.0126],[.101,.0535,-.014,.0104]],14));
+ parts.push({g:SPH,m:M(.104,.0635,-.010,.0125,.0060,.0170,-.1,.5,0),c:NAIL});
+ const a=forearm([.160,.020,.145],[.30,.30,.92],.95);return{skin:merge(parts),...a}
+}
+// The left hand under the front of a long gun: palm below, fingers up the right side, thumb up the left. Fits a grip .044 wide, from y .028 to .078, around z -.34.
+export function foreGeometry(){
+ const parts=[],add=(g,c=SKIN)=>parts.push({g,c});
+ add(tube([[-.078,-.052,-.205,.025,.022],[-.060,-.034,-.235,.030,.026],[-.030,-.004,-.280,.036,.026],[-.008,.006,-.325,.040,.021],[.004,.009,-.362,.034,.017]],20));
+ [[-.300,.0118],[-.3235,.0124],[-.3470,.0120],[-.3695,.0106]].forEach(([z,r])=>add(tube([[-.010,.008,z+.004,r*1.1],[.016,.010,z,r*1.08],[.0325,.024,z-.002,r],[.0355,.046,z-.002,r*.96],[.0330,.064,z,r*.90],[.0305,.074,z+.001,r*.78]],12)));
+ add(tube([[-.046,-.018,-.262,.0185],[-.043,.006,-.290,.0165],[-.0385,.030,-.312,.0138],[-.0355,.050,-.330,.0124],[-.0330,.066,-.342,.0098]],14));
+ parts.push({g:SPH,m:M(-.0425,.061,-.339,.0060,.0165,.0130,-.5,0,-.15),c:NAIL});
+ const a=forearm([-.082,-.056,-.200],[-.42,-.50,.78],.95);return{skin:merge(parts),...a}
+}
+export const MG_MUZZLE=[0,.062,-.700],TUBE_MUZZLE=[0,.138,-.640];
+const GRIP={g:plate([[.000,.010],[.004,-.050],[.018,-.108],[.066,-.108],[.052,-.040],[.050,.010]],.030,.0045),c:0x1d2023},GUARD=[{g:plate([[-.006,.006],[-.082,.006],[-.082,-.030],[-.074,-.040],[-.016,-.040],[-.004,-.034]],.012,.0022,[[-.014,-.002],[-.010,-.028],[-.018,-.0345],[-.068,-.0345],[-.075,-.027],[-.075,-.002]]),c:0x1d2023},{g:plate([[-.036,-.002],[-.044,-.002],[-.043,-.014],[-.047,-.027],[-.041,-.028],[-.036,-.015]],.0075,.0012),c:0x15181b}];
+// A machine gun: receiver, perforated barrel jacket, curved magazine and a short stock. bolt: the piece that slides back with every shot.
+export function machineGunGeometry(){
+ const STEEL=0x3a4046,DARK=0x15181b,BRIGHT=0xa3abb1,POLYMER=0x1d2023,WOOD=0x7a4a2a,BRASS=0xc9a24a;
+ const bolt=[bar(.0265,.066,-.010,.010,.010,.090,BRIGHT),{g:CYL,m:M(.040,.066,-.040,.012,.028,.012,0,0,Math.PI/2),c:BRIGHT},{g:SPH,m:M(.056,.066,-.040,.017,.017,.017),c:DARK}];
+ const body=[GRIP,...GUARD,
+  {g:plate([[-.215,.012],[-.200,.004],[.080,.004],[.105,.022],[.105,.086],[.092,.094],[-.200,.094],[-.215,.084]],.046,.005),c:STEEL},
+  {g:plate([[-.190,.090],[.070,.090],[.052,.108],[-.170,.108]],.030,.004),c:POLYMER},
+  bar(.0235,.066,-.030,.0014,.020,.120,DARK),bar(.0238,.040,.045,.0014,.012,.040,BRIGHT),...both(k=>[-.180,-.070,.080].map(z=>({g:CYL,m:M(k*.0235,.020,z,.008,.0024,.008,0,0,Math.PI/2),c:BRIGHT}))),
+  // Wooden fore-end below, slotted steel jacket and barrel above.
+  {g:plate([[-.455,.034],[-.445,.028],[-.225,.028],[-.212,.034],[-.212,.076],[-.455,.076]],.044,.007),c:WOOD},...Array.from({length:4},(_,i)=>bar(0,.0275,-.405+i*.048,.030,.003,.010,0x55321c)),
+  rod(0,.078,-.375,.0225,.335,STEEL),...Array.from({length:7},(_,i)=>i*.040-.500).flatMap(z=>[...both(k=>bar(k*.0200,.088,z,.0060,.0090,.024,DARK)),bar(0,.1000,z,.0090,.0030,.024,DARK)]),
+  rod(0,.062,-.555,.0125,.250,DARK),rod(0,.062,-.655,.0185,.075,STEEL),...both(k=>[-.640,-.662].map(z=>bar(k*.0170,.062,z,.0060,.0120,.010,0x050606))),rod(0,.062,-.6935,.0110,.0012,0x030404),
+  rod(0,.030,-.505,.0085,.100,DARK),
+  // Magazine: a curve of plates, with brass showing at the top.
+  {g:plate([[-.112,.010],[-.172,.010],[-.182,-.060],[-.206,-.128],[-.240,-.186],[-.188,-.212],[-.152,-.150],[-.124,-.078]],.030,.004),c:0x2a2f33},...both(k=>[[-.147,-.030,-.05],[-.156,-.075,-.22],[-.172,-.118,-.36],[-.194,-.158,-.5]].map(([z,y,a])=>bar(k*.0152,y,z,.0012,.005,.050,DARK,a))),bar(0,.012,-.142,.022,.008,.048,BRASS),
+  // Sights, carrying handle and stock.
+  bar(0,.118,.020,.022,.020,.012,DARK),...both(k=>bar(k*.0085,.131,.020,.005,.012,.012,DARK)),bar(0,.112,-.520,.006,.046,.012,DARK),{g:SPH,m:M(0,.133,-.513,.005,.005,.002),c:0xffb13d},...both(k=>bar(k*.013,.120,-.520,.003,.030,.012,DARK)),
+  {g:plate([[.100,.030],[.100,.078],[.230,.072],[.300,.078],[.300,-.050],[.280,-.050],[.200,.014]],.034,.007),c:WOOD},{g:plate([[.298,-.054],[.298,.082],[.314,.080],[.314,-.052]],.036,.004),c:POLYMER}];
+ return{bolt:merge(bolt),body:merge(body),whole:merge([...bolt,...body])}
+}
+// A bazooka: a long tube on the shoulder. round: the rocket's nose in its mouth, gone after the shot. rocket: the whole rocket in flight, nose towards -z.
+export function bazookaGeometry(){
+ const GREEN=0x4d5b38,DEEP=0x35402a,DARK=0x15181b,BRIGHT=0xa3abb1,YELLOW=0xe0a81e,RED=0xb8402c,Y=TUBE_MUZZLE[1];
+ // Open rings around the tube's axis: [z, radius] points, front to back, outside then inside.
+ const lathe=pts=>new THREE.LatheGeometry(pts.map(([z,r])=>new THREE.Vector2(r,z)),30).rotateX(Math.PI/2).translate(0,Y,0);
+ const tubeWall=crease(lathe([[-.560,.049],[-.640,.049],[-.640,.066],[-.618,.068],[-.596,.060],[-.590,.0565],[.270,.0565],[.276,.060],[.350,.082],[.362,.082],[.362,.075],[.276,.050],[.200,.049]]),35);
+ const nose=z=>[{g:crease(lathe([[z-.150,.0005],[z-.140,.010],[z-.105,.030],[z-.060,.043],[z-.030,.046],[z,.046]]),35),c:DEEP},{g:lathe([[z-.034,.0468],[z-.020,.0468]]),c:YELLOW},{g:lathe([[z-.156,.0005],[z-.154,.007],[z-.136,.011]]),c:BRIGHT}];
+ const body=[GRIP,...GUARD,{g:tubeWall,c:GREEN},{g:lathe([[-.300,.0465],[-.301,.0005]]),c:0x030404},{g:lathe([[.200,.0005],[.201,.0485]]),c:0x030404},
+  ...[-.470,-.120,.120].flatMap(z=>[{g:lathe([[z-.012,.0566],[z-.010,.0600],[z+.010,.0600],[z+.012,.0566]]),c:DARK}]),{g:lathe([[-.545,.0572],[-.520,.0572]]),c:YELLOW},
+  // Grip housing, fore-end, shoulder rest and sight.
+  {g:plate([[-.150,.004],[.075,.004],[.090,.020],[.090,.086],[-.165,.086],[-.165,.018]],.036,.005),c:DARK},{g:plate([[-.455,.034],[-.445,.028],[-.235,.028],[-.222,.034],[-.222,.090],[-.455,.090]],.044,.007),c:0x24292c},
+  {g:plate([[.120,.086],[.120,.050],[.150,.030],[.235,.030],[.255,.050],[.255,.086]],.052,.010),c:0x24292c},
+  bar(-.050,.200,-.130,.030,.040,.090,DARK),bar(-.040,.178,-.130,.018,.020,.050,DARK),{g:CYL,m:M(-.050,.202,-.082,.026,.008,.026,Math.PI/2),c:0x2f5d6c},{g:CYL,m:M(-.050,.202,-.177,.026,.006,.026,Math.PI/2),c:0x7fc0d8},bar(0,.206,-.590,.006,.026,.010,DARK),
+  bar(.0570,.150,-.300,.0020,.026,.110,YELLOW),...[0,1,2].map(i=>bar(.0582,.150,-.335+i*.035,.0012,.026,.012,DARK))];
+ const flying=[...nose(-.010),{g:lathe([[-.010,.046],[.060,.030],[.250,.026],[.262,.018],[.262,.0005]]),c:GREEN},{g:lathe([[.080,.0305],[.100,.0300]]),c:RED},...[0,1,2,3].map(i=>({g:new THREE.BoxGeometry(.004,.060,.080).translate(0,.050,.215).rotateZ(i*Math.PI/2+Math.PI/4).translate(0,Y,0),c:DARK}))];
+ return{body:merge(body),round:merge(nose(-.590)),rocket:merge(flying).translate(0,-Y,0),whole:merge([...body,...nose(-.590)])}
+}

@@ -35,4 +35,18 @@ body.driving #reticle{display:none}
 .purse{display:flex;justify-content:space-between;gap:8px;padding:9px 13px;background:var(--panel);border:1px solid var(--line);border-radius:10px;font-size:10px;font-weight:800;letter-spacing:.7px;color:#d1d9d4}.purse b{display:block;margin-top:2px;font-size:16px;letter-spacing:0;color:var(--accent);font-variant-numeric:tabular-nums}
 /* The panel sits low, so the open safe stays in view behind it. */
 .safe{place-items:end center;padding-bottom:36px;background:none;backdrop-filter:none}.safe p{margin:0;font-size:14px;line-height:1.45;color:#d6dedb}.primary:disabled{opacity:.45;cursor:default}
+.goods{list-style:none;margin:0;padding:0;display:grid;gap:7px}.goods li{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:9px 11px;background:#ffffff0a;border:1px solid var(--line);border-radius:9px}.goods p{margin:2px 0 0;font-size:13px;line-height:1.35;color:#c3cdc9}.goods button{flex:none;width:122px;min-height:40px;padding:6px 8px;font-size:13px;font-variant-numeric:tabular-nums}
+.store>.menu-card>p{margin:10px 0 0;font-size:13px;line-height:1.4;color:#c3cdc9}#storeNote{color:var(--accent)}#storeNote:empty{display:none}
+.tool.hidden{display:none}.tool[data-tool="5"] .tool-icon{transform:translate(-8px,2px)}.tool[data-tool="5"]{font-size:11px;white-space:nowrap}
+@media(max-width:650px){.tool[data-tool="5"]{white-space:normal}.tool[data-tool="5"] .tool-icon{transform:translate(-7px,5px) scale(.8)}.ammo{font-size:10px;right:4px}.hotbar{max-width:calc(100vw - 16px)}.hotbar .tool{flex:0 1 62px;min-width:0;font-size:11px;text-align:center;line-height:1.05}}
 #caughtMoney:empty{display:none}#caughtMoney{color:var(--accent)}
+
+/* ---------- Health ---------- */
+#hurt{position:absolute;inset:0;opacity:0;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,transparent 42%,#b3160a99 100%)}
+.health{display:none;position:absolute;left:50%;bottom:110px;transform:translateX(-50%);width:330px;max-width:calc(100vw - 32px);align-items:center;gap:10px;padding:6px 12px;background:var(--panel);border:1px solid var(--line);border-radius:9px;pointer-events:none;font-size:10px;font-weight:800;letter-spacing:.7px;color:#d1d9d4}body.playing .health{display:flex}
+.health .bar{flex:1;margin:0}.health .bar i{background:#7fd08a}.health b{min-width:26px;text-align:right;font-size:14px;letter-spacing:0;color:#f5f5ef;font-variant-numeric:tabular-nums}.health.low{border-color:var(--danger)}.health.low .bar i{background:var(--danger)}.health.low b{color:#ff8a78}
+body.driving .health{bottom:66px;width:220px}
+@media(max-width:1100px){.health{bottom:128px}body.driving .health{bottom:74px}}
+@media(max-width:650px){.health{bottom:116px;width:266px}}
+/* Bought guns widen the hotbar, so the key hints beside it make room. */
+@media(min-width:1101px){#game:has(.tool[data-tool="5"]:not(.hidden)) .bottom-left,#game:has(.tool[data-tool="6"]:not(.hidden)) .bottom-left{max-width:calc(50% - 280px)}}

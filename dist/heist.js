@@ -5,8 +5,9 @@ import * as THREE from './three.module.min.js';
 
 const KEY='human-imposter-money-v1',$=id=>document.getElementById(id);
 const CRACK=9;                      // seconds to open a vault by its lock
-const WARNING=12,RING=30,SQUAD=5;   // an alarm: seconds until wardens come, seconds it rings, and how many of them
+const WARNING=12,RING=30,SQUAD=7;   // an alarm: seconds until wardens come, seconds it rings, and how many of them
 const NEAR_ALARM=60,CAMERA_RANGE=16,PER_BUNDLE=1000; // metres, metres, and money per bundle seen in the safe
+const WITHDRAW=5000;                 // money taken out of the safe at a time
 export const dollars=n=>'$'+n.toLocaleString('en-US');
 
 export class Wallet{
@@ -14,6 +15,9 @@ export class Wallet{
  constructor(o){const n=v=>Number.isSafeInteger(v)&&v>0?v:0;this.cash=n(o?.cash);this.safe=n(o?.safe)}
  earn(n){this.cash+=n}
  deposit(){const n=this.cash;this.safe+=n;this.cash=0;return n}
+ spend(n){if(n>this.cash)return false;this.cash-=n;return true}
+ // Takes up to n out of the safe; returns how much that was.
+ withdraw(n){const k=Math.min(n,this.safe);this.safe-=k;this.cash+=k;return k}
  // Being caught costs what the player carries, never what is in the safe.
  lose(){const n=this.cash;this.cash=0;return n}
 }
@@ -123,6 +127,7 @@ export class Heist{
  openSafe(s){this.safe=s;s.leaf.open=true;this.near=s;this.E.sound('carOpen');this.render();this.E.showSafe(true)}
  closeSafe(){if(this.safe){this.safe.leaf.open=false;this.safe=null;this.E.sound('carClose')}}
  deposit(){const n=this.wallet.deposit();if(!n)return;this.saveMoney();this.E.sound('good');this.E.notify(dollars(n)+' is safe now');if(this.safe)this.fill(this.safe)}
+ withdraw(){const n=this.wallet.withdraw(WITHDRAW);if(!n)return;this.saveMoney();this.E.sound('good');this.E.notify('You carry '+dollars(this.wallet.cash));if(this.safe)this.fill(this.safe)}
  fill(s){const n=Math.ceil(this.wallet.safe/PER_BUNDLE);s.bundles.forEach((b,i)=>{for(const e of b){e.off=i>=n;this.E.place(e)}})}
  // ---------- Security ----------
  // How many cameras have the player in view.
@@ -152,6 +157,6 @@ export class Heist{
  turn(o,k){const t=Math.min(1,Math.max(0,o.t+(o.open?k:-k)));if(t!==o.t){o.t=t;swing(this.E,o)}}
  render(){
   const{cash,safe}=this.wallet;for(const e of document.querySelectorAll('.cash-now'))e.textContent=dollars(cash);for(const e of document.querySelectorAll('.cash-safe'))e.textContent=dollars(safe);
-  const b=$('deposit');b.disabled=!cash;b.textContent=cash?'Deposit '+dollars(cash):'Nothing to deposit'
+  const b=$('deposit');b.disabled=!cash;b.textContent=cash?'Deposit '+dollars(cash):'Nothing to deposit';const w=$('withdraw');w.disabled=!safe;w.textContent=safe?'Take out '+dollars(Math.min(WITHDRAW,safe)):'Safe is empty'
  }
 }

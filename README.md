@@ -19,7 +19,8 @@ Alternatively, run `python3 -m http.server 8000 --directory dist`.
 - `dist/index.html` — game HUD, welcome screen, controls
 - `dist/style.css` — interface styles
 - `dist/game.js` — world generation, streaming, collision, controls, driving, damage, repair and weather
-- `dist/weapons.js` — fists, pistol, explosive charges and restocking
+- `dist/weapons.js` — fists, pistol, explosive charges and restocking, machine gun and bazooka
+- `dist/store.js` — weapons stores: goods, prices and the counter
 - `dist/heist.js` — money, bank vaults and the safe in the embassy
 - `dist/glass.js` — windows that shatter when shot
 - `dist/gfx.js` — procedural materials, `Atmosphere` (sun, sky and environment by hour) and `Post` (ambient occlusion, bloom, tone mapping; quality `auto`/`low`/`high`).
@@ -29,6 +30,7 @@ Alternatively, run `python3 -m http.server 8000 --directory dist`.
 - `dist/life.js`: the `Life` class: people, jobs, routines, dialogue, dogs, traffic and signals.
 - `dist/culture.js`: story data only: names, skin tones, dialogue, `CUSTOMS`, `MISSIONS` and `missionAt()`.
 - `dist/infiltration.js`: `Cover` (pure suspicion rules) and `Infiltration` (perception, missions, wardens, notebook, HUD).
+- `dist/pursuit.js`: the player's health, wardens' gunfire, police cars, patrols and being hit by traffic.
 - `dist/three.module.min.js` and `dist/three.core.min.js` — vendored Three.js v0.179.1
 - `dist/THREE-LICENSE.txt` — Three.js license
 - `server.mjs` — small local-only development server
@@ -41,7 +43,11 @@ Run `npm run check` to check the JavaScript syntax and `npm test` to test the ga
 - **Go undercover:** a story of 11 missions, then endless assignments. Residents notice running, jumping, weapons, attacks, trespassing and wrong answers. If you are exposed, get out of sight.
 - **Free roam:** the same city with no suspicion, plus flight.
 
+Weapons stores (marked **W** on the map) sell a machine gun (**5**, hold to keep firing) for $6,000 and a bazooka (**6**) for $15,000, plus rounds, rockets and charges. They only take the cash you carry; the safe in the embassy lets you take money out. Bought guns are yours for good, even after being caught or in a new world.
+
 Weapons are always at hand: **1** punch, **2** pistol (unlimited ammunition), **3** explosive charge (five-second fuse), and **4** repairs damage. Fists and pistol knock out anybody, wardens included. The pistol also shatters windows, but nothing else in the city; jump through a broken one if it is big enough. Charges blow up any structure. You carry up to five; restock at the crate in the embassy's weapons room, behind the entrance hall.
+
+You have 100 health. Wardens shoot during a chase, and moving cars hurt: both cost health, which returns after a few seconds without harm. At zero you wake up in the embassy without the money you carried. Wardens patrol on foot and beside parked police cars; if you drive away they get in and follow. Your own car kills anybody you hit at speed, and people notice.
 
 E talks, searches, drives, uses lifts, and opens and closes doors and shutters. Hospital, grocery and hotel doors open by themselves. Hold Q to mimic a resident. J opens your notebook.
 

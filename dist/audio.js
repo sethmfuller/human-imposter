@@ -2,7 +2,7 @@
 // The files are cut from the raw library by tools/pack_sounds.py. All peak at the same level, so loudness is set here.
 // name: [volume, files (one is picked at random), how much the pitch varies]
 export const SOUNDS = {
-    punch: [.42, ['punch1', 'punch2', 'punch3', 'punch4'], .08], whoosh: [.10, ['whoosh'], .12], shot: [.45, ['shot'], .04], load: [.26, ['load'], .02], boom: [.95, ['boom'], .06], collapse: [.65, ['collapse'], .05],
+    punch: [.42, ['punch1', 'punch2', 'punch3', 'punch4'], .08], whoosh: [.10, ['whoosh'], .12], shot: [.45, ['shot'], .04], load: [.26, ['load'], .02], mg: [.34, ['mg'], .05], rocket: [.60, ['rocket'], .05], boom: [.95, ['boom'], .06], collapse: [.65, ['collapse'], .05],
     glass: [.42, ['glass'], .08],
     beep: [.10, ['beep'], 0], set: [.30, ['set'], .04], good: [.16, ['good'], 0], bad: [.13, ['bad'], 0], note: [.14, ['note'], 0], repair: [.16, ['repair'], .05], alarm: [.20, ['alarm'], 0],
     honk: [.10, ['honk1', 'honk2'], .12], doorOpen: [.13, ['doorOpen'], .06], doorClose: [.15, ['doorClose'], .06], carOpen: [.22, ['carOpen'], .03], carClose: [.30, ['carClose'], .03]
