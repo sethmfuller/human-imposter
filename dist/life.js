@@ -222,7 +222,7 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
  // What to do at the next crossing. Some roads end at the wall of the embassy's grounds, so only streets that go on can be chosen.
  plan(c){
   const q=Math.random(),C=this.E.CELL,k=c.dir>0?Math.ceil((c.s+6)/C-.5):Math.floor((c.s-6)/C-.5),turn=R=>{const d=R*(c.axis==='z'?-c.dir:c.dir);return street(c.axis==='z'?'x':'z',k,d>0?c.line+1:c.line)},open={S:street(c.axis,c.line,c.dir>0?k+1:k),R:turn(1),L:turn(-1)};
-  const way=c.steer?.(k);if(way){c.move=way;return}
+  c.next=k;const way=c.steer?.(k);if(way){c.move=way;return}
   c.move=c.type==='bus'||c.type==='truck'||q<.56?'S':q<.80?'R':'L';if(!open[c.move])c.move=['S','R','L'].find(m=>open[m])
  }
  drive(c,dt,obstacles){
@@ -234,13 +234,13 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
   let person=false,you=false;const g0=gap;for(const o of obstacles){const g=gap;see(o,o.r,o.r,0);if(gap<g)you=!!o.you}person=gap<g0;
   if(!c.turn){
    const k=c.dir>0?Math.ceil((c.s+6)/C-.5):Math.floor((c.s-6)/C-.5),mid=(k+.5)*C,dist=(mid-c.s)*c.dir,I=c.axis==='z'?c.line+1:k+1,K=c.axis==='z'?k+1:c.line+1,sig=this.signal(I,K)[c.axis],stop=dist-10.1-c.L/2;
-   if(c.steer&&c.next!==k){c.next=k;this.plan(c)} // one that has to get somewhere decides at every crossing
+   if(c.next!==k)this.plan(c); // past a crossing: decide about the next one
    if(c.move!=='S')v0=Math.min(v0,4.2+Math.max(0,dist-8)*.32);
    if(stop>-1.2&&(sig==='r'||sig==='y'&&stop>c.v*c.v/7))if(stop<gap){gap=Math.max(.05,stop+1.6);lead=0}
    if(dist-6.2<=c.v*dt+.05&&dist>4&&c.move!=='S'){
-    let yieldTo=false;if(c.move==='L'&&sig!=='r'&&c.stuck<6)for(const o of this.cars)if(o.axis===c.axis&&o.line===c.line&&o.dir===-c.dir&&!o.turn&&o.move!=='L'){const od=(mid-o.s)*o.dir;if(od>-7&&od<24&&(o.v>1.5||od<4))yieldTo=true}
+    let yieldTo=false;if(c.move==='L'&&sig!=='r'&&c.stuck<6)for(const o of this.cars)if(o.axis===c.axis&&o.line===c.line&&o.dir===-c.dir&&(o.turn||o.move!=='L')){if(o.turn){if(o.move==='L'&&o.next===c.next)yieldTo=true;continue}const od=(mid-o.s)*o.dir;if(od>-7&&od<24&&(o.v>1.5||od<4))yieldTo=true}
     if(yieldTo){gap=.05;lead=0}else{c.pull=0;const R=c.move==='R'?1:-1,cx=c.axis==='z'?(c.line+.5)*C:mid,cz=c.axis==='z'?mid:(c.line+.5)*C,nx=rx*R,nz=rz*R,mx=-nz,mz=nx,o=1.75;c.turn={u:0,p:[[c.x,c.z],[cx+rx*o+mx*o,cz+rz*o+mz*o],[cx+nx*6.2+mx*o,cz+nz*6.2+mz*o]],nx,nz,cx,cz};const q=c.turn.p;c.turn.len=(Math.hypot(q[1][0]-q[0][0],q[1][1]-q[0][1])+Math.hypot(q[2][0]-q[1][0],q[2][1]-q[1][1])+Math.hypot(q[2][0]-q[0][0],q[2][1]-q[0][1]))/2}
-   }else if(dist<5.5&&dist>0&&c.move==='S')c.passed=true
+   }
   }else v0=4.6;
   if(bay>-2&&bay<30&&bay+2<gap){gap=Math.max(.05,bay+2);lead=0}
   const want=2.0+c.v*1.0+Math.max(0,c.v*(c.v-lead)/5.6);let a=2.4*(1-(c.v/v0)**4-(gap<900?(want/Math.max(.3,gap))**2:0));a=Math.max(-8.5,Math.min(2.4,a));if(gap<.5&&!(you&&c.v>2.5))c.v=0; // brakes only do so much for a player who steps out in front
@@ -248,7 +248,7 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
   c.stuck=c.v<.25&&!(gap<3&&lead===0&&!person&&!c.turn&&c.stuck<1)?c.stuck+dt:Math.max(0,c.stuck-dt*3);if(person&&c.v<.3&&c.stuck>1.6&&this.t>c.honk&&this.E.openAir()>.1&&Math.hypot(c.x-this.E.player.x,c.z-this.E.player.z)<9){c.honk=this.t+rnd(3,7);this.E.sound('honk',this.E.openAir())}
   if(c.turn){const T=c.turn;T.u=Math.min(1,T.u+c.v*dt/T.len);const u=T.u,[A,B,D]=T.p,w=1-u;c.x=w*w*A[0]+2*w*u*B[0]+u*u*D[0];c.z=w*w*A[1]+2*w*u*B[1]+u*u*D[1];const tx=w*(B[0]-A[0])+u*(D[0]-B[0]),tz=w*(B[1]-A[1])+u*(D[1]-B[1]);c.yaw=Math.atan2(-tx,-tz);
    if(u>=1){c.axis=Math.abs(T.nx)>.5?'x':'z';c.dir=Math.sign(c.axis==='x'?T.nx:T.nz);c.line=Math.round((c.axis==='x'?T.cz:T.cx)/C-.5);c.s=c.axis==='x'?c.x:c.z;c.turn=null;this.plan(c);this.lane(c)}}
-  else{c.s+=c.v*dt*c.dir;this.lane(c);if(c.passed){const k=((c.s/C-.5)%1+1)%1*C,after=c.dir>0?k:C-k;if(after>7&&after<20){c.passed=false;this.plan(c)}}}
+  else{c.s+=c.v*dt*c.dir;this.lane(c)}
  }
  // Solid bodies the player's car (or feet) should not pass through.
  hit(x,z,r,y=0){for(const c of this.cars){if(Math.abs(y-(c.y||0))>1.7)continue;const s=Math.sin(c.yaw),q=Math.cos(c.yaw),dx=x-c.x,dz=z-c.z;if(Math.abs(dx*q-dz*s)<c.W/2+r&&Math.abs(dx*s+dz*q)<c.L/2+r)return c}return null}

@@ -123,6 +123,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - Wardens on patrol have `p.patrol` and `p.guard`, so they see like bank guards until `callGuards()` turns them into hunters. `p.unit` is the car they stand beside.
 - The player's car kills people it hits at `RUNOVER` m/s or faster (`Life.runOver()`, `p.killed`); below that they step aside. Traffic brakes for the player but cannot stop at once, and `struck()` handles the hit.
 - Ordinary traffic pulls over for `pursuit.sirens`.
+- `Life.plan()` picks a car's turn at the crossing `c.next`; `drive()` calls it again as soon as the next crossing is another one. Of two oncoming cars turning left, one waits for the other.
 
 ### Banks and money
 - `furnish()` calls `fortify()` for the back room of a bank. Its parts are named `key:vault{building}.{n}`, apart from the other furniture, so do not reorder them.
