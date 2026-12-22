@@ -22,6 +22,7 @@ Alternatively, run `python3 -m http.server 8000 --directory dist`.
 - `dist/weapons.js` — fists, pistol, explosive charges and restocking, machine gun and bazooka
 - `dist/store.js` — weapons stores: goods, prices and the counter
 - `dist/embassy.js`, `dist/estate.js`, `dist/scenery.js`, `dist/forms.js` — the embassy, the hill it stands on, and their shapes
+- `dist/cityhall.js` — City Hall, where the mayor works
 - `dist/heist.js` — money, bank vaults and the safe in the embassy
 - `dist/crew.js` — the alien repair crew that puts damaged blocks back together
 - `dist/bodywork.js` — what bullets do to cars: broken windows, flat tires, holes

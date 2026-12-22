@@ -18,6 +18,7 @@ import {BLOCK,buildEmbassy,embassyLayout,embassySpawn} from '../dist/embassy.js'
 import {onGrounds,gatePost,around,inEstate,street,heightAt,hitGround,DRIVE,HEART,HILL,AREA,EDGE} from '../dist/estate.js';
 import {valleyOf,valleyRow,subwayLine,stationBlock,roadV,roadTurn,roadY,bridge,groundAt,solidAt,walled,seeThrough,street as anyStreet,trainAt,trainNear,SPACING,PLATFORM,hitGround as groundHit} from '../dist/ground.js';
 import {estateLayout,buildGrounds} from '../dist/scenery.js';
+import {HALL,ROOMS,MAYOR_SPOTS,hallLayout,buildHall,levelAt,isPrivate,inSession,handsAt} from '../dist/cityhall.js';
 
 const run=(c,s,...a)=>{let r=null;for(let t=0;t<s;t+=.1)r=c.tick(.1,...a)||r;return r};
 test('offences only count when somebody is watching',()=>{const c=new Cover();run(c,20,0,['run']);assert.equal(c.value,0);run(c,3,2,['run']);assert.ok(c.value>10)});
@@ -169,3 +170,19 @@ test('walking speeds up quickly, and little changes in the air',()=>{let g=0,a=0
 test('kerbs, stairs and landings are soft, and the eyes come to rest',()=>{const e=new Eyes();e.tick(0,true,0,false,1/60);const h=.15+e.tick(.15,true,0,false,1/60);assert.ok(h>0&&h<.05);e.land(8);let low=0;for(let i=0;i<120;i++)low=Math.min(low,e.tick(.15,true,0,false,1/60));assert.ok(low<-.02&&low>-.2,low);assert.ok(Math.abs(e.tick(.15,true,0,false,1/60))<.003);const lift=new Eyes();lift.tick(0,true,0,false,.02);assert.equal(lift.tick(3.4,true,0,false,.02),0)});
 import {revs} from '../dist/audio.js';
 test('the engine recording idles at its own speed, rises with the revs, and is lower in heavy vehicles',()=>{assert.ok(Math.abs(revs(.16)-.95)<1e-9);assert.ok(revs(1)>2.5&&revs(1)<3.5);assert.ok(revs(.6)>revs(.3));assert.ok(revs(.5,true)<revs(.5))});
+
+// City Hall, built the way the game does it, with its furniture and the places where people can be.
+function cityHall(detail=true){
+ const l=hallLayout(54,{name:'Market Quarter'}),ch={key:HALL.key,detail,l,parts:[],floors:[],colliders:[],buildings:[],r:()=>.5,ns:'',nsCount:0},none=()=>{};
+ const box=(x,y,z,w,h,d)=>({minX:x-w/2,maxX:x+w/2,minY:y-h/2,maxY:y+h/2,minZ:z-d/2,maxZ:z+d/2}),entry=p=>{const e={matrix:new THREE.Matrix4()};p?.entries.push(e);return e};
+ const part=(ch,name,x,y,z,w,h,d,c,o={})=>{const p={id:ch.key+':'+(ch.ns?ch.ns+ch.nsCount++:ch.parts.length),name,entries:[],solid:o.solid!==false,...box(x,y,z,w,h,d)};if(p.solid)ch.colliders.push(p);ch.parts.push(p);o.b?.parts.push(p);return p};
+ const E={geo:{},part,collider:(ch,...a)=>ch.colliders.push(box(...a)),box:(ch,x,y,z,w,h,d,c,p)=>entry(p),shape:(ch,x,y,z,a,b,c,col,geo,mat,p)=>entry(p),floor:(ch,...a)=>ch.floors.push(box(...a)),sign:none,addLight:none,hangDoor:none,place:none,rand:()=>()=>.5};
+ const b=buildHall(E,ch,l);ch.spots=b.fit?.()||[];return ch
+}
+const hits=(c,x,z,r,y=.75)=>c.colliders.filter(q=>x+r>q.minX&&x-r<q.maxX&&z+r>q.minZ&&z-r<q.maxZ&&q.minY<y+1.8&&q.maxY>y+.4).map(q=>q.id||'wall');
+test('every piece of City Hall has its own name, and the distant building has the same outside',()=>{const c=cityHall(),ids=c.parts.map(p=>p.id),far=cityHall(false).parts.map(p=>p.id);assert.equal(new Set(ids).size,ids.length);assert.ok(ids.every(i=>i.startsWith('0,1:hall/')));assert.ok(far.length>50&&far.every(i=>ids.includes(i)))});
+test('City Hall furniture does not overlap walls or other furniture',()=>{const s=cityHall().buildings[0].parts.filter(p=>p.solid),e=.02;for(const[i,a]of s.entries())for(const b of s.slice(i+1))if([a,b].some(p=>/hall\/(hall|council|permits|mayor|staff|records)\./.test(p.id)))assert.ok(a.maxX<=b.minX+e||b.maxX<=a.minX+e||a.maxZ<=b.minZ+e||b.maxZ<=a.minZ+e||a.maxY<=b.minY+e||b.maxY<=a.minY+e,a.id+' overlaps '+b.id)});
+test('the mayor has room at every place in the office',()=>{const c=cityHall(),[x0,x1,z0,z1]=ROOMS.mayor.area;for(const[x,z]of MAYOR_SPOTS){assert.ok(x>x0&&x<x1&&z>z0&&z<z1);assert.deepEqual(hits(c,x,z+54,.3),[],'at '+x+','+z)}});
+test('the way from the pavement up the stairs and through City Hall is free, without a high step',()=>{const c=cityHall();let y=.15;for(let z=-16.03;z<-9.6;z+=.1){const f=Math.max(.15,...c.floors.filter(q=>q.minX<0&&q.maxX>0&&q.minZ<=z+54&&q.maxZ>=z+54&&q.maxY<2).map(q=>q.maxY));assert.ok(f-y<.2&&f>=y-1e-6,'step at '+z);assert.ok(Math.abs((levelAt(0,z)??.155)-f)<.03,'people float at '+z);y=f}assert.ok(Math.abs(y-.75)<.01);assert.deepEqual(hits(c,0,43,.35),[]);assert.deepEqual(hits(c,0,45.2,.35),[])});
+test('only the records room is private, and the council meets twice a day',()=>{assert.ok(isPrivate(12,10)&&!isPrivate(0,0)&&!isPrivate(11,4)&&!isPrivate(0,10));assert.ok(inSession(10.5)&&inSession(15)&&!inSession(13)&&!inSession(3));const s=cityHall().spots.filter(s=>s.when);assert.ok(s.length>20&&s.every(q=>q.when(11)&&!q.when(12.5)))});
+test('the tower clock shows the time',()=>{const q=Math.PI/2;assert.deepEqual(handsAt(3),[q,0]);assert.deepEqual(handsAt(18),[Math.PI,0]);assert.ok(Math.abs(handsAt(9.25)[1]-q)<1e-9)});

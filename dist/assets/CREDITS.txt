@@ -19,6 +19,10 @@ bob.glb, bob-mid.glb, bob-far.glb
   3D model: assets/characters/bob/trellis2-1797905970386.glb, generated from that image. Changes: rear legs rebuilt from the front
   ones and loose crumbs removed with tools/repair_bob.py, then as above. The mid and far files carry one colour per point.
 
+mayor.glb, mayor-mid.glb, mayor-far.glb
+  3D model: assets/characters/mayor/trellis2-1797929905748.glb. Changes: as above, from 95,141 triangles. The mid and far files
+  carry one colour per point.
+
 sounds/shot.mp3: "Glock 17 semi-automatic hand gun pistol" by gsparrysound, https://freesound.org/s/591428/, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Changes: trimmed, faded, level adjusted, converted to mono MP3.
 sounds/load.mp3: "Glock19 reload" by Fr3yr, https://freesound.org/s/100804/, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Changes: as above.
 

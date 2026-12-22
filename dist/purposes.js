@@ -34,6 +34,8 @@ export const USES={
  factory:{label:'Factory',open:[6,22],sign:['#33413f','#ffd27a'],ground:'factory',upper:'office',names:['FOUNDRY WORKS','MESA MANUFACTURING']},
  warehouse:{label:'Warehouse',open:[5,22],sign:['#3c4a55','#ffffff'],ground:'warehouse',upper:'office',names:['FOUNDRY SUPPLY','DOCKLINE LOGISTICS']},
  garage:{label:'Auto repair',open:[7,20],sign:['#1d2c3f','#ffb02e'],ground:'garage',upper:'office',names:['PISTON BROS. AUTO','WRENCH & WHEEL']},
+ // The seat of the mayor. Not in MIX either; cityhall.js builds it.
+ cityhall:{label:'City Hall',open:[8,18],names:['CITY HALL']},
  // The player's own building. It is never in MIX; embassy.js builds it.
  embassy:{label:'Your headquarters',open:[0,24],names:['THE EMBASSY']}
 };

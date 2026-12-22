@@ -116,7 +116,41 @@ const BOB={file:'bob',six:true,colours:true,lift:.3512,size:2.1,
    c*=mix(1.,2.5,wool);c=mix(c,c*uShirt,wool*uTint);c=mix(c,c*mix(vec3(1.),uSkin,.5),gSkin*uTint);
    // Compound eyes: the facets shimmer as he turns.
    { float n=1.-clamp(dot(normalize(vNormal),normalize(vViewPosition)),0.,1.);c+=gEye*(.5+.5*cos(6.28*(n*1.3+vec3(0.,.33,.67))))*vec3(.10,.07,.09)*smoothstep(.1,.8,n); }`};
-export const DESIGNS=[TOURIST,SARA,WARDEN,BOB];
+// The mayor: top hat, chain of office and four arms. The sculpture stands a little beside the middle, because of the cane; `aside` puts the body there.
+// The two upper arms are different (one leans on the cane, one holds a scroll), so they are listed with the middle. The lower two stay clasped over the waistcoat: they belong to the trunk.
+const TORSO_R=[[.33,.222],[.45,.206],[.50,.192],[.55,.178],[.62,.168],[.69,.150]],TORSO_L=[[.40,.195],[.45,.186],[.50,.176],[.55,.168],[.62,.158],[.69,.143]];
+const OFFICIAL={file:'mayor',mayor:true,colours:true,lift:.5002,aside:-.032,size:1.92,
+ parent:{braid:'head',shoulder_c:'spine_03',elbow_c:'shoulder_c',wrist_c:'elbow_c',cane:'wrist_c',shoulder_s:'spine_03',elbow_s:'shoulder_s',wrist_s:'elbow_s'},
+ centre:{pelvis:[0,.320,-.030],spine_01:[0,.380,-.030],spine_02:[0,.470,-.030],spine_03:[0,.560,-.030],neck:[0,.700,.000],head:[0,.745,.020],braid:[.004,.805,-.080],
+  shoulder_c:[-.172,.640,-.045],elbow_c:[-.262,.520,-.060],wrist_c:[-.312,.440,.045],cane:[-.312,.370,.088],shoulder_s:[.168,.640,-.045],elbow_s:[.272,.525,-.050],wrist_s:[.225,.468,.100]},
+ side:{thigh:[.085,.300,-.030],calf:[.090,.185,-.035],foot:[.100,.070,-.062],antenna:[.122,.822,-.010]},
+ heel:[.110,0,-.110],toe:[.130,0,.100],
+ skin(p,add){
+  const{x,y,z}=p,ax=Math.abs(x),s=x<0?'_r':'_l',C=OFFICIAL.centre,near=(a,b)=>seg(p,x,a,b);
+  // The cane with the key that hangs from it, and the scroll.
+  if(x<-.225&&y<.352){add('cane',1);return}
+  if(x>.09&&near([.106,.515,.192],[.270,.358,.045])[1]<(z>.165?.062:x>.200&&y>.335&&z>-.02?.056:.034)){add('wrist_s',1);return}
+  const arm=(k,a,b,c)=>{const[t,d]=near(C[a],C[b]),[u,e]=near(C[b],C[c]),el=d<e?.5*smooth(.70,1,t):.5+.5*smooth(0,.30,u),w=smooth(.80,1.10,u);add('spine_03',1-k);add(a,k*(1-el));add(b,k*el*(1-w));add(c,k*el*w)};
+  if(x>0&&y>.412&&y<.52&&z>.095&&Math.hypot(x-.185,y-.455,z-.140)<.075){add('wrist_s',1);return}
+  const out=x<0?(y>.33?smooth(-.010,.012,ax-line(TORSO_R,y)):0):y>.408?smooth(-.010,.012,ax-line(TORSO_L,y)):0;
+  if(out>0&&y<.70){x<0?arm(out,'shoulder_c','elbow_c','wrist_c'):arm(out,'shoulder_s','elbow_s','wrist_s');return}
+  // The braid hangs outside the collar; the head sits in it at a slant.
+  if(z<-.075&&y>.69&&ax<.09&&z<-.100-(.79-y)*.42){const k=smooth(-.080,-.115,z);add('head',1-k);add('braid',k);return}
+  const f=y-.672-(.090-z)*.85;if(f>0&&y>.63){const h=smooth(0,.030,f),e=y>.795&&y<.850&&z<.03?smooth(.116,.138,ax):0;add('spine_03',1-h);add('neck',h*(1-smooth(.02,.05,f)));add('head',h*smooth(.02,.05,f)*(1-e));add('antenna'+s,h*smooth(.02,.05,f)*e);return}
+  // Trousers and shoes; the coat around them hangs from the hips.
+  if(y<.33){const S=OFFICIAL.side,a=y>S.calf[1]?[S.thigh,S.calf]:[S.calf,S.foot],t=(y-a[0][1])/(a[1][1]-a[0][1]),cx=a[0][0]+(a[1][0]-a[0][0])*t,cz=a[0][2]+(a[1][2]-a[0][2])*t;
+   const leg=y<.116?1:(1-smooth(.95,1.10,Math.hypot((ax-cx)/(.050+.17*clamp(y-.15,0,.15)),(z-cz)/.083)))*smooth(.325,.250,y),k=smooth(.215,.155,y),n=smooth(.100,.065,y);
+   add('pelvis',1-leg);add('thigh'+s,leg*(1-k));add('calf'+s,leg*k*(1-n));add('foot'+s,leg*k*n);return}
+  const a=smooth(.300,.360,y),b=smooth(.440,.500,y),c=smooth(.530,.600,y);add('pelvis',1-a);add('spine_01',a*(1-b));add('spine_02',b*(1-c));add('spine_03',c)},
+ eye:'vec2(abs(vRest.x+.0085)-.0615,(y-.8255)*1.40)',lid:.0262,
+ shape:'{ float j=(1.-smoothstep(.748,.757,position.y))*smoothstep(-.005,.030,position.y-.672-(.090-position.z)*.85)*smoothstep(.02,.09,position.z);transformed.y-=j*uTalk*.0095; }',paint:`
+   gSkin=smoothstep(1.12,1.45,c.g/max(c.r,.004))*step(c.b,c.g)*smoothstep(.02,.05,c.g);
+   gEye=(1.-smoothstep(.0225,.0245,length(e)))*face*step(.10,vRest.z)*(1.-gSkin);skin=vec3(.060,.205,.115);
+#ifdef USE_COLOR
+   // The lighter meshes have too few points for the eyes, so they are painted here.
+   { float r=length(e*vec2(1.,1.25))/.0215,k=(1.-smoothstep(.9,1.05,r))*face*step(.10,vRest.z);c=mix(c,mix(vec3(.006),mix(vec3(.80,.36,.03),vec3(.34,.30,.22),smoothstep(.62,.74,r)),smoothstep(.26,.34,r)),k);gEye=k; }
+#endif`};
+export const DESIGNS=[TOURIST,SARA,WARDEN,BOB,OFFICIAL],MAYOR=4;
 const V=a=>new THREE.Vector3(...a);
 // Which bones move a point of the surface, as {bone:weight}. Regions blend across each joint so that it bends softly.
 function influence(M,p,out){
@@ -191,7 +225,7 @@ export class Model{
  name(n){this.index[n]=this.names.length;this.names.push(n)}
  async load(renderer){
   const{GLTFLoader}=await import('./addons/loaders/GLTFLoader.js'),L=new GLTFLoader(),files=await Promise.all(['','-mid','-far'].map(v=>L.loadAsync(new URL('./assets/'+this.table.file+v+'.glb',import.meta.url).href)));
-  this.levels=[];for(const[i,f]of files.entries()){let mesh;f.scene.updateMatrixWorld(true);f.scene.traverse(o=>{if(o.isMesh)mesh=o});const g=mesh.geometry;g.applyMatrix4(mesh.matrixWorld);g.translate(0,this.table.lift??LIFT,0);skinWeights(g,this.table,this.index,[5,2,1][i]);this.levels.push(g);if(!i){this.source=mesh.material;if(this.source.map)this.source.map.anisotropy=8}await new Promise(r=>setTimeout(r))}
+  this.levels=[];for(const[i,f]of files.entries()){let mesh;f.scene.updateMatrixWorld(true);f.scene.traverse(o=>{if(o.isMesh)mesh=o});const g=mesh.geometry;g.applyMatrix4(mesh.matrixWorld);g.translate(this.table.aside||0,this.table.lift??LIFT,0);skinWeights(g,this.table,this.index,[5,2,1][i]);this.levels.push(g);if(!i){this.source=mesh.material;if(this.source.map)this.source.map.anisotropy=8}await new Promise(r=>setTimeout(r))}
   if(!this.table.colours)this.photo=photograph(renderer,this.levels[0],this.source.map);return this
  }
 }
@@ -337,6 +371,45 @@ export class Hexapod extends Resident{
  }
 }
 
+// ---------- The mayor ----------
+// Keeps the bearing of the sculpture: upright, one hand on the cane, the lower pair clasped. The legs take short, slow steps as far as the body has moved,
+// the cane is set down with every second one, and the hand with the scroll underlines what is being said.
+export class Mayor extends Hexapod{
+ joints(M,B){
+  this.size=M.size;this.hip=B.thigh_l.pos.clone().add(B.thigh_r.pos).multiplyScalar(.5);this.hipLocal=this.hip.clone().sub(B.pelvis.pos);this.at=new THREE.Vector3();this.pole=new THREE.Vector3();
+  this.soles=[['_l',1],['_r',-1]].map(([s,k])=>({s,pts:[M.heel,M.toe].map(([x,y,z])=>V([x*k,y,z]).sub(B['foot'+s].pos))}));
+  const arm=(a,b,c)=>{const u=B[b].pos.clone().sub(B[a].pos),v=B[c].pos.clone().sub(B[b].pos),r=u.clone().add(v);return{names:[a,b],a:u.length(),b:v.length(),u,v,n:new THREE.Vector3().crossVectors(u,v).normalize(),pole:u.clone().addScaledVector(r,-u.dot(r)/r.lengthSq()).normalize(),rest:B[c].pos.clone()}};
+  this.caneArm=arm('shoulder_c','elbow_c','wrist_c');this.scrollArm=arm('shoulder_s','elbow_s','wrist_s')
+ }
+ wear(p){Resident.prototype.wear.call(this,p);this.wide=1;this.phase=0;this.pace=0;this.speech=0;this.px=p.x;this.pz=p.z}
+ trunk(root,T,H){Resident.prototype.trunk.call(this,root,T,H)}
+ limbs(k,A,F,Q){(k>0?this.G.L:this.G.R).copy(Q)}
+ finish(p,t,{lying=false}={}){
+  const B=this.B,D=this.D,u=this.u,g=this.group,S=this.S=this.size*p.scale,dt=clamp(t-this.clock,0,.05),q=this.q2,E=this.turn||=new THREE.Euler();this.clock=t;
+  this.q2x||=new THREE.Vector3();this.la||=new THREE.Vector3();this.lb||=new THREE.Vector3();this.ln||=new THREE.Vector3();
+  const out=p.state==='down',talking=p.talk>0&&!out,blink=(t+p.seed)%4.3,ease=k=>Math.min(1,dt*k),set=(n,x,y=0,z=0,base)=>{const b=B[n];(b.goal||=new THREE.Quaternion()).setFromEuler(E.set(x,y,z));if(base)b.goal.premultiply(base)};
+  u.uLid.value=out?1:blink<.2?Math.sin(blink/.2*Math.PI):0;u.uTalk.value=talking?Math.max(0,Math.sin(t*12)*.6+Math.sin(t*6.7)*.5):0;
+  g.position.set(p.x,p.y,p.z);g.quaternion.setFromAxisAngle(Y,p.yaw);g.scale.setScalar(S);
+  const far=Math.hypot(p.x-this.px,p.z-this.pz);this.px=p.x;this.pz=p.z;const v=dt>0&&far<.5?far/dt:0;this.pace+=(clamp(v/.5)-this.pace)*ease(6);this.speech+=((talking?1:0)-this.speech)*ease(4);
+  const w=out?0:this.pace,SWING=.40;if(far<.5)this.phase+=far/(.24*S*SWING);const a=this.phase,sin=Math.sin(a),cos=Math.cos(a),say=this.speech,breath=Math.sin(t*1.25+p.seed);
+  // ---- Trunk and head
+  const root=out?D.get('pelvis'):this.id,look=out||w>.3?0:Math.sin(t*.31+p.seed)*.22*(1-say);
+  set('pelvis',0,sin*.05*w,cos*.035*w,root);set('spine_01',-.010*w,0,cos*.018*w,root);set('spine_02',breath*.008,-sin*.03*w,-cos*.012*w,root);set('spine_03',breath*.014-.02*say,-sin*.05*w+Math.sin(t*.9)*.05*say+look*.25,-cos*.025*w,root);
+  set('neck',.02*Math.sin(t*2.3)*say,look*.6,0,root);set('head',(.05*Math.sin(t*2.3)+.03*Math.sin(t*3.7))*say-.02,look+Math.sin(t*.9)*.10*say,-cos*.02*w+.05*Math.sin(t*1.4)*say,root);
+  // ---- Legs
+  for(const[s,k]of[['_l',1],['_r',-1]]){const sw=sin*k*SWING*w,lift=Math.max(0,cos*k)*w;set('thigh'+s,-sw-lift*.22,0,0,root);set('calf'+s,-sw+lift*.42,0,0,root);set('foot'+s,lift*.16-Math.max(0,sw)*.35,0,0,root)}
+  const po=B.pelvis.o.position;for(const n of['shoulder_c','elbow_c','wrist_c','cane','shoulder_s','elbow_s','wrist_s'])if(out)B[n].goal=null;
+  if(out){const e=this.root.elements;po.set(e[12]-p.x,e[13]-p.y,e[14]-p.z).applyQuaternion(this.yawI).divideScalar(S);const up=this.v.set(0,1,0).applyQuaternion(root).y;po.y=Math.max(po.y,.195*(1-Math.abs(up)))}
+  else{po.copy(B.pelvis.pos);g.visible=true;this.pose();po.y-=Math.min(...this.soles.map(f=>this.lowest(f)-p.y))/S;
+   // ---- Arms: where the wrists go, in the body's own space
+   const from=this.joint(B.shoulder_c,this.from||=new THREE.Vector3()),tap=Math.max(0,cos)*w,to=this.at.copy(this.caneArm.rest);to.z+=-sin*.055*w;to.y+=tap*.030;this.pole.copy(this.caneArm.pole);this.limb(this.caneArm,this.caneArm.names,from,to);set('wrist_c',tap*.06);set('cane',-tap*.10+sin*.05*w);
+   const beat=Math.sin(t*2.3)*.5+Math.sin(t*3.7)*.5;this.joint(B.shoulder_s,from);to.copy(this.scrollArm.rest);to.x+=say*(.035+beat*.012);to.y+=breath*.002+say*(.060+beat*.030);to.z+=say*(.040+Math.sin(t*1.9)*.015)+sin*.012*w;this.pole.copy(this.scrollArm.pole);this.limb(this.scrollArm,this.scrollArm.names,from,to);set('wrist_s',-say*(.25+beat*.16),say*.15,-say*.20)}
+  // ---- The braid and the ears
+  const y=this.sway,twitch=Math.max(0,Math.sin(t*.83+p.seed)*8-7.2);set('braid',clamp(-y.a*.5,-.05,.3)+Math.sin(t*1.1)*.015,0,y.b*.5,B.head.goal);for(const[s,k]of[['_l',1],['_r',-1]])set('antenna'+s,0,k*(.05*Math.sin(t*.7+k)-twitch*(k>0?.5:.2)),k*(y.a*.2),B.head.goal);
+  g.visible=true;this.pose();this.whip(dt)
+ }
+}
+
 // ---------- The crowd ----------
 export class Crowd{
  constructor(scene,renderer){this.scene=scene;this.renderer=renderer;this.models=[];this.loaded=false;this.used=new Map();this.failed=false;this.near=60;this.max=36;this.casts=false}
@@ -347,9 +420,9 @@ export class Crowd{
  // The simple body has two legs, so anybody with six (p.six) is always lent one, right after the wardens.
  // `list` holds {p,d} for everybody in view. The nearest get a body; the rest are drawn simply.
  lend(list){
-  if(!this.ready)return;const near=list.filter(o=>o.p.plain&&this.models[o.p.look]&&(o.d<this.near||o.p.six)).sort((a,b)=>(b.p.warden-a.p.warden)||(!!b.p.six-!!a.p.six)||a.d-b.d).slice(0,this.max),keep=new Set(near.map(o=>o.p));
+  if(!this.ready)return;const near=list.filter(o=>o.p.plain&&this.models[o.p.look]&&(o.d<this.near||o.p.six)).sort((a,b)=>(b.p.warden-a.p.warden)||(!!(b.p.six||b.p.mayor)-!!(a.p.six||a.p.mayor))||a.d-b.d).slice(0,this.max),keep=new Set(near.map(o=>o.p));
   for(const[p,r]of this.used)if(!keep.has(p)){r.group.visible=false;this.used.delete(p);r.model.free.push(r)}
-  near.forEach(({p,d},i)=>{let r=this.used.get(p);if(!r){const m=this.models[p.look];r=m.free.pop();if(!r){r=new(m.table.six?Hexapod:Resident)(this.scene,m)}r.wear(p);this.used.set(p,r)}r.detail(d,i<4);for(const q of r.bodies)q.castShadow=this.casts})
+  near.forEach(({p,d},i)=>{let r=this.used.get(p);if(!r){const m=this.models[p.look];r=m.free.pop();if(!r){r=new(m.table.six?Hexapod:m.table.mayor?Mayor:Resident)(this.scene,m)}r.wear(p);this.used.set(p,r)}r.detail(d,i<4);for(const q of r.bodies)q.castShadow=this.casts})
  }
  of(p){return this.used.get(p)||null}
 }

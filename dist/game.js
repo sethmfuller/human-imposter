@@ -7,6 +7,7 @@ import {Life} from './life.js';
 import {Crew} from './crew.js';
 import {Rides} from './ride.js';import {Bikes} from './bike.js';import {Physics} from './physics.js';import {Bodywork,limp} from './bodywork.js';
 import {BLOCK as EMBASSY,buildEmbassy,embassyLayout,embassySpawn} from './embassy.js';
+import {HALL,hallLayout,buildHall,Clock} from './cityhall.js';
 import {onGrounds,inEstate,heightAt,gatePost,EDGE,DRIVE} from './estate.js';
 import {groundAt,walled,hitGround,seeThrough,inTunnel,below,valleyOf,valleyRow,stationBlock,bridge,along,roadV,roadY,riverV,subwayLine,LINE_COLOR,PORTAL,WATER,inShaft} from './ground.js';
 import {Valley,valleyLayout,buildValley} from './valley.js';import {Subway,buildEntrance,HOLE} from './subway.js';
@@ -41,12 +42,12 @@ const rand=(seed)=>{let a=seed>>>0;return ()=>{a+=0x6D2B79F5;let t=a;t=Math.imul
 function hash(x,z,s=worldSeed){let h=Math.imul(x,0x9e3779b1)^Math.imul(z,0x85ebca6b)^s;h=Math.imul(h^(h>>>16),0x7feb352d);h=Math.imul(h^(h>>>15),0x846ca68b);return (h^(h>>>16))>>>0}
 function pick(r,a){return a[Math.floor(r()*a.length)]}function range(r,a,b){return a+(b-a)*r()}function coord(v){return Math.floor((v+HALF)/CELL)}function chunkKey(x,z){return x+','+z}
 function notify(message){$('notice').textContent=message;$('notice').classList.add('show');clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('notice').classList.remove('show'),2600)}
-function save(){clearTimeout(saveTimer);saveTimer=setTimeout(()=>{try{localStorage.setItem('human-imposter-world-v1',JSON.stringify({seed:worldSeed,removed:[...removed].map(([k,v])=>[k,[...v]]),visited:[...visited],claimed:[],discovered:[...discovered],embassy:2,stores:1,rivers:1,charges:weapons.supply.left,vaults:heist.pack()}))}catch{}},250)}
+function save(){clearTimeout(saveTimer);saveTimer=setTimeout(()=>{try{localStorage.setItem('human-imposter-world-v1',JSON.stringify({seed:worldSeed,removed:[...removed].map(([k,v])=>[k,[...v]]),visited:[...visited],claimed:[],discovered:[...discovered],embassy:2,stores:1,rivers:1,hall:1,charges:weapons.supply.left,vaults:heist.pack()}))}catch{}},250)}
 function load(){try{let o=JSON.parse(localStorage.getItem('human-imposter-world-v1')||localStorage.getItem('sunbreak-world-v3')||'null');
  // v2 worlds keep their seed and exploration; their removed-piece IDs refer to geometry that no longer exists.
  if(!o){o=JSON.parse(localStorage.getItem('sunbreak-world-v2')||'null');if(o)o.removed=[]}if(o){worldSeed=Number(o.seed)||79091;savedCharges=o.charges;savedVaults=o.vaults;oldStores=!o.stores;
  // Up to version 1 the embassy stood on block 0,1 (none at all before that), and its hill was part of the city. Pieces removed there no longer exist.
- const moved=k=>{const[a,b]=k.split(',').map(Number);return o.embassy!==2&&(k==='0,1'||inEstate(a,b))||!o.rivers&&(valleyRow(b)||stationBlock(a,b))}; // the same for blocks that became river valleys and subway squares
+ const moved=k=>{const[a,b]=k.split(',').map(Number);return o.embassy!==2&&(k==='0,1'||inEstate(a,b))||!o.rivers&&(valleyRow(b)||stationBlock(a,b))||!o.hall&&k===HALL.key}; // the same for blocks that became river valleys and subway squares, and for City Hall's
  for(const [k,v] of o.removed||[])if(!moved(k))removed.set(k,new Set(v));for(const v of o.visited||[])visited.add(v);for(const v of o.discovered||[])discovered.add(v)}}catch{}}load();$('worldSeed').value=worldSeed;
 // Weapons stores took the place of some apartment buildings: the damage saved on those ground floors belongs to other furniture.
 function clearStores(){for(const[k,v]of removed)for(const b of layout(...k.split(',').map(Number)).bs)if(b.use==='weapons')for(const id of v)if(id.startsWith(k+':r'+b.i+'.0.'))v.delete(id);damageCount();save()}
@@ -96,7 +97,7 @@ const landmarks=['Sculpture Garden','Clocktower Square','Sunken Plaza','Communit
 function district(ix,iz){if(ix===0&&iz===0)return themes[4];if(Math.abs(ix)<=1&&Math.abs(iz)<=1){if(ix===1&&iz<=0)return themes[0];if(ix===-1||iz===-1)return themes[1];return themes[4]}let a=Math.floor((ix+1)/3),b=Math.floor((iz+1)/3);return themes[hash(a,b,worldSeed+791)%themes.length]}
 function layout(ix,iz){const k=chunkKey(ix,iz);let l=layouts.get(k);if(!l){if(layouts.size>4000)layouts.clear();l=makeLayout(ix,iz);layouts.set(k,l)}return l}
 function makeLayout(ix,iz){
- if(ix===EMBASSY.ix&&iz===EMBASSY.iz)return embassyLayout(CELL,estateLayout(ix,iz).theme);if(inEstate(ix,iz))return estateLayout(ix,iz);if(valleyRow(iz))return valleyLayout(ix,iz);if(stationBlock(ix,iz))return{ix,iz,x:ix*CELL,z:iz*CELL,theme:district(ix,iz),park:false,station:true,bs:[],landmark:'Subway Square'};
+ if(ix===EMBASSY.ix&&iz===EMBASSY.iz)return embassyLayout(CELL,estateLayout(ix,iz).theme);if(inEstate(ix,iz))return estateLayout(ix,iz);if(valleyRow(iz))return valleyLayout(ix,iz);if(stationBlock(ix,iz))return{ix,iz,x:ix*CELL,z:iz*CELL,theme:district(ix,iz),park:false,station:true,bs:[],landmark:'Subway Square'};if(ix===HALL.ix&&iz===HALL.iz)return hallLayout(CELL,district(ix,iz));
  const r=rand(hash(ix,iz)),t=district(ix,iz),x=ix*CELL,z=iz*CELL;
  let park=(ix===0&&iz===0)||r()<.11,bs=[];const mk=(px,pz,w,d,n,style=t.kind)=>({x:x+px,z:z+pz,w,d,n,style,color:pick(r,t.wall),trim:pick(r,t.trim),reserved:(r(),r(),0),variant:Math.floor(r()*5)});
  if(!park){
@@ -210,12 +211,12 @@ function streetProps(ch,l){
  // Kerbside parking on all four sides, clear of the crossings.
  for(const s of [-1,1]){for(const t of [-10.5,-3.6,3.3,10.2])if(q()<.52)parked(x+s*22.25,z+t,0);for(const t of [-9.8,-2.6,4.6,11])if(q()<.45)parked(x+t,z+s*22.25,Math.PI/2)}
  if(!l.park){
-  bin(ch,x+19.6,z+11.4);hydrant(ch,x-20.2,z+11.3);bin(ch,x-13,z-19.9);
+  bin(ch,x+19.6,z+11.4);hydrant(ch,x-20.2,z+11.3);if(!l.civic)bin(ch,x-13,z-19.9);
   bench(ch,x-19.9,z+3.5,Math.PI/2);if(!home)bench(ch,x+19.9,z-3.2,-Math.PI/2);
   const f=[()=>shelter(ch,x+q()*4-2,z+20.0),()=>cart(ch,x+9,z+19.4,q),()=>bikeRack(ch,x-9,z+19.6,q),()=>postbox(ch,x+13.5,z+19.9),()=>news(ch,x-15.5,z+19.9),()=>phone(ch,x+20,z+1)];
   f.forEach((h,i)=>{if(q()<(home?[.2,.1,.5,.7,.2,0]:[.55,.5,.6,.6,.6,.3])[i])h()});
   for(const s of [-1,1])for(let i=0;i<4;i++)meter(ch,x+s*20.75,z-12+i*7.2);
-  if(!home)for(let i=0;i<2;i++)dumpster(ch,x+(q()-.5)*4,z-18.6,i,q);
+  if(!home&&!l.civic)for(let i=0;i<2;i++)dumpster(ch,x+(q()-.5)*4,z-18.6,i,q);
   if(ind)for(let i=0;i<3;i++)cone(ch,x+15+i*1.1,z-19.6)
  }
 }
@@ -414,7 +415,7 @@ function furnishFloor(ch,b,f){
  b.rooms[f]={pending:true};const bi=ch.buildings.indexOf(b),set=b.setback(f),y=b.floors[f],h=f===0?GF:FH,slabPart=f>0?b.parts.find(p=>p.kind==='slab'&&Math.abs(p.y-(y-.12))<.2):null;
  if(slabPart&&!slabPart.alive){b.rooms[f]=null;return}
  const base=ch.batches,proxy=set===1?b:Object.assign(Object.create(b),{w:b.w*set,d:b.d*set});ch.batches=new Map();ch.ns='r'+bi+'.'+f+'.';ch.nsCount=0;
- const spots=furnish(E,ch,proxy,f,y,h,slabPart),group=new THREE.Group();buildMeshes(ch,ch.batches,group,false);ch.group.add(group);const room={ch,b,f,y,h,spots,group,batches:ch.batches,nav:null};
+ const spots=b.fit?b.fit():furnish(E,ch,proxy,f,y,h,slabPart),group=new THREE.Group();buildMeshes(ch,ch.batches,group,false);ch.group.add(group);const room={ch,b,f,y,h,spots,group,batches:ch.batches,nav:null};
  ch.batches=base;ch.ns='';ch.sub.push(room);b.rooms[f]=room;ch.nav=f===0?null:ch.nav;life.populate(room)
 }
 let roomClock=0;
@@ -492,7 +493,7 @@ function createChunk(ix,iz,detail){
  if(l.estate){if(bordersCity(ix,iz))wallRoad(ch,l);if(l.embassy)buildEmbassy(E,ch,l);buildGrounds(E,ch,l);batchFinalize(ch);return ch}
  if(l.valley){buildValley(E,ch,l);batchFinalize(ch);return ch}
  road(ch,l);if(l.station&&detail)buildEntrance(E,ch,l);
- if(l.park)park(ch,l);else{
+ if(l.park)park(ch,l);else if(l.civic)buildHall(E,ch,l);else{
   for(const b of l.bs)building(ch,b);
   if(detail&&l.theme.kind==='industrial'){for(let i=0;i<4;i++){let p=object(ch,'Shipping crate',l.x+17.4,.8,l.z-14+i*2.15,2.0,1.5,1.8,pick(ch.r,[0xa58a62,0xb38b66,0x798a82]),'planks',{kind:'prop'});box(ch,p.x,p.y+.76,p.z,p.w+.09,.08,p.d+.09,0x806e52,p,'wood')}}
  }streetProps(ch,l);batchFinalize(ch);return ch
@@ -513,7 +514,7 @@ function desiredChunks(cx,cz,immediate=false){
  while(pendingChunks.length&&pendingChunks[0].d<=(immediate?1.5:.5))buildOne()
  renderer.shadowMap.needsUpdate=true
 }
-function stream(){let cx=coord(player.x),cz=coord(player.z),key=chunkKey(cx,cz);if(key!==lastCenter){lastCenter=key;currentChunk=layout(cx,cz);desiredChunks(cx,cz);if(currentChunk.estate){if(started&&!onEstate)notify(currentChunk.landmark);onEstate=true}else if(onEstate=false,!visited.has(key)){visited.add(key);$('explored').textContent=visited.size;save();if(started&&deep<.5)notify(visited.size%5===0?'Explorer · '+visited.size+' blocks discovered':currentChunk.park||currentChunk.station||currentChunk.valley?currentChunk.landmark:currentChunk.theme.name)}if(!currentChunk.estate&&!discovered.has(currentChunk.theme.name)){discovered.add(currentChunk.theme.name);save()}}if(pendingChunks.length&&generationFrames++%3===0){const n=pendingChunks.shift(),old=chunks.get(n.k);if(old){disposeChunk(old);chunks.delete(n.k)}chunks.set(n.k,createChunk(n.ix,n.iz,n.detail));if(n.detail)renderer.shadowMap.needsUpdate=true}}
+function stream(){let cx=coord(player.x),cz=coord(player.z),key=chunkKey(cx,cz);if(key!==lastCenter){lastCenter=key;currentChunk=layout(cx,cz);desiredChunks(cx,cz);if(currentChunk.estate){if(started&&!onEstate)notify(currentChunk.landmark);onEstate=true}else if(onEstate=false,!visited.has(key)){visited.add(key);$('explored').textContent=visited.size;save();if(started&&deep<.5)notify(visited.size%5===0?'Explorer · '+visited.size+' blocks discovered':currentChunk.park||currentChunk.station||currentChunk.valley||currentChunk.civic?currentChunk.landmark:currentChunk.theme.name)}if(!currentChunk.estate&&!discovered.has(currentChunk.theme.name)){discovered.add(currentChunk.theme.name);save()}}if(pendingChunks.length&&generationFrames++%3===0){const n=pendingChunks.shift(),old=chunks.get(n.k);if(old){disposeChunk(old);chunks.delete(n.k)}chunks.set(n.k,createChunk(n.ix,n.iz,n.detail));if(n.detail)renderer.shadowMap.needsUpdate=true}}
 // Interaction and simulation. The city is generated around the player, not bounded by a fixed map.
 const outline=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1,1,1)),new THREE.LineBasicMaterial({color:0xffce85,transparent:true,opacity:.95,depthTest:true}));outline.visible=false;scene.add(outline);
 const dustTexture=texture(96,(c,n)=>{c.clearRect(0,0,n,n);let g=c.createRadialGradient(n/2,n/2,2,n/2,n/2,n*.48);g.addColorStop(0,'rgba(235,220,192,.75)');g.addColorStop(.5,'rgba(222,203,169,.36)');g.addColorStop(1,'rgba(211,196,174,0)');c.fillStyle=g;c.fillRect(0,0,n,n)});
@@ -788,7 +789,7 @@ function mapUpdate(){
   if(l.estate){drawGrounds(l,px,pz);continue}if(l.valley){drawValley(l,px,pz);continue}
   mc.fillStyle=visited.has(k)?'#a5a994':'#778b81';mc.fillRect(px(l.x-LOT/2),pz(l.z-LOT/2),LOT*scale,LOT*scale);
   if(l.park){mc.fillStyle='#7ca76e';mc.fillRect(px(l.x-LOT/2),pz(l.z-LOT/2),LOT*scale,LOT*scale);mc.fillStyle='#a3cdd1';mc.beginPath();mc.arc(px(l.x),pz(l.z),4,0,Math.PI*2);mc.fill()}
-  else for(const bb of l.bs){mc.fillStyle='#'+bb.color.toString(16).padStart(6,'0');mc.fillRect(px(bb.x-bb.w/2),pz(bb.z-bb.d/2),bb.w*scale,bb.d*scale);const mark={bank:['$','#ffe27a','#12261c'],weapons:['W','#ffa27a','#33120c']}[bb.use];if(mark){mc.font='900 19px sans-serif';mc.textAlign='center';mc.textBaseline='middle';mc.lineWidth=4;mc.strokeStyle=mark[2];mc.strokeText(mark[0],px(bb.x),pz(bb.z));mc.fillStyle=mark[1];mc.fillText(mark[0],px(bb.x),pz(bb.z))}}
+  else for(const bb of l.bs){mc.fillStyle='#'+bb.color.toString(16).padStart(6,'0');mc.fillRect(px(bb.x-bb.w/2),pz(bb.z-bb.d/2),bb.w*scale,bb.d*scale);const mark={bank:['$','#ffe27a','#12261c'],weapons:['W','#ffa27a','#33120c'],cityhall:['★','#ffe9b0','#4a2f12']}[bb.use];if(mark){mc.font='900 19px sans-serif';mc.textAlign='center';mc.textBaseline='middle';mc.lineWidth=4;mc.strokeStyle=mark[2];mc.strokeText(mark[0],px(bb.x),pz(bb.z));mc.fillStyle=mark[1];mc.fillText(mark[0],px(bb.x),pz(bb.z))}}
  }
  if(Math.abs(oz-EMBASSY.iz*CELL)<EDGE+CELL*3)drawDrive(px,pz);drawLines(px,pz,cx,cz);
  for(const c of life.cars){const r=c.unit?c.siren?4:2.4:c.works?3.4:1.6;mc.fillStyle=c.works?'#ff9a2a':!c.unit?'#f4f1e4':c.siren&&Math.floor(life.t*4)%2?'#ff4a38':'#5a8cff';mc.fillRect(px(c.x)-r,pz(c.z)-r,r*2,r*2)}for(const p of life.people)if(p.y<1&&p.state!=='down'){const hunts=p.warden&&!p.leaving&&!p.guard;mc.fillStyle=hunts?'#ff4a38':'#a8f07a';const r=hunts?3:.85;mc.fillRect(px(p.x)-r,pz(p.z)-r,r*2,r*2)}
@@ -870,7 +871,7 @@ function animate(now){
  weapons.update(paused?0:Math.min(dt,.1),tool,started&&!paused&&!vehicle&&!bikes.on);
  if(frame%7===0){mapUpdate();hintUpdate()}
  estate.update(now/1000,player.x,player.z);valley.update(paused?0:Math.min(dt,.1),now/1000);roomsUpdate(dt);lampsUpdate(dt);heist.animate(Math.min(dt,.1));
- if(!paused){hour=(hour+dt/60)%24;bikes.update(Math.min(dt,.1));life.update(Math.min(dt,.1),hour,raining);bikes.draw();if(rides.carry(Math.min(dt,.1)))updateCamera(0);doorsUpdate(Math.min(dt,.1));if(started){pursuit.update(Math.min(dt,.1));crew.update(Math.min(dt,.1));cover.update(Math.min(dt,.1),keys.has('KeyQ'));heist.update(Math.min(dt,.1))}waypoint()}
+ if(!paused){hour=(hour+dt/60)%24;bikes.update(Math.min(dt,.1));life.update(Math.min(dt,.1),hour,raining);clock.update(dt,hour);bikes.draw();if(rides.carry(Math.min(dt,.1)))updateCamera(0);doorsUpdate(Math.min(dt,.1));if(started){pursuit.update(Math.min(dt,.1));crew.update(Math.min(dt,.1));cover.update(Math.min(dt,.1),keys.has('KeyQ'));heist.update(Math.min(dt,.1))}waypoint()}
  {const t=insideBuilding()&&!vehicle?1:0;if(Math.abs(t-indoors)>.01){indoors+=(t-indoors)*Math.min(1,dt*3);setTime(false)}else if(frame%20===0)setTime(false)}
  {const a=below(player.x,player.y,player.z),b=Math.max(inTunnel(player.x,player.y,player.z),rides.shade);if(Math.abs(a-deep)>.004||Math.abs(b-dug)>.004){const k=Math.min(1,dt*5);deep=Math.abs(a-deep)<.01?a:deep+(a-deep)*k;dug=Math.abs(b-dug)<.01?b:dug+(b-dug)*k;setTime(false)}
   // From the platforms the city cannot be seen, so it is not drawn.
@@ -888,10 +889,10 @@ const E={groundAt,covered:v=>inTunnel(v.x,v.y,v.z)>.3,releaseParked:()=>releaseP
 // Straight line of sight between two points. Colliders and shut wooden doors stop it; panes of glass have none of their own.
 const sightO=new THREE.Vector3(),sightD=new THREE.Vector3();
 function clearLine(ax,ay,az,bx,by,bz){sightO.set(ax,ay,az);sightD.set(bx-ax,by-ay,bz-az);const l=sightD.length();if(l<.4)return true;if(!seeThrough(ax,ay,az,bx,by,bz))return false;sightD.divideScalar(l);for(const ch of localChunks((ax+bx)/2,(az+bz)/2)){for(const c of ch.colliders)if(activePart(c.p)&&!(c.door&&!doorShut(c.door))){const t=rayAABB(c,sightO,sightD,l-.25);if(t!==null&&t>.12)return false}for(const o of ch.doors)if(o.house&&o.t<.25&&activePart(o.p)&&rayAABB(o.p.bounds,sightO,sightD,l-.25)!==null)return false}return true}
-const bodywork=E.bodywork=new Bodywork(E),physics=E.physics=new Physics(E),rides=E.rides=new Rides(E),bikes=E.bikes=new Bikes(E),driving=E.driving=new Driving(E),estate=new Estate(E),life=new Life(E),valley=E.valley=new Valley(E);
+const bodywork=E.bodywork=new Bodywork(E),physics=E.physics=new Physics(E),rides=E.rides=new Rides(E),bikes=E.bikes=new Bikes(E),driving=E.driving=new Driving(E),estate=new Estate(E),life=new Life(E),valley=E.valley=new Valley(E),clock=new Clock(E);
 const cover=new Infiltration({player,home:plaza,notify,speak,hideSpeech,sound,isOpen:u=>isOpen(u,hour),people:()=>life.people,protected:()=>onGrounds(player.x,player.z,CELL),describe:p=>life.describe(p),land(){fly=false},
  cameras:()=>heist.watching(),patrols:()=>pursuit.watching()+(rides.searched?1:0),money:()=>heist.wallet,
- state:()=>({vehicle,riding:!!rides.on,guilty:heist.guilty,building:insideBuilding(),tool:tool!==FISTS&&!vehicle&&!bikes.on,moving:['KeyW','KeyA','KeyS','KeyD'].some(k=>keys.has(k))||Math.abs(touch.x)+Math.abs(touch.z)>.1,running:!vehicle&&!rides.on&&!bikes.on&&(keys.has('ShiftLeft')||keys.has('ShiftRight'))&&['KeyW','KeyA','KeyS','KeyD'].some(k=>keys.has(k))}),
+ state:()=>({vehicle,riding:!!rides.on,guilty:heist.guilty,building:insideBuilding(),private:!!insideBuilding()?.isPrivate?.(player.x,player.z),tool:tool!==FISTS&&!vehicle&&!bikes.on,moving:['KeyW','KeyA','KeyS','KeyD'].some(k=>keys.has(k))||Math.abs(touch.x)+Math.abs(touch.z)>.1,running:!vehicle&&!rides.on&&!bikes.on&&(keys.has('ShiftLeft')||keys.has('ShiftRight'))&&['KeyW','KeyA','KeyS','KeyD'].some(k=>keys.has(k))}),
  sees:p=>!rides.hidden(p.x,p.y+1.5*p.scale,p.z)&&clearLine(p.x,p.y+1.5*p.scale,p.z,player.x,player.y+1.45,player.z),
  // Searches start at the gate while the player is in the embassy's grounds: there is no other way out.
  nearest(use){const[gx,gz]=onGrounds(player.x,player.z)?gatePost(CELL,0):[player.x,player.z],cx=coord(gx),cz=coord(gz);let best=null;for(let r=0;r<16;r++){for(let i=cx-r;i<=cx+r;i++)for(let j=cz-r;j<=cz+r;j++){if(Math.max(Math.abs(i-cx),Math.abs(j-cz))!==r)continue;for(const b of layout(i,j).bs)if(b.use===use){const d=Math.hypot(b.x-gx,b.z-gz);if(!best||d<best.d)best={d,ix:i,iz:j,i:b.i,x:b.x,z:b.z,name:b.name}}}if(best)return best}return null},
@@ -905,7 +906,7 @@ const DEATHS={shot:['They shot you.','The wardens apologise to one another, and 
 function die(why){cover.died();wakeUp(...DEATHS[why])}
 const pursuit=new Pursuit(E);Object.assign(E,{life,cover,pursuit,die,pace:()=>player.pace||0,knock(x,z){player.kx=x;player.kz=z;player.vy=3.2;player.grounded=false}});const weapons=new Weapons(E,savedCharges);weapons.render();E.weapons=weapons;const heist=E.heist=new Heist(E,savedVaults);heist.render();const store=new Store(E);subway=new Subway(E);const crew=E.crew=new Crew(E);if(oldStores)clearStores();
 // A search target saved before the embassy existed may point at the building it replaced.
-if(cover.s.target&&!layout(cover.s.target.ix,cover.s.target.iz).bs.some(b=>b.i===cover.s.target.i))cover.s.target=null;
+if(cover.s.target&&!layout(cover.s.target.ix,cover.s.target.iz).bs.some(b=>b.i===cover.s.target.i&&b.use===cover.s.target.use))cover.s.target=null;
 // Build the near world before the first frame. Outer blocks continue streaming in the background.
 try{lastCenter=chunkKey(coord(player.x),coord(player.z));currentChunk=layout(coord(player.x),coord(player.z));if(!currentChunk.estate)visited.add(lastCenter);desiredChunks(coord(player.x),coord(player.z),true);roomsUpdate(0,true);setTime();damageCount();updateCamera(.016);mapUpdate();$('loading').classList.add('hidden');requestAnimationFrame(animate)}catch(e){console.error(e);$('loading').classList.add('hidden');$('error').classList.remove('hidden');$('error').textContent='The city could not be generated. Try reloading the page.'}
 window.imposter={get seed(){return worldSeed},get position(){return {...player}},get loadedBlocks(){return chunks.size},get explored(){return visited.size},get removed(){return storedDamage},get pending(){return pendingChunks.length},get people(){return life.people.length},get traffic(){return life.cars.length},get time(){return clockText()}};

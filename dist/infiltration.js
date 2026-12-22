@@ -3,7 +3,7 @@
 import {CUSTOMS,MISSIONS,missionAt} from './culture.js';
 import {dollars} from './heist.js';
 // rate = suspicion per second while a resident watches; hit = one-off when somebody sees it happen
-export const OFFENCES={run:{rate:7,label:'Running'},jump:{hit:5,label:'Jumping'},bike:{hit:8,label:'Taking a bike'},ride:{rate:3,label:'Riding on a pickup'},breakin:{hit:30,label:'Breaking into a truck'},tool:{rate:9,label:'Carrying a weapon or tool'},shot:{hit:32,label:'Firing a gun'},attack:{hit:55,label:'Attacking a resident'},vault:{rate:24,label:'Breaking into the vault'},steal:{hit:50,label:'Stealing money'},destroy:{hit:45,label:'Blowing things up'},home:{rate:5,label:'In a private home'},closed:{rate:7,label:'Inside after closing'},close:{rate:7,label:'Standing too close'},search:{rate:15,label:'Searching'},wrong:{hit:22,label:'Wrong answer'},dodge:{hit:9,label:'Walked away mid-question'},crash:{hit:10,label:'Reckless driving'},runover:{hit:60,label:'Running somebody over'}};
+export const OFFENCES={run:{rate:7,label:'Running'},jump:{hit:5,label:'Jumping'},bike:{hit:8,label:'Taking a bike'},ride:{rate:3,label:'Riding on a pickup'},breakin:{hit:30,label:'Breaking into a truck'},tool:{rate:9,label:'Carrying a weapon or tool'},shot:{hit:32,label:'Firing a gun'},attack:{hit:55,label:'Attacking a resident'},vault:{rate:24,label:'Breaking into the vault'},steal:{hit:50,label:'Stealing money'},destroy:{hit:45,label:'Blowing things up'},records:{rate:11,label:'In the records room'},home:{rate:5,label:'In a private home'},closed:{rate:7,label:'Inside after closing'},close:{rate:7,label:'Standing too close'},search:{rate:15,label:'Searching'},wrong:{hit:22,label:'Wrong answer'},dodge:{hit:9,label:'Walked away mid-question'},crash:{hit:10,label:'Reckless driving'},runover:{hit:60,label:'Running somebody over'}};
 export const LEVELS=[[0,'Blending in'],[25,'Noticed'],[55,'Suspected'],[82,'Nearly exposed']];
 export class Cover{
  constructor(v=0){this.value=v;this.exposed=false;this.hidden=0;this.calm=0;this.why=''}
@@ -50,7 +50,7 @@ export class Infiltration{
  point(){const t=this.target();if(!t)return null;if(t.home)return{x:t.x,y:1.2,z:t.z,name:t.name,near:true};const b=this.G.buildingAt(t),L=b?.rooms[0]?.spots?.filter(s=>!s.staff&&s.ax!==undefined);if(L?.length){const s=L[(t.i*7+this.s.mission*5)%L.length];return{x:s.ax,y:b.floors[0]+1.15,z:s.az,name:t.name,near:true}}return{x:t.x,y:2,z:t.z,name:t.name,near:!!b}}
  // ---------- Talking ----------
  talk(p){ // returns true when the conversation is handled here
-  if(!this.story||this.cover.exposed||p.warden||p.state==='down')return false;const s=this.s;if(this.question)return true;
+  if(!this.story||this.cover.exposed||p.warden||p.state==='down')return false;if(p.mayor){this.advance('talk');return false} // the mayor asks no questionsconst s=this.s;if(this.question)return true;
   if(p.act==='sleep'||p.fear>0)return false;
   const known=s.learned.length,wantCheck=this.mission.kind==='check'?.75:known>1?.3:0;
   if(known&&Math.random()<wantCheck){const pool=Math.random()<.75?CUSTOMS.filter(c=>s.learned.includes(c.id)):CUSTOMS;this.ask(p,pool[Math.floor(Math.random()*pool.length)]);return true}
@@ -86,7 +86,7 @@ export class Infiltration{
  update(dt,mimicKey){
   if(!this.story)return;const G=this.G,pl=G.player,c=this.cover;
   if((this.clock-=dt)<=0){this.clock=.2;this.perceive()}
-  const off=[],st=G.state();if(st.running&&!c.exposed)off.push('run');if(st.riding)off.push('ride');if(st.guilty)off.push('vault');if(st.tool)off.push('tool');const b=st.building;if(b){if(b.use==='house')off.push('home');else if(!G.isOpen(b.use))off.push('closed')}
+  const off=[],st=G.state();if(st.running&&!c.exposed)off.push('run');if(st.riding)off.push('ride');if(st.guilty)off.push('vault');if(st.tool)off.push('tool');const b=st.building;if(b){if(b.use==='house')off.push('home');else if(!G.isOpen(b.use))off.push('closed')}if(st.private)off.push('records');
   if(this.stare>3)off.push('close');
   // Search
   if(this.search){const t=this.point();if(!t||Math.hypot(t.x-pl.x,t.z-pl.z)>2.3||c.exposed)this.search=0;else{off.push('search');this.search+=dt;if(this.search>=3.5){this.search=0;this.complete()}}}
@@ -109,7 +109,7 @@ export class Infiltration{
  perceive(){
   const G=this.G,pl=G.player,st=G.state(),range=this.cover.exposed?26:st.vehicle?0:15,near=[];let look=null,best=.985,close=false;
   for(const p of G.people()){
-   if(p.dead||p.state==='down'||Math.abs(p.y-pl.y)>2)continue;const dx=pl.x-p.x,dz=pl.z-p.z,d=Math.hypot(dx,dz);
+   if(p.dead||p.mayor||p.state==='down'||Math.abs(p.y-pl.y)>2)continue;const dx=pl.x-p.x,dz=pl.z-p.z,d=Math.hypot(dx,dz);
    if(d<13&&!p.warden&&p.state==='act'){const f=this.facing(p);if(f>best&&this.unseen(G.describe(p))){best=f;look=p}}
    if(d>(this.cover.exposed&&!p.warden?6:range)||p.act==='sleep'&&p.state==='act')continue;if(d<1.25&&p.talk<=0&&!p.warden)close=true;
    if(d>2.2&&(!p.warden||p.guard)&&(Math.sin(p.yaw)*dx+Math.cos(p.yaw)*dz)/d<.25)continue;near.push([d,p])

@@ -5,7 +5,7 @@ import {VEHICLES,MUZZLE,peopleGeometry,pistolGeometry} from './models.js';
 import {buildNav,findPath,isFree,toCar,fromCar,aroundCar} from './nav.js';
 import {pose,walk,run,PROP,SEATED,J,N} from './poses.js';
 import {U} from './gfx.js';
-import {Crowd} from './resident.js';
+import {Crowd,MAYOR} from './resident.js';
 import {onGrounds,gatePost,around} from './estate.js';
 import {street,freeCrossing,valleyRow} from './ground.js';
 import {alienName,SKIN,ACCENT,EYE,LINES} from './culture.js';
@@ -56,18 +56,18 @@ export class Life{
  release(ch){for(const p of this.people.slice())if(p.ch===ch||p.to2===ch)this.remove(p);for(const r of ch.sub)r.gone=true}
  reset(){this.people.slice().forEach(p=>this.remove(p));this.cars.length=0;this.primed=false}
  navOf(p){if(p.room&&p.room.f>0)return p.room.nav||=buildNav(p.ch,p.room,this.E.activePart);return p.ch.nav||=buildNav(p.ch,null,this.E.activePart)}
- groundAt(p){if(p.still||p.ch?.l?.valley||p.y<-1)return this.E.floorAt(p.x,p.z,p.y,p.y);if(!p.ch?.l)return .035;if(p.room&&p.room.f>0)return p.room.y;const l=p.ch.l,a=Math.max(Math.abs(p.x-l.x),Math.abs(p.z-l.z));if(a>20.95)return .035;for(const b of p.ch.buildings)if(Math.abs(p.x-b.x)<b.w/2+.1&&Math.abs(p.z-b.z)<b.d/2+.1)return b.base+.015;return l.park?.21:.155}
+ groundAt(p){if(p.still||p.ch?.l?.valley||p.y<-1)return this.E.floorAt(p.x,p.z,p.y,p.y);if(!p.ch?.l)return .035;if(p.room&&p.room.f>0)return p.room.y;const l=p.ch.l,a=Math.max(Math.abs(p.x-l.x),Math.abs(p.z-l.z));if(a>20.95)return .035;const up=l.level?.(p.x-l.x,p.z-l.z);if(up!==undefined)return up;for(const b of p.ch.buildings)if(Math.abs(p.x-b.x)<b.w/2+.1&&Math.abs(p.z-b.z)<b.d/2+.1)return b.base+.015;return l.park?.21:.155}
  homely(use){return use==='house'||use==='apartments'}
  residential(r){return USES[r.b.use].upper==='flat'&&r.f>0||this.homely(r.b.use)}
  wants(s,home){ // how attractive a spot is right now
-  if(s.used||s.p&&!s.p.alive)return 0;const h=this.hour,night=h>=22.5||h<6.3;if(s.act==='sleep')return s.role==='Patient'?3:s.b?.use==='hotel'?(night?4:.12):night?9:home?.05:.1;if(home&&night)return .12;if(s.act==='cook'||s.act==='eat')return (h>6.5&&h<9)||(h>11.5&&h<14)||(h>17.5&&h<21)?3:.7;if(s.act==='tv')return h>17?3:1;return 1
+  if(s.used||s.p&&!s.p.alive||s.when&&!s.when(this.hour))return 0;const h=this.hour,night=h>=22.5||h<6.3;if(s.act==='sleep')return s.role==='Patient'?3:s.b?.use==='hotel'?(night?4:.12):night?9:home?.05:.1;if(home&&night)return .12;if(s.act==='cook'||s.act==='eat')return (h>6.5&&h<9)||(h>11.5&&h<14)||(h>17.5&&h<21)?3:.7;if(s.act==='tv')return h>17?3:1;return 1
  }
  choose(list,home,kid){let sum=0;const w=list.map(s=>{const v=(!!s.kid&&!kid?0:s.kid&&kid?3:1)*this.wants(s,home);sum+=v;return v});if(sum<=0)return null;let q=Math.random()*sum;for(let i=0;i<list.length;i++)if((q-=w[i])<=0&&w[i]>0)return list[i];return null}
  // Guards work nights; everybody else goes home at closing time.
- quota(r){const u=r.b.use,open=isOpen(u,this.hour),S=r.spots,staff=S.filter(s=>s.staff).length,pub=S.length-staff,h=this.hour,home=this.residential(r);
+ quota(r){const u=r.b.use,open=isOpen(u,this.hour),S=r.spots.filter(s=>!s.when||s.when(this.hour)),staff=S.filter(s=>s.staff).length,pub=S.length-staff,h=this.hour,home=this.residential(r);
   if(home){const night=h>=22||h<7;return{staff:0,pub:Math.min(pub,r.b.use==='house'?night?(r.f?3:0):h>8.5&&h<16?2:3:(night?3:h>8.5&&h<16?2:4))}}
-  if(!open)return{staff:S.filter(s=>s.guard).length,pub:0};const busy={cafe:.55,restaurant:h>11&&h<14||h>17?.6:.25,bar:h>18||h<2?.7:.3,school:.85,theatre:.7,library:.35,gym:.5,hospital:.6,museum:.45,arcade:.5}[u]??.32;const cap=u==='school'?26:u==='theatre'?34:16;
-  return{staff:Math.min(14,Math.ceil(staff*.85)),pub:Math.min(cap,Math.round(pub*(r.f>0&&u==='office'?.3:busy)))}
+  if(!open)return{staff:S.filter(s=>s.guard).length,pub:0};const busy={cafe:.55,restaurant:h>11&&h<14||h>17?.6:.25,bar:h>18||h<2?.7:.3,school:.85,theatre:.7,library:.35,gym:.5,hospital:.6,museum:.45,arcade:.5,cityhall:.6}[u]??.32;const cap=u==='school'?26:u==='theatre'?34:u==='cityhall'?26:16;
+  return{staff:Math.min(u==='cityhall'?26:14,Math.ceil(staff*.85)),pub:Math.min(cap,Math.round(pub*(r.f>0&&u==='office'?.3:busy)))}
  }
  populate(r,quiet=true){
   const q=this.quota(r),home=this.residential(r),here=this.people.filter(p=>p.room===r||p.spot&&r.spots.includes(p.spot));let ns=here.filter(p=>p.staff).length,np=here.length-ns;
@@ -78,11 +78,11 @@ export class Life{
  go(p,x,z,then){p.path=null;p.state='plan';p.goal=[x,z];p.then=then;this.queue.push(p)}
  toSpot(p,s){if(p.spot)p.spot.used=null;p.spot=s;s.used=p;this.go(p,s.ax,s.az,'spot')}
  think(p){
-  if(p.star&&!(p.fear>0))return this.starThink(p);if(p.leaving)return this.leaveThink(p);if(p.patrol)return this.beatThink(p);if(p.works){p.fear=0;return this.E.crew.think(p)}
+  if(p.star&&!(p.fear>0))return this.starThink(p);if(p.mayor)return this.mayorThink(p);if(p.leaving)return this.leaveThink(p);if(p.patrol)return this.beatThink(p);if(p.works){p.fear=0;return this.E.crew.think(p)}
   p.act='idle';const r=p.room;
   if(p.fear>0){p.fear=0}
   if(r&&!r.gone){
-   const home=this.residential(r),open=home||p.guard||isOpen(r.b.use,this.hour);
+   const home=this.residential(r),open=home||p.guard||isOpen(r.b.use,this.hour)&&!(p.spot?.when&&!p.spot.when(this.hour));
    if(r.f===0&&!p.staff&&(!open||Math.random()<(home?.10:.38))||r.f===0&&p.staff&&!open){p.staff=false;if(p.spot){p.spot.used=null;p.spot=null}p.room=null;return this.think(p)}
    if(!p.staff&&Math.random()<.14){const o=r.b.rooms.filter(q=>q?.spots&&q!==r&&!q.gone);if(o.length){const q=pick(o),s=this.choose(q.spots.filter(s=>!s.staff),home,p.kid);if(s){if(p.spot)p.spot.used=null;p.spot=null;s.used=p;p.next={room:q,spot:s};return this.go(p,r.b.liftX,r.b.liftZ,'lift')}}}
    const s=this.choose(r.spots.filter(s=>!!s.staff===p.staff&&s!==p.spot&&(!p.staff||!s.role||s.role===p.role)),home,p.kid);if(s)return this.toSpot(p,s);
@@ -99,6 +99,7 @@ export class Life{
   if(t==='spot'&&p.spot){const s=p.spot;if(s.p&&!s.p.alive){s.used=null;p.spot=null;return this.think(p)}if(s.b){p.room=s.b.rooms[s.f];if(!p.role)p.role=null}p.state='settle';p.k=0;p.sx=p.x;p.sz=p.z;return}
   if(t==='lift'&&p.next){const{room,spot}=p.next;p.next=null;if(room.gone){return this.think(p)}p.room=room;p.y=room.y;p.spot=spot;this.go(p,spot.ax,spot.az,'spot');return}
   if(t==='work'&&p.works)return this.E.crew.arrived(p);
+  if(p.mayor){p.state='think';return}
   if(t==='flee'){this.flee(p,...p.from);return}
   if(t==='kerb'){p.state='wait';p.act='idle';return}
   p.state='pause';p.act=Math.random()<.4?'phone':'idle';p.until=this.t+rnd(.5,4)
@@ -125,7 +126,7 @@ export class Life{
    case'wait':{const c=p.cross;if(!c?.n||!this.E.chunks.has(c.n.key)){p.cross=null;p.state='think';break}p.yaw+=angle(Math.atan2(c.x-p.x,c.z-p.z)-p.yaw)*Math.min(1,dt*5);const s=this.signal(c.I,c.K);if(s[c.axis]==='g'&&s.ago>.6&&s.ago<2.6+p.seed%1){p.path=[[p.x+(c.x-p.x),p.z+(c.z-p.z)]];p.i=0;p.state='crossing'}break}
    case'pause':if(this.t>p.until)p.state='think';break;
    case'settle':{const s=p.spot;if(!s){p.state='think';break}p.k=Math.min(1,p.k+dt*1.9);const e=p.k*p.k*(3-2*p.k);p.x=p.sx+(s.x-p.sx)*e;p.z=p.sz+(s.z-p.sz)*e;p.y+=(s.y-p.y)*e;p.yaw+=angle(s.yaw-p.yaw)*Math.min(1,dt*8);p.act=e>.35?s.act:'idle';if(p.k>=1)this.occupy(p,s);break}
-   case'act':if(p.spot?.p&&!p.spot.p.alive){p.spot.used=null;p.spot=null;p.state='think';break}
+   case'act':if(p.spot?.when&&!p.spot.when(this.hour))p.until=Math.min(p.until,this.t+p.seed%6);if(p.want!==undefined&&!(p.talk>0))p.yaw+=angle(p.want-p.yaw)*Math.min(1,dt*2);if(p.spot?.p&&!p.spot.p.alive){p.spot.used=null;p.spot=null;p.state='think';break}
     if(this.t>p.until){const s=p.spot;if(s&&(Math.abs(s.ax-s.x)+Math.abs(s.az-s.z))>.1){p.x=s.ax;p.z=s.az}p.state='think'}break
   }
  }
@@ -135,7 +136,7 @@ export class Life{
  seated(p){return SEATED.has(p.act)&&p.state==='act'}
  down(p,x,z,force=1){
   if(p.state==='down'||p.dead)return false;const E=this.E,s=p.spot,at=Math.atan2(x-p.x,z-p.z),l=Math.hypot(p.x-x,p.z-z);let ux=l>.05?(p.x-x)/l:Math.sin(p.yaw),uz=l>.05?(p.z-z)/l:Math.cos(p.yaw);p.fx=p.x;p.fz=p.z;
-  if(s){s.used=null;s.rest=this.t+60;p.spot=null;if(p.state==='act'&&s.ax!==undefined){p.fx=s.ax;p.fz=s.az}}if(p.next){p.next.spot.used=null;p.next=null}if(p.star)this.starRest=this.t+45;
+  if(s){s.used=null;s.rest=this.t+60;p.spot=null;if(p.state==='act'&&s.ax!==undefined){p.fx=s.ax;p.fz=s.az}}if(p.next){p.next.spot.used=null;p.next=null}if(p.star)this.starRest=this.t+45;if(p.mayor)this.mayorRest=this.t+45;
   const from=p.fx,far=p.fz,reach=force*.45;for(let d=.15;d<=reach;d+=.15){const a=from+ux*d,b=far+uz*d;if(E.blocked(a,p.y+.02,b,.28))break;p.fx=a;p.fz=b}
   // Struck from the front they fall on their back, from behind on their face; the other way round if a wall is in the way.
   p.fall=Math.cos(at-p.yaw)>=0?1:-1;p.fyaw=p.fall>0?at:at+Math.PI;const room=k=>!E.blocked(p.fx+ux*k*1.1,p.y+.02,p.fz+uz*k*1.1,.25);if(!room(1)&&room(-1)){p.fall=-p.fall}
@@ -149,7 +150,7 @@ export class Life{
   if(this.t>p.until){this.E.puff(p.x,p.y+.3,p.z,.8,4);this.remove(p)}
  }
  near(p){return this.hash.get(Math.floor(p.x/3)+','+Math.floor(p.z/3))||[]}
- scare(x,z,r){for(const p of this.people){if(p.bike&&Math.hypot(p.x-x,p.z-z)<r)p.bike.hurry=6;if(p.bike||p.still||p.act==='sleep'||p.warden&&!p.guard||p.state==='down'||Math.hypot(p.x-x,p.z-z)>r)continue;if(p.guard){if(p.state==='act')p.yaw=Math.atan2(x-p.x,z-p.z);continue}this.flee(p,x,z)}}
+ scare(x,z,r){for(const p of this.people){if(p.bike&&Math.hypot(p.x-x,p.z-z)<r)p.bike.hurry=6;if(p.bike||p.still||p.act==='sleep'||p.warden&&!p.guard||p.state==='down'||Math.hypot(p.x-x,p.z-z)>r)continue;if(p.guard||p.mayor){if(p.state==='act')p.yaw=Math.atan2(x-p.x,z-p.z);continue}this.flee(p,x,z)}}
  // Runs for the far end of the block, away from x, z.
  flee(p,x,z){if(p.spot){p.spot.used=null;p.spot=null}if(p.next){p.next.spot.used=null;p.next=null}if(p.state==='crossing')return;p.cross=null;p.fear=rnd(4,7);const n=this.navOf(p);let b=null,bd=0;for(let i=0;i<9;i++){const a=n.x0+Math.random()*n.W*n.c,c=n.z0+Math.random()*n.H*n.c;if(!isFree(n,a,c))continue;const d=Math.hypot(a-x,c-z);if(d>bd){bd=d;b=[a,c]}}if(b){this.go(p,b[0],b[1],'think');if(p.room&&p.room.f===0)p.room=null}}
  dirty(ch){ch.nav=null;for(const r of ch.sub)r.nav=null}
@@ -164,6 +165,16 @@ export class Life{
  starThink(p){
   p.fear=0;p.room=null;p.act='idle';const ch=p.ch,L=ch.l;if(p.turn++%2){const s=ch.spots.filter(s=>!s.staff&&!s.used&&SEATED.has(s.act)&&s.act!=='swing'&&(!s.p||s.p.alive)).sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z))[0];if(s)return this.toSpot(p,s)}
   const s=rnd(-16,16),k=p.x>L.x?19.6:-19.6;this.go(p,L.x+k,L.z+s,'think')
+ }
+ // ---------- The mayor ----------
+ // There is one, who lives in the office at City Hall: standing at one place, then walking slowly to the next. Never runs, sits down or leaves.
+ mayorCheck(){
+  if(!this.crowd.models[MAYOR]||this.mayorRest>this.t||this.people.some(p=>p.mayor))return;const ch=this.E.chunks.get('0,1'),b=ch?.detail?ch.buildings[0]:null,r=b?.rooms[0];if(!r?.spots||!b.mayor)return;
+  const C=h=>new THREE.Color(h),p=this.person({role:'Mayor'}),[x,z,yaw]=b.mayor[0];Object.assign(p,{mayor:true,plain:true,original:true,look:MAYOR,six:false,name:'Mayor '+p.name.split(' ').pop(),x,z,yaw,y:b.base+.015,ch,room:r,state:'act',act:'idle',until:this.t+rnd(8,20),turn:0,scale:1.12,wide:1,speed:.62,female:false,kid:false,tail:false,bag:null,skirt:null,style:'antennae',skin:C(0x6f8f3a),hair:C(0xb08a5a),eye:C(0xffb52e),top:C(0x6a1c22),sleeve:C(0x6a1c22),bottom:C(0x26262c),shin:C(0x26262c),shoe:C(0x4a2c1c),hat:C(0x17171a),coat:C(0x6a1c22),over:null})
+ }
+ mayorThink(p){
+  p.fear=0;const L=p.ch.buildings[0]?.mayor;if(!L)return this.remove(p);const at=L[p.turn];if(at&&Math.hypot(at[0]-p.x,at[1]-p.z)<.4&&p.moved){p.moved=false;p.yaw=angle(p.yaw);p.want=at[2];p.state='act';p.act='idle';p.until=this.t+rnd(16,40);return}
+  p.turn=(p.turn+1+Math.floor(Math.random()*(L.length-1)))%L.length;p.moved=true;p.want=undefined;p.act='idle';this.go(p,L[p.turn][0],L[p.turn][1],'think')
  }
  // ---------- Wardens ----------
  // They run straight at the player where they can, and use the block's walking grid where walls are in the way.
@@ -212,7 +223,7 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
  // ---------- Talking ----------
  talkTarget(){const pl=this.E.player,fx=-Math.sin(pl.yaw),fz=-Math.cos(pl.yaw);let b=null,s=1.2;for(const p of this.people){if(p.dist>3||p.state==='down'||Math.abs(p.y-pl.y)>1.2)continue;const dx=p.x-pl.x,dz=p.z-pl.z,d=Math.hypot(dx,dz)||.01,c=(dx*fx+dz*fz)/d;if(c<.72)continue;const v=c+(3-d)*.25;if(v>s-.2&&v>=(b?.v??0)){b={p,v}}}return b?.p||null}
  describe(p){if(p.state==='down')return p.killed?'Dead':'Out cold';if(p.role)return p.role;const V={cook:'Cooking',eat:'Having a meal',tv:'Watching TV',sleep:'Asleep',read:'Reading',type:'Working',shelf:'Browsing',run:'Working out',dance:'Dancing',yoga:'Practising yoga',look:'Admiring the art',drink:'Having a drink',wash:'Washing up',phone:'On the phone',phoneSit:'On the phone',play:'Gaming',chat:'Chatting',chatSit:'Chatting',wait:'Waiting',photo:'Sightseeing',order:'Ordering',swing:'Playing',play2:'Playing',kneel:'Playing',pool:'Playing pool',paint:'Painting',write:'Studying',curl:'Working out',lift:'Working out',piano:'Playing piano',cycle:'Riding a bicycle',browse:'Browsing',watch:'Watching the show'};if(p.state==='act'&&V[p.act])return V[p.act];return p.dog?'Walking the dog':p.state==='walk'&&p.spot?.b?'Heading to '+USES[p.spot.b.use].label.toLowerCase():'Out for a walk'}
- talk(p){const L=p.fear>0?LINES.flee:p.patrol?LINES.patrol:p.guard?LINES.bankWarden:LINES[p.role]||(p.state==='act'&&LINES[p.act])||(p.room&&this.homely(p.room.b.use)&&LINES.home)||(p.dog&&LINES.walkDog)||(this.rain&&LINES.rain)||(this.hour>21||this.hour<5?LINES.night:LINES.any);if(p.act!=='sleep')p.talk=3.2;return{name:p.name,what:this.describe(p),line:pick(L)}}
+ talk(p){const L=p.fear>0?LINES.flee:p.patrol?LINES.patrol:p.guard?p.room?.b.use==='cityhall'?LINES.hallWarden:LINES.bankWarden:LINES[p.role]||(p.state==='act'&&LINES[p.act])||(p.room&&this.homely(p.room.b.use)&&LINES.home)||(p.dog&&LINES.walkDog)||(this.rain&&LINES.rain)||(this.hour>21||this.hour<5?LINES.night:LINES.any);if(p.act!=='sleep')p.talk=p.mayor?6:3.2;return{name:p.name,what:this.describe(p),line:p.mayor?L[(p.said=(p.said??-1)+1)%L.length]:pick(L)}}
  // ---------- Traffic ----------
  // c.pull: how far they have moved over for a siren.
  lane(c){const C=this.E.CELL,r=(c.line+.5)*C,o=1.75+(c.pull||0);if(c.axis==='z'){c.x=r-c.dir*o;c.z=c.s;c.yaw=c.dir<0?0:Math.PI}else{c.x=c.s;c.z=r+c.dir*o;c.yaw=c.dir>0?-Math.PI/2:Math.PI/2}this.climb(c)}
@@ -299,7 +310,7 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
    for(const ch of det){for(const s of ch.spots)if(s.staff&&!s.used&&!(s.rest>this.t)&&hour>7.5&&hour<21&&!rain&&this.people.length<this.max-6){const p=this.person({role:s.role,staff:true});p.ch=ch;this.occupy(p,s);p.until=1e9}else if(s.staff&&s.used&&(rain||hour>21||hour<7.5)){const p=s.used;s.used=null;p.spot=null;p.staff=false;p.role=null;p.state='think'}
     // Off-screen shift changes keep rooms in step with the clock.
     for(const r of ch.sub){r.check=(r.check??rnd(0,20))-.5;if(r.check<=0){r.check=rnd(14,26);const inside=Math.abs(pl.x-r.b.x)<r.b.w/2+3&&Math.abs(pl.z-r.b.z)<r.b.d/2+3;if(!inside||r.short){r.short=false;this.populate(r)}const Q=this.quota(r);if(!Q.staff)for(const p of this.people)if(p.room===r&&p.staff&&r.f>0&&!inside)p.until=0}}}
-   this.starCheck();this.lenses(det)}
+   this.starCheck();this.mayorCheck();this.lenses(det)}
   for(let i=0;i<3&&this.queue.length;i++){const p=this.queue.shift();if(p.dead||p.state!=='plan')continue;const path=findPath(this.navOf(p),p.x,p.z,p.goal[0],p.goal[1]);if(path){p.path=path;p.i=0;p.state='walk'}else{if(p.spot){p.spot.used=null;if((p.spot.miss=(p.spot.miss||0)+1)>2)p.spot.used='unreachable';p.spot=null}if(p.next){p.next.spot.used=null;p.next=null}p.cross=null;p.state='pause';p.until=this.t+rnd(1,4)}}
   this.hash=new Map();for(const p of this.people){const a=Math.floor(p.x/3),b=Math.floor(p.z/3);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const k=(a+i)+','+(b+j);let l=this.hash.get(k);if(!l)this.hash.set(k,l=[]);l.push(p)}}
   const veh=E.getVehicle(),obst=[];for(const p of this.people.slice()){this.step(p,dt);if(p.state==='crossing')obst.push({x:p.x,z:p.z,y:p.y,r:.45});
