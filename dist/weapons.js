@@ -1,6 +1,7 @@
 // What the player carries: fists, a pistol that never runs dry, a few explosive charges, and what store.js sells: a machine gun and a bazooka.
 // Fists only affect people. Bullets also break window glass. Explosions (charges and rockets) are the only thing that damages anything else.
 // Supply and Arsenal are pure and tested in tests/. Weapons connects it to the running game through E, the engine helpers from game.js.
+import { below } from './ground.js';
 import * as THREE from './three.module.min.js';
 import { VEHICLES, MUZZLE, MG_MUZZLE, TUBE_MUZZLE, pistolGeometry, gripGeometry, fistGeometry, packHandGeometry, foreGeometry, machineGunGeometry, bazookaGeometry } from './models.js';
 import { GLASS, paneHit, Shards } from './glass.js';
@@ -93,7 +94,7 @@ export class Weapons {
     }
     // Distance to the first moving car on a line, or the car the player left standing.
     traffic(o, d, limit) {
-        let t = limit; const own = this.E.getParked(), cars = own ? [...this.E.life.cars, { ...own, L: VEHICLES[own.type].L, W: VEHICLES[own.type].W }] : this.E.life.cars; for (const c of cars) { const s = Math.sin(c.yaw), q = Math.cos(c.yaw), x = o.x - c.x, z = o.z - c.z, L = c.L / 2, W = c.W / 2, r = this.E.rayAABB({ minX: -W, maxX: W, minY: .2, maxY: VEHICLES[c.type].H || 1.45, minZ: -L, maxZ: L }, { x: x * q - z * s, y: o.y, z: x * s + z * q }, { x: d.x * q - d.z * s, y: d.y, z: d.x * s + d.z * q }, t); if (r !== null && r < t) t = r } return t
+        let t = limit; const own = this.E.getParked(), cars = own ? [...this.E.life.cars, { ...own, L: VEHICLES[own.type].L, W: VEHICLES[own.type].W }] : this.E.life.cars; for (const c of cars) { const s = Math.sin(c.yaw), q = Math.cos(c.yaw), x = o.x - c.x, z = o.z - c.z, L = c.L / 2, W = c.W / 2, r = this.E.rayAABB({ minX: -W, maxX: W, minY: .2, maxY: VEHICLES[c.type].H || 1.45, minZ: -L, maxZ: L }, { x: x * q - z * s, y: o.y - (c.y || 0), z: x * s + z * q }, { x: d.x * q - d.z * s, y: d.y, z: d.x * s + d.z * q }, t); if (r !== null && r < t) t = r } return t
     }
     clearTo(p, x, y, z) { const o = this.o, d = V(x - o.x, y - o.y, z - o.z), l = d.length(); if (l < .05) return true; d.divideScalar(l); return !this.cast(o, d, l - .1, b => holds(b, p)) }
     // Whether the line of fire passes a standing person above the shoulders.
@@ -194,14 +195,14 @@ export class Weapons {
         this.flash(q, 0xfff0c0, 2.6, .16); this.flash(q, 0xff8a2a, 4.6, .42); for (let i = 0; i < 5; i++)this.flash(q.clone().add(V((Math.random() - .5) * 4, Math.random() * 2.6, (Math.random() - .5) * 4)), i % 2 ? 0xffb44a : 0xe8501c, 1.4 + Math.random() * 1.5, .30 + Math.random() * .3);
         E.ring(q); E.puff(q.x, q.y + .6, q.z, 6, 14);
         let n = 0; for (const p of E.life.people.slice()) if (p.state !== 'down' && Math.hypot(p.x - q.x, p.y + .9 - q.y, p.z - q.z) < r) { E.life.down(p, q.x, q.z, 4); n++ }
-        for (const v of E.life.cars.slice()) if (Math.hypot(v.x - q.x, v.z - q.z) < r * .75 && q.y < 4) { E.life.cars.splice(E.life.cars.indexOf(v), 1); E.fragment({ x: v.x, y: .8, z: v.z, w: v.W, h: 1.3, d: v.L, color: v.color.getHex() }, 12); E.puff(v.x, 1, v.z, 3, 5) }
+        for (const v of E.life.cars.slice()) if (Math.hypot(v.x - q.x, v.z - q.z) < r * .75 && q.y - (v.y || 0) < 4 && q.y - (v.y || 0) > -2) { E.life.cars.splice(E.life.cars.indexOf(v), 1); E.fragment({ x: v.x, y: (v.y || 0) + .8, z: v.z, w: v.W, h: 1.3, d: v.L, color: v.color.getHex() }, 12); E.puff(v.x, (v.y || 0) + 1, v.z, 3, 5) }
         // The player may have driven far enough for the block to unload. Its damage waits until it is loaded again.
         const cut = E.chunkAt(q.x, q.z)?.detail ? this.wreck(q, r) : (this.late.push({ q, r }), 0);
         E.cover.event('destroy', q.x, q.z); E.life.scare(q.x, q.z, 34); E.notify(cut || n ? [cut && cut + ' pieces destroyed', n && n + (n === 1 ? ' resident' : ' residents') + ' out cold'].filter(Boolean).join(' · ') : what)
     }
-    // Money survives a blast, so a vault can be blown open.
+    // Money survives a blast, so a vault can be blown open. In the subway the ground keeps a blast from the city above.
     wreck(q, r, show = true) {
-        const hit = []; for (const ch of this.E.localChunks(q.x, q.z, 1)) for (const p of ch.parts) { if (!p.alive || p.occupied || p.loot) continue; const d = Math.hypot(Math.max(0, Math.abs(p.x - q.x) - p.w / 2), Math.max(0, Math.abs(p.y - q.y) - p.h / 2), Math.max(0, Math.abs(p.z - q.z) - p.d / 2)); if (d < r) hit.push([d, p]) }
+        const hit = []; if (below(q.x, q.y, q.z) > .5) return 0; for (const ch of this.E.localChunks(q.x, q.z, 1)) for (const p of ch.parts) { if (!p.alive || p.occupied || p.loot) continue; const d = Math.hypot(Math.max(0, Math.abs(p.x - q.x) - p.w / 2), Math.max(0, Math.abs(p.y - q.y) - p.h / 2), Math.max(0, Math.abs(p.z - q.z) - p.d / 2)); if (d < r) hit.push([d, p]) }
         hit.sort((a, b) => a[0] - b[0]); const every = Math.max(1, Math.floor(hit.length / 16)); let n = 0; for (const [, p] of hit) if (this.E.setAlive(p, false, show && n % every === 0)) n++; return n
     }
     // ---------- Effects ----------

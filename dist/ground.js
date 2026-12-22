@@ -1,0 +1,105 @@
+// What is solid under, over and beside the player, for the whole world: city streets, the embassy's hill, the river valleys and the subway.
+// Pure, and the same in every world: nothing here uses the world seed, Three.js or the page. valley.js and subway.js draw what this file describes.
+// Heights are metres; 0 is the city's streets. A place can have several levels (a bridge over a road, a street over a platform),
+// so everything is asked with a height y as well as x and z.
+import {heightAt,street as cityStreet,hitGround as hitHill,onGrounds} from './estate.js';
+
+export const CELL=54,BASE=.035;
+const mod=(a,n)=>((a%n)+n)%n,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,ease=(a,b,v)=>{const t=clamp((v-a)/(b-a));return t*t*(3-2*t)};
+
+// ---------- River valleys ----------
+// A valley takes the place of two rows of blocks and runs east-west for ever, below street level. A river and a winding road share it.
+// Across it, v is metres south of its middle; along it, u repeats every PERIOD metres.
+export const PERIOD=432,HALFWAY=PERIOD/2,PORTAL=65,WATER=-8.1,LOW=-6.2,LANE=5,EDGE_V=44,DECK=8.4;
+const BED=-9.3,MEADOW=-6.9,SHELL=5.6,HEADROOM=5.3;
+const upper=iz=>iz<0?mod(-2-iz,10)===1:iz>=13&&mod(iz-13,10)===0; // the northern row of the two
+export const valleyRow=iz=>upper(iz)||upper(iz-1);
+// The valley at a row of blocks: r is its northern row, z its middle, x0 where its pattern starts.
+export function valleyOf(iz){const r=upper(iz)?iz:upper(iz-1)?iz-1:null;return r===null?null:{r,z:(r+.5)*CELL,x0:-108+CELL*mod(r+3,8)}}
+export const along=(V,x)=>mod(x-V.x0+HALFWAY,PERIOD)-HALFWAY; // u, from -216 to 216: 0 is the middle of the tunnel, ±216 where the road meets the street
+const K=Math.PI*2/PERIOD;
+export const roadV=u=>7-34*Math.cos(K*u)+7*Math.sin(4*K*u)*Math.sin(K*u)**2;
+export const roadTurn=u=>(roadV(u+.5)-roadV(u-.5)); // metres south per metre east
+export const riverV=u=>2+20*Math.cos(K*u)+2*Math.sin(3*K*u);
+const toJunction=u=>HALFWAY-Math.abs(mod(u+HALFWAY,PERIOD)-HALFWAY);
+export const JUNCTION=12;                     // half the width of the opening to the street
+export const roadY=u=>mix(.03,LOW,ease(JUNCTION+2,80,toJunction(u)));
+export const offRoad=(u,v)=>Math.abs(v-roadV(u))/Math.hypot(1,roadTurn(u));
+export const roof=d=>d<2?HEADROOM:d<4.4?mix(HEADROOM,4.7,(d-2)/2.4):mix(4.7,3.2,clamp((d-4.4)/1.2)); // height of the tunnel's vault above the road
+// Which north-south streets cross: line is the street at x = (line + ½)·CELL. Gives the kind of bridge, or null.
+export function bridge(V,line){const j=mod(Math.round(((line+.5)*CELL-V.x0-27)/CELL),8);return j===0?'stone':j===2?'arch':j===5?'cable':null}
+export const deckY=v=>BASE+1.7*(1-clamp(Math.abs(v)/48)**2)**2;
+// The surface of the land. inside: whether the hill over the tunnel is included; left out, it follows from u.
+export function landY(V,x,v,inside){
+ const u=along(V,x),e=EDGE_V-Math.abs(v),near=toJunction(u);if(e<=0)return v>0&&near<JUNCTION?BASE-.01:.14;
+ const wob=Math.sin(x*.13+v*.21)*.3+Math.sin(x*.05-v*.11)*.35;let h=mix(0,MEADOW+wob*ease(4,12,e),clamp(e/10));const river=Math.abs(v-riverV(u)),d=offRoad(u,v),y=roadY(u);
+ h=mix(BED,h,ease(8,15,river));{const land=ease(12.5,16,river),t=y-.14;h=mix(h,t,land*(1-ease(6,9.5+Math.abs(t-h)*1.3,d)))}
+ if(inside??Math.abs(u)<PORTAL){const s=v-roadV(u),south=1-ease(8.5,18,s),line=Math.abs(u-27),rise=8.5*mix(.16,1,ease(PORTAL,42,Math.abs(u)))*(.8+.2*Math.sin(u*.09+1))*ease(9,24,line);h=mix(h,mix(-.25,rise,ease(3,15,e)*ease(-1,.35,-Math.max(0,s)/9)),south)}
+ return h
+}
+
+// ---------- Subway ----------
+// Lines run east-west below the streets at z = (k + ½)·CELL, with a station under every fourth block.
+export const SPACING=216,PLATFORM=-10.4,TRACK=-11.35,GALLERY=-5.2,TUBE=8.6,RAIL=6.4,HALL=24,STAIR=14.6,SHAFT=4;
+const CROWN=-1.1,VAULT=-6.4,ENTRY=-25,LANDING=-14,COVER=-15; // ceilings; where the entrance stairs start and end, and where the street covers them (metres south of the line)
+export const subwayLine=k=>k===2||k<0&&mod(-6-k,10)===0||k>=18&&mod(k-18,10)===0;
+// The block whose square has the way down, north of the line.
+export const stationBlock=(ix,iz)=>subwayLine(iz)&&mod(ix,4)===0;
+export function lineAt(z){const k=Math.floor(z/CELL);return subwayLine(k)?{k,z:(k+.5)*CELL}:null}
+const NAMES=['Copperleaf','Five Fingers','Mercy Lane','Old Mint','Paper Mill','Quiet Street','Lantern Row','Second Moon','Almost Square','Tidewater','Borrowed Hall','Ninepin','Cedar & Cedar','Usual Place'];
+export const stationName=(k,n)=>k===2&&n===0?'Embassy Gate':NAMES[mod(n*5+k*3,NAMES.length)];
+export const lineName=k=>k===2?'Gate Line':k<0?'North Line '+((-6-k)/10+1):'South Line '+((k-18)/10+1);
+export const LINE_COLOR=k=>k===2?0xe0a52c:k<0?0x2f8f86:0xb8483a;
+function subwaySolids(x,z){
+ const L=lineAt(z);if(!L)return null;const dz=z-L.z,dx=x-Math.round(x/SPACING)*SPACING,a=Math.abs(dx),b=Math.abs(dz);
+ if(b<TUBE){
+  if(a>=HALL)return[[-1e3,TRACK],[VAULT,BASE]];
+  const out=[[-1e3,b<4.85&&a<22?PLATFORM:TRACK]];
+  if(a<=SHAFT&&dz<3)out.push([GALLERY-.4,GALLERY]);else if(b<1.5&&a<STAIR){const y=mix(GALLERY,PLATFORM,(a-SHAFT)/(STAIR-SHAFT));out.push([Math.max(PLATFORM-.1,y-.5),y])}
+  out.push([CROWN,BASE]);return out
+ }
+ if(a<SHAFT&&dz<0&&dz>ENTRY){const y=dz<LANDING?mix(.14,GALLERY,(dz-ENTRY)/(LANDING-ENTRY)):GALLERY;return dz<COVER?[[-1e3,y]]:[[-1e3,y],[CROWN,BASE]]}
+ return null
+}
+export const inShaft=(x,z)=>{const L=lineAt(z);return!!L&&z-L.z>ENTRY&&z-L.z<COVER&&Math.abs(x-Math.round(x/SPACING)*SPACING)<SHAFT};
+// Timetable: every station has a train at the same moment, one every CYCLE seconds each way. Gives the middle of train n and its speed.
+export const CYCLE=24,DWELL=9,TRAIN=40;
+export function trainAt(t,dir,n){const s=t+(dir>0?0:CYCLE/2),i=Math.floor(s/CYCLE),c=s-i*CYCLE,r=clamp((c-DWELL)/(CYCLE-DWELL)),e=r*r*(3-2*r);return{x:SPACING*(n+dir*(i+e)),v:dir*SPACING*6*r*(1-r)/(CYCLE-DWELL),dwell:c<DWELL?c:-1,next:n+dir*(i+(c<DWELL?0:1))}}
+// The number of the train nearest to x.
+export const trainNear=(t,dir,x)=>Math.round((x-trainAt(t,dir,0).x)/SPACING);
+
+// ---------- Everything together ----------
+// Solid layers at a place, as [bottom, top], lowest first.
+export function solids(x,z){
+ const iz=Math.floor(z/CELL+.5),V=valleyOf(iz);
+ if(V){
+  const v=z-V.z;if(Math.abs(v)>=48)return[[-1e3,BASE]];const u=along(V,x),d=offRoad(u,v),y=roadY(u),h=landY(V,x,v),out=[];
+  if(d<SHELL&&Math.abs(u)<PORTAL)out.push([-1e3,y],[y+roof(d),h]);
+  else if(d<SHELL-.2&&y>h)out.push(y-h<.6?[-1e3,y]:[-1e3,h],...(y-h<.6?[]:[[y-.8,y]]));else out.push([-1e3,h]);
+  const line=Math.floor(x/CELL),dx=Math.abs(x-(line+.5)*CELL);if(dx<DECK&&bridge(V,line)){const top=deckY(v)+(dx<6?0:.13);out.push([top-.9,top])}
+  return out
+ }
+ return subwaySolids(x,z)||[[-1e3,Math.max(BASE,heightAt(x,z))]]
+}
+// The level somebody at height y stands on or falls to.
+export function groundAt(x,z,y=1){let best=null,low=Infinity;for(const[,top]of solids(x,z)){if(top<=y+.6&&(best===null||top>best))best=top;if(top<low)low=top}return best??low}
+export const solidAt=(x,y,z)=>solids(x,z).some(([a,b])=>y>a&&y<b);
+// Whether a body of radius r standing at y would be inside a wall of earth or concrete. The city's streets have none.
+export function walled(x,y,z,r){if(y>=-.5&&!valleyRow(Math.floor(z/CELL+.5)))return false;return solidAt(x+r,y+.9,z)||solidAt(x-r,y+.9,z)||solidAt(x,y+.9,z+r)||solidAt(x,y+.9,z-r)}
+export const inTunnel=(x,y,z)=>{const V=valleyOf(Math.floor(z/CELL+.5));if(!V)return 0;const u=along(V,x);return offRoad(u,z-V.z)<SHELL&&y<-1?ease(PORTAL+2,PORTAL-14,Math.abs(u)):0};
+// How far underground, 0 to 1: the subway from its stairs down.
+export const below=(x,y,z)=>y<-.8&&lineAt(z)&&!valleyRow(Math.floor(z/CELL+.5))&&!onGrounds(x,z)?clamp((-.8-y)/3.6):0;
+// Whether a street exists. The estate and the valleys interrupt some of them.
+export function street(axis,line,i){
+ if(axis==='x')return !(upper(line))&&cityStreet(axis,line,i);const V=valleyOf(i);return V?!!bridge(V,line):cityStreet(axis,line,i)
+}
+// Crossings in the middle of a valley have no cross street, and so no lights. K is the row of blocks south of the crossing.
+export const freeCrossing=K=>upper(K-1);
+// Distance along a line to the ground, or to anything else described here; null when it is farther than limit.
+const special=(z0,z1)=>{for(let i=Math.floor(Math.min(z0,z1)/CELL+.5);i<=Math.floor(Math.max(z0,z1)/CELL+.5);i++)if(valleyRow(i))return true;return false};
+export function hitGround(o,d,limit){
+ const end=Math.min(limit,300),deep=o.y<-.2;if(!deep&&!special(o.z,o.z+d.z*end)){const t=hitHill(o,d,limit);if(t===null||!inShaft(o.x+d.x*t,o.z+d.z*t))return t}
+ if(solidAt(o.x,o.y,o.z))return 0;for(let a=0,t=.4;a<end;a=t,t=Math.min(end,t+.4)){if(!solidAt(o.x+d.x*t,o.y+d.y*t,o.z+d.z*t)){if(t>=end)break;continue}let b=t;for(let i=0;i<8;i++){const m=(a+b)/2;if(solidAt(o.x+d.x*m,o.y+d.y*m,o.z+d.z*m))b=m;else a=m}return b}return null
+}
+// Whether the ground hides b from a. Only valleys and the subway can; the hill is out of bounds for anybody who looks.
+export function seeThrough(ax,ay,az,bx,by,bz){if(ay>-.2&&by>-.2&&!special(az,bz))return true;const n=Math.ceil(Math.hypot(bx-ax,by-ay,bz-az)/.7);for(let i=1;i<n;i++){const t=i/n;if(solidAt(ax+(bx-ax)*t,ay+(by-ay)*t,az+(bz-az)*t))return false}return true}

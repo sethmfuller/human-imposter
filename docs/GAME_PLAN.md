@@ -8,6 +8,8 @@
 
 - The embassy: a hand-made hub on a hill south of the city, with a driveway down to the gate, where the player always starts
 - Endless city: six districts, 29 building uses, furnished floors, traffic, weather, day and night
+- River valleys below street level, with a winding road, a road tunnel, street bridges and boats
+- A subway with stations, a timetable and trains to ride; wardens do not follow the player down
 - Alien residents: three head shapes, growths, tails, six-legged pets, jobs and daily routines
 - Disguise: suspicion depends on what residents can actually see; wardens chase you when you are exposed
 - Loop: talk, observe, mimic, learn customs, pass checks, search buildings

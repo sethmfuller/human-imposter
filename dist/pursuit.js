@@ -2,7 +2,8 @@
 // Health and route() are pure and tested in tests/. Pursuit connects them to the running game through E, the engine helpers from game.js.
 import { VEHICLES } from './models.js';
 import { toCar, fromCar } from './nav.js';
-import { onGrounds, gatePost, around, street } from './estate.js';
+import { onGrounds, gatePost, around } from './estate.js';
+import { street, valleyRow } from './ground.js';
 import * as THREE from './three.module.min.js';
 
 export const MAX_HEALTH = 100, REST = 5, HEAL = 8; // seconds without harm before health returns, and how much returns per second
@@ -53,7 +54,7 @@ export class Pursuit {
     hurt(n, why) { if (this.health.hurt(n)) this.E.die(why); this.render() }
     // Somebody on foot in front of a moving car is thrown aside.
     struck() {
-        const E = this.E, pl = E.player; if (this.spared > 0 || E.getVehicle() || pl.y > 1.2) return; const c = E.life.hit(pl.x, pl.z, .4), n = c ? impact(c.v) : 0; if (!n) return;
+        const E = this.E, pl = E.player; if (this.spared > 0 || E.getVehicle() ) return; const c = E.life.hit(pl.x, pl.z, .4, pl.y), n = c ? impact(c.v) : 0; if (!n) return;
         const [u, v] = toCar(c, pl.x, pl.z); if (v > -c.L / 2 + 1.2) return; const side = u < 0 ? -1 : 1, s = Math.sin(c.yaw), q = Math.cos(c.yaw), k = Math.min(9, c.v * .75);
         this.spared = 1; E.knock(-s * k + q * side * 3, -q * k - s * side * 3); c.v *= .3; E.sound('punch', 1.6); this.hurt(n, 'car')
     }
@@ -64,7 +65,7 @@ export class Pursuit {
     board(p, c) { const P = this.E.life.people, i = P.indexOf(p); if (i >= 0) P.splice(i, 1); Object.assign(p, { state: 'ride', ride: null, path: null, aim: 0, grab: 0, waiting: false, v: 0 }); c.crew.push(p) }
     door(c, i) { return fromCar(c, (i % 2 ? 1 : -1) * (c.W / 2 + .5), -.2) }
     alight(c) {
-        const E = this.E; c.crew.forEach((p, i) => { let [x, z] = this.door(c, i); if (E.blocked(x, .2, z, .24)) [x, z] = fromCar(c, 0, c.L / 2 + .6 + i * .7); Object.assign(p, { x, z, y: .05, yaw: c.yaw + Math.PI, up: false, room: null, ch: E.chunkAt(x, z), state: 'hunt', act: 'idle', dist: Math.hypot(x - E.player.x, z - E.player.z), reload: rnd(.6, 1.6) }); E.life.people.push(p) });
+        const E = this.E; c.crew.forEach((p, i) => { let [x, z] = this.door(c, i); if (E.blocked(x, .2, z, .24)) [x, z] = fromCar(c, 0, c.L / 2 + .6 + i * .7); Object.assign(p, { x, z, y: E.groundAt(x, z, (c.y || 0) + .5) + .015, yaw: c.yaw + Math.PI, up: false, room: null, ch: E.chunkAt(x, z), state: 'hunt', act: 'idle', dist: Math.hypot(x - E.player.x, z - E.player.z), reload: rnd(.6, 1.6) }); E.life.people.push(p) });
         c.crew = []; c.v = 0; c.hold = 0; E.sound('carOpen', E.nearness(c.x, c.z))
     }
     // Sends up to n cars with a full crew, and returns the crews. Cars still driving away from the last chase turn round first.
@@ -83,7 +84,7 @@ export class Pursuit {
     }
     remove(c) { const i = this.E.life.cars.indexOf(c); if (i >= 0) this.E.life.cars.splice(i, 1); for (const p of c.crew) p.dead = true; c.crew = []; this.units = this.units.filter(q => q !== c) }
     // How many crews can see the player.
-    watching() { if (!this.chasing) return 0; const E = this.E, pl = E.player; return this.units.filter(c => c.crew.length && !c.leaving && Math.hypot(c.x - pl.x, c.z - pl.z) < SIGHT && E.clear(c.x, 1.3, c.z, pl.x, pl.y + 1.45, pl.z)).length }
+    watching() { if (!this.chasing) return 0; const E = this.E, pl = E.player; return this.units.filter(c => c.crew.length && !c.leaving && Math.hypot(c.x - pl.x, c.z - pl.z) < SIGHT && E.clear(c.x, (c.y || 0) + 1.3, c.z, pl.x, pl.y + 1.45, pl.z)).length }
     // Where the cars are going: the player, or the embassy gate while the player is inside.
     // Whether a car stands at the edge of the road.
     kerb(c) { const C = this.E.CELL, off = v => Math.abs(v - (Math.round(v / C - .5) + .5) * C); return Math.min(off(c.x), off(c.z)) > 3.2 }
@@ -93,7 +94,7 @@ export class Pursuit {
         const goal = c.leaving ? { x: c.x + (c.x - pl.x) * 9, z: c.z + (c.z - pl.z) * 9 } : this.goal(), d = Math.hypot(goal.x - c.x, goal.z - c.z), way = around(c.x, c.z, goal.x, goal.z), R = route(c.x, c.z, way[0], way[1], C, street), along = R.axis === 'z', s = along ? c.z : c.x, left = R.to - s, line = (R.line + .5) * C;
         // Out of a parking space first: sideways, since there may be cars parked close in front and behind.
         const off = (along ? c.x : c.z) - line; if (c.parked && Math.abs(off) > 2.4) { c.v = 0; const m = -Math.sign(off) * 2.4 * dt; if (along) c.x += m; else c.z += m; return } c.parked = false;
-        const still = !veh || Math.abs(veh.speed) < 2.5, ram = veh && !c.leaving && !safe && d < 18; let v0 = c.leaving ? 11 : TOP, ax, az;
+        const still = !veh || Math.abs(veh.speed) < 2.5, ram = veh && !c.leaving && !safe && d < 18 && Math.abs(veh.y - (c.y || 0)) < 2.5; let v0 = c.leaving ? 11 : TOP, ax, az;
         if (ram) { ax = goal.x; az = goal.z; v0 = Math.min(TOP, Math.max(8, Math.abs(veh.speed) + 6)) }
         else { const step = s + Math.sign(left || 1) * Math.max(4, Math.min(11, Math.abs(left))); ax = along ? line : step; az = along ? step : line; if (!R.last) v0 = Math.min(v0, Math.sqrt(70 + 18 * Math.max(0, Math.abs(left) - 7))) }
         if (!c.leaving && still && (R.last || ram)) v0 = Math.min(v0, Math.sqrt(14 * Math.max(0, (ram ? d : Math.abs(left)) - 7.5)));
@@ -104,16 +105,16 @@ export class Pursuit {
         c.bump = Math.max(0, c.bump - dt); let wall = false;
         if (own && into(own)) { // the player's car, with or without the player in it
             const along = veh ? -(Math.sin(veh.yaw) * fx + Math.cos(veh.yaw) * fz) * veh.speed : 0, hit = c.v - along; if (veh && hit > 2 && c.bump <= 0) { c.bump = 1; veh.speed += hit * .35 * Math.sign(-(Math.sin(veh.yaw) * fx + Math.cos(veh.yaw) * fz)); E.sound('punch', 1.4); this.hurt(Math.min(14, 2 + hit * .8), 'ram') } c.v = Math.min(c.v, Math.max(0, along - 1)); if (!veh) c.stuck += dt
-        } else if (wall = E.blocked(x, .045, z, .9)) { c.v = 0; c.stuck += dt }
+        } else if (wall = E.blocked(x, (c.y || 0) + .045, z, .9)) { c.v = 0; c.stuck += dt }
         // Other cars stop them for a moment; after that they squeeze past.
         else if (c.stuck < 1.2 && E.life.cars.some(o => o !== c && Math.hypot(o.x - x, o.z - z) < 9 && into(o))) { c.v *= .4; c.stuck += dt }
-        else { c.x = x; c.z = z; c.stuck = Math.abs(c.v) > 2 ? Math.max(0, c.stuck - dt * .5) : c.stuck } if (wall && c.back <= 0) c.back = .9;
+        else { c.x = x; c.z = z; if (valleyRow(Math.floor(z / C + .5)) || c.y) { const g = (a, b) => E.groundAt(a, b, (c.y || 0) + 1); c.y = g(x, z) - .035; c.slope = Math.atan2(g(x + fx, z + fz) - g(x - fx, z - fz), 2) } c.stuck = Math.abs(c.v) > 2 ? Math.max(0, c.stuck - dt * .5) : c.stuck } if (wall && c.back <= 0) c.back = .9;
         // Everybody but the player jumps clear of a siren.
         if (c.v > 2) for (const p of E.life.people) if (p.state !== 'down' && p.y < .5 && Math.abs(p.x - c.x) < 6 && Math.abs(p.z - c.z) < 6) { const [u, v] = toCar(c, p.x, p.z); if (Math.abs(u) < 1.5 && v < 2.6 && v > -5) { const [a, b] = fromCar(c, u + (u < 0 ? -1 : 1) * dt * 7, v); if (!E.blocked(a, p.y + .02, b, .22)) { p.x = a; p.z = b } } }
         if (!c.leaving && still && Math.abs(c.v) < 1.2 && d < 34) this.alight(c); else if (c.stuck > 6) { if (d < 60 && !c.leaving) { c.stuck = 0; this.alight(c) } else if (!E.life.inView({ x: c.x, y: 0, z: c.z })) this.remove(c) }
     }
     // The player's car pushes a police car that stands in its way, unless something is behind it. Returns whether it gave way.
-    shove(c, dx, dz) { if (!c.unit || this.E.blocked(c.x + dx, .045, c.z + dz, .9)) return false; c.x += dx; c.z += dz; c.v *= .8; return true }
+    shove(c, dx, dz) { if (!c.unit || this.E.blocked(c.x + dx, (c.y || 0) + .045, c.z + dz, .9)) return false; c.x += dx; c.z += dz; c.v *= .8; return true }
     // Wardens on foot run back to a car when the player drives off or gets far away.
     mount() {
         const E = this.E, veh = E.getVehicle(), gone = veh && Math.abs(veh.speed) > 4 && !this.sheltered, on = E.cover.wardens.filter(p => p.state === 'hunt' && !p.dead), claims = c => on.filter(p => p.ride === c).length;
@@ -126,7 +127,7 @@ export class Pursuit {
     // ---------- Patrols ----------
     // On a quiet day wardens walk the pavements and stand beside parked police cars. callGuards() in life.js turns them into hunters.
     patrol() {
-        const E = this.E, L = E.life, pl = E.player, det = [...E.chunks.values()].filter(c => c.detail && !c.l.estate); if (!det.length) return; const ch = det[Math.floor(Math.random() * det.length)], { x: X, z: Z } = ch.l;
+        const E = this.E, L = E.life, pl = E.player, det = [...E.chunks.values()].filter(c => c.detail && !c.l.estate && !c.l.valley); if (!det.length) return; const ch = det[Math.floor(Math.random() * det.length)], { x: X, z: Z } = ch.l;
         const hidden = (x, z) => Math.hypot(x - pl.x, z - pl.z) > 22 && !L.inView({ x, y: 0, z }), walk = L.people.filter(p => p.patrol && p.guard && !p.unit).length;
         if (this.units.length < UNITS) {
             const side = Math.random() < .5 ? -1 : 1, t = [-10.5, -3.6, 3.3, 10.2][Math.floor(Math.random() * 4)], x = X + side * 22.25, z = Z + t, on = X + side * 20.4;
@@ -147,7 +148,7 @@ export class Pursuit {
             if (p.aim > 0) { p.aim -= dt; if (p.aim > 0) continue; p.reload = rnd(1.4, 2.6); aiming--; if (this.sees(p.x, y, p.z)) this.fire(p.x + Math.sin(p.yaw) * .75, y, p.z + Math.cos(p.yaw) * .75, d) }
             else if (p.reload <= 0 && aiming < MAX_AIMING && d > 2.6 && d < RANGE && Math.abs(p.y - pl.y) < 7 && this.sees(p.x, y, p.z)) { p.aim = AIM; aiming++ }
         }
-        for (const c of this.units) if (this.chasing && c.crew.length && !c.leaving && !this.sheltered && (c.gun -= dt) <= 0) { const d = Math.hypot(c.x - E.player.x, c.z - E.player.z); c.gun = rnd(1.6, 3); if (d > 5 && d < RANGE && this.sees(c.x, 1.3, c.z)) { const [x, z] = fromCar(c, c.W / 2 + .15, -.6); this.fire(x, 1.2, z, d, true) } }
+        for (const c of this.units) if (this.chasing && c.crew.length && !c.leaving && !this.sheltered && (c.gun -= dt) <= 0) { const d = Math.hypot(c.x - E.player.x, c.z - E.player.z); c.gun = rnd(1.6, 3); if (d > 5 && d < RANGE && this.sees(c.x, (c.y || 0) + 1.3, c.z)) { const [x, z] = fromCar(c, c.W / 2 + .15, -.6); this.fire(x, (c.y || 0) + 1.2, z, d, true) } }
     }
     fire(x, y, z, d, driving = false) {
         const E = this.E, pl = E.player, veh = E.getVehicle(), hit = Math.random() < aimChance(d, this.speed()) * (driving ? .6 : 1); E.sound('shot', .6 * E.nearness(x, z));

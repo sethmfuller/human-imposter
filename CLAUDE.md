@@ -18,6 +18,9 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/audio.js`: `Sounds`, the recorded effects and background loops, with their volumes. `sound()` in `game.js` plays these and falls back to its generated cues. Files are cut from the raw library (`assets/sounds/`, not in git) by `tools/pack_sounds.py`.
 - `dist/embassy.js`: the player's hub, a hand-made building that is the same in every world. Tables for walls, rooms, furniture, shells and pavilions.
 - `dist/estate.js`: the hill the embassy stands on (pure, no Three.js): where it is, the height of the ground, the driveway, and which streets it interrupts.
+- `dist/ground.js`: what is solid, everywhere (pure, no Three.js): streets, the hill, river valleys with their winding road, tunnel and bridges, and the subway with its timetable. `street()` here says which streets exist.
+- `dist/valley.js`: what the valleys look like (`buildValley()`) and `Valley` (boats, traffic on the winding road).
+- `dist/subway.js`: `buildEntrance()` (the square with the stairs) and `Subway` (stations, tunnels, trains, passengers).
 - `dist/scenery.js`: what the hill looks like: `Estate` (land, driveway, water, rocks, mist) and `buildGrounds()` (outer wall, gate, trees, lamps).
 - `dist/forms.js`: curved shapes for both (shells, discs, the great tree, the ship, pinnacles).
 - `dist/nav.js`: walkable grid and A* pathfinding. `dist/poses.js`: activity poses and walk/run cycles.
@@ -88,6 +91,17 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - Its furniture uses `placeItem()` from `purposes.js`, but the activity spots are dropped, so residents never go there on purpose.
 - `embassy: 2` in the world save means the embassy stands on its hill. `load()` drops the removed parts of older saves for the old block 0,1 and for the estate.
 - The sky's `estate` uniform (two moons, far mountains) and the clearer air fade in with `upHill`.
+
+### River valleys and the subway
+- Both are the same in every world. A valley replaces two rows of blocks (`valleyRow()`: -3 and -2, then every ten rows, and from 13 southwards). Subway lines run under the streets at `subwayLine(k)`; every fourth block north of a line is a square with stairs (`stationBlock()`).
+- A place can have several levels, so ask with a height: `groundAt(x, z, y)`, `solidAt()`, `walled()` (used by `blocked()`), `seeThrough()` (used by `clearLine()`) and `hitGround()`. `heightAt()` in `estate.js` is only for the hill. Change shapes in `ground.js`, never the mesh alone.
+- Across a valley, `v` is metres south of its middle; along it, `u` repeats every `PERIOD` metres (0 is the tunnel, ±216 where the road meets the street). Only some streets cross (`bridge()`); all others end there.
+- The land, road, tunnel and everything in the subway cannot be damaged. Railings, arches, pylons, trees and lamps are parts, named with `named(…, 'valley')`.
+- Cars have a height `c.y` and a `slope`. Those on the winding road have `c.way` and are moved by `Valley.drive()`. `life.hit()` takes a height, so cars under a bridge do not touch those on it.
+- Stations and tunnels are not chunks but `sets` (`E.newSet()`), which `localChunks()` adds to the city's blocks. `Subway.update()` runs before `move()`, so a train carries the player along.
+- Passengers are people with `p.still`: they never walk, plan a path or flee. Wardens do not go down, so the subway is a way to escape.
+- `deep` and `dug` (game.js) replace daylight by lamplight underground; from the platforms the city is not drawn.
+- `rivers: 1` in the world save means it knows both; `load()` drops older damage in the blocks they replaced.
 
 ### Undercover mode
 - The premise: the world looks human, every resident is an alien, and the player is the only human. Keep new residents, pets and dialogue consistent with that.
