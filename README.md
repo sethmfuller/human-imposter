@@ -35,6 +35,7 @@ Alternatively, run `python3 -m http.server 8000 --directory dist`.
 - `dist/pursuit.js`: the player's health, wardens' gunfire, police cars, patrols and being hit by traffic.
 - `dist/three.module.min.js` and `dist/three.core.min.js` — vendored Three.js v0.179.1
 - `dist/THREE-LICENSE.txt` — Three.js license
+- `dist/rapier/` — vendored Rapier v0.21.0 physics engine and its license (Apache 2.0)
 - `server.mjs` — small local-only development server
 - `package.json` and `package-lock.json` — project package metadata
 

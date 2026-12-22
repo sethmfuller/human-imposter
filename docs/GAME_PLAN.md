@@ -63,7 +63,7 @@ Reviewed from [GEXP's list of Three.js libraries](https://gexpsoftware.com/resou
 | Library | Decision | Why |
 |---|---|---|
 | gltfpack, with Three.js's own `GLTFLoader` | **Adopt in milestone 3** | The largest gain in realism is modelled art. This makes it small enough for the web. |
-| Rapier | **Adopt in milestone 3** | Rigid bodies for debris, vehicles and ragdolls. Our cars and rubble only approximate physics today. |
+| Rapier | **Adopted** (v0.21.0) | Rigid bodies for rubble and for cars after a crash. Ragdolls are still open. |
 | N8AO | **Try in milestone 3** | Likely better contact shadows than our own pass. Keep it only if it looks better at the same frame rate. |
 | postprocessing | **With N8AO** | N8AO's package expects it. It could replace most of `Post` in `gfx.js`. |
 | three-good-godrays | **Try later** | Light shafts through windows and trees suit the mood. High quality only. |

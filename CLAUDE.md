@@ -17,6 +17,8 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/crew.js`: the Housekeepers' repair crew. `Schedule`, `order()` and `directions()` (pure) and `Crew` (truck, workers, flying pieces).
 - `dist/ride.js`: riding along with traffic. `reach()`, `inBed()`, `overSide()`, `atDoors()` and `intoHold()` (pure) and `Rides` (climbing on, being carried, hopping off, being out of sight).
 - `dist/bike.js`: bicycles. `pedal()`, `steer()`, `lap()` and `legs()` (pure) and `Bikes` (taking one, riding it, residents who ride round their block).
+- `dist/physics.js`: what tumbles. `contact()`, `closing()`, `ease()` and `lanePose()` (pure) and `Physics` (rubble, cars out of control, what they fall on).
+- `dist/rapier/`: the Rapier physics engine, unmodified `@dimforge/rapier3d-compat` v0.21.0 (`rapier.mjs` renamed to `rapier.js`, source map comment removed). Only `physics.js` imports it, once the game runs.
 - `dist/glass.js`: `paneHit()` (which pane a bullet meets) and `Shards` (the pieces falling out of the frame).
 - `dist/audio.js`: `Sounds`, the recorded effects and background loops, with their volumes. `sound()` in `game.js` plays these and falls back to its generated cues. Files are cut from the raw library (`assets/sounds/`, not in git) by `tools/pack_sounds.py`.
 - `dist/embassy.js`: the player's hub, a hand-made building that is the same in every world. Tables for walls, rooms, furniture, shells and pavilions.
@@ -154,6 +156,16 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - Wardens go to `rides.target`: once the player lies low and nobody sees them, that is the place where they were last seen, not where they are.
 - A car the player rides on does not pull over for sirens.
 
+### Physics
+- Rapier only moves rubble (`pieces`) and cars out of control (`wrecks`). Everything else keeps its own movement; the player on foot and driving cars are `movers`, which push but are not pushed. Nothing is stepped while nothing moves.
+- The game must work without the engine (it is 4 MB and loaded late): check `physics.ready`. Rubble then falls by `simple()`, and cars stop each other as in `move()`.
+- `release(c)` hands a car over: `c.wreck` is set, and `Life`, `Pursuit` and `move()` leave it alone. `free(c)` takes it back. Anything that takes the player out of a car goes through `exitCar()`, which calls it.
+- Two cars crash when they close in at `CRASH` m/s or faster, along the line from `contact()`. Slower ones only stop each other, as before.
+- A traffic car that can drive on eases back into its lane (`c.off`, `before()` and `after()` around `Life.drive()`). One on its side, or facing the wrong way, is taken away after `GONE` seconds.
+- Parked cars are parts until something hits them. `loosen()` turns one into an entry of `life.cars` with `empty` (its part), and `E.claim()` hides the part as if it had been driven away. `tidy()` puts it back when nobody looks.
+- `surroundings()` adds colliders and squares of ground near what moves, and `leave()` drops them. A fast car is checked at its nose in `impact()`: if the engine gets a car that is already halfway through a wall, it pushes it out on the wrong side.
+- Damage still only happens in `detonate()`: crashes never break parts.
+
 ### Bicycles
 - Bikes in the racks are entries of the `Bike rack` part (`ch.bikes`); a taken one has `off` set and stays gone until the next visit. Loose ones are in `bikes.loose`. None of it is saved.
 - `move()` asks `bikes.push()` how far to go and then moves the player like somebody on foot, so walls, kerbs, stairs and gaps just work. `bikes.moved()` takes away the speed that a wall stopped.
@@ -188,6 +200,6 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - All `dist/` modules are browser-only (DOM, pointer lock, touch, `localStorage`). Don't use Node APIs in them.
 
 ## Known limits
-People and traffic near the player are simulated; they are not saved and are recreated when an area loads again. Traffic follows lanes and signals but there is no physics engine.
+People and traffic near the player are simulated; they are not saved and are recreated when an area loads again. Traffic follows lanes and signals; only rubble and cars that have just been hit are moved by the physics engine. Cars do not show dents.
 
 The roadmap and library decisions are in `docs/GAME_PLAN.md`.

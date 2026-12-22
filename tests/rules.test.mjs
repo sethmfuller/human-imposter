@@ -12,6 +12,7 @@ import {Gait,bend} from '../dist/legs.js';
 import {aroundCar,toCar} from '../dist/nav.js';
 import {Schedule,order,directions,follow,kerbs} from '../dist/crew.js';
 import {reach,inBed,overSide,REACH,SLOW,atDoors,intoHold} from '../dist/ride.js';import {VEHICLES} from '../dist/models.js';import {pedal,steer,lap,legs,LAP,TOP,SPRINT,CRANK} from '../dist/bike.js';
+import {contact,closing,ease,lanePose,CRASH} from '../dist/physics.js';
 import {BLOCK,buildEmbassy,embassyLayout,embassySpawn} from '../dist/embassy.js';
 import {onGrounds,gatePost,around,inEstate,street,heightAt,hitGround,DRIVE,HEART,HILL,AREA,EDGE} from '../dist/estate.js';
 import {valleyOf,valleyRow,subwayLine,stationBlock,roadV,roadTurn,roadY,bridge,groundAt,solidAt,walled,seeThrough,street as anyStreet,trainAt,trainNear,SPACING,PLATFORM,hitGround as groundHit} from '../dist/ground.js';
@@ -128,3 +129,10 @@ test('cyclists go round the block in one smooth line, forwards, and never on the
  let p=lap(0);for(let s=.25;s<=LAP+.01;s+=.25){const q=lap(s),dx=q.x-p.x,dz=q.z-p.z;assert.ok(Math.hypot(dx,dz)<.27);assert.ok(-Math.sin(q.yaw)*dx-Math.cos(q.yaw)*dz>.24,'forwards at '+s);assert.ok(Math.max(Math.abs(q.x),Math.abs(q.z))>21.5);p=q}
  const a=lap(5);assert.ok(a.x>20&&-Math.cos(a.yaw)>.9,'the lane next to the block on the right-hand side')});
 test('feet stay on the pedals',()=>{for(let a=0;a<6.3;a+=.2){const{hip,knee}=legs(a),f=.44*Math.sin(hip)+.42*Math.sin(hip-knee),h=.44*Math.cos(hip)+.42*Math.cos(hip-knee);assert.ok(Math.hypot(f-.18-Math.sin(a)*CRANK,h-.60+Math.cos(a)*CRANK)<.02,'at '+a);assert.ok(knee>0)}});
+test('two cars touch when their outlines overlap, at any angle',()=>{
+ const a={x:0,z:0,yaw:0,L:4.5,W:1.8},b=(x,z,yaw=0)=>({x,z,yaw,L:4.5,W:1.8});assert.equal(contact(a,b(2,0)),null);assert.equal(contact(a,b(0,-4.6)),null);assert.ok(contact(a,b(1.7,0)));assert.ok(contact(a,b(0,-3,Math.PI/2)));assert.equal(contact(a,b(0,-3.3,Math.PI/2)),null);
+ assert.equal(contact(a,b(2.6,-3.4,Math.PI/4)),null,'corners pass each other');const n=contact(a,b(1.7,0));assert.ok(n.nx>.99&&Math.abs(n.nz)<.01&&Math.abs(n.deep-.1)<1e-9,'from a to b');assert.ok(contact(a,b(2,0),.3),'nearly')});
+test('only what drives into each other crashes',()=>{const n={nx:0,nz:-1};assert.ok(closing([0,-20],[0,0],n)>CRASH);assert.ok(closing([0,-10],[0,10],n)===20,'head-on');assert.ok(closing([0,-10],[0,-9],n)<CRASH,'same way');assert.ok(closing([0,10],[0,0],n)<0,'driving off');assert.ok(Math.abs(closing([20,0],[0,0],n))<1e-9,'scraping past')});
+test('a car that was hit eases back into its lane, unless it is in no state to drive',()=>{
+ let k=ease(0,10);assert.equal(k,1);for(let d=.25;d<=10;d+=.25){const q=ease(d,10);assert.ok(q<k&&k-q<.05);k=q}assert.equal(ease(10,10),0);assert.equal(ease(99,10),0);
+ assert.ok(lanePose(1,3,.5));assert.ok(lanePose(1,3,2*Math.PI),'angles go round');assert.ok(!lanePose(.2,0,0),'on its side');assert.ok(!lanePose(1,9,0),'far off');assert.ok(!lanePose(1,0,Math.PI),'facing the wrong way')});
