@@ -76,7 +76,7 @@ export class Weapons {
     cast(o, d, limit, skip = null) {
         const E = this.E; let t = limit, box = null; const test = (b, p) => { if (!E.activePart(p) || skip?.(b)) return; const r = E.rayAABB(b, o, d, t); if (r !== null && r > .02 && r < t) { t = r; box = b } };
         for (const ch of E.localChunks(E.player.x, E.player.z, 2)) { for (const c of ch.colliders) if (!c.door || E.doorShut(c.door)) test(c, c.p); for (const f of ch.floors) test(f, f.p); for (const q of ch.doors) if (!q.shutter && E.doorShut(q)) test(q.c, q.p) }
-        let ground = false; if (d.y < 0) { const r = (.035 - o.y) / d.y; if (r < t) { t = r; box = null; ground = true } }
+        let ground = false; const r = E.hitGround(o, d, t); if (r !== null) { t = r; box = null; ground = true }
         return t < limit ? { t, box, ground, point: o.clone().addScaledVector(d, t) } : null
     }
     // What a bullet meets: the first thing that stops it (at), and the unbroken panes it goes through on the way (panes).

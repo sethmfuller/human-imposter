@@ -6,7 +6,7 @@
 
 ## What exists now
 
-- The embassy: a hand-made hub beside the plaza, where the player always starts
+- The embassy: a hand-made hub on a hill south of the city, with a driveway down to the gate, where the player always starts
 - Endless city: six districts, 29 building uses, furnished floors, traffic, weather, day and night
 - Alien residents: three head shapes, growths, tails, six-legged pets, jobs and daily routines
 - Disguise: suspicion depends on what residents can actually see; wardens chase you when you are exposed

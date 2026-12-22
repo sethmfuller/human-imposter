@@ -21,6 +21,7 @@ Alternatively, run `python3 -m http.server 8000 --directory dist`.
 - `dist/game.js` — world generation, streaming, collision, controls, driving, damage, repair and weather
 - `dist/weapons.js` — fists, pistol, explosive charges and restocking, machine gun and bazooka
 - `dist/store.js` — weapons stores: goods, prices and the counter
+- `dist/embassy.js`, `dist/estate.js`, `dist/scenery.js`, `dist/forms.js` — the embassy, the hill it stands on, and their shapes
 - `dist/heist.js` — money, bank vaults and the safe in the embassy
 - `dist/glass.js` — windows that shatter when shot
 - `dist/gfx.js` — procedural materials, `Atmosphere` (sun, sky and environment by hour) and `Post` (ambient occlusion, bloom, tone mapping; quality `auto`/`low`/`high`).

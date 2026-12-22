@@ -6,7 +6,7 @@ import {buildNav,findPath,isFree,toCar,fromCar,aroundCar} from './nav.js';
 import {pose,walk,run,PROP,SEATED,J,N} from './poses.js';
 import {U} from './gfx.js';
 import {Crowd} from './resident.js';
-import {onGrounds,gatePost,around} from './embassy.js';
+import {onGrounds,gatePost,around,street} from './estate.js';
 import {alienName,SKIN,ACCENT,EYE,LINES} from './culture.js';
 
 const TAU=Math.PI*2,pick=a=>a[Math.floor(Math.random()*a.length)],rnd=(a,b)=>a+Math.random()*(b-a),angle=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -89,7 +89,7 @@ export class Life{
   p.room=null;const ch=p.ch,q=Math.random(),night=this.hour>22||this.hour<6;
   if(q<(p.dog?.12:this.rain?.62:.44)){const L=[...ch.spots.filter(s=>!s.staff&&!this.rain),...ch.buildings.flatMap(b=>b.rooms[0]?.spots&&!this.homely(b.use)&&isOpen(b.use,this.hour)?b.rooms[0].spots.filter(s=>!s.staff&&s.act!=='sleep'&&s.role!=='Student'):[])];const s=this.choose(L,false,p.kid);if(s)return this.toSpot(p,s)}
   if(q<.52&&night){const homes=ch.buildings.filter(b=>this.homely(b.use)&&b.rooms[0]?.spots);if(homes.length){const s=this.choose(pick(homes).rooms[0].spots.filter(s=>!s.staff),true,p.kid);if(s)return this.toSpot(p,s)}}
-  if(q<.90){const o=[[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>({a,b,n:this.E.chunks.get((ch.ix+a)+','+(ch.iz+b))})).filter(o=>o.n?.detail);if(o.length){const{a,b,n}=pick(o),k=Math.random()<.5?1:-1,x=a?ch.l.x+a*20.7:ch.l.x+k*19.4,z=b?ch.l.z+b*20.7:ch.l.z+k*19.4;p.cross={a,b,n,x:x+a*12.7,z:z+b*12.7,I:ch.ix+(a?(a>0?1:0):(k>0?1:0)),K:ch.iz+(b?(b>0?1:0):(k>0?1:0)),axis:a?'x':'z'};return this.go(p,x,z,'kerb')}}
+  if(q<.90){const o=[[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>({a,b,n:this.E.chunks.get((ch.ix+a)+','+(ch.iz+b))})).filter(o=>o.n?.detail&&!o.n.l.estate);if(o.length){const{a,b,n}=pick(o),k=Math.random()<.5?1:-1,x=a?ch.l.x+a*20.7:ch.l.x+k*19.4,z=b?ch.l.z+b*20.7:ch.l.z+k*19.4;p.cross={a,b,n,x:x+a*12.7,z:z+b*12.7,I:ch.ix+(a?(a>0?1:0):(k>0?1:0)),K:ch.iz+(b?(b>0?1:0):(k>0?1:0)),axis:a?'x':'z'};return this.go(p,x,z,'kerb')}}
   const s=rnd(-18,18),k=Math.random()<.5?19.6:-19.6;Math.random()<.5?this.go(p,ch.l.x+s,ch.l.z+k,'think'):this.go(p,ch.l.x+k,ch.l.z+s,'think')
  }
  arrive(p){
@@ -211,10 +211,14 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
  lane(c){const C=this.E.CELL,r=(c.line+.5)*C,o=1.75+(c.pull||0);if(c.axis==='z'){c.x=r-c.dir*o;c.z=c.s;c.yaw=c.dir<0?0:Math.PI}else{c.x=c.s;c.z=r+c.dir*o;c.yaw=c.dir>0?-Math.PI/2:Math.PI/2}}
  spawnCar(first){
   const C=this.E.CELL,pl=this.E.player,axis=Math.random()<.5?'x':'z',pa=axis==='z'?pl.z:pl.x,pb=axis==='z'?pl.x:pl.z,near=Math.floor(pb/C),line=near+pick([-1,0,0,1,-2]),dir=Math.random()<.5?1:-1,s=pa+(first?rnd(-115,115):(Math.random()<.5?-1:1)*rnd(88,125)),q=Math.random(),type=q<.29?'sedan':q<.47?'hatch':q<.66?'suv':q<.79?'taxi':q<.87?'van':q<.93?'pickup':q<.96?'bus':q<.985?'truck':'police';
-  const f=((s/C-.5)%1+1)%1*C;if(f<13||f>C-13)return;const c={type,axis,line,dir,s,v:first?7:9,cruise:rnd(8.2,11.5),L:VEHICLES[type].L,W:VEHICLES[type].W,color:new THREE.Color(type==='taxi'?0xe0a81e:type==='bus'?pick([0x2f6a9c,0xb8402c,0x3f7a5a]):type==='police'?0xf0f0ee:type==='van'||type==='truck'?pick([0xf0f0ec,0xc9ccce,0x27405c]):pick([0x8c2a24,0x27405c,0xc9ccce,0xf0f0ec,0x1c1f22,0x5a6266,0x2f4a3c,0xb08a4a,0x3f6f8c,0x6b2230])),stuck:0,pitch:0,brake:false,turn:null,honk:0};
+  const f=((s/C-.5)%1+1)%1*C;if(f<13||f>C-13||!street(axis,line,Math.floor(s/C+.5)))return;const c={type,axis,line,dir,s,v:first?7:9,cruise:rnd(8.2,11.5),L:VEHICLES[type].L,W:VEHICLES[type].W,color:new THREE.Color(type==='taxi'?0xe0a81e:type==='bus'?pick([0x2f6a9c,0xb8402c,0x3f7a5a]):type==='police'?0xf0f0ee:type==='van'||type==='truck'?pick([0xf0f0ec,0xc9ccce,0x27405c]):pick([0x8c2a24,0x27405c,0xc9ccce,0xf0f0ec,0x1c1f22,0x5a6266,0x2f4a3c,0xb08a4a,0x3f6f8c,0x6b2230])),stuck:0,pitch:0,brake:false,turn:null,honk:0};
   this.plan(c);this.lane(c);const d=Math.hypot(c.x-pl.x,c.z-pl.z);if(d<16)return;if(this.cars.filter(o=>o.type===type).length>=15)return;for(const o of this.cars)if(Math.hypot(o.x-c.x,o.z-c.z)<14)return;this.cars.push(c)
  }
- plan(c){const q=Math.random();c.move=c.type==='bus'||c.type==='truck'||q<.56?'S':q<.80?'R':'L'}
+ // What to do at the next crossing. Some roads end at the wall of the embassy's grounds, so only streets that go on can be chosen.
+ plan(c){
+  const q=Math.random(),C=this.E.CELL,k=c.dir>0?Math.ceil((c.s+6)/C-.5):Math.floor((c.s-6)/C-.5),turn=R=>{const d=R*(c.axis==='z'?-c.dir:c.dir);return street(c.axis==='z'?'x':'z',k,d>0?c.line+1:c.line)},open={S:street(c.axis,c.line,c.dir>0?k+1:k),R:turn(1),L:turn(-1)};
+  c.move=c.type==='bus'||c.type==='truck'||q<.56?'S':q<.80?'R':'L';if(!open[c.move])c.move=['S','R','L'].find(m=>open[m])
+ }
  drive(c,dt,obstacles){
   const C=this.E.CELL;let v0=c.cruise*(this.rain?.8:1),gap=1e3,lead=v0;const fx=-Math.sin(c.yaw),fz=-Math.cos(c.yaw),rx=-fz,rz=fx,see=(o,hl,hw,ov)=>{const dx=o.x-c.x,dz=o.z-c.z,f=dx*fx+dz*fz,l=Math.abs(dx*rx+dz*rz);if(f<=0||f>32||l>c.W/2+hw+.12)return;const g=f-c.L/2-hl;if(g<gap){gap=g;lead=ov}};
   const patient=c.stuck<9,siren=!c.turn&&this.E.pursuit.sirens.some(q=>Math.hypot(q.x-c.x,q.z-c.z)<40);if(siren)v0=2.5;if(!c.turn)c.pull=Math.max(0,Math.min(.9,(c.pull||0)+(siren?1.2:-.6)*dt));
@@ -240,9 +244,10 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
  hit(x,z,r){for(const c of this.cars){const s=Math.sin(c.yaw),q=Math.cos(c.yaw),dx=x-c.x,dz=z-c.z;if(Math.abs(dx*q-dz*s)<c.W/2+r&&Math.abs(dx*s+dz*q)<c.L/2+r)return c}return null}
  // ---------- Frame ----------
  update(dt,hour,rain,live){
-  this.t+=dt;this.hour=hour;this.rain=rain;const E=this.E,pl=E.player,det=[...E.chunks.values()].filter(c=>c.detail);
+  this.t+=dt;this.hour=hour;this.rain=rain;const E=this.E,pl=E.player,det=[...E.chunks.values()].filter(c=>c.detail&&!c.l.estate);
   const target=Math.round((hour>7&&hour<20?72:hour>=20&&hour<23?50:hour>=5&&hour<=7?34:20)*(rain?.6:1)),flow=this.cars.filter(c=>!c.unit).length,cars=Math.round((hour>6.5&&hour<21?30:hour>=21&&hour<24?18:9)*(E.lowQuality()?.6:1));
-  if(!this.primed&&det.length>=4){this.primed=true;for(let i=0;i<110&&this.cars.length<cars;i++)this.spawnCar(true);for(let i=0;i<target;i++)this.spawnPed(det,true)}
+  // Fill the streets at once when the game starts in them. Coming down from the embassy they fill up ahead of the player instead.
+  if(!this.primed&&onGrounds(pl.x,pl.z,E.CELL))this.primed=true;if(!this.primed&&det.length>=4){this.primed=true;for(let i=0;i<110&&this.cars.length<cars;i++)this.spawnCar(true);for(let i=0;i<target;i++)this.spawnPed(det,true)}
   if((this.slow-=dt)<=0){this.slow=.5;let out=0;for(const p of this.people.slice()){if(!p.room&&!p.staff)out++;if(p.dist>98||p.room?.gone||p.leaving&&p.state!=='down'&&p.dist>10&&!this.inView(p))this.remove(p)}
    for(const c of this.cars.slice()){const d=Math.hypot(c.x-pl.x,c.z-pl.z);if(d>150||c.stuck>25&&d>35)this.cars.splice(this.cars.indexOf(c),1)}
    for(let i=0;i<(out<target*.6?14:3)&&out+i<target;i++)this.spawnPed(det,false);if(flow<cars)for(let i=0;i<3;i++)this.spawnCar(false);

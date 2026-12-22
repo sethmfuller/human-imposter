@@ -2,7 +2,7 @@
 // Health and route() are pure and tested in tests/. Pursuit connects them to the running game through E, the engine helpers from game.js.
 import { VEHICLES } from './models.js';
 import { toCar, fromCar } from './nav.js';
-import { onGrounds, gatePost } from './embassy.js';
+import { onGrounds, gatePost, around, street } from './estate.js';
 import * as THREE from './three.module.min.js';
 
 export const MAX_HEALTH = 100, REST = 5, HEAL = 8; // seconds without harm before health returns, and how much returns per second
@@ -22,15 +22,17 @@ export const aimChance = (d, speed) => Math.max(.12, Math.min(.85, 1.02 - d / 36
 // Roads are the lines at (k + ½)·cell in both directions. Gives the leg to drive now, from a to b:
 // axis ('z' runs north-south), line (which road), to (how far along it), last (whether b is at the end of this leg).
 const ROAD = 6.5;
-export function route(ax, az, bx, bz, cell) {
+// open(axis, line, i): whether that road exists next to block i. A way over missing road is only taken when there is no other.
+export function route(ax, az, bx, bz, cell, open = () => true) {
     const at = k => (k + .5) * cell, near = v => Math.round(v / cell - .5);
     const roads = (x, z) => { const i = near(x), j = near(z), dx = Math.abs(x - at(i)), dz = Math.abs(z - at(j)), L = []; if (dx <= ROAD || dx <= dz) L.push({ axis: 'z', line: i, s: z, off: dx }); if (dz <= ROAD || dz < dx) L.push({ axis: 'x', line: j, s: x, off: dz }); return L };
+    const gap = (axis, line, a, b) => { for (let i = Math.floor(Math.min(a, b) / cell + .5); i <= Math.floor((Math.max(a, b) - .01) / cell + .5); i++) if (!open(axis, line, i)) return 1e6; return 0 };
     let best = null, min = Infinity; const offer = (cost, leg) => { if (cost < min - 1e-6) { min = cost; best = leg } };
     for (const A of roads(ax, az)) for (const B of roads(bx, bz)) {
         const leg = (to, last) => ({ axis: A.axis, line: A.line, to, last });
-        if (A.axis !== B.axis) offer(Math.abs(at(B.line) - A.s) + Math.abs(at(A.line) - B.s) + 1, leg(at(B.line), false));
-        else if (A.line === B.line) offer(Math.abs(A.s - B.s), leg(B.s, true));
-        else for (const k of [Math.floor(A.s / cell - .5), Math.ceil(A.s / cell - .5)]) offer(Math.abs(at(k) - A.s) + Math.abs(A.line - B.line) * cell + Math.abs(at(k) - B.s) + 2, leg(at(k), false))
+        if (A.axis !== B.axis) offer(Math.abs(at(B.line) - A.s) + Math.abs(at(A.line) - B.s) + 1 + gap(A.axis, A.line, A.s, at(B.line)) + gap(B.axis, B.line, at(A.line), B.s), leg(at(B.line), false));
+        else if (A.line === B.line) offer(Math.abs(A.s - B.s) + gap(A.axis, A.line, A.s, B.s), leg(B.s, true));
+        else for (const k of [Math.floor(A.s / cell - .5), Math.ceil(A.s / cell - .5)]) offer(Math.abs(at(k) - A.s) + Math.abs(A.line - B.line) * cell + Math.abs(at(k) - B.s) + 2 + gap(A.axis, A.line, A.s, at(k)) + gap(A.axis === 'z' ? 'x' : 'z', k, at(A.line), at(B.line)) + gap(A.axis, B.line, at(k), B.s), leg(at(k), false))
     }
     return best
 }
@@ -75,7 +77,7 @@ export class Pursuit {
         const E = this.E, pl = E.player, C = E.CELL;
         for (let i = 0; i < 40; i++) {
             const z = Math.random() < .5, line = (Math.floor((z ? pl.x : pl.z) / C) + Math.floor(rnd(-1, 2)) + .5) * C, s = (z ? pl.z : pl.x) + (Math.random() < .5 ? -1 : 1) * rnd(55, 100), x = z ? line : s, w = z ? s : line, d = Math.hypot(x - pl.x, w - pl.z);
-            if (d < 50 || d > 125 || i < 30 && E.life.inView({ x, y: 0, z: w }) || E.life.cars.some(o => Math.hypot(o.x - x, o.z - w) < 9)) continue;
+            if (d < 50 || d > 125 || !street(z ? 'z' : 'x', Math.round(line / C - .5), Math.floor(s / C + .5)) || i < 30 && E.life.inView({ x, y: 0, z: w }) || E.life.cars.some(o => Math.hypot(o.x - x, o.z - w) < 9)) continue;
             return this.add(x, w, z ? (pl.z < w ? 0 : Math.PI) : (pl.x < x ? Math.PI / 2 : -Math.PI / 2), { siren: true, v: 12 })
         } return null
     }
@@ -88,7 +90,7 @@ export class Pursuit {
     goal() { const pl = this.E.player; if (!this.sheltered) return pl; const [x, z] = gatePost(this.E.CELL, 0); return { x, z } }
     drive(c, dt) {
         const E = this.E, pl = E.player, veh = E.getVehicle(), own = E.life.ownCar(), C = E.CELL, safe = this.sheltered;
-        const goal = c.leaving ? { x: c.x + (c.x - pl.x) * 9, z: c.z + (c.z - pl.z) * 9 } : this.goal(), d = Math.hypot(goal.x - c.x, goal.z - c.z), R = route(c.x, c.z, goal.x, goal.z, C), along = R.axis === 'z', s = along ? c.z : c.x, left = R.to - s, line = (R.line + .5) * C;
+        const goal = c.leaving ? { x: c.x + (c.x - pl.x) * 9, z: c.z + (c.z - pl.z) * 9 } : this.goal(), d = Math.hypot(goal.x - c.x, goal.z - c.z), way = around(c.x, c.z, goal.x, goal.z), R = route(c.x, c.z, way[0], way[1], C, street), along = R.axis === 'z', s = along ? c.z : c.x, left = R.to - s, line = (R.line + .5) * C;
         // Out of a parking space first: sideways, since there may be cars parked close in front and behind.
         const off = (along ? c.x : c.z) - line; if (c.parked && Math.abs(off) > 2.4) { c.v = 0; const m = -Math.sign(off) * 2.4 * dt; if (along) c.x += m; else c.z += m; return } c.parked = false;
         const still = !veh || Math.abs(veh.speed) < 2.5, ram = veh && !c.leaving && !safe && d < 18; let v0 = c.leaving ? 11 : TOP, ax, az;
@@ -124,7 +126,7 @@ export class Pursuit {
     // ---------- Patrols ----------
     // On a quiet day wardens walk the pavements and stand beside parked police cars. callGuards() in life.js turns them into hunters.
     patrol() {
-        const E = this.E, L = E.life, pl = E.player, det = [...E.chunks.values()].filter(c => c.detail && !c.l.embassy); if (!det.length) return; const ch = det[Math.floor(Math.random() * det.length)], { x: X, z: Z } = ch.l;
+        const E = this.E, L = E.life, pl = E.player, det = [...E.chunks.values()].filter(c => c.detail && !c.l.estate); if (!det.length) return; const ch = det[Math.floor(Math.random() * det.length)], { x: X, z: Z } = ch.l;
         const hidden = (x, z) => Math.hypot(x - pl.x, z - pl.z) > 22 && !L.inView({ x, y: 0, z }), walk = L.people.filter(p => p.patrol && p.guard && !p.unit).length;
         if (this.units.length < UNITS) {
             const side = Math.random() < .5 ? -1 : 1, t = [-10.5, -3.6, 3.3, 10.2][Math.floor(Math.random() * 4)], x = X + side * 22.25, z = Z + t, on = X + side * 20.4;

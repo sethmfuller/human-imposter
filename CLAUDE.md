@@ -16,7 +16,10 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/pursuit.js`: what can hurt the player. `Health`, `route()`, `impact()` and `aimChance()` (pure) and `Pursuit` (wardens' gunfire, police cars, patrols, traffic hitting the player).
 - `dist/glass.js`: `paneHit()` (which pane a bullet meets) and `Shards` (the pieces falling out of the frame).
 - `dist/audio.js`: `Sounds`, the recorded effects and background loops, with their volumes. `sound()` in `game.js` plays these and falls back to its generated cues. Files are cut from the raw library (`assets/sounds/`, not in git) by `tools/pack_sounds.py`.
-- `dist/embassy.js`: the player's hub, a hand-made building that is the same in every world. Tables for walls, rooms, furniture and grounds.
+- `dist/embassy.js`: the player's hub, a hand-made building that is the same in every world. Tables for walls, rooms, furniture, shells and pavilions.
+- `dist/estate.js`: the hill the embassy stands on (pure, no Three.js): where it is, the height of the ground, the driveway, and which streets it interrupts.
+- `dist/scenery.js`: what the hill looks like: `Estate` (land, driveway, water, rocks, mist) and `buildGrounds()` (outer wall, gate, trees, lamps).
+- `dist/forms.js`: curved shapes for both (shells, discs, the great tree, the ship, pinnacles).
 - `dist/nav.js`: walkable grid and A* pathfinding. `dist/poses.js`: activity poses and walk/run cycles.
 - `dist/life.js`: the `Life` class: people, jobs, routines, dialogue, dogs, traffic and signals.
 - `dist/legs.js`: walking on six legs. `Gait` (pure: where feet stand, which may step) and `bend()` (two-bone IK).
@@ -73,14 +76,18 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `openAir()` says how much of the outdoors the player hears: 1 outside, and indoors whatever comes through this building's open doors. `ambient()` scales street, rain and traffic by it.
 - `lampPool` is a fixed set of point lights that is shown or hidden as a whole. Changing the number of visible lights recompiles every shader.
 
-### The embassy
-- The embassy fills block 0,1, south of the plaza. `makeLayout()` returns `embassyLayout()` for that block and `createChunk()` calls `buildEmbassy()`; nothing in it uses the world seed.
+### The embassy and its hill
+- The embassy's estate replaces 7×7 blocks (`AREA`: 0,7 and three blocks each way), south of the city. `makeLayout()` returns `embassyLayout()` for block 0,7 and `estateLayout()` for the others; `createChunk()` calls `buildEmbassy()` and `buildGrounds()`. Nothing there uses the world seed.
 - It is the only spawn point: first load, Return to embassy, being caught and a new world all use `embassySpawn()`.
-- To change the building, edit the tables at the top of `embassy.js`. Part IDs come from entry names (`0,1:embassy/office.desk#0`), so entries can be added and reordered freely, but not renamed or reused.
-- Wardens never cross the fence: `onGrounds()`, `gatePost()` and `around()` keep them out, and they wait at the gate. The player cannot be caught inside it.
-- It has one storey. More would need floors, and lifts or stairs, in `buildEmbassy()`.
+- The city is flat at y = 0; only the estate has height. `heightAt(x, z)` is the single source for it: the mesh, `floorAt()`, cars, bullets (`hitGround()`) and the map all use it. Change the land in `raw()` in `estate.js`, never the mesh alone.
+- Code made for the city's level can build on the hill by setting `ch.up` (use `raised()`), which lifts everything `shape()`, `part()` and `addLight()` make.
+- To change the building, edit the tables at the top of `embassy.js`. Part IDs come from entry names (`0,7:embassy/office.desk#0`, `0,3:estate/…`), so entries can be added and reordered freely, but not renamed or reused.
+- The land, driveway, water, rocks and low bushes (class `Estate`) are plain meshes and cannot be damaged. The building, walls, trees and lamps are parts.
+- Wardens, traffic and police never enter: `onGrounds()`, `gatePost()` and `around()` keep people out, `street()` tells cars which roads exist. They wait at the gate, so nobody but the player ever needs to walk on slopes.
+- Only the ground floor can be entered. The storeys above, the roof garden and the landing pad are for looking at; their windows (`salon`) do not break.
 - Its furniture uses `placeItem()` from `purposes.js`, but the activity spots are dropped, so residents never go there on purpose.
-- Saves without `embassy: 1` are older than the building; `load()` drops their removed parts for that block.
+- `embassy: 2` in the world save means the embassy stands on its hill. `load()` drops the removed parts of older saves for the old block 0,1 and for the estate.
+- The sky's `estate` uniform (two moons, far mountains) and the clearer air fade in with `upHill`.
 
 ### Undercover mode
 - The premise: the world looks human, every resident is an alien, and the player is the only human. Keep new residents, pets and dialogue consistent with that.

@@ -70,11 +70,52 @@ export function makeMaterials(renderer){
  m.water=new THREE.MeshStandardMaterial({roughness:.06,metalness:.1,normalMap:S(256,1.6,(c,h,n)=>{c.fillStyle='#fff';c.fillRect(0,0,n,n);blotch(h,n,120,8,44,['rgba(230,230,230,.35)','rgba(30,30,30,.35)'])}).normalMap,normalScale:new THREE.Vector2(.55,.55)});worldUV(m.water,2.2);
  m.lightpool=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{night:U.night},vertexShader:'varying vec2 v;varying vec3 c;void main(){v=uv-.5;c=vec3(1.);vec4 p=vec4(position,1.);\n#ifdef USE_INSTANCING\np=instanceMatrix*p;\n#endif\n#ifdef USE_INSTANCING_COLOR\nc=instanceColor;\n#endif\ngl_Position=projectionMatrix*modelViewMatrix*p;}',fragmentShader:'uniform float night;varying vec2 v;varying vec3 c;void main(){float d=max(0.,1.-length(v)*2.);gl_FragColor=vec4(c*d*d*night*.55,1.);}'});
  m.leaf=leafMaterial(renderer);m.glass=glassMaterial();m.window=windowMaterial();
+ // The embassy and its hill. ashlar: warm stone blocks; slabs: the same on curved shapes, which bring their own coordinates; salon: windows whose lights are always on;
+ // leaflit: the tree under the rotunda, lit from below at night.
+ m.ashlar=surf(3,.82,0,1.5,512,(c,h,n)=>{noise(c,n,[222,206,180],9);noise(h,n,[150,150,150],16);const rows=4,s=n/rows;for(let j=0;j<rows;j++)for(let i=0;i<2;i++){const x=i*n/2+(j%2)*n/4;c.fillStyle=R()>.5?`rgba(255,240,214,${rr(.04,.2)})`:`rgba(110,84,56,${rr(.03,.15)})`;for(const o of[0,-n])c.fillRect(x+o,j*s,n/2,s)}blotch(c,n,40,14,90,['rgba(120,88,56,.10)','rgba(255,246,228,.12)']);for(let i=0;i<420;i++){const x=R()*n,y=R()*n,w=rr(1,7);h.fillStyle='rgba(20,20,20,.45)';h.fillRect(x,y,w,rr(.6,1.8));c.fillStyle='rgba(96,70,44,.28)';c.fillRect(x,y,w,1.2)}for(let j=0;j<rows;j++)for(const[g,st,w]of[[c,'rgba(88,66,44,.62)',2],[h,'#202020',4]]){g.fillStyle=st;g.fillRect(0,j*s,n,w);for(let i=0;i<2;i++)g.fillRect(((i*n/2+(j%2)*n/4)+n)%n,j*s,w,s)}});
+ m.slabs=std({map:m.ashlar.map,normalMap:m.ashlar.normalMap,roughness:.82,side:THREE.DoubleSide});uplit(m.ashlar,true);uplit(m.slabs,false);m.warm=std({color:0xffd9a0,emissive:0xffa548,emissiveIntensity:1,roughness:.5});
+ m.cosy=m.paint.clone();m.cosy.onBeforeCompile=m.paint.onBeforeCompile;m.cosy.emissive.set(0xffffff);cosy(m.cosy,m.paint.customProgramCacheKey());
+ m.rock=surf(6,.95,0,3,512,(c,h,n)=>{noise(c,n,[164,155,147],16);noise(h,n,[120,120,120],40);blotch(c,n,60,12,90,['rgba(64,50,44,.22)','rgba(226,206,180,.16)']);blotch(h,n,150,6,60,['rgba(235,235,235,.32)','rgba(14,14,14,.36)']);for(let i=0;i<46;i++){let x=R()*n,y=R()*n;for(const[g,st,w]of[[c,'rgba(40,30,28,.34)',1.6],[h,'rgba(0,0,0,.6)',3]]){g.strokeStyle=st;g.lineWidth=w;const k=rng(i*31+9);let a=x,b=y;g.beginPath();g.moveTo(a,b);for(let q=0;q<7;q++){a+=(k()-.5)*26;b+=k()*30;g.lineTo(a,b)}g.stroke()}}});
+ m.ground=groundMaterial(m);m.falls=fallsMaterial();m.salon=windowMaterial(true);m.leaflit=leafMaterial(renderer,true);embassyMaterials(m,std);
  for(const st of['glass','loft','stone','color'])m['far'+st]=farMaterial(renderer,st);
  return m
 }
+// Rough outlines of the Earth's land, as longitude and latitude.
+const EARTH=[
+ [-168,66,-156,71,-128,70,-110,68,-95,69,-82,68,-80,63,-94,59,-88,56,-80,52,-78,56,-77,62,-66,59,-56,52,-65,49,-65,44,-71,42,-76,36,-81,31,-80,25,-83,29,-90,30,-97,27,-97,21,-94,18,-87,21,-88,16,-83,14,-82,9,-78,8,-85,10,-94,16,-105,20,-112,29,-115,31,-110,23,-117,33,-124,40,-124,48,-133,57,-150,60,-162,56,-158,60,-166,62],
+ [-78,8,-72,12,-62,10,-51,4,-50,0,-35,-6,-39,-16,-48,-27,-54,-34,-58,-38,-65,-42,-68,-50,-69,-54,-74,-51,-74,-42,-71,-30,-70,-18,-76,-14,-81,-5,-78,2],[-52,60,-43,60,-22,70,-20,80,-40,83,-60,81,-68,76,-54,70],
+ [-17,15,-16,23,-6,36,10,37,20,32,33,31,37,20,43,12,51,12,40,-3,40,-15,35,-24,28,-33,18,-34,12,-18,13,-6,9,1,4,6,-8,4],[-9,37,-9,43,-2,44,-4,48,3,51,9,54,11,58,5,60,14,67,26,71,42,67,60,69,75,73,105,78,130,73,160,70,180,68,178,63,163,59,157,51,155,60,140,58,135,54,140,47,130,42,129,35,125,39,118,38,122,31,117,23,108,21,108,11,104,10,100,13,103,2,98,9,94,17,88,21,80,14,77,8,73,20,67,25,57,26,50,30,56,24,57,18,44,12,35,28,36,36,27,37,22,37,18,41,13,45,16,40,12,38,9,44,3,42,-2,37],
+ [114,-22,122,-17,130,-12,136,-12,141,-11,146,-19,153,-26,150,-37,140,-38,131,-31,116,-35],[-6,50,1,51,-2,56,-5,58],[131,31,140,35,142,44,140,40],[95,5,106,-6,103,-1],[109,1,117,6,117,-3,111,-3],[131,-1,147,-6,150,-10,138,-8],[44,-25,50,-15,47,-25],[-85,22,-75,20,-77,20],[-24,64,-14,65,-18,63],[173,-35,178,-38,167,-46],[-170,-78,-60,-74,20,-70,100,-66,170,-72,180,-85,-180,-85]];
+// The embassy's own signs. emblem: the Earth on a dark disc; lettering: its name, cut out; hologlobe: the Earth in light.
+function embassyMaterials(m,std){
+ const cv=(w,h)=>{const k=document.createElement('canvas');k.width=w;k.height=h;return[k,k.getContext('2d')]},tex=k=>{const t=new THREE.CanvasTexture(k);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t},n=512,[a,c]=cv(n,n),R=n*.47;
+ c.fillStyle='#2b2723';c.beginPath();c.arc(n/2,n/2,R,0,7);c.fill();const g=c.createRadialGradient(n*.38,n*.34,n*.05,n/2,n/2,R);g.addColorStop(0,'rgba(255,220,170,.22)');g.addColorStop(1,'rgba(0,0,0,.35)');c.fillStyle=g;c.fill();c.save();c.clip();
+ const lon0=-78*Math.PI/180,lat0=14*Math.PI/180;c.lineJoin='round';for(const L of EARTH){c.beginPath();let any=false;const P=[];for(let i=0;i<L.length;i+=2){const e=(i+2)%L.length,k=6;for(let q=0;q<k;q++)P.push([L[i]+(L[e]-L[i])*q/k,L[i+1]+(L[e+1]-L[i+1])*q/k])}
+  for(const[o,t]of P){const x=o*Math.PI/180-lon0,y=t*Math.PI/180,z=Math.sin(lat0)*Math.sin(y)+Math.cos(lat0)*Math.cos(y)*Math.cos(x);let u=Math.cos(y)*Math.sin(x),v=Math.cos(lat0)*Math.sin(y)-Math.sin(lat0)*Math.cos(y)*Math.cos(x);if(z<0){const l=Math.hypot(u,v)||1;u/=l;v/=l}else any=true;c.lineTo(n/2+u*R,n/2-v*R)}if(!any)continue;c.closePath();c.fillStyle='#e9d3ac';c.fill();c.strokeStyle='#8d6c44';c.lineWidth=2.5;c.stroke()}c.restore();
+ m.emblem=std({map:tex(a),alphaTest:.5,roughness:.5,metalness:.25,emissive:0xffffff,emissiveMap:tex(a),emissiveIntensity:.22});
+ const[b,t]=cv(1024,432);t.fillStyle='#fff';t.textAlign='center';t.textBaseline='middle';const serif='"Trajan Pro",Cinzel,Optima,"Palatino Linotype",Palatino,Georgia,serif';t.font='600 150px '+serif;t.fillText('THE',512,110);t.font='600 226px '+serif;t.fillText('EMBASSY',512,300,1010);
+ m.lettering=std({map:tex(b),alphaTest:.5,roughness:.4,metalness:.2,emissive:0xffdca0,emissiveMap:tex(b),emissiveIntensity:.55});m.lettering.onBeforeCompile=m.screen.onBeforeCompile;m.lettering.customProgramCacheKey=()=>'letters';
+ const[w,d]=cv(1024,512);d.fillStyle='#04263a';d.fillRect(0,0,1024,512);d.strokeStyle='rgba(90,210,255,.35)';for(let i=0;i<24;i++){d.beginPath();d.moveTo(i*1024/24,0);d.lineTo(i*1024/24,512);d.stroke()}for(let i=1;i<12;i++){d.beginPath();d.moveTo(0,i*512/12);d.lineTo(1024,i*512/12);d.stroke()}
+ d.fillStyle='#2f9fd0';d.strokeStyle='#c8f6ff';d.lineWidth=2;for(const L of EARTH){d.beginPath();for(let i=0;i<L.length;i+=2)d.lineTo((L[i]+180)/360*1024,(90-L[i+1])/180*512);d.closePath();d.fill();d.stroke()}
+ m.hologlobe=new THREE.MeshBasicMaterial({map:tex(w),color:0xa8dcff,transparent:true,opacity:.85,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide})
+}
+// Lamps at the foot of the embassy's walls and under its roofs, painted into the stone: brightest at the bottom of tall pieces, and on whatever faces down.
+function uplit(mat,foot){
+ const was=mat.onBeforeCompile,key=mat.customProgramCacheKey();
+ mat.onBeforeCompile=s=>{was(s);s.uniforms.uN=U.night;
+  s.vertexShader='varying vec2 vFoot;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+ vFoot=vec2(9.,0.);
+ #ifdef USE_INSTANCING
+ { float sy=length(instanceMatrix[1].xyz); vFoot=vec2((position.y+.5)*sy,${foot?'smoothstep(1.2,2.6,sy)':'0.'}); }
+ #endif`);
+  s.fragmentShader='varying vec2 vFoot;uniform float uN;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+ { float wy=inverseTransformDirection(normal,viewMatrix).y; float side=1.-smoothstep(.3,.7,abs(wy)); totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.56,.24)*(.04+uN)*(exp(-vFoot.x*.75)*vFoot.y*side*1.25+smoothstep(.35,.95,-wy)*.42); }`)};
+ mat.customProgramCacheKey=()=>key+'up'+foot
+}
+// Walls and ceilings that glow softly in lamplight after dark.
+function cosy(mat,key){const was=mat.onBeforeCompile;mat.onBeforeCompile=s=>{was(s);s.uniforms.uN=U.night;s.fragmentShader='uniform float uN;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>','totalEmissiveRadiance=diffuseColor.rgb*vec3(1.,.60,.27)*(.05+uN*.75);')};mat.customProgramCacheKey=()=>key+'cosy'}
 function tintEmissive(mat){mat.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>','#ifdef USE_COLOR\ntotalEmissiveRadiance*=vColor.rgb;\n#endif\n#if defined(USE_INSTANCING_COLOR)&&!defined(USE_COLOR)\ntotalEmissiveRadiance*=vColor.rgb;\n#endif')};mat.customProgramCacheKey=()=>'tint'}
-function leafMaterial(renderer){
+function leafMaterial(renderer,lit=false){
  const n=256,cv=document.createElement('canvas');cv.width=cv.height=n;const c=cv.getContext('2d');
  for(let i=0;i<120;i++){const a=R()*7,d=Math.sqrt(R())*n*.40,x=n/2+Math.cos(a)*d,y=n/2+Math.sin(a)*d,v=150+R()*105,l=rr(11,20);c.save();c.translate(x,y);c.rotate(R()*7);c.fillStyle=`rgb(${v},${v},${v*.86})`;c.beginPath();c.moveTo(-l,0);c.quadraticCurveTo(0,-l*.62,l,0);c.quadraticCurveTo(0,l*.62,-l,0);c.fill();c.strokeStyle='rgba(60,70,40,.35)';c.beginPath();c.moveTo(-l,0);c.lineTo(l,0);c.stroke();c.restore()}
  const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;
@@ -84,8 +125,8 @@ function leafMaterial(renderer){
  { float ph=instanceMatrix[3].x*.7+instanceMatrix[3].z*.9; transformed+=vec3(sin(uT*1.3+ph+position.y*3.),cos(uT*1.7+ph)*.4,cos(uT*1.1+ph+position.x*3.))*.018; }
  #endif`);
   // Leaves are lit from both sides and let some sun through.
-  s.fragmentShader=s.fragmentShader.replace('float faceDirection = gl_FrontFacing ? 1.0 : - 1.0;','float faceDirection = 1.0;').replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;').replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*vec3(.10,.12,.03)*'+'uDay;').replace('void main() {','uniform float uDay;\nvoid main() {');s.uniforms.uDay=U.day};
- m.customProgramCacheKey=()=>'leaf';return m
+  s.fragmentShader=s.fragmentShader.replace('float faceDirection = gl_FrontFacing ? 1.0 : - 1.0;','float faceDirection = 1.0;').replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;').replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*vec3(.10,.12,.03)*'+'uDay;'+(lit?'totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.05,.92,.42)*(1.-uDay)*.62+diffuseColor.rgb*vec3(.10,.10,.03);':'')).replace('void main() {','uniform float uDay;\nvoid main() {');s.uniforms.uDay=U.day};
+ m.customProgramCacheKey=()=>'leaf'+lit;return m
 }
 // Clear glass whose reflections stay strong even though the pane itself is nearly invisible.
 function glassMaterial(){
@@ -95,8 +136,8 @@ function glassMaterial(){
 }
 const HASH='float h1(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}\n';
 // Interior mapping: each pane ray-casts into its own furnished room, so upstairs windows have real depth.
-function windowMaterial(){
- const m=new THREE.MeshStandardMaterial({roughness:.05,metalness:0,envMapIntensity:1.2});
+function windowMaterial(always=false){
+ const m=new THREE.MeshStandardMaterial({roughness:.05,metalness:0,envMapIntensity:always?.55:1.2});
  m.onBeforeCompile=s=>{s.uniforms.uN=U.night;s.uniforms.uD=U.day;
   s.vertexShader='varying vec3 vIP;varying vec3 vIV;varying vec2 vIS;varying vec3 vIO;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
  #ifdef USE_INSTANCING
@@ -114,13 +155,33 @@ function windowMaterial(){
   float depth=clamp(1.15+q.z*.13,.3,1.);
   // A furniture layer part-way into the room.
   float tf=(-1.5-c*1.3)/rd.z; if(tf<t){ vec3 f=vIP+rd*tf; float u=(f.x-x0)/(x1-x0); float hgt=y0+.75+.25*step(.5,e); if(u>.12+.3*a&&u<.55+.35*a&&f.y<hgt){rc=mix(vec3(.24,.15,.09),mix(vec3(.18,.25,.33),vec3(.42,.20,.16),e),step(.5,b));depth=.75;} if(e>.62&&abs(u-.3-.3*a)<.05&&f.y<hgt+.55){rc=vec3(.05,.07,.09)+vec3(.10,.22,.36)*uN;} if(c>.66&&length(vec2((u-.86)*(x1-x0),f.y-hgt-.35))<.30) rc=vec3(.10,.22,.07); }
-  float lit=step(.46,h1(vIO+41.)); vec3 lamp=mix(vec3(1.,.74,.42),vec3(.86,.92,1.),step(.72,b))*(.55+.6*c);
-  vec3 room=rc*depth*(uD*.30+uN*lit*lamp*.85+.012);
-  float bl=h1(vIO+53.); if(bl>.58){ float cut=vIS.y*(1.-(bl-.58)*1.9); if(vIP.y>cut){ float st=.80+.20*smoothstep(.0,.3,fract(vIP.y*14.)); room=vec3(.72,.68,.60)*st*(uD*.42+uN*lit*lamp*.28+.012); } }
-  if(e<.3){ float k=min(vIP.x,vIS.x-vIP.x); if(k<vIS.x*.16) room=mix(vec3(.60,.52,.44),vec3(.36,.42,.44),c)*(.75+.25*sin(vIP.x*46.))*(uD*.40+uN*lit*lamp*.3+.012); }
+  float lit=${always?'1.':'step(.46,h1(vIO+41.))'}; vec3 lamp=mix(${always?'vec3(1.,.60,.26)':'vec3(1.,.74,.42)'},vec3(.86,.92,1.),${always?'0.':'step(.72,b)'})*(.55+.6*c);
+  vec3 room=rc*depth*${always?'vec3(1.,.80,.56)':'1.'}*(uD*.30+uN*lit*lamp*${always?'1.7':'.85'}+.012);
+  float bl=${always?'0.':'h1(vIO+53.)'}; if(bl>.58){ float cut=vIS.y*(1.-(bl-.58)*1.9); if(vIP.y>cut){ float st=.80+.20*smoothstep(.0,.3,fract(vIP.y*14.)); room=vec3(.72,.68,.60)*st*(uD*.42+uN*lit*lamp*.28+.012); } }
+  if(e<.3){ float k=min(vIP.x,vIS.x-vIP.x); if(k<vIS.x*.16) room=mix(vec3(.60,.52,.44),vec3(.36,.42,.44),c)*(.75+.25*sin(vIP.x*46.))*(uD*.40+uN*lit*lamp*${always?'.9':'.3'}+.012); }
   float fr=pow(1.-clamp(-rd.z,0.,1.),4.); totalEmissiveRadiance+=room*(1.-fr*.85); diffuseColor.rgb=vec3(.012,.016,.018);
  }`)};
- m.customProgramCacheKey=()=>'window';return m
+ m.customProgramCacheKey=()=>'window'+always;return m
+}
+// The hill: grass where it is flat, layered rock where it is steep. Both lie in world space, so the mesh needs no coordinates.
+function groundMaterial(m){
+ const g=new THREE.MeshStandardMaterial({map:m.grass.map,roughness:.96});
+ g.onBeforeCompile=s=>{s.uniforms.tRock={value:m.rock.map};
+  s.vertexShader='varying vec3 vW;varying vec3 vUpN;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvW=position;vUpN=normal;');
+  s.fragmentShader='varying vec3 vW;varying vec3 vUpN;uniform sampler2D tRock;\n'+HASH+`float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(vec3(i,1.)),h1(vec3(i+vec2(1.,0.),1.)),f.x),mix(h1(vec3(i+vec2(0.,1.),1.)),h1(vec3(i+1.,1.)),f.x),f.y);}\n`+s.fragmentShader.replace('#include <map_fragment>',`{
+  vec3 n=normalize(vUpN),a=abs(n);float big=n2(vW.xz*.06),mid=n2(vW.xz*.35);
+  vec3 grass=texture2D(map,vW.xz/4.).rgb*mix(vec3(.30,.42,.16),vec3(.52,.50,.24),big)*(.75+.5*mid);grass=mix(grass,grass*vec3(1.25,.62,.72),smoothstep(.62,.86,n2(vW.xz*.11+40.))*.6);
+  vec3 r1=a.x>a.z?mix(texture2D(tRock,vW.zy/7.).rgb,texture2D(tRock,vW.zy/19.+.3).rgb,.6):mix(texture2D(tRock,vW.xy/7.).rgb,texture2D(tRock,vW.xy/19.+.3).rgb,.6),r2=texture2D(tRock,vW.xz/7.).rgb;vec3 rock=mix(r1,r2,smoothstep(.75,.95,a.y));
+  float band=n2(vec2(vW.y*.30+mid*1.8+big*4.,3.+vW.x*.05+vW.z*.05));rock*=mix(vec3(.40,.36,.36),vec3(.72,.64,.56),band);rock=mix(rock,rock*vec3(.6,.75,.42),smoothstep(.55,.8,n2(vW.xz*.2+vW.y*.1))*.5);
+  float k=smoothstep(.70,.86,n.y+(mid-.5)*.16);diffuseColor.rgb*=mix(rock,grass,k);}`)};
+ g.customProgramCacheKey=()=>'ground';return g
+}
+// Falling water: streaks running down, thinner towards the sides. Give each fall a plane of its own size with uv from 0 to 1.
+function fallsMaterial(){
+ const m=new THREE.MeshStandardMaterial({color:0xe6f6fa,transparent:true,roughness:.35,side:THREE.DoubleSide,depthWrite:false});
+ m.onBeforeCompile=s=>{s.uniforms.uT=U.time;s.vertexShader='varying vec2 vF;varying vec2 vS;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvF=uv;vS=position.xz*2.+position.y*0.;');
+  s.fragmentShader='varying vec2 vF;varying vec2 vS;uniform float uT;\n'+HASH+`float n3(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(vec3(i,2.)),h1(vec3(i+vec2(1.,0.),2.)),f.x),mix(h1(vec3(i+vec2(0.,1.),2.)),h1(vec3(i+1.,2.)),f.x),f.y);}\n`+s.fragmentShader.replace('#include <map_fragment>',`{float t=mod(uT,600.);float a=n3(vec2(vF.x*22.,vF.y*3.+t*2.3)),b=n3(vec2(vF.x*55.+9.,vF.y*6.+t*3.4));float w=a*.6+b*.5;diffuseColor.rgb*=.72+w*.5;diffuseColor.a=clamp(.30+w*.85,0.,.95)*smoothstep(0.,.10,vF.x)*smoothstep(1.,.90,vF.x);}`)};
+ m.customProgramCacheKey=()=>'falls';return m
 }
 // Distant buildings: whole windows only (counts are rounded per wall), lit individually at night.
 function farMaterial(renderer,style){
@@ -145,28 +206,34 @@ const C=h=>new THREE.Color(h);
 //        hour  zenith    horizon   fog       sun      sunI hemi env  exposure night
 const KEYS=[[0,0x070d1f,0x1b2740,0x141c2c,0x9db4e6,.55,.30,.55,1.25,1],[4.8,0x0a1228,0x26304a,0x1a2336,0x9db4e6,.5,.30,.55,1.25,1],[6,0x3b5a8c,0xf0a878,0x9a8a90,0xffa468,1.4,.40,.8,1.12,.5],[7.5,0x3f7fbe,0xf2d3ae,0xc6c0b6,0xffcf9c,3.1,.5,.95,1.0,0],[10,0x2f78c2,0xc4dcea,0xbccbd2,0xfff0d8,4.1,.55,1,.94,0],[15,0x2f78c2,0xc6dbe4,0xbfcaca,0xffeccd,4.0,.55,1,.95,0],[17.6,0x426fae,0xf6c690,0xc7ac96,0xffbe80,3.3,.48,.95,1.02,0],[19,0x3a4680,0xff8d54,0x9c7470,0xff8648,1.7,.40,.8,1.12,.45],[20.2,0x121b3c,0x59466a,0x342f48,0x9db4e6,.35,.32,.6,1.22,.95],[24,0x070d1f,0x1b2740,0x141c2c,0x9db4e6,.55,.30,.55,1.25,1]].map(k=>({h:k[0],zen:C(k[1]),hor:C(k[2]),fog:C(k[3]),sun:C(k[4]),sunI:k[5],hemi:k[6],env:k[7],exp:k[8],night:k[9]}));
 const SKY_V='varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
-const SKY_F=`varying vec3 vP;uniform float time,rain,night;uniform vec3 zen,hor,sunDir,sunCol,ground;
+const SKY_F=`varying vec3 vP;uniform float time,rain,night,estate;uniform vec3 zen,hor,sunDir,sunCol,ground;
 float hash(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*3.);}float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);}
 float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=mat2(1.6,1.2,-1.2,1.6)*p;a*=.5;}return v;}
 void main(){vec3 d=normalize(vP);float h=max(0.,d.y);float g=dot(zen,vec3(.33)),g2=dot(hor,vec3(.33));vec3 z=mix(zen,vec3(g*.9),rain*.75),o=mix(hor,vec3(g2*.55),rain*.8);vec3 c=mix(o,z,pow(h,.45));float s=max(0.,dot(d,sunDir));
 c+=sunCol*(pow(s,6.)*.10+pow(s,60.)*.30)*(1.-rain*.85); c+=sunCol*smoothstep(.9996,.9998,s)*mix(14.,3.,night)*(1.-rain);
+// Seen from the embassy's hill only: two moons over the valley.
+if(estate>.01){vec3 md=normalize(vec3(-.50,.27,.86)),rt=normalize(cross(md,vec3(0.,1.,0.))),up=cross(rt,md);vec2 q=vec2(dot(d,rt),dot(d,up))/.165;float f=step(0.,dot(d,md))*estate*(1.-rain);
+for(int i=0;i<2;i++){vec2 e=i==0?q:(q-vec2(-.60,.32))/.19;float l=length(e);if(l<1.){vec3 n=vec3(e,sqrt(1.-l*l));vec3 L=normalize(vec3(dot(sunDir,rt),dot(sunDir,up)+.35,.75));float cr=fbm(e*(i==0?2.6:1.6)+vec2(4.+float(i)*7.,1.));vec3 mc=mix(vec3(.62,.54,.66),vec3(.98,.90,.92),cr)*(.35+.75*max(0.,dot(n,L)));mc*=mix(1.,.45,night);c=mix(c,mix(o*.5+mc*.62,mc,.45),f*smoothstep(1.,.965,l)*(i==0?smoothstep(-.02,.30,h)*.80:.9));}}}
 vec2 p=d.xz/(h+.16)*1.5+vec2(time*.006,time*.002);float n=fbm(p),n2=fbm(p+sunDir.xz*.22);float cov=mix(.50,.30,rain);float cl=smoothstep(cov,cov+.24,n)*smoothstep(.0,.16,h);float li=clamp(.62+(n-n2)*2.6,.15,1.25);vec3 cc=(sunCol*.55*(1.-night*.8)+o*.55)*li;cc=mix(cc,vec3(g2*.45),rain*.9);c=mix(c,cc,cl*.88);
 if(night>.3){vec2 sp=d.xz/(h+.3)*130.;float st=hash(floor(sp));c+=vec3(.75,.85,1.)*step(.9965,st)*(1.-cl)*night*.8*smoothstep(.05,.3,h)*(1.-smoothstep(.1,.45,length(fract(sp)-.5)));}
-if(d.y<0.)c=mix(o,ground,smoothstep(0.,-.10,d.y));gl_FragColor=vec4(c,1.);}`;
+// Far ranges to the west, south and east. The north is the city.
+if(estate>.01){float az=atan(d.x,d.z),land=smoothstep(2.35,1.6,abs(az))*estate;for(int i=0;i<3;i++){float k=float(i),x=az*(5.+k*3.)+k*17.;float r=(.150-k*.034)*(.35+.9*fbm(vec2(x,k)))+.09*pow(noise(vec2(x*2.7+3.,k)),5.);vec3 mc=mix(o,mix(vec3(.30,.20,.34),vec3(.16,.13,.17),k*.5)*(dot(o,vec3(.45))+.03),.42+k*.17);c=mix(c,mc,land*smoothstep(r+.002,r-.002,d.y));}}
+if(d.y<0.)c=mix(mix(o,ground,smoothstep(0.,-.10,d.y)),mix(o,vec3(.16,.13,.17)*(dot(o,vec3(.45))+.03),.76),estate*smoothstep(2.35,1.6,abs(atan(d.x,d.z))));gl_FragColor=vec4(c,1.);}`;
 export class Atmosphere{
  constructor(renderer,scene){
   this.scene=scene;this.renderer=renderer;this.state={};
-  this.mat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,uniforms:{time:U.time,rain:{value:0},night:U.night,zen:{value:C(0)},hor:{value:C(0)},sunDir:{value:new THREE.Vector3(0,1,0)},sunCol:{value:C(0xffffff)},ground:{value:C(0x565450)}},vertexShader:SKY_V,fragmentShader:SKY_F});
+  this.mat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,uniforms:{time:U.time,rain:{value:0},estate:{value:0},night:U.night,zen:{value:C(0)},hor:{value:C(0)},sunDir:{value:new THREE.Vector3(0,1,0)},sunCol:{value:C(0xffffff)},ground:{value:C(0x565450)}},vertexShader:SKY_V,fragmentShader:SKY_F});
   const g=new THREE.SphereGeometry(390,32,20);this.sky=new THREE.Mesh(g,this.mat);this.sky.renderOrder=-100;this.sky.frustumCulled=false;scene.add(this.sky);
   this.envScene=new THREE.Scene();this.envScene.add(new THREE.Mesh(g,this.mat));this.pmrem=new THREE.PMREMGenerator(renderer);this.lastEnv=-99;this.rain=0
  }
  // Blend the two nearest keyframes, then aim the sun (or the moon after dusk).
- update(hour,raining,lights,indoors=0){
+ // estate: how much of the embassy's hill the player is in, 0 to 1. The air is clearer there.
+ update(hour,raining,lights,indoors=0,estate=0){
   let i=0;while(i<KEYS.length-2&&KEYS[i+1].h<=hour)i++;const a=KEYS[i],b=KEYS[i+1],t=(hour-a.h)/(b.h-a.h),mix=(x,y)=>x+(y-x)*t,u=this.mat.uniforms,W=raining?1:0,s=this.state;
   u.zen.value.lerpColors(a.zen,b.zen,t);u.hor.value.lerpColors(a.hor,b.hor,t);u.sunCol.value.lerpColors(a.sun,b.sun,t);u.rain.value=W;
   const night=mix(a.night,b.night);U.night.value=Math.max(night,W*.22);U.day.value=1-night*.97;U.wet.value=W;u.ground.value.set(0x5a5852).multiplyScalar(.06+.9*U.day.value*(1-W*.4));
   const up=hour>5.6&&hour<19.7,an=(hour-5.6)/14.1*Math.PI;if(up)u.sunDir.value.set(Math.cos(an),Math.max(.05,Math.sin(an)*.92),.46).normalize();else u.sunDir.value.set(-.42,.72,.5).normalize();
-  this.scene.fog.color.lerpColors(a.fog,b.fog,t);if(W)this.scene.fog.color.lerp(C(0x6f7a80).multiplyScalar(.12+U.day.value*.8),.75);this.scene.fog.density=W?.0088:.0040;
+  this.scene.fog.color.lerpColors(a.fog,b.fog,t);if(W)this.scene.fog.color.lerp(C(0x6f7a80).multiplyScalar(.12+U.day.value*.8),.75);this.scene.fog.density=W?.0088:.0040-.0015*estate;u.estate.value=estate;
   lights.sun.color.copy(u.sunCol.value);lights.sun.intensity=mix(a.sunI,b.sunI)*(W?.22:1);lights.hemi.intensity=(mix(a.hemi,b.hemi)+.35+night*.35)*(W?.95:1);lights.hemi.color.copy(u.zen.value).lerp(C(0xffffff),.45).lerp(C(0xfff0dc),indoors*.85);lights.hemi.intensity*=1+indoors*(.9+night*.5);
   this.scene.environmentIntensity=mix(a.env,b.env)*.8*(1-indoors*.55);s.exposure=mix(a.exp,b.exp)*(W?1.3:1.22);s.night=night;
   if(Math.abs(hour-this.lastEnv)>.3||W!==this.rain){this.lastEnv=hour;this.rain=W;const old=this.rt;this.rt=this.pmrem.fromScene(this.envScene,.01,.1,800);this.scene.environment=this.rt.texture;old?.dispose()}

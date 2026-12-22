@@ -10,7 +10,9 @@ import {Wallet} from '../dist/heist.js';
 import {Health,MAX_HEALTH,REST,impact,aimChance,route} from '../dist/pursuit.js';
 import {Gait,bend} from '../dist/legs.js';
 import {aroundCar,toCar} from '../dist/nav.js';
-import {onGrounds,gatePost,around,BLOCK,buildEmbassy,embassyLayout,embassySpawn} from '../dist/embassy.js';
+import {BLOCK,buildEmbassy,embassyLayout,embassySpawn} from '../dist/embassy.js';
+import {onGrounds,gatePost,around,inEstate,street,heightAt,hitGround,DRIVE,HEART,HILL,AREA,EDGE} from '../dist/estate.js';
+import {estateLayout,buildGrounds} from '../dist/scenery.js';
 
 const run=(c,s,...a)=>{let r=null;for(let t=0;t<s;t+=.1)r=c.tick(.1,...a)||r;return r};
 test('offences only count when somebody is watching',()=>{const c=new Cover();run(c,20,0,['run']);assert.equal(c.value,0);run(c,3,2,['run']);assert.ok(c.value>10)});
@@ -29,11 +31,11 @@ test('residents have alien names and something to say',()=>{assert.match(alienNa
 
 // The embassy, built with a stand-in for the engine that only records parts and colliders.
 function embassy(){
- const l=embassyLayout(54,{name:'Market Quarter'}),ch={key:BLOCK.key,detail:true,l,parts:[],colliders:[],buildings:[],ns:'',nsCount:0},none=()=>{};
- const box=(x,y,z,w,h,d)=>({minX:x-w/2,maxX:x+w/2,minY:y-h/2,maxY:y+h/2,minZ:z-d/2,maxZ:z+d/2}),collider=(ch,...a)=>ch.colliders.push(box(...a));
+ const l=embassyLayout(54,{name:'Market Quarter'}),ch={key:BLOCK.key,detail:true,l,parts:[],colliders:[],floors:[],buildings:[],up:0,r:()=>.5,ns:'',nsCount:0},none=()=>{};
+ const box=(x,y,z,w,h,d)=>({minX:x-w/2,maxX:x+w/2,minY:y+ch.up-h/2,maxY:y+ch.up+h/2,minZ:z-d/2,maxZ:z+d/2}),collider=(ch,...a)=>ch.colliders.push(box(...a));
  const part=(ch,name,x,y,z,w,h,d,c,o={})=>{const p={id:ch.key+':'+(ch.ns?ch.ns+ch.nsCount++:ch.parts.length),name,kind:o.kind,solid:o.solid!==false,entries:[],...box(x,y,z,w,h,d)};if(p.solid)ch.colliders.push(p);ch.parts.push(p);o.b?.parts.push(p);return p};
- const entry=()=>({matrix:new THREE.Matrix4()}),prop=ch=>part(ch,'Prop',0,-9,0,0,0,0);
- buildEmbassy({part,collider,box:entry,shape:entry,floor:none,sign:none,addLight:none,hangDoor:none,place:none,tree:prop,lamp:prop,traffic:prop,car:prop,rand:()=>()=>.5},ch,l);return ch
+ const entry=p=>{const e={matrix:new THREE.Matrix4()};p?.entries.push(e);return e},prop=ch=>part(ch,'Prop',0,-9,0,0,0,0);
+ const E={geo:{},bollard:prop,part,collider,box:(ch,x,y,z,w,h,d,c,p)=>entry(p),shape:(ch,x,y,z,a,b,c,col,geo,mat,p)=>entry(p),floor:none,sign:none,addLight:none,hangDoor:none,place:none,tree:prop,lamp:prop,traffic:prop,car:prop,rand:()=>()=>.5};buildEmbassy(E,ch,l);ch.E=E;return ch
 }
 test('every embassy piece has its own name, so saved damage survives changes to the building',()=>{const c=embassy(),ids=c.parts.map(p=>p.id);assert.equal(new Set(ids).size,ids.length);assert.ok(ids.every(i=>i.startsWith(BLOCK.key+':embassy/')))});
 test('the player starts inside the embassy with room to stand',()=>{const c=embassy(),s=embassySpawn(54),b=c.buildings[0];assert.ok(Math.abs(s.x-b.x)<b.w/2&&Math.abs(s.z-b.z)<b.d/2);assert.deepEqual(c.colliders.filter(q=>s.x+.6>q.minX&&s.x-.6<q.maxX&&s.z+.6>q.minZ&&s.z-.6<q.maxZ&&q.minY<s.y+1.8&&q.maxY>s.y+.1),[])});
@@ -42,7 +44,13 @@ test('embassy furniture does not overlap walls or other furniture',()=>{const s=
 test('charges run out and only a refill brings them back',()=>{const s=new Supply();for(let i=0;i<MAX_CHARGES;i++)assert.ok(s.take());assert.equal(s.take(),false);assert.equal(s.left,0);assert.equal(s.refill(),MAX_CHARGES);assert.ok(s.full)});
 test('saved charges are restored, and saves without them start full',()=>{assert.equal(new Supply(2).left,2);assert.equal(new Supply(0).left,0);for(const bad of[undefined,null,NaN,'3',99])assert.equal(new Supply(bad).left,MAX_CHARGES);assert.equal(new Supply(-4).left,0)});
 test('the embassy has a charge crate to restock from',()=>assert.equal(embassy().supply?.id,BLOCK.key+':embassy/operations.charges#0'));
-test('wardens reach the gate from anywhere without crossing the embassy grounds',()=>{for(let a=0;a<6.28;a+=.2)for(const r of[26,45]){let x=Math.cos(a)*r,z=54+Math.sin(a)*r,n=0;const[gx,gz]=gatePost(54,0);assert.ok(!onGrounds(gx,gz,54,.4));while(Math.hypot(gx-x,gz-z)>.4){const[tx,tz]=around(x,z,gx,gz,54),d=Math.hypot(tx-x,tz-z);x+=(tx-x)/d*.25;z+=(tz-z)/d*.25;assert.ok(!onGrounds(x,z,54,.4),'crossed at '+x+','+z);assert.ok(n++<800,'never arrived from angle '+a)}}});
+test('wardens reach the gate from anywhere without crossing the embassy grounds',()=>{const cx=HEART.ix*54,cz=HEART.iz*54;for(let a=0;a<6.28;a+=.2)for(const r of[262,300]){let x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r,n=0;const[gx,gz]=gatePost(54,0);assert.ok(!onGrounds(gx,gz,54,.4));while(Math.hypot(gx-x,gz-z)>.6){const[tx,tz]=around(x,z,gx,gz),d=Math.hypot(tx-x,tz-z);x+=(tx-x)/d*.5;z+=(tz-z)/d*.5;assert.ok(!onGrounds(x,z,54,.4),'crossed at '+x+','+z);assert.ok(n++<4000,'never arrived from angle '+a)}}});
+test('the embassy stands on a hill outside the city, and the city stays flat',()=>{const s=embassySpawn(54);assert.ok(s.z>300&&s.y>=HILL);assert.ok(Math.abs(heightAt(s.x,s.z)-HILL)<.5);for(let x=-600;x<600;x+=23)for(let z=-600;z<900;z+=23)if(!onGrounds(x,z,54,4))assert.equal(heightAt(x,z),0,x+','+z)});
+test('the driveway runs from the street to the hilltop without a step or a steep part',()=>{const cx=HEART.ix*54,cz=HEART.iz*54;assert.ok(DRIVE[0].h<.3&&Math.abs(DRIVE.at(-1).h-HILL)<.1);for(const[i,q]of DRIVE.entries()){if(i){const p=DRIVE[i-1];assert.ok(Math.abs(q.h-p.h)/Math.hypot(q.x-p.x,q.z-p.z)<.2)}assert.ok(q.z<=-EDGE||heightAt(cx+q.x,cz+q.z)<=q.h+.05,'ground covers the driveway at '+q.x+','+q.z)}});
+test('streets stop at the wall of the embassy grounds and go on outside it',()=>{for(let i=AREA.x0;i<=AREA.x1;i++)for(let line=AREA.z0;line<AREA.z1;line++)assert.ok(!street('x',line,i));assert.ok(street('x',AREA.z0-1,0)&&street('x',AREA.z1,0)&&street('z',AREA.x1,HEART.iz)&&street('z',0,AREA.z0-1)&&!street('z',0,AREA.z0))});
+test('police cars go round the embassy grounds, never through them',()=>{const C=54,mid=v=>(Math.round(v/C-.5)+.5)*C;let q=11;const r=()=>(q=q*16807%2147483647)/2147483647;for(let i=0;i<200;i++){const side=()=>{for(;;){const x=r()*700-350,z=HEART.iz*C+r()*700-350;if(!inEstate(Math.round(x/C),Math.round(z/C)))return[x,z]}};let[x,z]=side(),n=0;const[bx,bz]=side();if(inEstate(Math.round(mid(x)/C),Math.round(z/C))||onGrounds(mid(x),z,C,4))continue;x=mid(x);for(;;){const[wx,wz]=around(x,z,bx,bz),R=route(x,z,wx,wz,C,street),line=(R.line+.5)*C,s=R.axis==='z'?z:x,d=R.to-s;if(R.last&&wx===bx&&wz===bz&&Math.abs(d)<1)break;const m=Math.min(1,Math.abs(d))*Math.sign(d);if(R.axis==='z'){z+=m;x+=Math.max(-1,Math.min(1,line-x))}else{x+=m;z+=Math.max(-1,Math.min(1,line-z))}assert.ok(!onGrounds(x,z,C,1),'on the grounds at '+x+','+z);assert.ok(n++<4000,'lost from run '+i)}}});
+test('a shot from the hill hits the ground where the ground is',()=>{const cx=HEART.ix*54,cz=HEART.iz*54,o={x:cx,y:40,z:cz-60},t=hitGround(o,{x:0,y:-1,z:0},100);assert.ok(Math.abs(40-t-heightAt(o.x,o.z))<.05);assert.equal(hitGround(o,{x:0,y:1,z:0},100),null);assert.ok(Math.abs(hitGround({x:0,y:2,z:0},{x:0,y:-1,z:0},50)-1.965)<1e-6)});
+test('every piece of the grounds has its own name',()=>{const E={...embassy().E,geo:{}};for(let ix=AREA.x0;ix<=AREA.x1;ix++)for(let iz=AREA.z0;iz<=AREA.z1;iz++){const ch={key:ix+','+iz,parts:[],colliders:[],floors:[],buildings:[],up:0,r:()=>.5,ns:'',nsCount:0};buildGrounds(E,ch,estateLayout(ix,iz));const ids=ch.parts.map(p=>p.id);assert.equal(new Set(ids).size,ids.length,ch.key);assert.ok(ids.every(i=>i.startsWith(ch.key+':estate/')))}});
 const glassEntry=(x,y,z,yaw,w,h,geometry='box')=>({matrix:new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),yaw),new THREE.Vector3(w,h,geometry==='pane'?1:.03)),batch:{geometry}});
 const slabTest=(b,o,d,limit)=>{let a=0,z=limit;for(const k of['x','y','z']){const K=k.toUpperCase();if(Math.abs(d[k])<1e-6){if(o[k]<b['min'+K]||o[k]>b['max'+K])return null;continue}const p=(b['min'+K]-o[k])/d[k],q=(b['max'+K]-o[k])/d[k];a=Math.max(a,Math.min(p,q));z=Math.min(z,Math.max(p,q));if(a>z)return null}return a};
 test('a bullet meets a pane only where the glass really is, whichever way it faces',()=>{
