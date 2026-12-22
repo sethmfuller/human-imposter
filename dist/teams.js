@@ -18,9 +18,10 @@ export const leaderTeam=name=>TEAMS.findIndex(t=>t.leader===name);
 const NEAR=[[1.8,.7],[-1.9,1.1],[3.1,2.5],[-3.2,2.9],[1.5,3.4],[-1.4,4],[2.9,5],[-2.9,5.4]];
 export const place=i=>{if(i<NEAR.length)return NEAR[i];const k=i-NEAR.length,row=Math.floor(k/4);return[-3.6+k%4*2.4,7+row*1.7]};
 // Which of the next soldiers to beam in. here: [{team, leader}] in the city; found: ids of squads whose leader has been found; gone: names of leaders who cannot come. Returns [{team, leader}].
-export function missing(here,found,gone=[]){
+// limit: how many there can be; if not everybody fits, leaders come first.
+export function missing(here,found,gone=[],limit=CAP){
  const out=[];TEAMS.forEach((t,i)=>{if(!found.includes(t.id))return;const L=here.filter(q=>q.team===i);if(!L.some(q=>q.leader)&&!gone.includes(t.leader))out.push({team:i,leader:true});for(let n=L.filter(q=>!q.leader).length;n<t.size-1;n++)out.push({team:i,leader:false})});
- return out.slice(0,Math.max(0,CAP-here.length))
+ const n=Math.max(0,limit-here.length);if(out.length>n)out.sort((a,b)=>b.leader-a.leader||a.team-b.team);return out.slice(0,n)
 }
 // Whether a rocket may be fired at a place: far enough from whoever fires, and nobody of ours near where it lands. ours: [{x, z}].
 export const clearOf=(from,at,ours,near=7.5,min=10)=>Math.hypot(from.x-at.x,from.z-at.z)>=min&&!ours.some(q=>Math.hypot(q.x-at.x,q.z-at.z)<near);

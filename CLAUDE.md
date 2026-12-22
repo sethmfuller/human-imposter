@@ -52,6 +52,11 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/leaders.js`: `Leaders`: the leaders lost in the city (`PLACES`), and finding them.
 - `dist/command.js`: the command view. `ground()`, `middle()` and `apart()` (pure) and `Command` (camera, marks, clicks).
 - `dist/capture.js`: soldiers who go down. `Army` (who is in prison or dead, saved), `chances()`, `raid()` and `nearest()` (pure) and `Capture` (wounds, arrests, the armoured wagon, prisoners, rescues).
+- `dist/campaign.js`: `Campaign` (pure, saved): how far the war is: `phase`, what was stolen or sabotaged (`PLANS`), places taken, the reserve.
+- `dist/base.js`: Camp Cordial on blocks -1,-5 to 1,-5, hand-made and the same in every world. `zone()` (pure) and `Base` (what can be done there, trespassing, the general).
+- `dist/shield.js`: `Shield`, the dome over the city and how it falls.
+- `dist/war.js`: the invasion. `PLACES`, `guards()`, `armour()`, `chance()`, `assault()` and `standing()` (pure) and `War` (defenders, tanks, landing, squads far away, defeat, victory).
+- `dist/reign.js`: after the victory. `Rule`, `DECREES` and `rebels()` (pure) and `Reign` (the desk, risings, the alien among the troopers, revolt).
 - `dist/prison.js`: the prison on block -5,0, hand-made and the same in every world: outer wall, cells, reception, guard room. `CELLS`, `berth()`, `inYard()` and `forbidden()` are pure.
 - `dist/scenery.js`: what the hill looks like: `Estate` (land, driveway, water, rocks, mist) and `buildGrounds()` (outer wall, gate, trees, lamps).
 - `dist/forms.js`: curved shapes for both (shells, discs, the great tree, the ship, pinnacles).
@@ -169,6 +174,19 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - Soldiers' rockets are the player's (`Weapons.rocketFrom()`), so they do real damage. `Squad.launch()` must keep asking `clearOf()`.
 - While `command.on` is set, `animate()` slows `dt` by `SLOW`, `move()` ignores the keys, and clicks and keys go to `Command`. Whatever moves the player elsewhere or opens a menu closes it.
 - The trooper's `paint` colours shoulders and helmet band by `p.top`, the squad's colour.
+
+### The base, the shield, the invasion and governing
+- These are steps 4 to 6. `E.war` is the `Campaign` (what is saved, under `human-imposter-war-v1`), `E.battle` the running invasion (`War`), `E.reign` what comes after. `E.war.phase` is `quiet`, `war` or `won`. `E.atWar` is also true during a rising.
+- Undercover rules only hold in the phase `quiet`: `Infiltration.update()` returns early otherwise, and its panel shows `G.front()`.
+- What is done in the base is a key of `PLANS`, with a number if there are several (`tanks0`). What it changes in the battle is asked of the `Campaign` (`has()`, `count()`, `shield`), never of the base.
+- Outfit `officer` excuses `command`. Offences there are `base`, `command` and `sabotage`; `zone()` says which applies where. Part IDs follow the rules of the prison.
+- A tank is a car of type `tank`. `c.enemy` marks one of theirs in the invasion (not `foe`: on a warden that is the soldier they fight), `c.armor` the hits it takes.
+- Defenders exist only while the player is within `NEAR` of a place (`battle.posts`); elsewhere they are only a number (`left()`). They are wardens with a `post`, where they stand until `alert`.
+- Squads sent to a place far away leave the scene (`battle.away`) and `assault()` decides. Whoever comes back is in `battle.coming`. Count both as present (`battle.absent`), or they are replaced twice.
+- In the invasion troopers come from `war.reserve`; before and after it they are always replaced. `standing()` decides when it is lost.
+- Rockets of enemy tanks are `hostile`: they wound soldiers and never kill them at once.
+- A `Rule` moves by itself to the `rest` of its style. Decrees are taken in order; every one needs an option that calms.
+- `p.mole` marks the alien among the troopers. Talking to a trooper then opens a question with `mole: true`; `Infiltration.answer()` hands it to `Reign.accuse()`.
 
 ### City Hall and the mayor
 - `makeLayout()` returns `hallLayout()` for block 0,1 (`civic: true`), and `createChunk()` calls `buildHall()`. Part IDs are `0,1:hall/<name>#n`, by the same rules as in the embassy: add and reorder entries, never rename them.

@@ -49,6 +49,8 @@ const ACT={
  sing(o,t){arms(o,.9+sin(t*1.4)*.7,.5,-.1,.80,1.95,.55,.4,.1);set(o,{twist:sin(t*1.1)*.2,nod:-.08,side:sin(t*2.2)*.07})},
  guitar(o,t){arms(o,.55,1.35,-.15,.12,1.25+sin(t*9)*.09,.95,.35,.18);set(o,{nod:.18,side:sin(t*2.1)*.05,lean:-.04})},
  run(o,t,p){run(o,t*9.2+p,1)},
+ // Marching on the spot, as they have seen it done: knees very high, arms straight, all together.
+ march(o,t){const s=sin(t*5.2),u=max(0,s),v=max(0,-s);arms(o,-s*.75,.05,.02,s*.75,.05,.02);set(o,{lP:u*1.35,rP:v*1.35,lK:u*1.4,rK:v*1.4,drop:-.01,nod:-.08})},
  lift(o,t){const k=.5+.5*sin(t*1.5);arms(o,.5+k*2.35,1.9-k*1.75,0,.5+k*2.35,1.9-k*1.75,0,.18,.18);set(o,{lP:.12,lK:.2*(1-k),rP:-.10,rK:.2*(1-k)})},
  curl(o,t){const a=.2+1.7*(.5+.5*sin(t*1.8)),b=.2+1.7*(.5-.5*sin(t*1.8));arms(o,.05,a,0,.05,b,0)},
  yoga(o,t,p){const c=(t*.09+p)%3|0;if(c===0){arms(o,3.0,.05,0,3.0,.05,0,.12,.12);set(o,{rR:.75,rP:.5,rK:2.0})}else if(c===1){arms(o,0,.03,0,0,.03,0,1.5,1.5);set(o,{lP:.95,lK:.95,rP:-.62,rK:.05,drop:-.28})}else{arms(o,2.75,.05,0,2.75,.05,0,.2,.2);set(o,{lean:.0,drop:-.22,lP:.75,rP:.75,lK:1.35,rK:1.35})}},

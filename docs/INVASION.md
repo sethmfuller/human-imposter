@@ -2,7 +2,7 @@
 
 You are the only human in an alien city. Undercover, you learn what its army can do and weaken it. Under the embassy, you gather an army of your own. When you decide the time has come, you take the city.
 
-Steps 1 to 3 at the end are built. **Decided** lists what is settled. Everything else is a proposal that can still change.
+All six steps at the end are built; what was left out is noted there. **Decided** lists what is settled. Everything else is a proposal that can still change.
 
 ## Decided
 
@@ -106,9 +106,9 @@ Each step can be played by itself.
 1. **Built.** The hidden entrance, the beam chamber, and Okafor with three troopers who follow, hold and attack. Wardens fight back. **This is the riskiest part:** soldiers must move and fight sensibly in the streets without getting stuck or walking into the player's line of fire.
 2. **Built.** Soldiers who go down are wounded first and can be helped up. Wardens arrest them, march them to an armoured wagon and drive them to the prison, the Guest House, five blocks west. The wagon can be stopped. Prisoners come out by force, with a stamp, or when the player sends the squad. A leader is never killed yet, only captured; missing troopers are always replaced
 3. **Built.** Kowalski, Vex and Marlowe, each with two troopers of their own kind. Kowalski is in a cell, Vex stands on the platform under Subway Square, Marlowe queues at the permit office. The war table and the map show where. Every squad has its own order (**B** chooses one), and **M** shows the city from above while time crawls. Not built yet: leaders who improve, taking over a trooper, and fights simulated on the map. The last belongs to step 5. The three leaders wear the trooper's model in their squad's colour until they have their own.
-4. The military base, sabotage and the shield
-5. The invasion, failure and victory
-6. Life after the victory
+4. **Built.** Camp Cordial, three blocks across the river north of the plaza: barracks, command and motor pool. A warden's uniform gets you in, an officer's (hanging in the barracks) into command. Eleven things to do there: patrol plans, codes, three tanks, the shield core with its key, power cells. A dome over the city is the shield; it falls once the core is out. General Vorn is in command. Not built: posters, a fight with the general.
+5. **Built.** The signal is given at the war table. Five places have to be taken: the plaza, the prison, the motor pool, command and City Hall. Troopers come from a reserve; squads can be sent to places far away, where the fight is worked out. While the shield is up, you walk; when it is down, the beam sets you down anywhere. Lost when nobody is left. Not built: districts with bonuses, retreat, attacks on the hill, holding places with troops, the general's victory speech, a trooper who becomes a leader.
+6. **Built.** Govern from the mayor's desk with a light or a firm hand: decrees, unrest, risings, an alien among the troopers, a mayor who reads your words at noon. At 100 unrest City Hall and another place are lost again. Not built: a new shield, freeing the general, other clothes and habits for the residents.
 
 ## What this changes in the game
 

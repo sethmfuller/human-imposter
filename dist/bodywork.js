@@ -12,7 +12,7 @@ export function panes(type){const s=VEHICLES[type];if(s.bus)return[-5.3,1.2,9];i
 // The number of a window. face: 0 windscreen, 1 rear window, 2 left side, 3 right side. The shader below does the same sum.
 export function paneOf(type,face,z){if(face<2)return face;const[a,w,n]=panes(type);return 2+(face-2)*n+clamp(Math.floor((z-a)/w),0,n-1)}
 // Wheels: front left, front right, rear left, rear right.
-export function wheels(type){const s=VEHICLES[type],tw=s.truck||s.bus||s.fire?.32:.23,x=s.W/2-tw/2;return s.wb.flatMap(z=>[{x:-x,y:s.wr,z,r:s.wr},{x,y:s.wr,z,r:s.wr}])}
+export function wheels(type){const s=VEHICLES[type];if(s.tank)return[];/* tracks do not go flat */const tw=s.truck||s.bus||s.fire?.32:.23,x=s.W/2-tw/2;return s.wb.flatMap(z=>[{x:-x,y:s.wr,z,r:s.wr},{x,y:s.wr,z,r:s.wr}])}
 export function wheelAt(type,x,y,z){return wheels(type).findIndex(w=>Math.abs(x-w.x)<.3&&Math.hypot(y-w.y,z-w.z)<w.r+.02)}
 // How a car stands on flat tires (a bit for each wheel): lower, and tipped towards them.
 export function lean(type,flat){

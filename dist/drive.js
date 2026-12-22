@@ -5,7 +5,7 @@ import {VEHICLES} from './models.js';
 
 // top: m/s. pull: m/s² from standstill. grip: how hard it can be pushed sideways, m/s². wide: the tightest curve, metres.
 const PLAIN={top:31,pull:11,grip:19,wide:3.8};
-export const HANDLING={sedan:PLAIN,hatch:{top:30,pull:11.5,grip:20.5,wide:3.5},suv:{top:30,pull:10,grip:17,wide:4.2},pickup:{top:30,pull:10.5,grip:16.5,wide:4.4},van:{top:27,pull:8,grip:15,wide:4.6},taxi:PLAIN,police:{top:35,pull:14,grip:21,wide:3.7},truck:{top:24,pull:6,grip:13,wide:6},bus:{top:22,pull:5,grip:12.5,wide:7},fire:{top:27,pull:7.5,grip:13.5,wide:6.2}};
+export const HANDLING={sedan:PLAIN,hatch:{top:30,pull:11.5,grip:20.5,wide:3.5},suv:{top:30,pull:10,grip:17,wide:4.2},pickup:{top:30,pull:10.5,grip:16.5,wide:4.4},van:{top:27,pull:8,grip:15,wide:4.6},taxi:PLAIN,police:{top:35,pull:14,grip:21,wide:3.7},truck:{top:24,pull:6,grip:13,wide:6},bus:{top:22,pull:5,grip:12.5,wide:7},fire:{top:27,pull:7.5,grip:13.5,wide:6.2},tank:{top:15,pull:7,grip:14,wide:3.2}};
 const BRAKE=21,REVERSE=10,SPIN=2.2,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),ease=(rate,dt)=>1-Math.exp(-rate*dt);
 // Turning the car does not turn its movement: what was forward becomes partly sideways, until the tires catch it.
 export const slide=(speed,side,turn)=>[speed*Math.cos(turn)-side*Math.sin(turn),speed*Math.sin(turn)+side*Math.cos(turn)];
@@ -44,7 +44,7 @@ export function scrape(c,axis,dt){
 const MARKS=360,Y=new THREE.Vector3(0,1,0),Q=new THREE.Quaternion(),P=new THREE.Vector3(),S=new THREE.Vector3(),M4=new THREE.Matrix4();
 // Turns the wheels inside the trim of the player's car, and lights its brake lamps. They are part of one mesh, so the shader moves them.
 export function rig(type,trim,light){
- const s=VEHICLES[type],tw=s.truck||s.bus||s.fire?.32:.23,u={uWheel:{value:new THREE.Vector4(s.wb[0],s.wb[1],s.wr,s.W/2-tw/2)},uRoll:{value:0},uSteer:{value:0},uBrake:{value:0}};
+ const s=VEHICLES[type],tw=s.truck||s.bus||s.fire?.32:.23,u={uWheel:{value:s.tank?new THREE.Vector4(99,99,.1,99):new THREE.Vector4(s.wb[0],s.wb[1],s.wr,s.W/2-tw/2)},uRoll:{value:0},uSteer:{value:0},uBrake:{value:0}};
  trim.onBeforeCompile=p=>{Object.assign(p.uniforms,u);p.vertexShader='uniform vec4 uWheel;uniform float uRoll,uSteer;\n'+p.vertexShader.replace('#include <beginnormal_vertex>',`#include <beginnormal_vertex>
  float front=step(position.z,(uWheel.x+uWheel.y)*.5);vec3 hub=vec3(sign(position.x)*uWheel.w,uWheel.z,mix(uWheel.y,uWheel.x,front));
  bool wheel=abs(position.x)>uWheel.w-.22&&distance(position.yz,hub.yz)<uWheel.z*1.03;float ra=wheel?uRoll:0.,sa=wheel?uSteer*front:0.;

@@ -35,7 +35,7 @@ export class Command{
   const E=this.E,S=E.squad,L=[{x:E.player.x,y:E.player.y+1,z:E.player.z,kind:'you',text:'You'}];
   TEAMS.forEach((t,i)=>{const M=S.up.filter(p=>p.team===i),m=middle(M);if(m)L.push({x:m.x,y:m.y+2.4,z:m.z,kind:'team',text:t.short+' '+M.length,color:css(t.color),team:i,sel:S.sel<0||S.sel===i})});
   for(const p of S.up)L.push({x:p.x,y:p.y+1,z:p.z,kind:'dot',color:css(TEAMS[p.team].color)});for(const p of S.members)if(p.wound)L.push({x:p.x,y:p.y+1,z:p.z,kind:'hurt',text:'Wounded '+Math.ceil(p.wound.left)});
-  const alert=E.cover.cover.exposed||S.fought;for(const w of E.life.people)if(w.warden&&w.state!=='down'&&!w.leaving&&(w.state==='hunt'||w.state==='escort'||alert||w.guard))L.push({x:w.x,y:w.y+1,z:w.z,kind:'foe',q:w});for(const c of E.life.cars)if(c.unit&&c.crew.length||c.wagon)L.push({x:c.x,y:(c.y||0)+1.5,z:c.z,kind:'foe car',q:c,text:c.wagon?'Prison wagon':'Police'});
+  const alert=E.cover.cover.exposed||S.fought;for(const w of E.life.people)if(w.warden&&w.state!=='down'&&!w.leaving&&(w.state==='hunt'||w.state==='escort'||alert||w.guard))L.push({x:w.x,y:w.y+1,z:w.z,kind:'foe',q:w});for(const c of E.life.cars)if(c.unit&&c.crew.length||c.wagon||c.enemy)L.push({x:c.x,y:(c.y||0)+1.5,z:c.z,kind:'foe car',q:c,text:c.wagon?'Prison wagon':c.enemy?'Tank':'Police'});
   E.squad.orders.forEach((o,i)=>{if(o.kind!=='follow'&&S.up.some(p=>p.team===i))L.push({x:o.x,y:o.y+.3,z:o.z,kind:'goal',color:css(TEAMS[i].color)})});return L
  }
  draw(){

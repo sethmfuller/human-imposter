@@ -4,6 +4,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Cover,OFFENCES,shuffled,Infiltration} from '../dist/infiltration.js';
 import {CUSTOMS,MISSIONS,missionAt,resume,bookmark,alienName,LINES} from '../dist/culture.js';
+import {Campaign,PLANS,CROWDED} from '../dist/campaign.js';
+import {PLACES as FRONTS,guards,armour,chance,assault,standing} from '../dist/war.js';
+import {Rule,DECREES,STYLES,rebels,TRUE,FALSE,RULED} from '../dist/reign.js';
+import {CAMPS,POINTS,campAt,zone} from '../dist/base.js';
 import {USES,assignUse} from '../dist/purposes.js';
 import {Supply,MAX_CHARGES,Arsenal,MAX_ROUNDS,MAX_ROCKETS} from '../dist/weapons.js';
 import {GOODS,buy} from '../dist/store.js';
@@ -197,7 +201,7 @@ test('the mayor has room at every place in the office',()=>{const c=cityHall(),[
 test('the way from the pavement up the stairs and through City Hall is free, without a high step',()=>{const c=cityHall();let y=.15;for(let z=-16.03;z<-9.6;z+=.1){const f=Math.max(.15,...c.floors.filter(q=>q.minX<0&&q.maxX>0&&q.minZ<=z+54&&q.maxZ>=z+54&&q.maxY<2).map(q=>q.maxY));assert.ok(f-y<.2&&f>=y-1e-6,'step at '+z);assert.ok(Math.abs((levelAt(0,z)??.155)-f)<.03,'people float at '+z);y=f}assert.ok(Math.abs(y-.75)<.01);assert.deepEqual(hits(c,0,43,.35),[]);assert.deepEqual(hits(c,0,45.2,.35),[])});
 test('only the records room is private, and the council meets twice a day',()=>{assert.ok(isPrivate(12,10)&&!isPrivate(0,0)&&!isPrivate(11,4)&&!isPrivate(0,10));assert.ok(inSession(10.5)&&inSession(15)&&!inSession(13)&&!inSession(3));const s=cityHall().spots.filter(s=>s.when);assert.ok(s.length>20&&s.every(q=>q.when(11)&&!q.when(12.5)))});
 test('the tower clock shows the time',()=>{const q=Math.PI/2;assert.deepEqual(handsAt(3),[q,0]);assert.deepEqual(handsAt(18),[Math.PI,0]);assert.ok(Math.abs(handsAt(9.25)[1]-q)<1e-9)});
-test('talking works with everybody: residents may teach a custom, the mayor only chats',()=>{globalThis.localStorage={getItem:()=>null,setItem(){}};globalThis.document={getElementById:()=>({style:{},dataset:{},classList:{toggle(){}},set textContent(v){}})};try{const said=[],G=new Proxy({},{get:(_,k)=>k==='speak'?s=>said.push(s):()=>''}),f=new Infiltration(G),ask=o=>f.talk({name:'Karris',state:'act',act:'idle',fear:0,talk:0,...o});for(let i=0;i<60;i++)assert.equal(typeof ask({}),'boolean');assert.ok(said.length>0&&f.s.learned.length>0);for(let i=0;i<40;i++)assert.equal(ask({mayor:true}),false)}finally{delete globalThis.localStorage;delete globalThis.document}});
+test('talking works with everybody: residents may teach a custom, the mayor only chats',()=>{globalThis.localStorage={getItem:()=>null,setItem(){}};globalThis.document={getElementById:()=>({style:{},dataset:{},classList:{toggle(){}},set textContent(v){}})};try{const said=[],G=new Proxy({},{get:(_,k)=>k==='speak'?s=>said.push(s):k==='phase'?()=>'quiet':()=>''}),f=new Infiltration(G),ask=o=>f.talk({name:'Karris',state:'act',act:'idle',fear:0,talk:0,...o});for(let i=0;i<60;i++)assert.equal(typeof ask({}),'boolean');assert.ok(said.length>0&&f.s.learned.length>0);for(let i=0;i<40;i++)assert.equal(ask({mayor:true}),false)}finally{delete globalThis.localStorage;delete globalThis.document}});
 test('the daily address: one line after the other, applause after every second, done before the council sits again',()=>{
  for(const S of SPEECHES){const T=lasts(S);let line=-1,claps=0,was=false;for(let t=0;t<T-.01;t+=.05){const m=moment(S,t);assert.ok(m,'over too early');assert.ok(m.line===line||m.line===line+1);line=m.line;if(m.clap&&!was){claps++;assert.equal(line%2,1)}was=m.clap}
   assert.equal(line,S.length-1);assert.equal(claps,S.length/2);assert.ok(was,'ends with applause');assert.equal(moment(S,T+.01),null);assert.ok(LATEST+T/60<14)}
@@ -327,3 +331,27 @@ test('the prison has a cell for every prisoner, pieces with names of their own, 
  const at=Array.from({length:ROOM},(_,n)=>berth(n));assert.equal(new Set(at.map(b=>b.x+','+b.z)).size,ROOM);for(const b of at){assert.ok(free(b.x,b.z),'cell '+b.cell);assert.ok(forbidden(b.x,b.z))}for(const c of ch.cells)assert.ok(free(c.x-ch.l.x,c.front-ch.l.z+1));
  assert.ok(free(DESK.x,DESK.z+.4)&&!forbidden(DESK.x,DESK.z));assert.ok(ch.spots.filter(s=>s.guard).length>=4);for(const s of ch.spots.filter(s=>s.guard))assert.ok(free(s.x-ch.l.x,s.z-ch.l.z));assert.ok(!inEstate(PRISON.ix,PRISON.iz))});
 test('a wagon finds its way to the prison from far away',()=>{const to=kerbs(PRISON.ix,PRISON.iz).find(k=>k.axis==='x'&&k.line===PRISON.iz);for(const[ix,iz]of[[0,0],[6,-1],[-9,2],[0,13],[3,-7]])for(const from of kerbs(ix,iz))if(street(from.axis,from.line,from.dir>0?from.k:from.k+1))assert.ok(directions(from,to,street,60),ix+','+iz)});
+
+test('what is found out in the base decides the battle, and a failed invasion costs part of it',()=>{
+ const w=new Campaign();assert.equal(w.limit(16),CROWDED);assert.ok(w.shield);assert.equal(w.tanks(),3);assert.ok(w.mark('tanks0'));assert.ok(!w.mark('tanks0'),'only once');assert.ok(!w.mark('nonsense'));assert.equal(w.tanks(),2);assert.ok(!w.ready('tanks'));w.mark('tanks1');w.mark('tanks2');assert.ok(w.ready('tanks'));
+ const few=w.troops();w.mark('cells0');assert.ok(w.troops()>few);const g=w.garrison(9);w.mark('codes');assert.ok(w.garrison(9)<g);w.mark('core');w.mark('plans');assert.ok(w.shield,'it holds until the signal');w.phase='war';assert.ok(!w.shield);assert.equal(w.limit(16),16);
+ const back=new Campaign(JSON.parse(JSON.stringify(w.pack())));assert.deepEqual(back.pack(),w.pack());w.fail();assert.ok(w.shield&&w.phase==='quiet'&&w.has('codes')&&w.has('plans')&&!w.has('core')&&w.tanks()===1);
+ assert.deepEqual(new Campaign({done:['x','core','core'],phase:'odd',reserve:-4}).pack(),{done:['core'],phase:'quiet',taken:[],tries:0,reserve:0,rule:null})});
+test('everything to do in the base is inside its house, and every plan can be finished there',()=>{
+ for(const q of POINTS){const c=CAMPS.find(c=>c.id===q.camp);assert.ok(c,q.id);assert.ok(Math.abs(q.at[0])<14&&q.at[1]>-13.5&&q.at[1]<c.z1,q.id)}
+ for(const k in PLANS)assert.equal(POINTS.filter(q=>q.id===k||q.id.startsWith(k)&&/^\d$/.test(q.id.slice(k.length))).length,PLANS[k].n,k);
+ const c=CAMPS[1];assert.equal(campAt(c.ix,c.iz),c);assert.equal(campAt(5,5),null);assert.equal(zone(c,0,0),'command');assert.equal(zone(c,0,12),'base');assert.equal(zone(CAMPS[0],0,0),'base');assert.equal(zone(c,0,25),null)});
+
+test('City Hall is hardest while everything else is theirs, and preparation makes every place easier',()=>{
+ const w=new Campaign(),hall=FRONTS.find(p=>p.id==='hall'),rest=FRONTS.filter(p=>p!==hall).map(p=>p.id);assert.ok(guards(hall,[],w)>guards(hall,rest,w));for(const p of FRONTS)assert.ok(guards(p,[],w)>=2);
+ assert.equal(FRONTS.reduce((a,p)=>a+armour(p.id,w),0),3);const before=guards(hall,[],w);w.mark('codes');w.mark('tanks1');assert.ok(guards(hall,[],w)<before);assert.equal(FRONTS.reduce((a,p)=>a+armour(p.id,w),0),2)});
+test('a squad fighting alone: more soldiers and fewer defenders help, everybody is accounted for, and leaders never die',()=>{
+ const team=n=>Array.from({length:n},(_,i)=>({name:'T'+i,leader:!i,team:0}));assert.equal(chance(team(1),3,0),0);assert.ok(chance(team(6),5,0)>chance(team(3),5,0));assert.ok(chance(team(6),5,0)>chance(team(6),9,0));assert.ok(chance(team(6),5,1)<chance(team(6),5,0));
+ const gun=team(4).map(q=>({...q,team:2}));assert.ok(chance(gun,5,1)>chance(team(4),5,1),'rockets are for tanks');
+ let seed=7;const r=()=>(seed=(seed*16807)%2147483647)/2147483647;for(let i=0;i<300;i++){const o=assault(team(5),6,0,r);assert.equal(o.back.length+o.jailed.length+o.dead.length,5);assert.ok(!o.dead.some(q=>q.leader));assert.ok(o.won?o.left===0&&!o.jailed.length:o.left>0&&o.left<=6)}
+ assert.ok(!standing({field:0,away:0,reserve:0,ready:0}));for(const k of['field','away','reserve','ready'])assert.ok(standing({field:0,away:0,reserve:0,ready:0,[k]:1}),k)});
+test('governing: every decree has a kind way out, unrest settles by the way of governing, and it can end in a revolt',()=>{
+ for(const d of DECREES){assert.equal(d.options.length,3);assert.ok(d.options.some(o=>o[1]<0),d.ask)}
+ const r=new Rule();r.unrest=60;for(let i=0;i<4000;i++)r.tick(1);assert.ok(Math.abs(r.unrest-STYLES.light.rest)<.1);r.style='firm';for(let i=0;i<4000;i++)r.tick(1);assert.ok(Math.abs(r.unrest-STYLES.firm.rest)<.1);
+ const kind=new Rule(),hard=new Rule({style:'firm'});for(const d of DECREES){const by=(f)=>d.options.reduce((b,o,i)=>f(o[1],d.options[b][1])?i:b,0);kind.sign(by((a,b)=>a<b));hard.sign(by((a,b)=>a>b))}assert.ok(kind.unrest<10&&!kind.revolt);assert.ok(hard.unrest>90);assert.ok(kind.quiet()&&!kind.quiet(),'said once');
+ assert.deepEqual(new Rule(JSON.parse(JSON.stringify(hard.pack()))).pack(),hard.pack());assert.ok(rebels(0)>=2&&rebels(100)>rebels(20)&&rebels(100)<=7);assert.ok(!TRUE.some(l=>FALSE.includes(l)));for(const S of RULED)assert.ok(START+lasts(S)/60<14)});

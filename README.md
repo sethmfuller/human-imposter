@@ -33,6 +33,7 @@ Alternatively, run `python3 -m http.server 8000 --directory dist`.
 - `dist/heist.js` — money, bank vaults and the safe in the embassy
 - `dist/basement.js`, `dist/soldier.js`, `dist/squad.js` — the hidden basement of the embassy, and the player's soldiers
 - `dist/teams.js`, `dist/leaders.js`, `dist/command.js` — the four squads, where their leaders are lost, and the command view
+- `dist/campaign.js`, `dist/base.js`, `dist/shield.js`, `dist/war.js`, `dist/reign.js` — what has been stolen from the army, its base, the shield, the invasion, and governing afterwards
 - `dist/capture.js`, `dist/prison.js` — wounded and captured soldiers, the armoured wagon, and the prison they are taken to
 - `dist/crew.js` — the alien repair crew that puts damaged blocks back together
 - `dist/bodywork.js` — what bullets do to cars: broken windows, flat tires, holes
@@ -69,6 +70,10 @@ There is one odd book in the office of your embassy. Pull it out, ride down, and
 Three more leaders are lost in the city: Tiny Kowalski and the heavies, Vex and the rocketeers, Doc Marlowe and the engineers. The war table in the basement says where to look, and the map shows a pulsing ring. Every squad follows its own orders: **B** chooses one squad, or all of them. **M** opens the command view: the city from above, while time crawls. Click a squad to choose it, a place to send it there, or an enemy to attack.
 
 A soldier who goes down is wounded: press **E** beside them, or let a comrade help. Wardens who get there first march them to an armoured wagon. Stop it (shoot the tires, block the road, then force the back doors), or they end up in the Guest House, marked **P** on the map, until somebody gets them out: pick the locks or blow up the bars, walk in dressed as a warden with forged papers, or send your squad from the table in the basement.
+
+Their army sits in Camp Cordial, across the river north of the plaza. Dressed as a warden you can walk in; the command building wants an officer's uniform. Steal the plans and codes, sabotage the tanks, and take the core of the shield that covers the city. The war table lists what is done.
+
+When you are ready, or not, give the signal at the war table. Five places have to be taken. Your reserve replaces those who fall; when nobody is left, the invasion has failed, but what you stole stays stolen. Once the city is yours, sit down at the mayor's desk in City Hall and govern it. The residents stay loyal to the old council, so keep an eye on the unrest, and on your own troopers.
 
 You have 100 health. Wardens shoot during a chase, and moving cars hurt: both cost health, which returns after a few seconds without harm. At zero you wake up in the embassy without the money you carried. Wardens patrol on foot and beside parked police cars; if you drive away they get in and follow. Your own car kills anybody you hit at speed, and people notice.
 

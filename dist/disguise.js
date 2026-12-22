@@ -8,8 +8,10 @@ export const OUTFITS={
   quiz:[{ask:'Colleague! What is wrong with the patient in bed two?',options:['Nothing. They are practising.','Everything.','I would have to look inside.']},{ask:'What do we tell them all?',options:['It will be all right.','It is over.','Next!']}]},
  suit:{name:'Civil servant\'s suit',excuses:['records','closed','search'],uses:['cityhall','office','bank'],asks:['Council member','Archivist','Editor','Loan officer'],from:['Civil servant','Council member','Archivist','Loan officer'],
   quiz:[{ask:'Remind me: how does one request form nine?',options:['With form nine.','By asking nicely.','One does not. It is only a number.']},{ask:'You were at the last meeting? What did we decide?',options:['To agree. With everything.','I was asleep.','To arrest somebody.']}]},
- warden:{name:'Warden\'s uniform',excuses:['cells','closed','search'],asks:['Registrar'],from:['Warden'],
+ warden:{name:'Warden\'s uniform',excuses:['cells','base','closed','search'],asks:['Registrar'],from:['Warden'],
   quiz:[{ask:'You are new. What do we say to the guests every morning?',options:['Good morning. You are still here.','Run.','How did you sleep, criminal?']},{ask:'And if one of them asks for a lawyer?',options:['We ask what a lawyer is.','We call one.','We let them go.']}]},
+ officer:{name:'Officer\'s uniform',excuses:['cells','base','command','closed','search'],asks:['General','Registrar'],from:[],
+  quiz:[{ask:'Report! How is the war?',options:['Splendid. Nobody has come.','What war?','We are losing.']},{ask:'What does this medal mean?',options:['That there was one left.','Bravery.','Nothing, I stole it.']}]},
  tourist:{name:'Tourist shirt and sandals',excuses:[],calm:.7,asks:[],from:[]}
 };
 export const PAPERS='Show your papers.',MAX_PAPERS=3;

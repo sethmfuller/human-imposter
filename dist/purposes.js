@@ -37,6 +37,7 @@ export const USES={
  // The seat of the mayor. Not in MIX either; cityhall.js builds it.
  cityhall:{label:'City Hall',open:[8,18],names:['CITY HALL']},
  // The prison; prison.js builds it.
+ camp:{label:'Army base',open:[0,24],names:['CAMP CORDIAL']},
  prison:{label:'Prison',open:[0,24],names:['THE GUEST HOUSE']},
  // The player's own building. It is never in MIX; embassy.js builds it.
  embassy:{label:'Your headquarters',open:[0,24],names:['THE EMBASSY']}

@@ -48,7 +48,7 @@ const rnd = (a, b) => a + Math.random() * (b - a), angle = a => Math.atan2(Math.
 
 export class Pursuit {
     constructor(E) { this.E = E; this.health = new Health(); this.units = []; this.slow = 0; this.spared = 0; this.shown = '' }
-    get chasing() { return this.E.cover.story && this.E.cover.cover.exposed }
+    get chasing() { return this.E.atWar || this.E.cover.story && this.E.cover.cover.exposed && !this.E.reign.on }
     get sheltered() { const p = this.E.player; return onGrounds(p.x, p.z, this.E.CELL) }
     // Cars with their siren on. Traffic pulls over for them.
     get sirens() { return this.units.filter(c => c.siren) }
@@ -131,6 +131,7 @@ export class Pursuit {
     // ---------- Patrols ----------
     // On a quiet day wardens walk the pavements and stand beside parked police cars. callGuards() in life.js turns them into hunters.
     patrol() {
+        if (this.E.reign.on) return;
         const E = this.E, L = E.life, pl = E.player, det = [...E.chunks.values()].filter(c => c.detail && !c.l.estate && !c.l.valley); if (!det.length) return; const ch = det[Math.floor(Math.random() * det.length)], { x: X, z: Z } = ch.l;
         const hidden = (x, z) => Math.hypot(x - pl.x, z - pl.z) > 22 && !L.inView({ x, y: 0, z }), walk = L.people.filter(p => p.patrol && p.guard && !p.unit).length;
         if (this.units.length < UNITS) {
@@ -144,7 +145,7 @@ export class Pursuit {
     sees(x, y, z) { const E = this.E, pl = E.player; return !E.rides.hidden(x, y, z) && E.clear(x, y, z, pl.x, pl.y + 1.2, pl.z) }
     // A warden stops, takes aim long enough for the player to notice, fires, and runs on. Life.hunt() holds still while p.aim is set.
     guns(dt) {
-        const E = this.E, on = E.cover.wardens.filter(p => p.state === 'hunt' && !p.dead); let aiming = on.filter(p => p.aim > 0).length;
+        const E = this.E, on = (E.atWar ? E.life.people.filter(p => p.warden && (!p.post || p.alert)) : E.cover.wardens).filter(p => p.state === 'hunt' && !p.dead); let aiming = on.filter(p => p.aim > 0).length;
         for (const p of on) {
             if (!this.chasing) return; // the last shot ended it
             const pl = E.player, d = Math.hypot(p.x - pl.x, p.z - pl.z), y = p.y + 1.42 * p.scale; p.reload = (p.reload ?? rnd(.8, 2.2)) - dt;
@@ -170,7 +171,7 @@ export class Pursuit {
             if (c.wreck) continue; if (c.crew.length) { c.hold += dt; if (c.hold < 4 && claims(c)) continue; this.drive(c, Math.min(dt, .05)) } else c.v = 0;
             if ((c.leaving || c.siren && !c.crew.length && !claims(c)) && d > 45 && !E.life.inView({ x: c.x, y: 0, z: c.z })) this.remove(c)
         }
-        if (chasing && E.cover.ease.armed) this.guns(dt);
+        if (chasing && (E.atWar || E.cover.ease.armed)) this.guns(dt);
         if ((this.slow -= dt) <= 0) { this.slow = .7; if (!chasing) { for (const c of this.units.slice()) if (!c.crew.length && !E.life.people.some(p => p.unit === c && p.guard) && Math.hypot(c.x - pl.x, c.z - pl.z) > 25 && !E.life.inView({ x: c.x, y: 0, z: c.z })) this.remove(c); this.patrol() } }
         this.struck(); this.render()
     }

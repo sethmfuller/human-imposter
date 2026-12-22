@@ -28,7 +28,7 @@ export class Life{
   const sc=document.createElement('canvas');sc.width=sc.height=64;const c=sc.getContext('2d'),gr=c.createRadialGradient(32,32,2,32,32,32);gr.addColorStop(0,'rgba(0,0,0,.62)');gr.addColorStop(.6,'rgba(0,0,0,.34)');gr.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=gr;c.fillRect(0,0,64,64);
   this.M.blob=mk(E.geo.plane,new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(sc),transparent:true,depthWrite:false}),n+90,false);this.M.blob.renderOrder=1;
   this.M.beam=mk(E.geo.plane,E.mats.lightpool,90,false);this.M.beam.renderOrder=2;
-  this.V={};for(const t of['sedan','hatch','suv','taxi','van','pickup','bus','truck','police'])this.V[t]=E.CARMATS.map(([k,m])=>k==='glass'?mk(...E.bodywork.instanced(t,16),16):mk(E.geo['v_'+t+'_open_'+k]||E.geo['v_'+t+'_'+k],E.mats[m],16,k==='paint'));
+  this.V={};for(const t of['sedan','hatch','suv','taxi','van','pickup','bus','truck','police','tank'])this.V[t]=E.CARMATS.map(([k,m])=>k==='glass'?mk(...E.bodywork.instanced(t,16),16):mk(E.geo['v_'+t+'_open_'+k]||E.geo['v_'+t+'_'+k],E.mats[m],16,k==='paint'));
   this.M.hole=mk(E.bodywork.hole,E.bodywork.holeMat,500,false);
   // The wardens' pistol, turned from the way it is modelled to the way it lies in a hand: barrel along the arm. Their hands are large.
   {const g=pistolGeometry().whole,m=new THREE.Matrix4().set(-GUN,0,0,0, 0,0,GUN,-.100, 0,GUN,0,.066, 0,0,0,1);this.M.gun=mk(g.applyMatrix4(m),std({vertexColors:true,roughness:.42,metalness:.4}),40,false)}
@@ -77,11 +77,11 @@ export class Life{
  quota(r){const u=r.b.use,open=isOpen(u,this.hour),S=r.spots.filter(s=>!s.when||s.when(this.hour)),staff=S.filter(s=>s.staff).length,pub=S.length-staff,h=this.hour,home=this.residential(r);
   if(home){const night=h>=22||h<7;return{staff:0,pub:Math.min(pub,r.b.use==='house'?night?(r.f?3:0):h>8.5&&h<16?2:3:(night?3:h>8.5&&h<16?2:4))}}
   if(!open)return{staff:S.filter(s=>s.guard).length,pub:0};const busy={cafe:.55,restaurant:h>11&&h<14||h>17?.6:.25,bar:h>18||h<2?.7:.3,school:.85,theatre:.7,library:.35,gym:.5,hospital:.6,museum:.45,arcade:.5,cityhall:.6}[u]??.32;const cap=u==='school'?26:u==='theatre'?34:u==='cityhall'?26:16;
-  return{staff:Math.min(u==='cityhall'?26:14,Math.ceil(staff*.85)),pub:Math.min(cap,Math.round(pub*(r.f>0&&u==='office'?.3:busy)))}
+  return{staff:Math.min(u==='cityhall'?26:u==='camp'?16:14,Math.ceil(staff*.85)),pub:Math.min(cap,Math.round(pub*(r.f>0&&u==='office'?.3:busy)))}
  }
  populate(r,quiet=true){
   const q=this.quota(r),home=this.residential(r),here=this.people.filter(p=>p.room===r||p.spot&&r.spots.includes(p.spot));let ns=here.filter(p=>p.staff).length,np=here.length-ns;
-  const add=staff=>{let n=0;for(const q of this.people)if(q.room){n++;q.dist=Math.hypot(q.x-this.E.player.x,q.z-this.E.player.z)}if(n>=150){let far=null;for(const q of this.people)if(q.dist>38&&q.room&&q.room!==r&&(!far||q.dist>far.dist))far=q;if(!far){r.check=1.5;r.short=true;return false}this.remove(far)}let list=r.spots.filter(s=>!!s.staff===staff);if(staff){const g=list.filter(s=>s.guard&&!s.used);if(g.length)list=g;else if(!home&&!isOpen(r.b.use,this.hour))return false}const s=this.choose(list,home,Math.random()<.5);if(!s)return false;const p=this.person({six:this.business(r)?this.people.some(q=>q.six&&q.room===r)?.10:.8:.07,role:s.role,staff,kid:s.kid||home&&!staff&&s.act!=='sleep'&&Math.random()<.18&&!SEATED.has(s.act),formal:r.b.use==='office'&&Math.random()<.6});p.ch=r.ch;p.room=r;if(s.guard)this.uniform(p).guard=true;this.occupy(p,s);p.until=this.t+rnd(6,45);return true};
+  const add=staff=>{let n=0;for(const q of this.people)if(q.room){n++;q.dist=Math.hypot(q.x-this.E.player.x,q.z-this.E.player.z)}if(n>=150){let far=null;for(const q of this.people)if(q.dist>38&&q.room&&q.room!==r&&(!far||q.dist>far.dist))far=q;if(!far){r.check=1.5;r.short=true;return false}this.remove(far)}let list=r.spots.filter(s=>!!s.staff===staff);if(staff){const g=list.filter(s=>s.guard&&!s.used);if(g.length&&!this.E.battle?.holds(r.ch))list=g;else if(!home&&!isOpen(r.b.use,this.hour))return false}if(this.E.battle?.holds(r.ch))list=list.filter(s=>!s.guard);const s=this.choose(list,home,Math.random()<.5);if(!s)return false;const p=this.person({six:this.business(r)?this.people.some(q=>q.six&&q.room===r)?.10:.8:.07,role:s.role,staff,kid:s.kid||home&&!staff&&s.act!=='sleep'&&Math.random()<.18&&!SEATED.has(s.act),formal:r.b.use==='office'&&Math.random()<.6});p.ch=r.ch;p.room=r;if(s.guard)this.uniform(p).guard=true;this.occupy(p,s);p.until=this.t+rnd(6,45);return true};
   while(ns<q.staff&&add(true))ns++;while(np<q.pub&&add(false))np++
  }
  occupy(p,s){if(p.spot&&p.spot!==s)p.spot.used=null;s.used=p;p.spot=s;p.state='act';p.act=s.act;p.x=s.x;p.z=s.z;p.y=s.y;p.yaw=s.yaw;if(s.b&&s.f===0)p.room=s.b.rooms[0]||p.room;const sleeper=s.act==='sleep';p.until=this.t+(sleeper?rnd(90,200):p.staff?rnd(18,50):SEATED.has(s.act)?rnd(22,60):rnd(9,24))}
@@ -218,7 +218,8 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
  // Where they stand around a car with the player in it: at the doors, in front, behind, then by the wheels.
  post(p,c){const S=c.W/2+.6,E=c.L/2+.6,posts=[[-S,-.4],[S,-.4],[0,-E],[0,E],[-S,1],[S,1]].map(q=>fromCar(c,...q)).filter(([x,z])=>!this.E.blocked(x,.2,z,.24)),k=this.people.filter(q=>q.state==='hunt').indexOf(p);return posts.length?posts[k%posts.length]:fromCar(c,-S,0)}
  hunt(p,dt){
-  const E=this.E,foe=p.seize||p.foe,pl=foe||E.hide.target(p)||E.rides.target,safe=onGrounds(pl.x,pl.z,E.CELL);p.ch=E.chunkAt(p.x,p.z)||p.ch;
+  // At war most of them guard a place until they notice somebody (war.js).
+  const E=this.E,post=p.post&&!p.alert&&!p.seize&&!p.foe?p.post:null;if(post&&Math.hypot(post.x-p.x,post.z-p.z)<1.3&&!(p.stun>0)&&!(p.aim>0)){p.v=0;p.path=null;p.act='guard';return}const foe=p.seize||p.foe||post,pl=foe||E.hide.target(p)||E.rides.target,safe=onGrounds(pl.x,pl.z,E.CELL);p.ch=E.chunkAt(p.x,p.z)||p.ch;
   const car=this.ownCar(),driving=!foe&&!!E.getVehicle(),inCar=(x,z,r)=>{const[u,v]=toCar(car,x,z);return Math.abs(u)<car.W/2+r&&Math.abs(v)<car.L/2+r};
   if(car&&p.y<1.2&&inCar(p.x,p.z,.3)){const[u,v]=toCar(car,p.x,p.z),X=car.W/2+.31,Z=car.L/2+.31,side=X-Math.abs(u)<Z-Math.abs(v),[x,z]=fromCar(car,side?(u<0?-X:X):u,side?v:v<0?-Z:Z);if(!E.blocked(x,p.y+.02,z,.2)){p.x=x;p.z=z}}
   if(p.stun>0){p.stun-=dt;p.v=0;p.act='flinch';return}p.act='idle';
@@ -236,7 +237,7 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
   const sp=p.speed*(this.rain?.95:1),try1=a=>{const c=Math.cos(a),s=Math.sin(a),ux=gx*c-gz*s,uz=gx*s+gz*c,x=p.x+ux*sp*dt,z=p.z+uz*sp*dt;if(E.blocked(x,p.y+.02,z,.24)||p.up&&E.floorAt(x,z,p.y,p.y)<p.y-.6||car&&p.y<1.2&&inCar(x,z,.29)&&!inCar(p.x,p.z,.29)||onGrounds(x,z,E.CELL,.4)&&!onGrounds(p.x,p.z,E.CELL,.4))return false;p.x=x;p.z=z;p.yaw+=angle(Math.atan2(ux,uz)-p.yaw)*Math.min(1,dt*9);return true};
   // From soldiers they keep some distance, and shoot.
   if(p.seize&&d<1.3){p.v=0;p.path=null;p.act='kneel';p.yaw+=angle(Math.atan2(foe.x-p.x,foe.z-p.z)-p.yaw)*Math.min(1,dt*9);return}
-  if(foe&&!p.seize&&!detour&&!p.ride&&d<9&&E.clear(p.x,p.y+1.4,p.z,foe.x,foe.y+1.2,foe.z)){p.v=0;p.path=null;p.act='aim';p.yaw+=angle(Math.atan2(foe.x-p.x,foe.z-p.z)-p.yaw)*Math.min(1,dt*9);return}
+  if(foe&&!post&&!p.seize&&!detour&&!p.ride&&d<9&&E.clear(p.x,p.y+1.4,p.z,foe.x,foe.y+1.2,foe.z)){p.v=0;p.path=null;p.act='aim';p.yaw+=angle(Math.atan2(foe.x-p.x,foe.z-p.z)-p.yaw)*Math.min(1,dt*9);return}
   p.v=0;if(d>(detour||driving||p.ride?.2:.9))for(const a of[0,.5,-.5,1,-1,1.5,-1.5,2.2,-2.2].map(a=>a*(p.seed>50?-1:1)))if(try1(a)){p.v=sp;break}
   p.ph+=p.v*dt*TAU/(2.3*p.scale);if(!p.up){const g=this.groundAt(p);p.y+=(g-p.y)*Math.min(1,dt*14)}
  }
@@ -245,7 +246,7 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
  describe(p){if(p.soldier)return p.state==='cell'?'In prison':p.state==='captive'?'Under arrest':p.role;if(p.state==='down')return p.killed?'Dead':'Out cold';if(p.role)return p.role;const V={cook:'Cooking',eat:'Having a meal',tv:'Watching TV',sleep:'Asleep',read:'Reading',type:'Working',shelf:'Browsing',run:'Working out',dance:'Dancing',yoga:'Practising yoga',look:'Admiring the art',drink:'Having a drink',wash:'Washing up',phone:'On the phone',phoneSit:'On the phone',play:'Gaming',chat:'Chatting',chatSit:'Chatting',wait:'Waiting',photo:'Sightseeing',order:'Ordering',swing:'Playing',play2:'Playing',kneel:'Playing',pool:'Playing pool',paint:'Painting',write:'Studying',curl:'Working out',lift:'Working out',piano:'Playing piano',cycle:'Riding a bicycle',browse:'Browsing',listen:'Listening to the mayor',clap:'Applauding',cheer:'Cheering',watch:'Watching the show'};if(p.state==='act'&&V[p.act])return V[p.act];return p.dog?'Walking the dog':p.state==='walk'&&p.spot?.b?'Heading to '+USES[p.spot.b.use].label.toLowerCase():'Out for a walk'}
  // Damage and repairs on this block are talked about, but not by those who work on them.
  news(p){const E=this.E,k=p.ch?.key;if(p.works||p.mayor||!k||Math.random()<.45)return null;return(E.removed.get(k)?.size||0)>5?LINES.fell:E.crew?.mended.get(k)>this.t-240?LINES.mended:null}
- talk(p){if(p.soldier)return this.E.squad.talk(p);const L=p.fear>0?LINES.flee:p.podium?LINES.podium:p.site?LINES['Site guard']:p.patrol?LINES.patrol:p.guard?p.room?.b.use==='cityhall'?LINES.hallWarden:p.room?.b.use==='prison'?LINES.prisonWarden:LINES.bankWarden:this.news(p)||LINES[p.role]||(p.state==='act'&&LINES[p.act])||(p.room&&this.homely(p.room.b.use)&&LINES.home)||(p.dog&&LINES.walkDog)||(this.rain&&LINES.rain)||(this.hour>21||this.hour<5?LINES.night:LINES.any);if(p.act!=='sleep')p.talk=p.mayor?6:3.2;return{name:p.name,what:this.describe(p),line:p.mayor?L[(p.said=(p.said??-1)+1)%L.length]:pick(L)}}
+ talk(p){if(p.soldier)return this.E.squad.talk(p);const L=p.fear>0?LINES.flee:p.podium?LINES.podium:p.site?LINES['Site guard']:p.patrol?LINES.patrol:p.general?LINES.general:p.guard?p.room?.b.use==='camp'?LINES.campWarden:p.room?.b.use==='cityhall'?LINES.hallWarden:p.room?.b.use==='prison'?LINES.prisonWarden:LINES.bankWarden:p.role==='Resistance'||this.E.reign?.on&&!p.staff&&Math.random()<.45?LINES.ruled:this.news(p)||LINES[p.role]||(p.state==='act'&&LINES[p.act])||(p.room&&this.homely(p.room.b.use)&&LINES.home)||(p.dog&&LINES.walkDog)||(this.rain&&LINES.rain)||(this.hour>21||this.hour<5?LINES.night:LINES.any);if(p.act!=='sleep')p.talk=p.mayor?6:3.2;return{name:p.name,what:this.describe(p),line:p.mayor?L[(p.said=(p.said??-1)+1)%L.length]:pick(L)}}
  // ---------- Traffic ----------
  // c.pull: how far they have moved over for a siren.
  lane(c){const C=this.E.CELL,r=(c.line+.5)*C,o=1.75+(c.pull||0);if(c.axis==='z'){c.x=r-c.dir*o;c.z=c.s;c.yaw=c.dir<0?0:Math.PI}else{c.x=c.s;c.z=r+c.dir*o;c.yaw=c.dir>0?-Math.PI/2:Math.PI/2}this.climb(c)}
@@ -302,7 +303,7 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
  // ---------- Drivers who are shot at ----------
  // They stop, jump out and run. The car stays where it is, and anybody can take it. Out in a river valley there is nowhere to run, so they step on it.
  bail(c){
-  if(c.wagon)this.E.capture.struck(c);if(c.bail||c.unit||c.works||c.empty)return false;if(c.way){c.cruise=Math.min(19,c.cruise*1.6);return false}
+  if(c.wagon)this.E.capture.struck(c);if(c.bail||c.unit||c.works||c.empty||c.enemy)return false;if(c.way){c.cruise=Math.min(19,c.cruise*1.6);return false}
   c.bail={t:0,left:c.type==='bus'?5:1+(Math.random()<(c.type==='taxi'?.7:.35)?1:0),out:0};c.pull=0;delete c.off;return true
  }
  halt(c,dt){
@@ -323,7 +324,7 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
  // ---------- Frame ----------
  update(dt,hour,rain,live){
   this.t+=dt;this.hour=hour;this.rain=rain;const E=this.E,pl=E.player,det=[...E.chunks.values()].filter(c=>c.detail&&!c.l.estate&&!c.l.valley);
-  const target=Math.round((hour>7&&hour<20?72:hour>=20&&hour<23?50:hour>=5&&hour<=7?34:20)*(rain?.6:1)),flow=this.cars.filter(c=>!c.unit&&!c.way&&!c.empty).length,cars=Math.round((hour>6.5&&hour<21?30:hour>=21&&hour<24?18:9)*(E.lowQuality()?.6:1));
+  const target=Math.round((hour>7&&hour<20?72:hour>=20&&hour<23?50:hour>=5&&hour<=7?34:20)*(rain?.6:1)*(this.E.atWar?.45:1)),flow=this.cars.filter(c=>!c.unit&&!c.way&&!c.empty).length,cars=Math.round((this.E.atWar?.35:1)*(hour>6.5&&hour<21?30:hour>=21&&hour<24?18:9)*(E.lowQuality()?.6:1));
   // Fill the streets at once when the game starts in them. Coming down from the embassy they fill up ahead of the player instead.
   if(!this.primed&&onGrounds(pl.x,pl.z,E.CELL))this.primed=true;if(!this.primed&&det.length>=4){this.primed=true;for(let i=0;i<110&&this.cars.length<cars;i++)this.spawnCar(true);for(let i=0;i<target;i++)this.spawnPed(det,true)}
   if((this.slow-=dt)<=0){this.slow=.5;let out=0;for(const p of this.people.slice()){if(p.soldier)continue;if(!p.room&&!p.staff&&!p.still)out++;if(p.dist>98||p.room?.gone||p.leaving&&p.state!=='down'&&p.dist>10&&!this.inView(p))this.remove(p)}

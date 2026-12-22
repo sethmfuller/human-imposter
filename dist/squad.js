@@ -7,6 +7,7 @@ import {SOLDIER,SERGEANT} from './resident.js';
 import {aimChance} from './pursuit.js';
 import {MARKS,BOARD,PAD} from './basement.js';
 import {TEAMS,CAP,LIFTED,place,missing,clearOf} from './teams.js';
+import {CROWDED} from './campaign.js';
 import {LIFT,CHAMBER,CELL} from './ground.js';
 import {BLEED} from './capture.js';
 
@@ -14,7 +15,7 @@ const TAU=Math.PI*2,rnd=(a,b)=>a+Math.random()*(b-a),angle=a=>Math.atan2(Math.si
 const full=p=>TEAMS[p.team].hp[p.leader?0:1];
 const SEE=32,LEASH=13,WOUND=14,DOWNED=3,GAP=.11,AIM=.7,TOUGH=9; // metres a soldier sees; how far from the player they stop to fight; a warden's bullet; bullets that take a warden out; seconds between rounds; a warden's aim; bullets until a crew leaves its car
 // A police car, or a wagon with prisoners; people have a unit too, the car they stand beside.
-const isCar=q=>q.unit===true||!!q.wagon;
+const isCar=q=>q.unit===true||!!q.wagon||!!q.enemy;
 const CRUMB=1.2,TRAIL=160; // metres between two points of the player's trail, and how many are kept
 // The place for number i beside somebody at (x, z) who heads towards yaw (as the player's: 0 is north, -z).
 export function slot(i,x,z,yaw){const[r,b]=place(i),s=Math.sin(yaw),c=Math.cos(yaw);return[x+c*r+s*b,z-s*r+c*b]}
@@ -83,15 +84,15 @@ export class Squad{
  // by: the squad that answers.
  say(kind,urgent=true,by=null){const p=(by===null?null:this.up.find(p=>p.team===by))||this.chief||this.up[0];if(!p||!urgent&&this.hush>0)return;this.hush=6;p.talk=2.6;this.E.sound('radio');this.E.caption({name:p.name,what:'Radio',line:pick(p.leader&&VOICE[TEAMS[p.team].id]?.[kind]||SAY[kind])},3.6)}
  // ---------- Arriving ----------
- missing(){const C=this.E.capture;return missing(this.members,C.army.found,TEAMS.map(t=>t.leader).filter(n=>C.gone(n)))}
+ missing(){const C=this.E.capture;return missing([...this.members,...this.E.battle.absent],C.army.found,TEAMS.map(t=>t.leader).filter(n=>C.gone(n)),this.E.war.limit(CAP))}
  // A free number for somebody who joins, or -1. Numbers only tell places apart; the name is who somebody is.
  room(used=[]){for(let i=0;i<CAP;i++)if(!this.members.some(p=>p.no===i)&&!used.includes(i))return i;return-1}
  sort(){this.members.sort((a,b)=>a.team-b.team||!!b.leader-!!a.leader||a.no-b.no)}
  away(){return this.up.filter(p=>!this.E.basement.inside(p)&&!this.E.basement.riding(p))}
- beamHint(){if(this.due>0)return null;if(this.E.capture.away)return'Your soldiers are at the prison';const n=this.missing().length;return n&&!this.members.length?'E · Beam in your soldiers':n?'E · Beam in '+n+(n===1?' soldier':' more soldiers'):this.away().length?'E · Call everybody back here':'Everybody is here'}
+ beamHint(){if(this.due>0)return null;if(this.E.capture.away)return'Your soldiers are at the prison';const L=this.missing(),n=this.E.war.phase==='war'?L.filter(q=>q.leader).length+Math.min(this.E.war.reserve,L.filter(q=>!q.leader).length):L.length;return n&&!this.members.length?'E · Beam in your soldiers':n?'E · Beam in '+n+(n===1?' soldier':' more soldiers'):this.E.war.shield&&this.members.length>=CROWDED?'The shield lets nobody else through':this.away().length?'E · Call everybody back here':'Everybody is here'}
  // Empty places are filled, and whoever is somewhere else comes back through the light.
  call(){
-  if(this.due>0||this.E.capture.away)return;const E=this.E,first=!this.members.length,n=this.missing(),gone=this.away(),back=gone.map(p=>{E.basement.column(p.x,p.y,p.z,()=>{},14);const o={hp:p.hp,q:{name:p.name,leader:p.leader,team:p.team}};this.drop(p);return o}),all=[...n.map(q=>({q})),...back].sort((a,b)=>a.q.team-b.q.team||!!b.q.leader-!!a.q.leader);
+  if(this.due>0||this.E.capture.away)return;const E=this.E,first=!this.members.length;let n=this.missing();if(E.war.phase==='war'){let k=E.war.reserve;n=n.filter(q=>q.leader||k-->0);E.war.reserve-=n.filter(q=>!q.leader).length;E.saveWar()}const gone=this.away(),back=gone.map(p=>{E.basement.column(p.x,p.y,p.z,()=>{},14);const o={hp:p.hp,q:{name:p.name,leader:p.leader,team:p.team}};this.drop(p);return o}),all=[...n.map(q=>({q})),...back].sort((a,b)=>a.q.team-b.q.team||!!b.q.leader-!!a.q.leader);
   if(!all.length){E.notify('Everybody is here.');return}this.bring(all,first&&all[0].q.team===0&&all[0].q.leader?'hello':n.length?'more':'back');E.sound('set')
  }
  bring(all,word){
@@ -120,7 +121,7 @@ export class Squad{
  }
  set(o){for(const p of this.picked)Object.assign(p,{path:null,re:0,crumb:-1});for(const i of this.sel<0?this.teams:[this.sel])this.orders[i]={...o};this.render()}
  // t: {who, x, y, z}: somebody to attack, or a place to take.
- send(t){if(!this.chief){this.E.notify('That squad is not here');return}this.set({kind:'attack',...t,quiet:0});this.say(t.who?'attack':'move')}
+ send(t){if(!this.chief){this.E.notify('That squad is not here');return}this.set({kind:'attack',place:this.E.battle.placeAt(t.x,t.z),...t,quiet:0});this.say(t.who?'attack':'move')}
  // What the player points at: a warden, a police car, or a place.
  aimed(){
   const E=this.E,W=E.weapons;W.eye();const o=W.o.clone(),d=W.d.clone(),see=(x,y,z)=>{const dx=x-o.x,dy=y-o.y,dz=z-o.z,l=Math.hypot(dx,dy,dz)||1;return{l,c:(dx*d.x+dy*d.y+dz*d.z)/l}};const off=q=>q.l*Math.sqrt(Math.max(0,1-q.c*q.c));let best=null,s=.978,civil=null,cs=0;
@@ -140,18 +141,18 @@ export class Squad{
  fallen(p){if(p.fetched)return;p.fetched=true;this.E.basement.column(p.x,p.y,p.z,()=>this.drop(p),12)}
  // ---------- Sight ----------
  sees(p,q){const E=this.E,h=isCar(q)?.95:1.2;return E.clear(p.x,p.y+1.38,p.z,q.x,(q.y||0)+h,q.z)}
- lives(q){return q&&(q.wagon?this.E.capture.moving(q):isCar(q)?q.crew.length>0&&!q.leaving&&this.E.life.cars.includes(q):!q.dead&&q.state!=='down'&&!q.leaving)}
+ lives(q){return q&&(q.enemy?this.E.life.cars.includes(q)&&!q.wreck:q.wagon?this.E.capture.moving(q):isCar(q)?q.crew.length>0&&!q.leaving&&this.E.life.cars.includes(q):!q.dead&&q.state!=='down'&&!q.leaving)}
  // Everybody they may shoot at. Wardens who only stand guard are left alone until somebody says otherwise.
- enemies(){const E=this.E,O=this.orders.filter((o,i)=>o.kind==='attack'&&this.teams.includes(i)),told=q=>O.some(o=>o.who===q);return[...E.life.people.filter(p=>p.warden&&this.lives(p)&&(p.state==='hunt'||p.state==='escort'||told(p)||this.fought&&O.some(o=>Math.hypot(p.x-o.x,p.z-o.z)<20))),...E.life.cars.filter(c=>(c.unit||c.wagon)&&this.lives(c)&&(c.siren||c.wagon||told(c)))]}
+ enemies(){const E=this.E,O=this.orders.filter((o,i)=>o.kind==='attack'&&this.teams.includes(i)),told=q=>O.some(o=>o.who===q);return[...E.life.people.filter(p=>p.warden&&this.lives(p)&&(p.state==='hunt'||p.state==='escort'||told(p)||this.fought&&O.some(o=>Math.hypot(p.x-o.x,p.z-o.z)<20))),...E.life.cars.filter(c=>(c.unit||c.wagon||c.enemy)&&this.lives(c)&&(c.siren||c.wagon||c.enemy||told(c)))]}
  look(){
   const E=this.E,foes=this.enemies(),L=this.up,pl=E.player;
-  for(const p of L){const mine=this.of(p),range=mine.kind==='attack'?SEE+8:SEE;p.cared=L.some(q=>TEAMS[q.team].doctor&&Math.hypot(q.x-p.x,q.z-p.z)<8);const list=onGrounds(p.x,p.z,CELL)||p.unarmed?[]:foes.map(q=>({q,d:Math.hypot(q.x-p.x,q.z-p.z)})).filter(o=>o.d<range).sort((a,b)=>a.d-b.d).slice(0,6);for(const o of list)o.seen=this.sees(p,o.q);p.target=choose(list,p.target,mine.who);p.seen=!!p.target}
+  for(const p of L){const mine=this.of(p),range=mine.kind==='attack'?SEE+8:SEE;p.cared=L.some(q=>TEAMS[q.team].doctor&&Math.hypot(q.x-p.x,q.z-p.z)<8);const list=onGrounds(p.x,p.z,CELL)||p.unarmed?[]:foes.filter(q=>!q.enemy||TEAMS[p.team].rocket).map(q=>({q,d:Math.hypot(q.x-p.x,q.z-p.z)})).filter(o=>o.d<range).sort((a,b)=>a.d-b.d).slice(0,6);for(const o of list)o.seen=this.sees(p,o.q);p.target=choose(list,p.target,mine.who);p.seen=!!p.target}
   if(L.some(p=>p.target)){if(this.quiet>8&&this.met!==true){this.say('contact',false)}this.met=true;this.quiet=0}
   // Wardens turn on the soldiers they can see.
   for(const w of E.life.people)if(w.warden){if(w.state!=='hunt'||w.ride){w.foe=null;continue}
    const list=L.filter(q=>!onGrounds(q.x,q.z,CELL)&&!E.basement.inside(q)&&Math.abs(q.y-w.y)<5).map(q=>({q,d:Math.max(.1,Math.hypot(q.x-w.x,q.z-w.z)-TEAMS[q.team].draw)})).filter(o=>o.d<26);for(const o of list)o.seen=this.sees(w,o.q);const was=w.foe;w.foe=rival(list,Math.hypot(pl.x-w.x,pl.z-w.z)+1);if(was&&!w.foe)w.aim=0;
    // Without a story nobody is after the player: once the soldiers are gone, they give up.
-   if(!E.cover.story){w.bored=w.foe?0:(w.bored||0)+.4;if(w.bored>8){w.bored=0;E.life.dismiss(w)}}}
+   if(!E.cover.story&&!E.atWar){w.bored=w.foe?0:(w.bored||0)+.4;if(w.bored>8){w.bored=0;E.life.dismiss(w)}}}
  }
  // Whether there is a fight around the player, which nobody forgets just because the player hides.
  get fighting(){const pl=this.E.player;return this.quiet<3&&this.up.some(p=>p.target&&Math.hypot(p.x-pl.x,p.z-pl.z)<45)}
@@ -165,7 +166,7 @@ export class Squad{
  fire(p){
   const E=this.E,t=p.target,d=Math.hypot(t.x-p.x,t.z-p.z),y=p.y+1.38,x=p.x+Math.sin(p.yaw)*.75,z=p.z+Math.cos(p.yaw)*.75,hit=Math.random()<aimChance(d,0)*TEAMS[p.team].aim,near=E.nearness(p.x,p.z);
   if(p.burst%2===0||p.dist<12)E.sound('mg',.55*near);this.loud(p);const got=E.weapons.incoming(x,y,z,t.x,(t.y||0)+(isCar(t)?.95:1.2),t.z,hit,0x9fe0ff);
-  if(t.wagon){if(got)E.capture.struck(t);return}if(isCar(t)){t.pounded=(t.pounded||0)+1;if(t.pounded>=TOUGH&&t.crew.length){t.pounded=0;t.v=0;E.pursuit.alight(t)}return}
+  if(t.wagon){if(got)E.capture.struck(t);return}if(t.enemy)return;if(isCar(t)){t.pounded=(t.pounded||0)+1;if(t.pounded>=TOUGH&&t.crew.length){t.pounded=0;t.v=0;E.pursuit.alight(t)}return}
   if(!got)return;t.shots=(t.shots||0)+1;if(t.shots>=DOWNED){E.life.down(t,p.x,p.z,1.6);p.target=null}else{t.stun=Math.max(t.stun||0,.28);E.puff(t.x,t.y+1.2,t.z,.22,1)}
  }
  // A rocket, if nobody of ours is close to where it lands.
@@ -205,7 +206,7 @@ export class Squad{
   }
   // From one block to the next across the street: to the edge of this one, over the road, and in again.
   const ch=E.chunkAt(p.x,p.z);if(!ch?.detail||ch.l.estate||ch.l.valley||p.y>1||p.y<-.5)return;const R=20.4,fit=(v,c)=>Math.max(c-R,Math.min(c+R,v)),L=ch.l,to=E.chunkAt(g.x,g.z);let gx=g.x,gz=g.z;
-  if(to!==ch){const dx=g.x-L.x,dz=g.z-L.z,ex=fit(g.x,L.x),ez=fit(g.z,L.z),out=Math.abs(p.x-L.x)>R-.6||Math.abs(p.z-L.z)>R-.6;if(out&&Math.hypot(p.x-ex,p.z-ez)<1.6){const X=Math.abs(dx)>Math.abs(dz)?L.x+Math.sign(dx)*CELL:L.x,Z=Math.abs(dx)>Math.abs(dz)?L.z:L.z+Math.sign(dz)*CELL;p.path=[[fit(p.x,X),fit(p.z,Z)]];p.i=0;return}gx=ex;gz=ez}
+  if(to!==ch){const dx=g.x-L.x,dz=g.z-L.z,ex=fit(g.x,L.x),ez=fit(g.z,L.z),out=Math.abs(p.x-L.x)>R-.6||Math.abs(p.z-L.z)>R-.6;const wide=Math.abs(dx)>Math.abs(dz),road=(wide?(p.x-L.x)*Math.sign(dx):(p.z-L.z)*Math.sign(dz))>R+.6;/* already on the road: on, not back */if(road||out&&Math.hypot(p.x-ex,p.z-ez)<1.6){const X=Math.abs(dx)>Math.abs(dz)?L.x+Math.sign(dx)*CELL:L.x,Z=Math.abs(dx)>Math.abs(dz)?L.z:L.z+Math.sign(dz)*CELL;p.path=[[fit(p.x,X),fit(p.z,Z)]];p.i=0;return}gx=ex;gz=ez}
   if(Math.abs(p.x-L.x)>21||Math.abs(p.z-L.z)>21){p.path=[[fit(p.x,L.x),fit(p.z,L.z)]];p.i=0;return}
   // Something on the road beside this block: to the kerb, and then straight on.
   const kerb=to===ch&&(Math.abs(gx-L.x)>R||Math.abs(gz-L.z)>R);if(kerb){gx=fit(gx,L.x);gz=fit(gz,L.z)}
@@ -267,7 +268,7 @@ export class Squad{
   p.ph+=p.v*dt*TAU/((p.v>3.4?2.3:1.42)*p.scale);
   if(!hold){const f=E.floorAt(p.x,p.z,p.y,p.y);if(p.y>f+.35){p.vy-=17*dt;p.y=Math.max(f,p.y+p.vy*dt);if(p.y===f)p.vy=0}else{p.vy=0;p.y+=(f-p.y)*Math.min(1,dt*14)}}
  }
- talk(p){if(p.state!=='squad')return this.E.capture.talk(p);this.E.sound('radio');return{name:p.name,what:p.role,line:pick(p.leader?VOICE[TEAMS[p.team].id]?.follow||TALK.leader:TALK.trooper)}}
+ talk(p){if(p.state!=='squad')return this.E.capture.talk(p);const said=this.E.reign.talk(p);if(said){this.E.sound('radio');return said}this.E.sound('radio');return{name:p.name,what:p.role,line:pick(p.leader?VOICE[TEAMS[p.team].id]?.follow||TALK.leader:TALK.trooper)}}
  // ---------- Frame ----------
  track(){
   const E=this.E,pl=E.player,T=this.trail,c=T.at(-1),d=c?Math.hypot(c.x-pl.x,c.z-pl.z,(c.y-pl.y)*1.5):9;if(!pl.grounded&&!E.getVehicle())return;
@@ -282,8 +283,8 @@ export class Squad{
   if(this.met&&this.quiet>5){this.met=false;this.fought=false;if(!this.orders.some(o=>o.kind==='attack'))this.say('quiet',false)}
   this.orders.forEach((o,i)=>{
    if(o.kind!=='attack')return;const L=this.up.filter(p=>p.team===i),c=L[0];if(!c)return;
-   if(o.who){if(this.lives(o.who)){o.x=o.who.x;o.y=o.who.y||0;o.z=o.who.z;o.quiet=0}else if(!L.some(p=>p.target)&&(o.quiet+=dt)>2.5){this.orders[i]=o.far?{kind:'hold',x:c.x,y:c.y,z:c.z,yaw:0}:{kind:'follow'};this.say('clear',true,i)}}
-   else if(Math.hypot(c.x-o.x,c.z-o.z)<3.5&&!L.some(p=>p.target)&&(o.quiet+=dt)>1.2){this.orders[i]={kind:'hold',x:o.x,y:o.y,z:o.z,yaw:Math.atan2(-(o.x-E.player.x),-(o.z-E.player.z))};this.say('there',true,i)}
+   if(o.who){if(this.lives(o.who)){o.x=o.who.x;o.y=o.who.y||0;o.z=o.who.z;o.quiet=0}else if(!L.some(p=>p.target)&&(o.quiet+=dt)>2.5){if(this.E.battle.hunt(o,c))return;this.orders[i]=o.far?{kind:'hold',x:c.x,y:c.y,z:c.z,yaw:0}:{kind:'follow'};this.say('clear',true,i)}}
+   else if(Math.hypot(c.x-o.x,c.z-o.z)<3.5&&!L.some(p=>p.target)&&(o.quiet+=dt)>1.2){if(this.E.battle.hunt(o,c))return;this.orders[i]={kind:'hold',x:o.x,y:o.y,z:o.z,yaw:Math.atan2(-(o.x-E.player.x),-(o.z-E.player.z))};this.say('there',true,i)}
   });
   const at=this.order.kind==='follow'?null:this.order;this.ring.visible=!!at&&!E.getVehicle();if(at){const k=1+Math.sin(E.life.t*4)*.08,r=(at.who?.7:.9)*k;this.ring.position.set(at.x,at.y+.06,at.z);this.ring.scale.set(r,1,r);this.ring.material.color.setHex(at.kind==='attack'?0xff7a4a:0x4fc0ff)}
   if((this.paint=(this.paint||0)-dt)<=0){this.paint=.25;this.render()}

@@ -149,17 +149,22 @@ export class Weapons {
         this.rockets.push({ m, fire, p: this.o.clone(), d: this.d.clone(), off, gone: 0, v: ROCKET_SPEED[0], puff: 0 }); E.puff(at.x, at.y, at.z, .8, 4); if (!this.calm) this.shake = Math.max(this.shake, .35);
         E.cover.event('shot', pl.x, pl.z); E.life.scare(pl.x, pl.z, 24); this.unsaved = .5; this.render()
     }
+    // The gun of a tank the player drives: straight ahead, at whatever stands there.
+    shell(v) {
+        if (this.reload > 0) return; this.reload = 2.2; const E = this.E, [h, z] = VEHICLES[v.type].gun, s = Math.sin(v.yaw), c = Math.cos(v.yaw), y = (v.y || 0) + h, a = [v.x + s * z, y, v.z + c * z]; if (!this.calm) this.shake = Math.max(this.shake, .6);
+        this.flash(V(...a), 0xffd08a, 1.6, .14); E.puff(a[0], a[1], a[2], 1.4, 7); v.speed -= 1.6; this.rocketFrom(a, [a[0] - s * 40, y - 1.2, a[2] - c * 40], 1); E.cover.event('shot', v.x, v.z); E.life.scare(v.x, v.z, 40)
+    }
     // A soldier's rocket: from one place to another, both [x, y, z].
-    rocketFrom(a, b, loud) {
+    rocketFrom(a, b, loud, hostile = false) {
         const E = this.E, p = V(...a), d = V(...b).sub(p).normalize(), m = new THREE.Group(), body = new THREE.Mesh(this.rocketGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6 })), fire = new THREE.Mesh(E.geo.ball, new THREE.MeshBasicMaterial({ color: 0xffa53a, transparent: true, opacity: .9, depthWrite: false, blending: THREE.AdditiveBlending })); fire.position.z = .42; m.add(body, fire);
-        m.position.copy(p); m.lookAt(p.clone().sub(d)); E.scene.add(m); E.sound('rocket', loud); E.puff(p.x, p.y, p.z, .8, 4); this.rockets.push({ m, fire, p, d, off: V(0, 0, 0), gone: 0, v: ROCKET_SPEED[0], puff: 0 })
+        m.position.copy(p); m.lookAt(p.clone().sub(d)); E.scene.add(m); E.sound('rocket', loud); E.puff(p.x, p.y, p.z, .8, 4); this.rockets.push({ m, fire, p, d, off: V(0, 0, 0), gone: 0, v: ROCKET_SPEED[0], puff: 0, hostile })
     }
     fly(r, dt) {
         const E = this.E; r.v = Math.min(ROCKET_SPEED[1], r.v + 90 * dt); const step = r.v * dt; let t = Math.min(this.cast(r.p, r.d, step)?.t ?? step, this.traffic(r.p, r.d, step));
         for (const p of E.life.people) if (p.state !== 'down' && !p.soldier) { const q = E.rayAABB(bodyBox(p, E.life.seated(p)), r.p, r.d, t); if (q !== null && q < t) t = q }
         r.p.addScaledVector(r.d, t); r.gone += t; r.m.position.copy(r.p).addScaledVector(r.off, Math.max(0, 1 - r.gone / 14)); if (r.gone < 1.1) r.m.position.addScaledVector(r.d, 1.1 - r.gone); r.m.rotateZ(dt * 9); r.fire.scale.z = .4 + Math.random() * .3;
         if ((r.puff -= dt) <= 0) { r.puff = .035; E.puff(r.m.position.x, r.m.position.y, r.m.position.z, .35, 1) }
-        if (t >= step && r.gone < ROCKET_RANGE) return; this.rockets.splice(this.rockets.indexOf(r), 1); this.discard(r.m); this.detonate(r.p.addScaledVector(r.d, -.08), ROCKET_BLAST, 'The rocket went off')
+        if (t >= step && r.gone < ROCKET_RANGE) return; this.rockets.splice(this.rockets.indexOf(r), 1); this.discard(r.m); this.detonate(r.p.addScaledVector(r.d, -.08), ROCKET_BLAST, r.hostile ? '' : 'The rocket went off', r.hostile)
     }
     bullet(sound, wait, spread = 0) {
         const E = this.E, hit = this.inSights(spread), pl = E.player, heard = !spread || this.noise <= 0; this.wait = wait; this.kick = 1; E.sound(sound); if (heard) this.noise = NOISE;
@@ -205,17 +210,17 @@ export class Weapons {
     // ---------- Explosions ----------
     discard(m) { this.E.scene.remove(m); this.dispose(m) }
     explode(c) { this.discard(c.m); this.detonate(c.m.position.clone(), BLAST, 'The charge went off') }
-    // r: metres within which pieces and people are hit. what: said when nothing was.
-    detonate(q, r, what) {
+    // r: metres within which pieces and people are hit. what: said when nothing was. hostile: fired by one of their tanks, which wounds soldiers instead of killing them, and hurts the player.
+    detonate(q, r, what, hostile = false) {
         const E = this.E;
         const far = E.camera.position.distanceTo(q); E.sound('boom', Math.max(.2, 1 / (1 + (far / 40) ** 2))); if (!this.calm) this.shake = Math.max(this.shake, Math.min(1, 9 / Math.max(6, far)));
         this.flash(q, 0xfff0c0, 2.6, .16); this.flash(q, 0xff8a2a, 4.6, .42); for (let i = 0; i < 5; i++)this.flash(q.clone().add(V((Math.random() - .5) * 4, Math.random() * 2.6, (Math.random() - .5) * 4)), i % 2 ? 0xffb44a : 0xe8501c, 1.4 + Math.random() * 1.5, .30 + Math.random() * .3);
         E.ring(q); E.puff(q.x, q.y + .6, q.z, 6, 14);
-        let n = 0; for (const p of E.life.people.slice()) if (p.state !== 'down' && Math.hypot(p.x - q.x, p.y + .9 - q.y, p.z - q.z) < r) { if (p.soldier) { E.squad.hurt(p, 60, q.x, q.z, true); continue } E.life.down(p, q.x, q.z, 4); n++ }
-        for (const v of E.life.cars.slice()) if (Math.hypot(v.x - q.x, v.z - q.z) < r * .75 && q.y - (v.y || 0) < 4 && q.y - (v.y || 0) > -2) { E.life.cars.splice(E.life.cars.indexOf(v), 1); E.fragment({ x: v.x, y: (v.y || 0) + .8, z: v.z, w: v.W, h: 1.3, d: v.L, color: v.color.getHex() }, 12); E.puff(v.x, (v.y || 0) + 1, v.z, 3, 5) }
+        let n = 0; for (const p of E.life.people.slice()) if (p.state !== 'down' && Math.hypot(p.x - q.x, p.y + .9 - q.y, p.z - q.z) < r) { if (p.soldier) { E.squad.hurt(p, hostile ? 45 : 60, q.x, q.z, !hostile); continue } E.life.down(p, q.x, q.z, 4); n++ }
+        for (const v of E.life.cars.slice()) if (Math.hypot(v.x - q.x, v.z - q.z) < r * .75 && q.y - (v.y || 0) < 4 && q.y - (v.y || 0) > -2) { if (v.armor > 1) { v.armor--; E.notify('The tank is hit. Once more!'); continue } if (v.enemy) E.notify('Tank destroyed'); E.life.cars.splice(E.life.cars.indexOf(v), 1); E.fragment({ x: v.x, y: (v.y || 0) + .8, z: v.z, w: v.W, h: 1.3, d: v.L, color: v.color.getHex() }, 12); E.puff(v.x, (v.y || 0) + 1, v.z, 3, 5) }
         // The player may have driven far enough for the block to unload. Its damage waits until it is loaded again.
         const cut = E.chunkAt(q.x, q.z)?.detail ? this.wreck(q, r) : (this.late.push({ q, r }), 0); E.physics.blast(q, r);
-        E.cover.event('destroy', q.x, q.z); E.life.scare(q.x, q.z, 34); E.notify(cut || n ? [cut && cut + ' pieces destroyed', n && n + (n === 1 ? ' resident' : ' residents') + ' out cold'].filter(Boolean).join(' · ') : what)
+        E.cover.event('destroy', q.x, q.z); E.life.scare(q.x, q.z, 34); if (hostile) { const pl = E.player, d = Math.hypot(pl.x - q.x, pl.y + .9 - q.y, pl.z - q.z); if (d < r + 1.5) E.pursuit.hurt((E.getVehicle() ? 14 : 34) * (1 - d / (r + 1.5)) + 4, 'shell'); return } E.notify(cut || n ? [cut && cut + ' pieces destroyed', n && n + (n === 1 ? ' resident' : ' residents') + ' out cold'].filter(Boolean).join(' · ') : what)
     }
     // Money survives a blast, so a vault can be blown open. In the subway the ground keeps a blast from the city above.
     wreck(q, r, show = true) {
