@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {Cover,OFFENCES,shuffled} from '../dist/infiltration.js';
 import {CUSTOMS,MISSIONS,missionAt,alienName,LINES} from '../dist/culture.js';
 import {USES,assignUse} from '../dist/purposes.js';
-import {BLOCK,buildEmbassy,embassyLayout,embassySpawn} from '../dist/embassy.js';
+import {Supply,MAX_CHARGES} from '../dist/weapons.js';
+import {onGrounds,gatePost,around,BLOCK,buildEmbassy,embassyLayout,embassySpawn} from '../dist/embassy.js';
 
 const run=(c,s,...a)=>{let r=null;for(let t=0;t<s;t+=.1)r=c.tick(.1,...a)||r;return r};
 test('offences only count when somebody is watching',()=>{const c=new Cover();run(c,20,0,['run']);assert.equal(c.value,0);run(c,3,2,['run']);assert.ok(c.value>10)});
@@ -31,3 +32,8 @@ function embassy(){
 test('every embassy piece has its own name, so saved damage survives changes to the building',()=>{const c=embassy(),ids=c.parts.map(p=>p.id);assert.equal(new Set(ids).size,ids.length);assert.ok(ids.every(i=>i.startsWith(BLOCK.key+':embassy/')))});
 test('the player starts inside the embassy with room to stand',()=>{const c=embassy(),s=embassySpawn(54),b=c.buildings[0];assert.ok(Math.abs(s.x-b.x)<b.w/2&&Math.abs(s.z-b.z)<b.d/2);assert.deepEqual(c.colliders.filter(q=>s.x+.6>q.minX&&s.x-.6<q.maxX&&s.z+.6>q.minZ&&s.z-.6<q.maxZ&&q.minY<s.y+1.8&&q.maxY>s.y+.1),[])});
 test('embassy furniture does not overlap walls or other furniture',()=>{const s=embassy().buildings[0].parts.filter(p=>p.solid),e=.02;for(const[i,a]of s.entries())for(const b of s.slice(i+1))if([a,b].some(p=>p.id.match(/embassy\/(hall|office|quarters|bath|briefing|lounge|operations)\./)))assert.ok(a.maxX<=b.minX+e||b.maxX<=a.minX+e||a.maxZ<=b.minZ+e||b.maxZ<=a.minZ+e||a.maxY<=b.minY+e||b.maxY<=a.minY+e,a.id+' overlaps '+b.id)});
+
+test('charges run out and only a refill brings them back',()=>{const s=new Supply();for(let i=0;i<MAX_CHARGES;i++)assert.ok(s.take());assert.equal(s.take(),false);assert.equal(s.left,0);assert.equal(s.refill(),MAX_CHARGES);assert.ok(s.full)});
+test('saved charges are restored, and saves without them start full',()=>{assert.equal(new Supply(2).left,2);assert.equal(new Supply(0).left,0);for(const bad of[undefined,null,NaN,'3',99])assert.equal(new Supply(bad).left,MAX_CHARGES);assert.equal(new Supply(-4).left,0)});
+test('the embassy has a charge crate to restock from',()=>assert.equal(embassy().supply?.id,BLOCK.key+':embassy/operations.charges#0'));
+test('wardens reach the gate from anywhere without crossing the embassy grounds',()=>{for(let a=0;a<6.28;a+=.2)for(const r of[26,45]){let x=Math.cos(a)*r,z=54+Math.sin(a)*r,n=0;const[gx,gz]=gatePost(54,0);assert.ok(!onGrounds(gx,gz,54,.4));while(Math.hypot(gx-x,gz-z)>.4){const[tx,tz]=around(x,z,gx,gz,54),d=Math.hypot(tx-x,tz-z);x+=(tx-x)/d*.25;z+=(tz-z)/d*.25;assert.ok(!onGrounds(x,z,54,.4),'crossed at '+x+','+z);assert.ok(n++<800,'never arrived from angle '+a)}}});

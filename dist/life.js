@@ -6,6 +6,7 @@ import {buildNav,findPath,isFree} from './nav.js';
 import {pose,walk,run,PROP,SEATED,J,N} from './poses.js';
 import {U} from './gfx.js';
 import {Crowd} from './resident.js';
+import {onGrounds,gatePost,around} from './embassy.js';
 import {alienName,SKIN,ACCENT,EYE,LINES} from './culture.js';
 
 const TAU=Math.PI*2,pick=a=>a[Math.floor(Math.random()*a.length)],rnd=(a,b)=>a+Math.random()*(b-a),angle=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -93,6 +94,7 @@ export class Life{
  signal(I,K,t=this.t){const o=(((I*7+K*11)%CYCLE)+CYCLE)%CYCLE,c=(t+o)%CYCLE,s={z:'r',x:'r',ago:0};if(c<10){s.z='g';s.ago=c}else if(c<12)s.z='y';else if(c<13.5);else if(c<23.5){s.x='g';s.ago=c-13.5}else if(c<25.5)s.x='y';return s}
  step(p,dt){
   const pl=this.E.player;p.dist=Math.hypot(p.x-pl.x,p.z-pl.z);
+  if(p.state==='down'){this.fallen(p,dt);return}
   if(p.talk>0){p.talk-=dt;if(!SEATED.has(p.act)&&p.act!=='sleep')p.yaw+=angle(Math.atan2(pl.x-p.x,pl.z-p.z)-p.yaw)*Math.min(1,dt*6);if(p.state!=='act')return}
   switch(p.state){
    case'hunt':this.hunt(p,dt);break;
@@ -114,13 +116,29 @@ export class Life{
     if(this.t>p.until){const s=p.spot;if(s&&(Math.abs(s.ax-s.x)+Math.abs(s.az-s.z))>.1){p.x=s.ax;p.z=s.az}p.state='think'}break
   }
  }
+ // ---------- Knocked out ----------
+ // Anybody can be taken out. They drop where they are, lie there for a while, and then they are gone.
+ // (x,z) is where the blow came from; force 1 is a punch, 4 an explosion.
+ seated(p){return SEATED.has(p.act)&&p.state==='act'}
+ down(p,x,z,force=1){
+  if(p.state==='down'||p.dead)return false;const E=this.E,s=p.spot,at=Math.atan2(x-p.x,z-p.z),l=Math.hypot(p.x-x,p.z-z);let ux=l>.05?(p.x-x)/l:Math.sin(p.yaw),uz=l>.05?(p.z-z)/l:Math.cos(p.yaw);p.fx=p.x;p.fz=p.z;
+  if(s){s.used=null;s.rest=this.t+60;p.spot=null;if(p.state==='act'&&s.ax!==undefined){p.fx=s.ax;p.fz=s.az}}if(p.next){p.next.spot.used=null;p.next=null}if(p.star)this.starRest=this.t+45;
+  const from=p.fx,far=p.fz,reach=force*.45;for(let d=.15;d<=reach;d+=.15){const a=from+ux*d,b=far+uz*d;if(E.blocked(a,p.y+.02,b,.28))break;p.fx=a;p.fz=b}
+  // Struck from the front they fall on their back, from behind on their face; the other way round if a wall is in the way.
+  p.fall=Math.cos(at-p.yaw)>=0?1:-1;p.fyaw=p.fall>0?at:at+Math.PI;const room=k=>!E.blocked(p.fx+ux*k*1.1,p.y+.02,p.fz+uz*k*1.1,.25);if(!room(1)&&room(-1)){p.fall=-p.fall}
+  Object.assign(p,{state:'down',act:'down',path:null,then:null,cross:null,fear:0,talk:0,v:0,floor:p.up?p.y:null,vy:force>2?3+force*.5:0,until:this.t+14});return true
+ }
+ fallen(p,dt){
+  const k=Math.min(1,dt*6);p.x+=(p.fx-p.x)*k;p.z+=(p.fz-p.z)*k;p.yaw+=angle(p.fyaw-p.yaw)*Math.min(1,dt*9);p.vy-=14*dt;const g=p.floor??this.groundAt(p);p.y=Math.max(g,p.y+p.vy*dt);if(p.y===g)p.vy=0;
+  if(this.t>p.until){this.E.puff(p.x,p.y+.3,p.z,.8,4);this.remove(p)}
+ }
  near(p){return this.hash.get(Math.floor(p.x/3)+','+Math.floor(p.z/3))||[]}
- scare(x,z,r){for(const p of this.people){if(p.act==='sleep'||p.warden||Math.hypot(p.x-x,p.z-z)>r)continue;if(p.spot){p.spot.used=null;p.spot=null}if(p.next){p.next.spot.used=null;p.next=null}if(p.state==='crossing')continue;p.cross=null;p.fear=rnd(4,7);const n=this.navOf(p);let b=null,bd=0;for(let i=0;i<9;i++){const a=n.x0+Math.random()*n.W*n.c,c=n.z0+Math.random()*n.H*n.c;if(!isFree(n,a,c))continue;const d=Math.hypot(a-x,c-z);if(d>bd){bd=d;b=[a,c]}}if(b){this.go(p,b[0],b[1],'think');if(p.room&&p.room.f===0)p.room=null}}}
+ scare(x,z,r){for(const p of this.people){if(p.act==='sleep'||p.warden||p.state==='down'||Math.hypot(p.x-x,p.z-z)>r)continue;if(p.spot){p.spot.used=null;p.spot=null}if(p.next){p.next.spot.used=null;p.next=null}if(p.state==='crossing')continue;p.cross=null;p.fear=rnd(4,7);const n=this.navOf(p);let b=null,bd=0;for(let i=0;i<9;i++){const a=n.x0+Math.random()*n.W*n.c,c=n.z0+Math.random()*n.H*n.c;if(!isFree(n,a,c))continue;const d=Math.hypot(a-x,c-z);if(d>bd){bd=d;b=[a,c]}}if(b){this.go(p,b[0],b[1],'think');if(p.room&&p.room.f===0)p.room=null}}}
  dirty(ch){ch.nav=null;for(const r of ch.sub)r.nav=null}
  // ---------- The modelled resident ----------
  // One of each design, in its original colours. They live on the first block, so they are always easy to find.
  starCheck(){
-  if(!this.crowd.ready||this.people.filter(p=>p.star).length===2)return;const look=this.people.some(p=>p.star&&p.look===0)?1:0,ch=this.E.chunks.get('0,0');if(!ch?.detail)return;const n=ch.nav||=buildNav(ch,null,this.E.activePart);
+  if(!this.crowd.ready||this.starRest>this.t||this.people.filter(p=>p.star).length===2)return;const look=this.people.some(p=>p.star&&p.look===0)?1:0,ch=this.E.chunks.get('0,0');if(!ch?.detail)return;const n=ch.nav||=buildNav(ch,null,this.E.activePart);
   for(const[x,z]of[[18.4,12.6],[19.6,12],[19.6,8],[19.6,0],[-19.6,0],[0,19.6]]){if(!isFree(n,x,z)||this.people.some(p=>p.star&&Math.hypot(x-p.x,z-p.z)<.9)||Math.hypot(x-this.E.player.x,z-this.E.player.z)<1.2)continue;
    const p=this.person({}),C=h=>new THREE.Color(h);Object.assign(p,{star:true,original:true,x,z,ch,y:.16,yaw:.6,state:'pause',act:'idle',until:this.t+7,turn:0,scale:1,wide:1,kind:0,female:false,tail:false,speed:1.3,style:'antennae',skin:C(0x3fb8a4),eye:C(0xffd24a),hair:C(0xf08020),top:C(0xc8402c),sleeve:C(0x3fb8a4),bottom:C(0xcdb592),shin:C(0xe8e2d6),shoe:C(0x5a3a26),hat:null,over:null,coat:null,skirt:null,bag:null,look});if(look)Object.assign(p,{female:true,scale:.98,skin:C(0x4aa3c4),sleeve:C(0x4aa3c4),shin:C(0x4aa3c4),top:C(0xd9a02c),skirt:C(0xd9a02c),bottom:C(0x24406e),shoe:C(0x24406e)});return}
  }
@@ -132,20 +150,24 @@ export class Life{
  // ---------- Wardens ----------
  // They run straight at the player where they can, and use the block's walking grid where walls are in the way.
  // They arrive behind the player, so there is always a way to run.
- spawnWarden(){const E=this.E,pl=E.player;for(let i=0;i<40;i++){const a=pl.yaw+rnd(-1.3,1.3)*(1+i/20),r=rnd(24,34),x=pl.x+Math.sin(a)*r,z=pl.z+Math.cos(a)*r,ch=E.chunkAt(x,z);if(!ch?.detail||E.blocked(x,.2,z)||ch.buildings.some(b=>Math.abs(x-b.x)<b.w/2+.4&&Math.abs(z-b.z)<b.d/2+.4))continue;const p=this.person({role:'Warden',staff:true});Object.assign(p,{x,z,y:.16,ch,state:'hunt',fear:0,scale:rnd(1.12,1.2),style:p.style==='crest'?'crest':'antennae',tail:false,bag:null,speed:rnd(6.3,7)});return p}return null}
+ spawnWarden(){const E=this.E,pl=E.player;for(let i=0;i<40;i++){const a=pl.yaw+rnd(-1.3,1.3)*(1+i/20),r=rnd(24,34),x=pl.x+Math.sin(a)*r,z=pl.z+Math.cos(a)*r,ch=E.chunkAt(x,z);if(!ch?.detail||onGrounds(x,z,E.CELL,1)||E.blocked(x,.2,z)||ch.buildings.some(b=>Math.abs(x-b.x)<b.w/2+.4&&Math.abs(z-b.z)<b.d/2+.4))continue;const p=this.person({role:'Warden',staff:true});Object.assign(p,{x,z,y:.16,ch,state:'hunt',fear:0,scale:rnd(1.12,1.2),style:p.style==='crest'?'crest':'antennae',tail:false,bag:null,speed:rnd(6.3,7)});return p}return null}
  hunt(p,dt){
-  const E=this.E,pl=E.player,dx=pl.x-p.x,dz=pl.z-p.z,d=Math.hypot(dx,dz)||.01,up=pl.y-p.y;p.ch=E.chunkAt(p.x,p.z)||p.ch;
+  const E=this.E,pl=E.player,safe=onGrounds(pl.x,pl.z,E.CELL);p.ch=E.chunkAt(p.x,p.z)||p.ch;
+  if(p.stun>0){p.stun-=dt;p.v=0;p.act='flinch';return}p.act='idle';
+  // The embassy is out of bounds: they wait at the gate while the player is inside, and otherwise go round it.
+  const T=safe?gatePost(E.CELL,((this.people.indexOf(p)%3)-1)*.9):[pl.x,pl.z],next=around(p.x,p.z,T[0],T[1],E.CELL),detour=safe||next[0]!==T[0]||next[1]!==T[1],dx=next[0]-p.x,dz=next[1]-p.z,d=Math.hypot(dx,dz)||.01,up=safe?0:pl.y-p.y;
+  p.waiting=safe&&next[0]===T[0]&&next[1]===T[1]&&d<1.2;if(p.waiting){p.v=0;p.path=null;p.act='guard';p.yaw+=angle(Math.atan2(pl.x-p.x,pl.z-p.z)-p.yaw)*Math.min(1,dt*6);return}
   // Different floor: take the lift, a few seconds behind the player.
   p.lift=Math.abs(up)>2&&d<30?(p.lift||0)+dt:0;if(p.lift>7){p.lift=0;const b=E.insideBuilding();p.path=null;if(b&&pl.y>2){p.x=b.liftX;p.z=b.liftZ;p.y=pl.y;p.up=true}else{p.y=.2;p.up=false}}
-  p.re=(p.re??0)-dt;if(p.re<=0){p.re=.6;p.path=null;if(!E.clear(p.x,p.y+.9,p.z,pl.x,pl.y+.9,pl.z)&&!p.up&&Math.abs(up)<2){const n=p.ch?.l&&(p.ch.nav||=buildNav(p.ch,null,E.activePart));if(n&&p.ch===E.chunkAt(pl.x,pl.z)){p.path=findPath(n,p.x,p.z,pl.x,pl.z);p.i=0}}}
+  p.re=(p.re??0)-dt;if(p.re<=0){p.re=.6;p.path=null;if(!detour&&!E.clear(p.x,p.y+.9,p.z,pl.x,pl.y+.9,pl.z)&&!p.up&&Math.abs(up)<2){const n=p.ch?.l&&(p.ch.nav||=buildNav(p.ch,null,E.activePart));if(n&&p.ch===E.chunkAt(pl.x,pl.z)){p.path=findPath(n,p.x,p.z,pl.x,pl.z);p.i=0}}}
   let gx=dx/d,gz=dz/d;if(p.path){let g=p.path[p.i];while(g&&Math.hypot(g[0]-p.x,g[1]-p.z)<.35)g=p.path[++p.i];if(g){const l=Math.hypot(g[0]-p.x,g[1]-p.z);gx=(g[0]-p.x)/l;gz=(g[1]-p.z)/l}}
-  const sp=p.speed*(this.rain?.95:1),try1=a=>{const c=Math.cos(a),s=Math.sin(a),ux=gx*c-gz*s,uz=gx*s+gz*c,x=p.x+ux*sp*dt,z=p.z+uz*sp*dt;if(E.blocked(x,p.y+.02,z,.24))return false;p.x=x;p.z=z;p.yaw+=angle(Math.atan2(ux,uz)-p.yaw)*Math.min(1,dt*9);return true};
-  p.v=0;if(d>.9)for(const a of[0,.5,-.5,1,-1,1.5,-1.5,2.2,-2.2].map(a=>a*(p.seed>50?-1:1)))if(try1(a)){p.v=sp;break}
+  const sp=p.speed*(this.rain?.95:1),try1=a=>{const c=Math.cos(a),s=Math.sin(a),ux=gx*c-gz*s,uz=gx*s+gz*c,x=p.x+ux*sp*dt,z=p.z+uz*sp*dt;if(E.blocked(x,p.y+.02,z,.24)||onGrounds(x,z,E.CELL,.4)&&!onGrounds(p.x,p.z,E.CELL,.4))return false;p.x=x;p.z=z;p.yaw+=angle(Math.atan2(ux,uz)-p.yaw)*Math.min(1,dt*9);return true};
+  p.v=0;if(d>(detour?.2:.9))for(const a of[0,.5,-.5,1,-1,1.5,-1.5,2.2,-2.2].map(a=>a*(p.seed>50?-1:1)))if(try1(a)){p.v=sp;break}
   p.ph+=p.v*dt*TAU/(2.3*p.scale);if(!p.up){const g=this.groundAt(p);p.y+=(g-p.y)*Math.min(1,dt*14)}
  }
  // ---------- Talking ----------
- talkTarget(){const pl=this.E.player,fx=-Math.sin(pl.yaw),fz=-Math.cos(pl.yaw);let b=null,s=1.2;for(const p of this.people){if(p.dist>3||Math.abs(p.y-pl.y)>1.2)continue;const dx=p.x-pl.x,dz=p.z-pl.z,d=Math.hypot(dx,dz)||.01,c=(dx*fx+dz*fz)/d;if(c<.72)continue;const v=c+(3-d)*.25;if(v>s-.2&&v>=(b?.v??0)){b={p,v}}}return b?.p||null}
- describe(p){if(p.role)return p.role;const V={cook:'Cooking',eat:'Having a meal',tv:'Watching TV',sleep:'Asleep',read:'Reading',type:'Working',shelf:'Browsing',run:'Working out',dance:'Dancing',yoga:'Practising yoga',look:'Admiring the art',drink:'Having a drink',wash:'Washing up',phone:'On the phone',phoneSit:'On the phone',play:'Gaming',chat:'Chatting',chatSit:'Chatting',wait:'Waiting',photo:'Sightseeing',order:'Ordering',swing:'Playing',play2:'Playing',kneel:'Playing',pool:'Playing pool',paint:'Painting',write:'Studying',curl:'Working out',lift:'Working out',piano:'Playing piano',browse:'Browsing',watch:'Watching the show'};if(p.state==='act'&&V[p.act])return V[p.act];return p.dog?'Walking the dog':p.state==='walk'&&p.spot?.b?'Heading to '+USES[p.spot.b.use].label.toLowerCase():'Out for a walk'}
+ talkTarget(){const pl=this.E.player,fx=-Math.sin(pl.yaw),fz=-Math.cos(pl.yaw);let b=null,s=1.2;for(const p of this.people){if(p.dist>3||p.state==='down'||Math.abs(p.y-pl.y)>1.2)continue;const dx=p.x-pl.x,dz=p.z-pl.z,d=Math.hypot(dx,dz)||.01,c=(dx*fx+dz*fz)/d;if(c<.72)continue;const v=c+(3-d)*.25;if(v>s-.2&&v>=(b?.v??0)){b={p,v}}}return b?.p||null}
+ describe(p){if(p.state==='down')return'Out cold';if(p.role)return p.role;const V={cook:'Cooking',eat:'Having a meal',tv:'Watching TV',sleep:'Asleep',read:'Reading',type:'Working',shelf:'Browsing',run:'Working out',dance:'Dancing',yoga:'Practising yoga',look:'Admiring the art',drink:'Having a drink',wash:'Washing up',phone:'On the phone',phoneSit:'On the phone',play:'Gaming',chat:'Chatting',chatSit:'Chatting',wait:'Waiting',photo:'Sightseeing',order:'Ordering',swing:'Playing',play2:'Playing',kneel:'Playing',pool:'Playing pool',paint:'Painting',write:'Studying',curl:'Working out',lift:'Working out',piano:'Playing piano',browse:'Browsing',watch:'Watching the show'};if(p.state==='act'&&V[p.act])return V[p.act];return p.dog?'Walking the dog':p.state==='walk'&&p.spot?.b?'Heading to '+USES[p.spot.b.use].label.toLowerCase():'Out for a walk'}
  talk(p){const L=p.fear>0?LINES.flee:LINES[p.role]||(p.state==='act'&&LINES[p.act])||(p.room&&this.homely(p.room.b.use)&&LINES.home)||(p.dog&&LINES.walkDog)||(this.rain&&LINES.rain)||(this.hour>21||this.hour<5?LINES.night:LINES.any);if(p.act!=='sleep')p.talk=3.2;return{name:p.name,what:this.describe(p),line:pick(L)}}
  // ---------- Traffic ----------
  lane(c){const C=this.E.CELL,r=(c.line+.5)*C;if(c.axis==='z'){c.x=r-c.dir*1.75;c.z=c.s;c.yaw=c.dir<0?0:Math.PI}else{c.x=c.s;c.z=r+c.dir*1.75;c.yaw=c.dir>0?-Math.PI/2:Math.PI/2}}
@@ -170,7 +192,7 @@ export class Life{
    }else if(dist<5.5&&dist>0&&c.move==='S')c.passed=true
   }else v0=4.6;
   const want=2.0+c.v*1.0+Math.max(0,c.v*(c.v-lead)/5.6);let a=2.4*(1-(c.v/v0)**4-(gap<900?(want/Math.max(.3,gap))**2:0));a=Math.max(-8.5,Math.min(2.4,a));if(gap<.5)c.v=0;c.v=Math.max(0,c.v+a*dt);c.brake=a<-.7||c.v<.3;c.pitch+=((a<0?-.018:.012)*Math.min(1,Math.abs(a)/3)-c.pitch)*Math.min(1,dt*5);
-  c.stuck=c.v<.25&&!(gap<3&&lead===0&&!person&&!c.turn&&c.stuck<1)?c.stuck+dt:Math.max(0,c.stuck-dt*3);if(person&&c.v<.3&&c.stuck>1.6&&this.t>c.honk&&Math.hypot(c.x-this.E.player.x,c.z-this.E.player.z)<9){c.honk=this.t+rnd(3,7);this.E.sound('honk')}
+  c.stuck=c.v<.25&&!(gap<3&&lead===0&&!person&&!c.turn&&c.stuck<1)?c.stuck+dt:Math.max(0,c.stuck-dt*3);if(person&&c.v<.3&&c.stuck>1.6&&this.t>c.honk&&!this.E.insideBuilding()&&Math.hypot(c.x-this.E.player.x,c.z-this.E.player.z)<9){c.honk=this.t+rnd(3,7);this.E.sound('honk')}
   if(c.turn){const T=c.turn;T.u=Math.min(1,T.u+c.v*dt/T.len);const u=T.u,[A,B,D]=T.p,w=1-u;c.x=w*w*A[0]+2*w*u*B[0]+u*u*D[0];c.z=w*w*A[1]+2*w*u*B[1]+u*u*D[1];const tx=w*(B[0]-A[0])+u*(D[0]-B[0]),tz=w*(B[1]-A[1])+u*(D[1]-B[1]);c.yaw=Math.atan2(-tx,-tz);
    if(u>=1){c.axis=Math.abs(T.nx)>.5?'x':'z';c.dir=Math.sign(c.axis==='x'?T.nx:T.nz);c.line=Math.round((c.axis==='x'?T.cz:T.cx)/C-.5);c.s=c.axis==='x'?c.x:c.z;c.turn=null;this.plan(c);this.lane(c)}}
   else{c.s+=c.v*dt*c.dir;this.lane(c);if(c.passed){const k=((c.s/C-.5)%1+1)%1*C,after=c.dir>0?k:C-k;if(after>7&&after<20){c.passed=false;this.plan(c)}}}
@@ -185,7 +207,7 @@ export class Life{
   if((this.slow-=dt)<=0){this.slow=.5;let out=0;for(const p of this.people.slice()){if(!p.room&&!p.staff)out++;if(p.dist>98||p.room?.gone)this.remove(p)}
    for(const c of this.cars.slice()){const d=Math.hypot(c.x-pl.x,c.z-pl.z);if(d>150||c.stuck>25&&d>35)this.cars.splice(this.cars.indexOf(c),1)}
    for(let i=0;i<(out<target*.6?14:3)&&out+i<target;i++)this.spawnPed(det,false);if(this.cars.length<cars)for(let i=0;i<3;i++)this.spawnCar(false);
-   for(const ch of det){for(const s of ch.spots)if(s.staff&&!s.used&&hour>7.5&&hour<21&&!rain&&this.people.length<this.max-6){const p=this.person({role:s.role,staff:true});p.ch=ch;this.occupy(p,s);p.until=1e9}else if(s.staff&&s.used&&(rain||hour>21||hour<7.5)){const p=s.used;s.used=null;p.spot=null;p.staff=false;p.role=null;p.state='think'}
+   for(const ch of det){for(const s of ch.spots)if(s.staff&&!s.used&&!(s.rest>this.t)&&hour>7.5&&hour<21&&!rain&&this.people.length<this.max-6){const p=this.person({role:s.role,staff:true});p.ch=ch;this.occupy(p,s);p.until=1e9}else if(s.staff&&s.used&&(rain||hour>21||hour<7.5)){const p=s.used;s.used=null;p.spot=null;p.staff=false;p.role=null;p.state='think'}
     // Off-screen shift changes keep rooms in step with the clock.
     for(const r of ch.sub){r.check=(r.check??rnd(0,20))-.5;if(r.check<=0){r.check=rnd(14,26);const inside=Math.abs(pl.x-r.b.x)<r.b.w/2+3&&Math.abs(pl.z-r.b.z)<r.b.d/2+3;if(!inside||r.short){r.short=false;this.populate(r)}const Q=this.quota(r);if(!Q.staff)for(const p of this.people)if(p.room===r&&p.staff&&r.f>0&&!inside)p.until=0}}}
    this.starCheck();this.lenses(det)}
@@ -193,7 +215,7 @@ export class Life{
   this.hash=new Map();for(const p of this.people){const a=Math.floor(p.x/3),b=Math.floor(p.z/3);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const k=(a+i)+','+(b+j);let l=this.hash.get(k);if(!l)this.hash.set(k,l=[]);l.push(p)}}
   const veh=E.getVehicle(),obst=[];for(const p of this.people.slice()){this.step(p,dt);if(p.state==='crossing')obst.push({x:p.x,z:p.z,r:.45});
    // Nobody gets run over: people jump clear of the player's car.
-   if(veh&&Math.abs(veh.speed)>.5&&p.dist<5&&p.y<.5&&!SEATED.has(p.act)){const s=Math.sin(veh.yaw),q=Math.cos(veh.yaw),dx=p.x-veh.x,dz=p.z-veh.z,l=dx*q-dz*s,f=-(dx*s+dz*q)*Math.sign(veh.speed);if(Math.abs(l)<1.6&&f>-2.6&&f<4.6){const k=(l<0?-1:1)*dt*7;p.x+=q*k;p.z-=s*k}}}
+   if(veh&&Math.abs(veh.speed)>.5&&p.dist<5&&p.y<.5&&p.state!=='down'&&!SEATED.has(p.act)){const s=Math.sin(veh.yaw),q=Math.cos(veh.yaw),dx=p.x-veh.x,dz=p.z-veh.z,l=dx*q-dz*s,f=-(dx*s+dz*q)*Math.sign(veh.speed);if(Math.abs(l)<1.6&&f>-2.6&&f<4.6){const k=(l<0?-1:1)*dt*7;p.x+=q*k;p.z-=s*k}}}
   if(!veh&&pl.y<.12)obst.push({x:pl.x,z:pl.z,r:.6});if(veh)obst.push({x:veh.x,z:veh.z,r:1.5});const pv=E.getParked();if(pv)obst.push({x:pv.x,z:pv.z,r:1.3});
   const h=Math.min(dt,.06);for(const c of this.cars)this.drive(c,h,obst);
   this.draw(dt);this.sky(dt,det)
@@ -209,8 +231,8 @@ export class Life{
   }
   this.crowd.lend(seen);
   for(const{p,d:camd}of seen){
-   const moving=p.state==='walk'||p.state==='crossing'||p.state==='hunt',o=p.to;if(moving){o.fill(0);p.warden||p.fear>0||p.jog&&!p.room?run(o,p.ph,1):walk(o,p.ph,(p.speed-1.1)*1.2)}else pose(o,p.talk>0&&!SEATED.has(p.act)?'chat':p.act,this.t+p.seed,p.seed);
-   const umb=this.rain&&!p.room&&p.y<.3&&!p.kid&&!p.fear&&!SEATED.has(p.act);if(umb){o[J.RP]=.75;o[J.RE]=1.65;o[J.RY]=.2;o[J.RR]=.08}
+   const moving=p.state==='walk'||p.state==='crossing'||p.state==='hunt'&&p.v>.1,o=p.to;if(moving){o.fill(0);p.warden||p.fear>0||p.jog&&!p.room?run(o,p.ph,1):walk(o,p.ph,(p.speed-1.1)*1.2)}else pose(o,p.talk>0&&!SEATED.has(p.act)?'chat':p.act,this.t+p.seed,p.seed);
+   const umb=this.rain&&p.state!=='down'&&!p.room&&p.y<.3&&!p.kid&&!p.fear&&!SEATED.has(p.act);if(umb){o[J.RP]=.75;o[J.RE]=1.65;o[J.RY]=.2;o[J.RR]=.08}
    const k=Math.min(1,dt*(moving?16:9)),c=p.cur;for(let i=0;i<N;i++)c[i]+=(o[i]-c[i])*k;this.body(p,c,camd,umb)
   }
   const Y=.045;for(const c of this.cars){this.sph.center.set(c.x,1,c.z);this.sph.radius=5.5;const vis=this.fr.intersectsSphere(this.sph);this.sph.radius=1.6;if(!vis&&Math.hypot(c.x-cam.position.x,c.z-cam.position.z)>45)continue;const m=this.m[0];this.eu.set(c.pitch,c.yaw,0,'YXZ');m.makeRotationFromEuler(this.eu);m.setPosition(c.x,.02,c.z);
@@ -221,10 +243,10 @@ export class Life{
  body(p,c,camd,umb){
   // The modelled resident uses the same joints; only what is drawn differs. Far away it falls back to the simple body.
   const own=this.crowd.of(p),put=own?()=>{}:(n,m,c)=>this.put(n,m,c);if(own)own.begin(p);
-  const M=this.m,s=p.scale,sit=SEATED.has(p.act)&&p.state==='act'&&p.spot?.h||(SEATED.has(p.act)&&p.spot?.h?p.spot.h*Math.min(1,(p.k??1)*1.6):0),lie=c[J.lie],root=M[0];
+  const M=this.m,flip=p.state==='down'?p.fall:1,bed=p.state==='down'?.02:p.spot?.h||.5,s=p.scale,sit=SEATED.has(p.act)&&p.state==='act'&&p.spot?.h||(SEATED.has(p.act)&&p.spot?.h?p.spot.h*Math.min(1,(p.k??1)*1.6):0),lie=c[J.lie],root=M[0];
   // Hips: standing height, or on the seat, or level with the mattress.
   const stand=.922*s,hip=sit?Math.max(.12,(sit+.085)):stand+c[J.drop]*s;this.eu.set(-lie*Math.PI/2,0,0);
-  if(lie>.02){const T=M[1];T.makeRotationY(p.yaw);T.setPosition(p.x,p.y,p.z);this.local(root,T,0,(1-lie)*hip+lie*((p.spot?.h||.5)+.13),lie*.02,-lie*Math.PI/2)}
+  if(lie>.02){const T=M[1];T.makeRotationY(p.yaw);T.setPosition(p.x,p.y,p.z);this.local(root,T,0,(1-lie)*hip+lie*(bed+.13),lie*.02,-lie*flip*Math.PI/2)}
   else{root.makeRotationY(p.yaw);root.setPosition(p.x,p.y+hip,p.z)}
   const wide=own?1:p.wide;this.l.makeScale(s*wide,s,s*wide);root.multiply(this.l);
   if(lie<.5)this.blob(p,sit);

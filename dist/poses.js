@@ -68,6 +68,8 @@ const ACT={
  drum(o,t){sit(o,1.2);arms(o,.72+sin(t*12)*.25,1.05,.12,.72+cos(t*6)*.3,1.05,.12,.2,.2);set(o,{nod:abs(sin(t*6))*.12})},
  piano(o,t){sit(o);arms(o,.62+sin(t*5)*.05,1.0,-.1+sin(t*1.1)*.25,.62+cos(t*6)*.05,1.0,-.1+cos(t*.9)*.25);set(o,{lean:.10+sin(t*1.4)*.05,nod:.2})},
  swing(o,t){sit(o,1.2+sin(t*2)*.5);arms(o,1.25,1.0,-.1,1.25,1.0,-.1);set(o,{lean:sin(t*2)*-.2})},
+ flinch(o,t){arms(o,.75,1.3,.7,.45,1.5,.9,.25,.3);set(o,{lean:-.24,twist:.38,nod:.28,drop:-.05,lP:.30,lK:.42,rP:-.22,rK:.20})},
+ down(o,t,p){const a=sin(p)*.35;arms(o,.25+a,.35,.2,.15-a,.5,.1,.95+a*.5,.75-a*.5);set(o,{lie:1,look:.35*Math.sign(a||1),lP:.10+a*.3,lK:.35,rK:.12,lR:.22,rR:.18})},
  sleep(o,t){arms(o,.05,.6,.7,.05,.25,.2);set(o,{lie:1,look:.25,lK:.12,rK:.05,lean:sin(t*1.1)*.012})}
 };
 export function walk(o,ph,k){ // k: 0 slow stroll .. 1 brisk

@@ -12,7 +12,8 @@
 - Disguise: suspicion depends on what residents can actually see; wardens chase you when you are exposed
 - Loop: talk, observe, mimic, learn customs, pass checks, search buildings
 - An 11-mission story with two endings, then endless assignments
-- Free roam mode: no suspicion, with flight and destruction
+- Weapons: fists and a pistol that knock people out, and a limited supply of charges that bring buildings down
+- Free roam mode: no suspicion, with flight
 
 ## Milestones
 

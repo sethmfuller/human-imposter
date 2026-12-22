@@ -13,3 +13,11 @@ sara.glb, sara-mid.glb, sara-far.glb
 warden.glb, warden-mid.glb, warden-far.glb
   Concept image: assets/characters/warden/Gemini_Generated_Image_2bf0705cd30fa15b.jpeg, made for this project with an image generator.
   3D model: assets/characters/warden/trellis2-1797898678512.glb, generated from that image. Changes: as above. The game paints the teeth and eyes.
+
+sounds/shot.mp3: "Glock 17 semi-automatic hand gun pistol" by gsparrysound, https://freesound.org/s/591428/, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Changes: trimmed, faded, level adjusted, converted to mono MP3.
+sounds/load.mp3: "Glock19 reload" by Fr3yr, https://freesound.org/s/100804/, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Changes: as above.
+
+sounds/*.mp3, all others
+  Cut from the Sonniss #GameAudioGDC Bundle 2026 (https://sonniss.com/gameaudiogdc), royalty-free, no attribution required.
+  The licence forbids selling the sounds on their own and using them to train AI. Which recording each file comes from is
+  listed in tools/pack_sounds.py.

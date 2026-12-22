@@ -25,3 +25,7 @@ body.driving #reticle{display:none}
 /* The mark: one human eye, one alien eye. */
 .logo{align-items:center;justify-content:center;gap:4px;padding:0}.logo i,.logo i:nth-child(2){width:12px;height:17px;border-radius:55% 45% 60% 40%;transform:rotate(-22deg);background:var(--accent)}.logo i:nth-child(2){height:19px;border-radius:45% 55% 40% 60%;transform:rotate(22deg);background:#a8f07a}.logo i:nth-child(3){display:none}
 @media(max-width:650px){#notice{top:262px;max-width:90%}}
+
+/* ---------- Weapons ---------- */
+.ammo{position:absolute;right:6px;top:4px;font-size:12px;font-weight:850;font-variant-numeric:tabular-nums}.ammo.empty{color:#ff8a78}.tool.active .ammo.empty{color:#a3200f}.tool-icon svg{display:block}
+.fuse{position:absolute;left:50%;top:calc(50% + 66px);transform:translateX(-50%);padding:7px 13px;border-radius:7px;background:#4a1812e0;border:1px solid var(--danger);font-size:15px;font-weight:800;font-variant-numeric:tabular-nums;pointer-events:none;white-space:nowrap}

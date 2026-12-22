@@ -191,7 +191,7 @@ export class Resident{
  lowest(f){let y=1e9;for(const v of f.pts)y=Math.min(y,this.v.copy(v).applyMatrix4(this.B['foot'+f.s].o.matrixWorld).y);return y}
  finish(p,t,{grip=false,seated=false,lying=false,airborne=false}={}){
   const B=this.B,D=this.D,u=this.u,g=this.group,S=this.size*p.scale,SW=S*this.wide,dt=clamp(t-this.clock,0,.05);this.clock=t;
-  const blink=(t+p.seed)%4.3;u.uLid.value=p.act==='sleep'?1:blink<.17?Math.sin(blink/.17*Math.PI):0;u.uTalk.value=p.talk>0?Math.max(0,Math.sin(t*13)*.6+Math.sin(t*7.3)*.5):0;
+  const blink=(t+p.seed)%4.3;u.uLid.value=p.act==='sleep'||p.act==='down'?1:blink<.17?Math.sin(blink/.17*Math.PI):0;u.uTalk.value=p.talk>0?Math.max(0,Math.sin(t*13)*.6+Math.sin(t*7.3)*.5):0;
   g.position.set(p.x,p.y,p.z);g.quaternion.setFromAxisAngle(Y,p.yaw);g.scale.set(SW,S,SW);
   const pel=D.get('pelvis'),chest=D.get('chest'),head=D.get('head'),q=this.q2;
   this.goal('pelvis',pel);for(const[n,k]of[['spine_01',.35],['spine_02',.7],['spine_03',1]])this.goal(n,q.slerpQuaternions(pel,chest,k));this.goal('neck',q.slerpQuaternions(chest,head,.5));this.goal('head',head);

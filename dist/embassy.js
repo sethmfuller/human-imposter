@@ -56,11 +56,20 @@ const FURNITURE=[
  ['briefing.books','bookshelf',12.6,-.29,2],['briefing.cooler','cooler',5,-.4,2],['briefing.plant','plant',13.4,-8.4,0],
  ['lounge.kitchen','kitchen',11.9,.43,0],['lounge.fridge','fridge',9.7,.46,0],['lounge.dining','dining',11.2,4.4,0],
  ['lounge.rug','rug',6.6,7,0],['lounge.sofa','sofa',6.6,5.3,0],['lounge.coffee','coffee',6.6,6.8,0],['lounge.tv','tv',6.6,8.6,2],['lounge.plant','plant',13.4,8.3,0],
- ['operations.city','citymodel',0,6.2,0],['operations.lockers','lockers',-4.15,6.3,1],['operations.bench','workbench',4,6.3,3],['operations.vault','vault',0,8.5,2]
+ ['operations.city','citymodel',0,6.2,0],['operations.lockers','lockers',-4.15,6.3,1],['operations.bench','workbench',4,6.3,3],['operations.vault','vault',0,8.5,2],
+ // The weapons room: guns on the wall, and the crate where the player restocks charges.
+ ['operations.rack','weaponrack',-2.95,8.62,0],['operations.charges','charges',2.95,8.42,0]
 ];
-// Things only the embassy has: [label, width, height, depth, solid, build]. S draws a shape relative to the middle of the piece at floor level.
+// Things only the embassy has. They do not turn: these two face north, into the room. [label, width, height, depth, solid, build]. S draws a shape relative to the middle of the piece at floor level.
 const OWN={
  runner:['Hall carpet',2.3,.02,10,false,S=>{S('box',0,.022,0,2.3,.02,10,GOLD,'carpet');S('box',0,.027,0,2.06,.02,9.76,NAVY,'carpet')}],
+ weaponrack:['Weapon rack',2.4,2.3,.36,true,S=>{
+  S('box',0,1.15,.15,2.4,2.3,.05,0x8b7355,'planks');S('box',0,.30,0,2.4,.60,.34,0x66757a,'paint');S('box',0,.615,0,2.4,.03,.36,0x15191c,'rubber');for(const x of[-.6,0,.6])S('box',x,.30,-.172,.02,.54,.01,0x15191c,'plain');
+  for(let i=0;i<8;i++){const x=-.90+(i%4)*.60,y=i<4?1.75:1.20;S('box',x,y,.06,.30,.055,.04,0x14171a,'metal');S('box',x+.11,y-.075,.06,.055,.13,.036,0x24292c,'rubber');S('box',x,y-.13,.11,.44,.02,.05,GOLD,'chrome')}
+  S('box',0,2.12,.08,2.2,.05,.06,0xffe1ae,'glow')}],
+ charges:['Charge crate',1.8,1.0,.7,true,S=>{
+  S('box',0,.40,0,1.8,.80,.7,0x4f5a3a,'planks');for(const x of[-.86,.86])S('box',x,.40,0,.08,.84,.74,0x2c3338,'metal');S('box',0,.40,-.356,.90,.26,.01,0xe0a81e,'plain');for(const x of[-.3,0,.3])S('box',x,.40,-.363,.10,.26,.01,0x15171a,'plain');
+  for(let i=0;i<4;i++){const x=-.6+i*.4;S('box',x,.83,0,.30,.06,.40,0x1b1f21,'rubber');for(const k of[-1,0,1])S('cyl',x+k*.085,.89,0,.08,.32,.08,0xb8402c,'fabric',Math.PI/2);S('ball',x,.95,0,.035,.035,.035,0xff2a18,'neon')}}],
  deskflag:['Standing flag',.5,2.3,.5,true,S=>{S('cyl',0,.03,0,.42,.06,.42,GOLD,'chrome');S('cyl',0,1.15,0,.04,2.3,.04,GOLD,'chrome');S('ball',0,2.32,0,.10,.10,.10,GOLD,'chrome');S('box',.02,1.55,.10,.10,1.2,.34,NAVY,'fabric');S('box',.02,.93,.10,.11,.05,.35,GOLD,'fabric')}],
  // The six districts and the plaza in miniature.
  citymodel:['City model',2.6,1.15,1.8,true,S=>{
@@ -81,6 +90,19 @@ export function embassyLayout(cell,theme){
  return{ix:BLOCK.ix,iz:BLOCK.iz,x,z,theme,park:false,embassy:true,bs:[b],landmark:'The Embassy'}
 }
 export const embassySpawn=cell=>({x:BLOCK.ix*cell+ENTRANCE.x,y:BASE+.02,z:BLOCK.iz*cell+OZ+ENTRANCE.z,yaw:ENTRANCE.yaw,pitch:0});
+
+// ---------- Protected ground ----------
+// Wardens may not cross the fence. Positions here are world metres.
+export const onGrounds=(x,z,cell,margin=0)=>Math.abs(x-BLOCK.ix*cell)<EDGE+margin&&Math.abs(z-BLOCK.iz*cell)<EDGE+margin;
+// Where wardens wait while the player is inside: on the pavement in front of the gate, side by side.
+export const gatePost=(cell,k)=>[BLOCK.ix*cell+k*GATE,BLOCK.iz*cell-EDGE-1.6];
+// The next point to run to on the way from a to b without crossing the grounds: b itself, or a corner to go round.
+export function around(ax,az,bx,bz,cell){
+ const X=BLOCK.ix*cell,Z=BLOCK.iz*cell,R=EDGE+.6,C=EDGE+1.6,corners=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>[X+i*C,Z+j*C]);
+ const open=(p,q)=>{let lo=0,hi=1;for(const[a,d,m]of[[p[0],q[0]-p[0],X],[p[1],q[1]-p[1],Z]]){if(Math.abs(d)<1e-6){if(Math.abs(a-m)>=R)return true;continue}const u=(m-R-a)/d,v=(m+R-a)/d;lo=Math.max(lo,Math.min(u,v));hi=Math.min(hi,Math.max(u,v))}return lo>=hi};
+ const len=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]),b=[bx,bz],cost=(p,seen)=>{if(open(p,b))return len(p,b);let m=1e9;for(const c of corners)if(!seen.includes(c)&&open(p,c))m=Math.min(m,len(p,c)+cost(c,[...seen,c]));return m};
+ const a=[ax,az];if(open(a,b))return b;let best=b,min=1e9;for(const c of corners){if(len(a,c)<.7||!open(a,c))continue;const v=len(a,c)+cost(c,[c]);if(v<min){min=v;best=c}}return best
+}
 
 // ---------- Building ----------
 const seedOf=s=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h>>>0};
@@ -147,8 +169,10 @@ function inside(E,ch,b){
  }
  for(const[name,kind,x,z,k,o]of FURNITURE)named(ch,name,()=>{
   if(!OWN[kind])return placeItem(E,ch,b,kind,x,z,k,{y:BASE,level:0,r:E.rand(seedOf(name)),spots:own,o});
-  const[label,w,h,d,solid,build]=OWN[kind],p=E.part(ch,label,b.x+x,BASE+h/2,b.z+z,w,h,d,NAVY,{b,level:0,kind:'furniture',solid});build((g,dx,y,dz,sx,sy,sz,c,m)=>E.shape(ch,b.x+x+dx,BASE+y,b.z+z+dz,sx,sy,sz,c,g,m,p))
+  const[label,w,h,d,solid,build]=OWN[kind],p=E.part(ch,label,b.x+x,BASE+h/2,b.z+z,w,h,d,NAVY,{b,level:0,kind:'furniture',solid});build((g,dx,y,dz,sx,sy,sz,c,m,rx=0)=>E.shape(ch,b.x+x+dx,BASE+y,b.z+z+dz,sx,sy,sz,c,g,m,p,rx));
+  if(kind==='charges'){ch.supply=p;E.sign(ch,'CHARGES · E',b.x+x,BASE+1.75,b.z+8.80,1.5,.36,'#3a1512','#ffd9a0',Math.PI,p)}
  })
+ E.sign(ch,'WEAPONS ROOM',b.x,BASE+2.86,b.z+3.40,1.9,.36,'#1f3354','#f0dca4',Math.PI);
  // The activity spots collected in `own` are dropped on purpose: residents have no business in here.
 }
 // One roof panel per room, each carrying its ceiling and lights.

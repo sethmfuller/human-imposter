@@ -10,6 +10,8 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/gfx.js`: procedural materials, `Atmosphere` (sun, sky and environment by hour) and `Post` (ambient occlusion, bloom, tone mapping; quality `auto`/`low`/`high`).
 - `dist/models.js`: vehicle, foliage and people geometry. Vehicles face -z, people face +z.
 - `dist/purposes.js`: building uses (`USES`), the mix per district (`MIX`), opening hours, furniture (`ITEMS`) and `furnish()`.
+- `dist/weapons.js`: what the player carries. `Supply` (pure charge count) and `Weapons` (fists, pistol, charges, explosions, what is drawn in the hands).
+- `dist/audio.js`: `Sounds`, the recorded effects and background loops, with their volumes. `sound()` in `game.js` plays these and falls back to its generated cues. Files are cut from the raw library (`assets/sounds/`, not in git) by `tools/pack_sounds.py`.
 - `dist/embassy.js`: the player's hub, a hand-made building that is the same in every world. Tables for walls, rooms, furniture and grounds.
 - `dist/nav.js`: walkable grid and A* pathfinding. `dist/poses.js`: activity poses and walk/run cycles.
 - `dist/life.js`: the `Life` class: people, jobs, routines, dialogue, dogs, traffic and signals.
@@ -50,7 +52,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - Furniture items declare activity spots. `Life` sends people to spots along `nav.js` paths, and each spot's activity names a pose in `poses.js`. A new activity needs a pose.
 - `setAlive()` calls `life.dirty(ch)` so paths are rebuilt after damage or repair.
 - One game minute passes per real second. The clock (`hour`) drives lighting, opening hours and routines.
-- People and vehicles are instanced and are not `part`s: they cannot be damaged. They only cast shadows on High quality.
+- People and vehicles are instanced and are not `part`s: they cannot be damaged piece by piece, only knocked out (`Life.down()`) or, for traffic, removed by an explosion. They only cast shadows on High quality.
 - `body()` computes joint matrices once and either draws the simple instanced body or passes them to a `Resident`, so every pose works on both. `Crowd.lend()` gives modelled bodies to the nearest `max` people within `near` metres. Everybody else, and everybody if the files fail to load, gets the simple body.
 - Only people with `p.plain` can be modelled. Anyone whose job has a uniform in `DRESS` (police, doctors…) keeps the simple body, except wardens, who have their own design, so uniforms stay readable. `person()` dresses the simple body of `plain` people to match the model.
 - The mid and far meshes have no texture. `photograph()` takes front and back pictures of the full model at load, and the shader projects them by rest position.
@@ -65,6 +67,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - The embassy fills block 0,1, south of the plaza. `makeLayout()` returns `embassyLayout()` for that block and `createChunk()` calls `buildEmbassy()`; nothing in it uses the world seed.
 - It is the only spawn point: first load, Return to embassy, being caught and a new world all use `embassySpawn()`.
 - To change the building, edit the tables at the top of `embassy.js`. Part IDs come from entry names (`0,1:embassy/office.desk#0`), so entries can be added and reordered freely, but not renamed or reused.
+- Wardens never cross the fence: `onGrounds()`, `gatePost()` and `around()` keep them out, and they wait at the gate. The player cannot be caught inside it.
 - It has one storey. More would need floors, and lifts or stairs, in `buildEmbassy()`.
 - Its furniture uses `placeItem()` from `purposes.js`, but the activity spots are dropped, so residents never go there on purpose.
 - Saves without `embassy: 1` are older than the building; `load()` drops their removed parts for that block.
@@ -78,11 +81,18 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - Story progress is saved under `human-imposter-story-v1`, separately from the world.
 - Free roam (`mode: 'free'`) turns all of this off and allows flight.
 
+### Weapons
+- Fists and pistol affect people only. Charges are the only thing that damages the city, through `setAlive()`; keep it that way.
+- Charges are limited to `MAX_CHARGES` and refilled only at the crate in the embassy's weapons room (`ch.supply`, set in `embassy.js`), or by starting a new world. The weapons room keeps the name `operations` in the tables, because saved damage depends on it.
+- `Life.down()` takes a person out: state `down`, on the ground for 14 seconds, then removed. Code that looks for people must skip that state.
+- A warden takes two body shots or one to the head (`WARDEN_SHOTS`, `HEAD`); punches and explosions, and any shot at a resident, take one.
+- Shots are heard by everybody nearby. Attacks and explosions raise suspicion only if a resident sees the player (`Infiltration.event()`). Taking out every warden delays the next ones by `REINFORCE` seconds.
+
 ### Player, interaction and persistence
 - `animate()` drives movement, streaming, camera, effects, rain and rendering.
-- `blocked()`, `floorAt()` and `ceiling()` query chunk colliders and floors. `target()` raycasts against part bounds, and `useTool()` applies the Impact, Pulse and Repair tools.
-- `interact()` handles talking (`life.talkTarget()`), lifts (`findLift()`) and parked cars (`findCar()`).
-- `save()` debounces world state to `localStorage` under the key `human-imposter-world-v1`: seed, removed part IDs, visited chunks and discovered districts. `load()` also reads `sunbreak-world-v3` saves, and v2 saves without their removed parts, whose IDs no longer match. If you change that schema, update `load()`, `resetWorld()` and `newWorld()` to match.
+- `blocked()`, `floorAt()` and `ceiling()` query chunk colliders and floors. `useTool()` hands slots 1 to 3 to `Weapons` and handles Repair (slot 4) itself; `target()` finds the removed piece to repair.
+- `interact()` handles talking (`life.talkTarget()`), restocking charges (`weapons.interact()`), lifts (`findLift()`) and parked cars (`findCar()`).
+- `save()` debounces world state to `localStorage` under the key `human-imposter-world-v1`: seed, removed part IDs, visited chunks, discovered districts and charges left. `load()` also reads `sunbreak-world-v3` saves, and v2 saves without their removed parts, whose IDs no longer match. If you change that schema, update `load()`, `resetWorld()` and `newWorld()` to match.
 
 ## Conventions
 - Put changes in the module that owns the concern. Modules receive engine helpers through the `E` object from `game.js`; they do not import `game.js`.

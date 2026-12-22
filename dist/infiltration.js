@@ -2,7 +2,7 @@
 // Rules live in Cover (pure, tested in tests/). Infiltration connects them to the running game through G.
 import {CUSTOMS,MISSIONS,missionAt} from './culture.js';
 // rate = suspicion per second while a resident watches; hit = one-off when somebody sees it happen
-export const OFFENCES={run:{rate:7,label:'Running'},jump:{hit:5,label:'Jumping'},tool:{rate:9,label:'Holding a strange tool'},destroy:{hit:34,label:'Breaking things'},home:{rate:5,label:'In a private home'},closed:{rate:7,label:'Inside after closing'},close:{rate:7,label:'Standing too close'},search:{rate:15,label:'Searching'},wrong:{hit:22,label:'Wrong answer'},dodge:{hit:9,label:'Walked away mid-question'},crash:{hit:10,label:'Reckless driving'}};
+export const OFFENCES={run:{rate:7,label:'Running'},jump:{hit:5,label:'Jumping'},tool:{rate:9,label:'Carrying a weapon or tool'},shot:{hit:32,label:'Firing a gun'},attack:{hit:55,label:'Attacking a resident'},destroy:{hit:45,label:'Blowing things up'},home:{rate:5,label:'In a private home'},closed:{rate:7,label:'Inside after closing'},close:{rate:7,label:'Standing too close'},search:{rate:15,label:'Searching'},wrong:{hit:22,label:'Wrong answer'},dodge:{hit:9,label:'Walked away mid-question'},crash:{hit:10,label:'Reckless driving'}};
 export const LEVELS=[[0,'Blending in'],[25,'Noticed'],[55,'Suspected'],[82,'Nearly exposed']];
 export class Cover{
  constructor(v=0){this.value=v;this.exposed=false;this.hidden=0;this.calm=0;this.why=''}
@@ -20,6 +20,8 @@ export class Cover{
  caught(){this.exposed=false;this.value=15;this.why=''}
 }
 export function shuffled(a,r=Math.random){const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b}
+const REINFORCE=11; // seconds; longer than it takes to lose a chase
+const GRAB=.45; // seconds a warden must hold on, which leaves time for a punch
 const KEY='human-imposter-story-v1',$=id=>document.getElementById(id);
 const fresh=()=>({mode:'story',mission:0,progress:0,learned:[],seen:[],recent:[],passed:0,caught:0,ending:null,target:null});
 export class Infiltration{
@@ -46,7 +48,7 @@ export class Infiltration{
  point(){const t=this.target();if(!t)return null;if(t.home)return{x:t.x,y:1.2,z:t.z,name:t.name,near:true};const b=this.G.buildingAt(t),L=b?.rooms[0]?.spots?.filter(s=>!s.staff&&s.ax!==undefined);if(L?.length){const s=L[(t.i*7+this.s.mission*5)%L.length];return{x:s.ax,y:b.floors[0]+1.15,z:s.az,name:t.name,near:true}}return{x:t.x,y:2,z:t.z,name:t.name,near:!!b}}
  // ---------- Talking ----------
  talk(p){ // returns true when the conversation is handled here
-  if(!this.story||this.cover.exposed||p.warden)return false;const s=this.s;if(this.question)return true;
+  if(!this.story||this.cover.exposed||p.warden||p.state==='down')return false;const s=this.s;if(this.question)return true;
   if(p.act==='sleep'||p.fear>0)return false;
   const known=s.learned.length,wantCheck=this.mission.kind==='check'?.75:known>1?.3:0;
   if(known&&Math.random()<wantCheck){const pool=Math.random()<.75?CUSTOMS.filter(c=>s.learned.includes(c.id)):CUSTOMS;this.ask(p,pool[Math.floor(Math.random()*pool.length)]);return true}
@@ -72,7 +74,12 @@ export class Infiltration{
  }
  hint(){if(!this.story)return null;const t=this.point(),pl=this.G.player;if(!t?.near)return null;const d=Math.hypot(t.x-pl.x,t.z-pl.z);if(this.mission.kind==='choice')return d<5&&!this.question?'E · Use the transmitter':null;return d<1.9&&Math.abs(t.y-1.15-pl.y)<1.6?(this.search?'Searching…':'E · Search here'):null}
  // ---------- Events from the game ----------
- event(kind,x,z){if(!this.story||this.cover.exposed)return;this.cover.hit(kind,kind==='destroy'||kind==='crash'?this.G.people().filter(p=>p.act!=='sleep'&&Math.hypot(p.x-x,p.z-z)<22).length:this.watch)}
+ // A gunshot or a crash gives the player away to everybody close enough to hear it. An attack or an explosion only counts
+ // against the player if somebody sees them there, so walking away from a burning fuse works.
+ event(kind,x,z){
+  if(!this.story||this.cover.exposed)return;let n;if(kind==='crash'||kind==='shot')n=this.G.people().filter(p=>p.act!=='sleep'&&p.state!=='down'&&Math.hypot(p.x-x,p.z-z)<22).length;
+  else{if(kind!=='jump')this.perceive();n=Math.hypot(this.G.player.x-x,this.G.player.z-z)>30?0:this.watch}this.cover.hit(kind,n)
+ }
  // ---------- Frame ----------
  update(dt,mimicKey){
   if(!this.story)return;const G=this.G,pl=G.player,c=this.cover;
@@ -84,8 +91,8 @@ export class Infiltration{
   // Mimic
   this.mimicking=null;if(mimicKey&&!st.moving&&!st.vehicle&&!c.exposed){let bd=4.6;for(const p of G.people())if(p.state==='act'&&!p.warden&&p.act!=='sleep'&&p.dist<bd&&Math.abs(p.y-pl.y)<1.3){bd=p.dist;this.mimicking=p}if(this.mimicking)this.advance('mimic',dt)}
   // Observe: keep a resident near the crosshair
-  const L=this.look;if(L&&!L.dead&&L.dist<13&&this.facing(L)>.985&&!this.question){this.gaze+=dt;if(this.gaze>1.8){this.gaze=-1;const k=G.describe(L);if(this.unseen(k)){if(!this.s.seen.includes(k))this.s.seen.push(k);this.s.recent.push(k);this.save();G.notify('Noted: '+k);G.sound('note');this.advance('observe')}this.look=null}}else{this.gaze=0;this.look=null}
-  if(this.question?.p){const q=this.question;q.left-=dt;if(q.p.dead)this.closeQuestion();else if(q.p.dist>5){this.closeQuestion();c.hit('dodge')}else if(q.left<=0){this.closeQuestion();c.hit('wrong')}}
+  const L=this.look;if(L&&!L.dead&&L.state!=='down'&&L.dist<13&&this.facing(L)>.985&&!this.question){this.gaze+=dt;if(this.gaze>1.8){this.gaze=-1;const k=G.describe(L);if(this.unseen(k)){if(!this.s.seen.includes(k))this.s.seen.push(k);this.s.recent.push(k);this.save();G.notify('Noted: '+k);G.sound('note');this.advance('observe')}this.look=null}}else{this.gaze=0;this.look=null}
+  if(this.question?.p){const q=this.question;q.left-=dt;if(q.p.dead||q.p.state==='down')this.closeQuestion();else if(q.p.dist>5){this.closeQuestion();c.hit('dodge')}else if(q.left<=0){this.closeQuestion();c.hit('wrong')}}
   const was=c.exposed,r=c.tick(dt,this.watch,off,!!this.mimicking);
   if(c.exposed&&!was||c.exposed&&!this.wardens.length&&!this.raised)this.raise();
   if(r==='escaped'){this.endChase();G.notify('You lost them. Keep a low profile.')}
@@ -100,7 +107,7 @@ export class Infiltration{
  perceive(){
   const G=this.G,pl=G.player,st=G.state(),range=this.cover.exposed?26:st.vehicle?0:15,near=[];let look=null,best=.985,close=false;
   for(const p of G.people()){
-   if(p.dead||Math.abs(p.y-pl.y)>2)continue;const dx=pl.x-p.x,dz=pl.z-p.z,d=Math.hypot(dx,dz);
+   if(p.dead||p.state==='down'||Math.abs(p.y-pl.y)>2)continue;const dx=pl.x-p.x,dz=pl.z-p.z,d=Math.hypot(dx,dz);
    if(d<13&&!p.warden&&p.state==='act'){const f=this.facing(p);if(f>best&&this.unseen(G.describe(p))){best=f;look=p}}
    if(d>(this.cover.exposed&&!p.warden?6:range)||p.act==='sleep'&&p.state==='act')continue;if(d<1.25&&p.talk<=0&&!p.warden)close=true;
    if(d>2.2&&!p.warden&&(Math.sin(p.yaw)*dx+Math.cos(p.yaw)*dz)/d<.25)continue;near.push([d,p])
@@ -108,9 +115,10 @@ export class Infiltration{
   near.sort((a,b)=>a[0]-b[0]);let n=0;for(const[,p]of near.slice(0,9)){if(n>=4)break;if(G.sees(p))n++}this.watch=n;this.stare=close&&n?this.stare+.2:0;if(look&&this.look!==look&&G.sees(look)){this.look=look;this.gaze=0}else if(!look)this.look=null
  }
  // ---------- Wardens ----------
- raise(){this.raised=true;this.closeQuestion();this.search=0;this.G.sound('alarm');this.G.notify('EXPOSED! Break line of sight and hide.');this.G.scare();this.wardens=this.G.spawnWardens(3)}
+ raise(){this.raised=true;this.told=false;this.closeQuestion();this.search=0;this.G.sound('alarm');this.G.notify('EXPOSED! Break line of sight and hide.');this.G.scare();this.wardens=this.G.spawnWardens(3)}
  endChase(){this.raised=false;for(const w of this.wardens)this.G.removeWarden(w);this.wardens=[]}
- chase(dt){this.wardens=this.wardens.filter(w=>!w.dead);if(!this.wardens.length){if((this.tail-=dt)<=0){this.tail=4;this.wardens=this.G.spawnWardens(2)}}const pl=this.G.player;for(const w of this.wardens)if(Math.hypot(w.x-pl.x,w.z-pl.z)<1.25&&Math.abs(w.y-pl.y)<1.3&&!this.G.state().vehicle){this.catch();break}}
+ // Taking out every warden buys enough time to slip away before the next ones arrive.
+ chase(dt){const had=this.wardens.length;this.wardens=this.wardens.filter(w=>!w.dead&&w.state!=='down');if(had&&!this.wardens.length){this.tail=REINFORCE;this.G.notify('Wardens down! Hide before more arrive.')}if(!this.wardens.length){if((this.tail-=dt)<=0){this.tail=4;this.wardens=this.G.spawnWardens(2)}}const pl=this.G.player;for(const w of this.wardens){if(w.waiting&&!this.told){this.told=true;this.G.notify('Wardens cannot enter the embassy. Stay out of their sight.')}w.grab=!this.G.protected()&&Math.hypot(w.x-pl.x,w.z-pl.z)<1.25&&Math.abs(w.y-pl.y)<1.3&&!this.G.state().vehicle?(w.grab||0)+dt:0;if(w.grab>GRAB){this.catch();break}}}
  catch(){this.endChase();this.cover.caught();this.s.caught++;this.search=0;this.save();this.G.caught();this.render()}
  // ---------- HUD ----------
  render(){

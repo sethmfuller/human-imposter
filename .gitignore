@@ -1,1 +1,3 @@
 node_modules/
+# Raw sound library (7.8 GB). The game uses the small files in dist/assets/sounds/.
+/assets/sounds/
