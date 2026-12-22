@@ -34,3 +34,7 @@ sounds/*.mp3, all others
   Cut from the Sonniss #GameAudioGDC Bundle 2026 (https://sonniss.com/gameaudiogdc), royalty-free, no attribution required.
   The licence forbids selling the sounds on their own and using them to train AI. Which recording each file comes from is
   listed in tools/pack_sounds.py.
+
+music/bounce.mp3, music/levelup.mp3
+  "Bounce with Me" and "Level Up Groove (0.75x)", made with Suno (https://suno.com). Changes: loudness adjusted, converted to MP3
+  with tools/pack_music.py.
