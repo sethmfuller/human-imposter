@@ -5,7 +5,7 @@ import {VEHICLES,buildVehicle,foliage,pineLayer,pane,prism,pistolGeometry,machin
 import {USES,assignUse,furnish,dressExterior,isOpen} from './purposes.js';
 import {Life} from './life.js';
 import {Crew} from './crew.js';
-import {Rides} from './ride.js';import {Bikes} from './bike.js';import {Physics} from './physics.js';
+import {Rides} from './ride.js';import {Bikes} from './bike.js';import {Physics} from './physics.js';import {Bodywork,limp} from './bodywork.js';
 import {BLOCK as EMBASSY,buildEmbassy,embassyLayout,embassySpawn} from './embassy.js';
 import {onGrounds,inEstate,heightAt,gatePost,EDGE,DRIVE} from './estate.js';
 import {groundAt,walled,hitGround,seeThrough,inTunnel,below,valleyOf,valleyRow,stationBlock,bridge,along,roadV,roadY,riverV,subwayLine,LINE_COLOR,PORTAL,WATER,inShaft} from './ground.js';
@@ -557,7 +557,7 @@ function collapseUpdate(dt){
 // Short synthesised cues: [wave, start seconds, frequency from, to, length, volume]
 const CUES={bell:[['sine',0,2350,2330,.5,.03],['sine',.13,2350,2330,.6,.03],['sine',0,5900,5880,.2,.008]],beep:[['square',0,1500,1500,.05,.02]],set:[['square',0,300,180,.05,.03],['sine',.08,900,1300,.09,.03]],doorSlide:[['sine',0,130,210,.2,.018]],doorOpen:[['square',0,950,500,.03,.012],['triangle',.05,150,190,.24,.014]],doorClose:[['sine',0,200,120,.3,.012],['triangle',.5,85,55,.09,.03]],shutter:Array.from({length:15},(_,i)=>['square',i*.1,i%2?120:150,70,.06,.012]),good:[['sine',0,520,520,.12,.04],['sine',.1,780,780,.2,.04]],bad:[['square',0,190,120,.3,.025]],note:[['sine',0,1250,1500,.07,.02]],alarm:[0,.32,.64,.96].flatMap(t=>[['sawtooth',t,420,760,.16,.035],['sawtooth',t+.16,760,420,.16,.035]])};
 // Bursts of filtered noise under a falling tone: [noise seconds, filter from, to, noise volume, tone from, to, tone volume]
-const BANGS={shot:[.22,5200,500,.22,190,48,.16],boom:[1.5,1500,55,.5,95,24,.42],mg:[.13,3800,420,.20,150,50,.14],rocket:[.9,2600,260,.30,120,40,.2],punch:[.09,900,180,.22,150,52,.2],glass:[.5,9000,4500,.10,0,0,0],whoosh:[.16,500,1500,.035,0,0,0]};let hiss=null;
+const BANGS={shot:[.22,5200,500,.22,190,48,.16],boom:[1.5,1500,55,.5,95,24,.42],mg:[.13,3800,420,.20,150,50,.14],rocket:[.9,2600,260,.30,120,40,.2],punch:[.09,900,180,.22,150,52,.2],glass:[.5,9000,4500,.10,0,0,0],clank:[.10,7000,1500,.10,900,500,.05],tire:[.5,6000,2500,.22,120,40,.2],safeWheel:[.8,4000,900,.05,0,0,0],safeBolt:[.4,900,120,.2,120,60,.2],safeSwing:[1.6,400,160,.12,80,60,.03],safeShut:[.8,800,60,.35,70,30,.3],whoosh:[.16,500,1500,.035,0,0,0]};let hiss=null;
 function bang([len,a,b,vol,ta,tb,tv]){
  if(!hiss){const n=audio.sampleRate*2,d=(hiss=audio.createBuffer(1,n,audio.sampleRate)).getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1}
  const t=audio.currentTime,s=audio.createBufferSource(),f=audio.createBiquadFilter(),g=audio.createGain();s.buffer=hiss;f.type='lowpass';f.frequency.setValueAtTime(a,t);f.frequency.exponentialRampToValueAtTime(b,t+len);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0008,t+len);s.connect(f).connect(g).connect(audio.destination);s.start(t,Math.random()*.4,len+.05);
@@ -635,14 +635,16 @@ function findCar(){let hit=null,d=3.6;if(parkedVehicle&&!vehicle&&Math.abs(playe
 function makeCarModel(type,color){const g=new THREE.Group();for(const[k,m]of CARMATS){const mat=mats[m].clone();if(k==='light'){mat.onBeforeCompile=mats.vlight.onBeforeCompile;mat.customProgramCacheKey=mats.vlight.customProgramCacheKey}if(k==='paint')mat.color.set(color);const m2=new THREE.Mesh(geo['v_'+type+'_'+k],mat);m2.castShadow=k!=='light';m2.receiveShadow=true;g.add(m2)}
  const beam=new THREE.Mesh(geo.plane,mats.lightpool);beam.position.set(0,.06,-VEHICLES[type].L/2-6);beam.scale.set(7,1,15);beam.renderOrder=2;g.add(beam);scene.add(g);return g}
 const dropModel=m=>{scene.remove(m);m.traverse(o=>{if(o.isMesh&&o.material!==mats.lightpool)o.material.dispose()})};
+// The car the player left standing, as one of the empty cars in the street, so that somebody can ride in the back of it.
+function releaseParked(){const v=parkedVehicle;if(!v)return null;const c=physics.idle(v.type,v.color,v,{carColor:v.color});c.harm=v.harm;dropModel(v.model);parkedVehicle=null;life.cars.push(c);return c}
 // Where a car's wheels are: on the road, or on the ground of the embassy's hill.
 const rideHeight=(x,z,y=1)=>groundAt(x,z,y)+.01;
 // A parked car that is no longer where it was parked: driven away, or knocked away.
 function claim(p,yes){p.occupied=yes;if(yes)claimed.add(p.id);else claimed.delete(p.id);visibility(p);life.dirty(p.ch)}
 function enterCar(p){
  sound('carClose');
- if(p===parkedVehicle){vehicle=p;parkedVehicle=null}else{const c=p.empty;if(c){life.cars.splice(life.cars.indexOf(p),1);p={x:p.x,y:p.y,z:p.z,angle:p.yaw,carType:p.type,carColor:c.carColor}}else claim(p,true);vehicle={x:p.x,y:rideHeight(p.x,p.z,p.y),z:p.z,yaw:p.angle,pitch:0,speed:0,model:makeCarModel(p.carType,p.carColor),color:p.carColor,type:p.carType};if(parkedVehicle){dropModel(parkedVehicle.model);parkedVehicle=null}save()}
- vehicle.model.position.set(vehicle.x,vehicle.y,vehicle.z);vehicle.model.rotation.set(vehicle.pitch,vehicle.yaw,0,'YXZ');fly=false;player.x=vehicle.x;player.z=vehicle.z;player.y=vehicle.y;player.yaw=vehicle.yaw;player.vy=0;$('vehicleHelp').textContent='E · EXIT VEHICLE';$('vehicleHud').classList.remove('hidden');$('hotbar').classList.add('hidden');document.body.classList.add('driving');notify('WASD to drive · Space to brake · E to exit')
+ if(p===parkedVehicle){vehicle=p;parkedVehicle=null}else{const c=p.empty;if(c){life.cars.splice(life.cars.indexOf(p),1);p={x:p.x,y:p.y,z:p.z,angle:p.yaw,carType:p.type,carColor:c.carColor,harm:p.harm}}else claim(p,true);vehicle={x:p.x,y:rideHeight(p.x,p.z,p.y),z:p.z,yaw:p.angle,pitch:0,speed:0,model:makeCarModel(p.carType,p.carColor),color:p.carColor,type:p.carType,harm:p.harm};bodywork.dress(vehicle);if(parkedVehicle){dropModel(parkedVehicle.model);parkedVehicle=null}save()}
+ bodywork.seat(vehicle);fly=false;player.x=vehicle.x;player.z=vehicle.z;player.y=vehicle.y;player.yaw=vehicle.yaw;player.vy=0;$('vehicleHelp').textContent='E · EXIT VEHICLE';$('vehicleHud').classList.remove('hidden');$('hotbar').classList.add('hidden');document.body.classList.add('driving');notify('WASD to drive · Space to brake · E to exit')
 }
 function exitCar(){if(!vehicle)return;physics.free(vehicle);sound('carOpen');const v=vehicle;let co=Math.cos(v.yaw),si=Math.sin(v.yaw);let x=v.x+co*2.5,z=v.z-si*2.5;if(blocked(x,v.y,z)){x=v.x-co*2.5;z=v.z+si*2.5}if(blocked(x,v.y,z)){x=v.x;z=v.z+3.1}Object.assign(player,{x,z,y:Math.max(-20,groundAt(x,z,v.y)+.005),yaw:v.yaw,vy:0,pitch:0});v.speed=0;parkedVehicle=v;vehicle=null;$('vehicleHud').classList.add('hidden');$('hotbar').classList.remove('hidden');document.body.classList.remove('driving');notify('Exited vehicle')}
 let speechTimer=0;
@@ -695,8 +697,10 @@ function move(dt){
  if(vehicle){
   let v=vehicle;let throttle=forward;
   // After a hard crash the physics engine moves the car until it runs straight again.
-  if(v.wreck){physics.push(v,throttle);v.model.position.setFromMatrixPosition(v.wreck.m);v.model.quaternion.setFromRotationMatrix(v.wreck.m);Object.assign(player,{x:v.x,z:v.z,y:v.y,vy:0,yaw:v.yaw});$('speed').textContent=Math.round(Math.abs(v.speed)*3.6);return}
-  if(throttle>0)v.speed=Math.min(31,v.speed+dt*12*throttle);else if(throttle<0)v.speed=Math.max(-10,v.speed+dt*12*throttle);else v.speed*=Math.pow(.38,dt);
+  if(v.wreck){physics.push(v,throttle);bodywork.seat(v);Object.assign(player,{x:v.x,z:v.z,y:v.y,vy:0,yaw:v.yaw});$('speed').textContent=Math.round(Math.abs(v.speed)*3.6);return}
+  // Flat tires: slower, and it pulls to that side.
+  const flat=v.harm?.flat?limp(v.harm.flat):null;if(flat){const top=31*flat.speed;if(v.speed>top)v.speed+=(top-v.speed)*Math.min(1,dt*2.5);v.yaw-=flat.pull*dt*.22*Math.min(1,Math.abs(v.speed)/10)*Math.sign(v.speed)}
+  if(throttle>0)v.speed=Math.max(v.speed,Math.min(31*(flat?.speed??1),v.speed+dt*12*throttle));else if(throttle<0)v.speed=Math.max(-10,v.speed+dt*12*throttle);else v.speed*=Math.pow(.38,dt);
   if(keys.has('Space'))v.speed*=Math.pow(.035,dt);
   v.yaw-=strafe*dt*(.9+Math.min(1.1,Math.abs(v.speed)*.055))*Math.sign(v.speed||1);
   let nx=v.x-Math.sin(v.yaw)*v.speed*dt,nz=v.z-Math.cos(v.yaw)*v.speed*dt;
@@ -710,7 +714,7 @@ function move(dt){
   const ny=rideHeight(nx,nz,v.y),run=Math.hypot(nx-v.x,nz-v.z),ax=nx-Math.sin(v.yaw)*Math.sign(v.speed),az=nz-Math.cos(v.yaw)*Math.sign(v.speed),low=valleyRow(coord(nz)),steep=onGrounds(nx,nz)?Math.abs(heightAt(ax,az)-heightAt(nx,nz))>.75:inShaft(ax,az)||low&&(groundAt(ax,az,v.y)-ny>.75||ny<WATER-.2);
   if((!bump||away||pushed)&&!steep&&!blocked(nx,Math.max(v.y,ny),nz,.89,1.48)){totalDriven+=Math.hypot(nx-v.x,nz-v.z);v.x=nx;v.z=nz;v.y+=(ny-v.y)*Math.min(1,.12+run*1.5)}else if(bump||steep||!physics.wall(v))v.speed*=-.22;
   {const s=Math.sin(v.yaw)*1.4,c=Math.cos(v.yaw)*1.4,t=Math.atan2(rideHeight(v.x-s,v.z-c,v.y)-rideHeight(v.x+s,v.z+c,v.y),2.8);v.pitch+=(t-v.pitch)*Math.min(1,dt*10)}
-  v.model.position.set(v.x,v.y,v.z);v.model.rotation.set(v.pitch,v.yaw,0,'YXZ');Object.assign(player,{x:v.x,z:v.z,y:v.y,vy:0,yaw:v.yaw});$('speed').textContent=Math.round(Math.abs(v.speed)*3.6);return
+  bodywork.seat(v);Object.assign(player,{x:v.x,z:v.z,y:v.y,vy:0,yaw:v.yaw});$('speed').textContent=Math.round(Math.abs(v.speed)*3.6);return
  }
  if(keys.has('ArrowLeft'))player.yaw+=dt*1.65;if(keys.has('ArrowRight'))player.yaw-=dt*1.65;
  if(keys.has('ArrowUp'))player.pitch=Math.min(1.35,player.pitch+dt*1.2);if(keys.has('ArrowDown'))player.pitch=Math.max(-1.35,player.pitch-dt*1.2);
@@ -738,6 +742,8 @@ function updateCamera(dt){
   const a=player.yaw,h=player.y+1.55,cp=Math.cos(player.pitch*.7),sp=Math.sin(player.pitch*.7);let d=4.4,x,y,z;for(;;){x=player.x+Math.sin(a)*d*cp;z=player.z+Math.cos(a)*d*cp;y=Math.max(player.y+.5,h+.75-sp*d);if(d<1.2||clearLine(player.x,h,player.z,x,y,z)&&!blocked(x,y-EYE+.2,z,.12))break;d-=.45}
   camera.position.lerp(new THREE.Vector3(x,y,z),1-Math.pow(.0004,dt||0));if(camera.position.distanceTo(player)>9)camera.position.set(x,y,z);camera.lookAt(player.x-Math.sin(a)*1.6,h-.15+sp*2,player.z-Math.cos(a)*1.6);camera.updateMatrixWorld();return}
  let walking=started&&!paused&&!fly&&!rides.on&&(keys.has('KeyW')||keys.has('KeyA')||keys.has('KeyS')||keys.has('KeyD')||Math.abs(touch.x)+Math.abs(touch.z)>.1)&&player.grounded;
+ // How much the hands swing: 0 standing, 1 walking, 2 running.
+ player.stride=(player.stride||0)+((walking&&player.pace>.4?keys.has('ShiftLeft')?2:1:0)-(player.stride||0))*Math.min(1,(dt||0)*7);player.phase=walkPhase;
  if(walking)walkPhase+=dt*(keys.has('ShiftLeft')?14:9);let bob=walking?Math.sin(walkPhase)*.030:0;if(walking&&Math.floor(walkPhase/Math.PI/2)!==stepCount){stepCount=Math.floor(walkPhase/Math.PI/2);sound('step')}
  camera.position.set(player.x,player.y+rides.eyes+bob,player.z);camera.rotation.set(player.pitch,player.yaw,0,'YXZ');camera.updateMatrixWorld()
 }
@@ -868,13 +874,13 @@ function animate(now){
  atmosphere.sky.position.copy(camera.position);U.time.value=(now/1000)%3600;mats.water.normalMap.offset.set((now/9000)%1,(now/13000)%1);post.render(scene,camera,exposure,now/1000);frame++
 }
 // Everything the feature modules need from the engine.
-const E={groundAt,claim:(p,yes)=>claim(p,yes),planter,bench,floorAt:(...a)=>floorAt(...a),nearness:(x,z)=>nearness(x,z),jolt(k){if(!weapons.calm)weapons.shake=Math.max(weapons.shake,k)},
+const E={groundAt,releaseParked:()=>releaseParked(),claim:(p,yes)=>claim(p,yes),planter,bench,floorAt:(...a)=>floorAt(...a),nearness:(x,z)=>nearness(x,z),jolt(k){if(!weapons.calm)weapons.shake=Math.max(weapons.shake,k)},
  // Blocks that are not part of the city: the subway's stations, tunnels and trains.
  newSet:key=>({key,detail:false,l:null,r:rand(7),group:new THREE.Group(),batches:new Map(),sub:[],parts:[],colliders:[],floors:[],buildings:[],cars:[],lifts:[],signs:[],spots:[],lights:[],signals:[],smoke:[],doors:[],ns:'',nsCount:0,nav:null}),finishSet:s=>buildMeshes(s,s.batches,s.group,false),dropSet(s){scene.remove(s.group);for(const b of s.batches.values())b.mesh.dispose();for(const m of s.signs){m.geometry.dispose();m.material.dispose()}},renderer,slabAbove:(b,f)=>b.parts.find(p=>p.kind==='slab'&&p.level===f+1)||null,scene,camera,mats,geo,CARMATS,CELL,chunks,player,hash,rand,shape,box,part,floor,collider,sign,addLight,hangDoor,tree,lamp,traffic,car,bollard:(...a)=>bollard(E,...a),hitGround,activePart,dustTexture,sound,getVehicle:()=>vehicle,getParked:()=>parkedVehicle,lowQuality:()=>quality==='low',insideBuilding,chunkAt:(x,z)=>chunks.get(chunkKey(coord(x),coord(z))),blocked:(x,y,z,r)=>blocked(x,y,z,r,EYE,false),clear:clearLine,localChunks,rayAABB,doorShut,floorAt,setAlive,mend,forget,removed,overlap,breakPane,nearness,puff,fragment,ring:pulseRingAt,notify,save,place,openAir,showSafe,showStore,selectTool};
 // Straight line of sight between two points. Colliders and shut wooden doors stop it; panes of glass have none of their own.
 const sightO=new THREE.Vector3(),sightD=new THREE.Vector3();
 function clearLine(ax,ay,az,bx,by,bz){sightO.set(ax,ay,az);sightD.set(bx-ax,by-ay,bz-az);const l=sightD.length();if(l<.4)return true;if(!seeThrough(ax,ay,az,bx,by,bz))return false;sightD.divideScalar(l);for(const ch of localChunks((ax+bx)/2,(az+bz)/2)){for(const c of ch.colliders)if(activePart(c.p)&&!(c.door&&!doorShut(c.door))){const t=rayAABB(c,sightO,sightD,l-.25);if(t!==null&&t>.12)return false}for(const o of ch.doors)if(o.house&&o.t<.25&&activePart(o.p)&&rayAABB(o.p.bounds,sightO,sightD,l-.25)!==null)return false}return true}
-const physics=E.physics=new Physics(E),rides=E.rides=new Rides(E),bikes=E.bikes=new Bikes(E),estate=new Estate(E),life=new Life(E),valley=E.valley=new Valley(E);
+const bodywork=E.bodywork=new Bodywork(E),physics=E.physics=new Physics(E),rides=E.rides=new Rides(E),bikes=E.bikes=new Bikes(E),estate=new Estate(E),life=new Life(E),valley=E.valley=new Valley(E);
 const cover=new Infiltration({player,home:plaza,notify,speak,hideSpeech,sound,isOpen:u=>isOpen(u,hour),people:()=>life.people,protected:()=>onGrounds(player.x,player.z,CELL),describe:p=>life.describe(p),land(){fly=false},
  cameras:()=>heist.watching(),patrols:()=>pursuit.watching()+(rides.searched?1:0),money:()=>heist.wallet,
  state:()=>({vehicle,riding:!!rides.on,guilty:heist.guilty,building:insideBuilding(),tool:tool!==FISTS&&!vehicle&&!bikes.on,moving:['KeyW','KeyA','KeyS','KeyD'].some(k=>keys.has(k))||Math.abs(touch.x)+Math.abs(touch.z)>.1,running:!vehicle&&!rides.on&&!bikes.on&&(keys.has('ShiftLeft')||keys.has('ShiftRight'))&&['KeyW','KeyA','KeyS','KeyD'].some(k=>keys.has(k))}),
@@ -897,4 +903,4 @@ try{lastCenter=chunkKey(coord(player.x),coord(player.z));currentChunk=layout(coo
 window.imposter={get seed(){return worldSeed},get position(){return {...player}},get loadedBlocks(){return chunks.size},get explored(){return visited.size},get removed(){return storedDamage},get pending(){return pendingChunks.length},get people(){return life.people.length},get traffic(){return life.cars.length},get time(){return clockText()}};
 document.body.classList.toggle('story',cover.story);cover.render();
 // Testing hooks: only with #dev in the address.
-if(location.hash==='#dev')window.dev={physics,bikes,rides,crew,subway,valley,groundAt,floorAt,blocked,estate,heightAt,home,store,pursuit,heist,openAir,cover,weapons,recorded,sound,createChunk,disposeChunk,furnishFloor,setAlive,useTool,selectTool,interact,post,sun,lampPool,life,chunks,player,renderer,mats,layout,scene,camera,E,roomsUpdate,go(x,z,yaw=0,y=.16,pitch=0){Object.assign(player,{x,z,y,yaw,pitch,vy:0});lastCenter='';stream();while(pendingChunks.length&&pendingChunks[0].d<=1.5){const n=pendingChunks.shift(),o=chunks.get(n.k);if(o)disposeChunk(o);chunks.set(n.k,createChunk(n.ix,n.iz,n.detail))}roomsUpdate(0,true)},time(h){hour=h;setTime();for(const ch of chunks.values())for(const r of ch.sub)r.check=0},rain:setWeather,fly(v){fly=v},enter:()=>{const c=findCar();if(c)enterCar(c);return !!c},keys};
+if(location.hash==='#dev')window.dev={bodywork,physics,bikes,rides,crew,subway,valley,groundAt,floorAt,blocked,estate,heightAt,home,store,pursuit,heist,openAir,cover,weapons,recorded,sound,createChunk,disposeChunk,furnishFloor,setAlive,useTool,selectTool,interact,post,sun,lampPool,life,chunks,player,renderer,mats,layout,scene,camera,E,roomsUpdate,go(x,z,yaw=0,y=.16,pitch=0){Object.assign(player,{x,z,y,yaw,pitch,vy:0});lastCenter='';stream();while(pendingChunks.length&&pendingChunks[0].d<=1.5){const n=pendingChunks.shift(),o=chunks.get(n.k);if(o)disposeChunk(o);chunks.set(n.k,createChunk(n.ix,n.iz,n.detail))}roomsUpdate(0,true)},time(h){hour=h;setTime();for(const ch of chunks.values())for(const r of ch.sub)r.check=0},rain:setWeather,fly(v){fly=v},enter:()=>{const c=findCar();if(c)enterCar(c);return !!c},keys};

@@ -78,9 +78,10 @@ export class Physics{
  }
  // Parked cars belong to their block until something knocks them away. From then on they are empty cars among the traffic, which nobody drives.
  parked(x,z,y){const l=[];for(const ch of this.E.localChunks(x,z,1))for(const p of ch.cars)if(p.alive&&!p.occupied&&Math.abs(p.x-x)<9&&Math.abs(p.z-z)<9&&Math.abs(p.y-p.h/2-y)<1.7){const D=VEHICLES[p.carType];l.push({p,x:p.x,z:p.z,yaw:p.angle,L:D.L,W:D.W})}return l}
- loosen(p){const E=this.E;if(E.life.cars.filter(c=>c.type===p.carType).length>=15)return null;const D=VEHICLES[p.carType],c={type:p.carType,color:new THREE.Color(p.carColor),x:p.x,z:p.z,y:E.groundAt(p.x,p.z,p.y),yaw:p.angle,L:D.L,W:D.W,v:0,pitch:0,slope:0,stuck:0,brake:false,parked:true,empty:p,age:0};E.claim(p,true);E.life.cars.push(c);return c}
- // Once nobody looks, a car that was knocked away is back where it was parked.
- tidy(dt){const E=this.E,pl=E.player;for(const c of E.life.cars.slice())if(c.empty&&!c.wreck&&(c.age+=dt)>45){const p=c.empty,far=q=>Math.hypot(q.x-pl.x,q.z-pl.z)>30&&!E.life.inView({x:q.x,y:c.y,z:q.z});if(!far(c)||!far(p)||E.life.cars.some(o=>o!==c&&Math.hypot(o.x-p.x,o.z-p.z)<5))continue;E.life.cars.splice(E.life.cars.indexOf(c),1);E.claim(p,false)}}
+ idle(type,color,{x,y,z,yaw},empty){const D=VEHICLES[type];return{type,color:new THREE.Color(color),x,y,z,yaw,L:D.L,W:D.W,v:0,pitch:0,slope:0,stuck:0,brake:false,parked:true,empty,age:0}}
+ loosen(p){const E=this.E;if(E.life.cars.filter(c=>c.type===p.carType).length>=15)return null;const c=this.idle(p.carType,p.carColor,{x:p.x,z:p.z,y:E.groundAt(p.x,p.z,p.y),yaw:p.angle},p);E.claim(p,true);E.life.cars.push(c);return c}
+ // Once nobody looks, a car that was knocked away is back where it was parked. One that was shot at stays longer. One whose driver ran away is gone.
+ tidy(dt){const E=this.E,pl=E.player;for(const c of E.life.cars.slice())if(c.empty&&!c.wreck&&c!==E.rides.car&&(c.age+=dt)>(c.harm?180:45)){const p=c.empty.ch?c.empty:null,far=q=>Math.hypot(q.x-pl.x,q.z-pl.z)>30&&!E.life.inView({x:q.x,y:c.y,z:q.z});if(!far(c)||p&&(!far(p)||E.life.cars.some(o=>o!==c&&Math.hypot(o.x-p.x,o.z-p.z)<5)))continue;E.life.cars.splice(E.life.cars.indexOf(c),1);if(p)E.claim(p,false)}}
  // Two cars have met: n points from a to b.
  crash(a,b,n,hard){
   const E=this.E,x=b?(a.x+b.x)/2:a.x-Math.sin(a.yaw)*2,z=b?(a.z+b.z)/2:a.z-Math.cos(a.yaw)*2,y=(a.y||0)+.7;this.release(a);if(b)this.release(b);if(n&&b){this.tip(a,-n.nx,-n.nz,hard*.5);this.tip(b,n.nx,n.nz,hard)}

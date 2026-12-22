@@ -19,8 +19,9 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/bike.js`: bicycles. `pedal()`, `steer()`, `lap()` and `legs()` (pure) and `Bikes` (taking one, riding it, residents who ride round their block).
 - `dist/physics.js`: what tumbles. `contact()`, `closing()`, `ease()` and `lanePose()` (pure) and `Physics` (rubble, cars out of control, what they fall on).
 - `dist/rapier/`: the Rapier physics engine, unmodified `@dimforge/rapier3d-compat` v0.21.0 (`rapier.mjs` renamed to `rapier.js`, source map comment removed). Only `physics.js` imports it, once the game runs.
+- `dist/bodywork.js`: what bullets do to cars. `panes()`, `paneOf()`, `wheels()`, `wheelAt()`, `lean()` and `limp()` (pure) and `Bodywork` (the exact hit, broken windows, flat tires, bullet holes, the cabin behind the glass).
 - `dist/glass.js`: `paneHit()` (which pane a bullet meets) and `Shards` (the pieces falling out of the frame).
-- `dist/audio.js`: `Sounds`, the recorded effects and background loops, with their volumes. `sound()` in `game.js` plays these and falls back to its generated cues. Files are cut from the raw library (`assets/sounds/`, not in git) by `tools/pack_sounds.py`.
+- `dist/audio.js`: `Sounds`, the recorded effects and background loops, with their volumes. `sound()` in `game.js` plays these and falls back to its generated cues. Files are cut from the raw library (`assets/sounds/`, not in git) by `tools/pack_sounds.py`; the safe, bullets on metal and the bursting tire are computed by `tools/make_sounds.py`, which needs no library.
 - `dist/embassy.js`: the player's hub, a hand-made building that is the same in every world. Tables for walls, rooms, furniture, shells and pavilions.
 - `dist/estate.js`: the hill the embassy stands on (pure, no Three.js): where it is, the height of the ground, the driveway, and which streets it interrupts.
 - `dist/ground.js`: what is solid, everywhere (pure, no Three.js): streets, the hill, river valleys with their winding road, tunnel and bridges, and the subway with its timetable. `street()` here says which streets exist.
@@ -137,6 +138,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - A vault opens by its lock (E for `CRACK` seconds) or with a charge. Cash racks (`p.loot`) survive explosions. Breaking any piece of the vault rings the alarm, which exposes the player through `Infiltration.expose()` without a witness.
 - Cameras count as watchers (`Heist.watching()`). Their dome is a pane of glass, so the pistol blinds them. Spots marked `guard` are filled first and stay occupied after closing. Bank guards are wardens (`p.guard`) who only see what is in front of them, until `callGuards()` turns them into hunters when a chase starts nearby.
 - Money is saved under `human-imposter-money-v1`, separately from the world: `cash` is lost when caught, `safe` never is, not even in a new world. Opened vaults and taken racks are in the world save (`vaults`). Restore world locks vaults but does not refill them.
+- Steel doors have two phases, moved by `work()` (pure): `w` turns the wheel and draws the bolts, then `t` swings the door; shutting is the reverse. The safe's panel appears only once its door is open, because it pauses the game.
 - An entry with `off` set is not drawn (money that is not there). Move or hide single entries with `E.place(e)`.
 
 ### The repair crew
@@ -148,6 +150,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 
 ### Riding along
 - A vehicle with a `deck` in `VEHICLES` (the pickup) can be climbed on. Deck sizes are in the car's own metres: `u` to its right, `v` to its rear, as in `toCar()`.
+- Parked ones count too, and so does the one the player drove: `rides.standing()` lists them, and `take()` turns one into an entry of `life.cars` when the player climbs in. At the cab of a parked pickup E still drives it (`beside()`).
 - A `hold` is a deck behind doors (the truck). Trucks in traffic use the hollow geometry `v_truck_open_trim`; `Life.doors()` draws their doors from `c.door` (0 shut, 1 open), which only `Rides.swing()` changes. Parked trucks are parts and use the closed geometry.
 - A witnessed break-in sets `on.report`; `search()` then stops the truck (`c.held`), exposes the player and lets the first warden at the back open it. `rides.searched` counts as a watcher, so that chase does not time out.
 - `Rides.carry()` runs right after `life.update()`, and the camera is updated again after it, or the view trembles against the car.
@@ -166,6 +169,13 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `surroundings()` adds colliders and squares of ground near what moves, and `leave()` drops them. A fast car is checked at its nose in `impact()`: if the engine gets a car that is already halfway through a wall, it pushes it out on the wrong side.
 - Damage still only happens in `detonate()`: crashes never break parts.
 
+### Damage to cars
+- A car's damage is `c.harm` (`gone`: a bit for each broken window, `flat`: a bit for each tire, `holes`), in the car's own metres. It moves along when a parked car becomes traffic (`loosen()`), when the player gets in (`enterCar()`) and when they leave it. It is not saved.
+- Everything that draws or hits a car must take its place from `bodywork.matrix(c)` (the player's own: `bodywork.seat(v)`), which includes leaning on flat tires. Otherwise holes float.
+- Bullets use `bodywork.first()`, which tests the real shape. Rockets, and whatever only asks whether a car is in the way, use the box in `Weapons.traffic()`.
+- Window numbers come from `paneOf()` and again from the shader in `glass()`: change both together. Only cars with a `roof` in `VEHICLES` are hollow; vans, trucks and buses show a dark opening.
+- The driver of ordinary traffic that is shot at stops and runs (`Life.bail()`, `halt()`, `jumpOut()`). The car then is `empty` without a part (`c.empty.ch` is missing), so `tidy()` removes it instead of parking it. Traffic goes round it (`Life.passing()`). Police and the repair crew never bail out, and in a river valley drivers speed up instead.
+
 ### Bicycles
 - Bikes in the racks are entries of the `Bike rack` part (`ch.bikes`); a taken one has `off` set and stays gone until the next visit. Loose ones are in `bikes.loose`. None of it is saved.
 - `move()` asks `bikes.push()` how far to go and then moves the player like somebody on foot, so walls, kerbs, stairs and gaps just work. `bikes.moved()` takes away the speed that a wall stopped.
@@ -180,6 +190,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `Weapons.trace()` follows a bullet: it flies on through glass in parts marked `p.window` (facades, glass doors, embassy windows, bus shelters) and can hit somebody behind it. Glass on furniture breaks but does not let it through.
 - The player can jump through a broken pane that is wide and tall enough (`gapAt()`): `blocked()` lets them pass once they are level with the sill, and `floorAt()` makes the sill a step. Entries marked `bar` (glazing bars) vanish with the glass.
 - Only glass makes a sound when a bullet hits it. Cars (any part with `carPaint`) get a brighter spark and no dust.
+- `carry()` moves what is held with the player's steps, by `sway()` (pure), from `player.phase` and `player.stride`. It is off for players who asked for reduced motion.
 - Slots: 1 fists, 2 pistol, 3 charge, 4 repair, 5 machine gun, 6 bazooka. 5 and 6 stay hidden until bought. `animate()` keeps firing the machine gun while `Fire` (mouse or touch) or F is in `keys`; everything else fires once per press.
 - A rocket follows the line of sight exactly; only its drawing starts at the tube. It explodes at the first solid thing, car or person, or after `ROCKET_RANGE`.
 - Weapons stores are buildings with use `weapons`; `furnish()` sets `b.till`, the counter to buy from. They take cash only (`Wallet.spend()`); the safe pays out through `Wallet.withdraw()`. Guns and ammunition are saved under `human-imposter-arms-v1`, separately from the world, and are never lost. `stores: 1` in the world save means it is newer than the stores; `clearStores()` drops outdated damage from older ones.
