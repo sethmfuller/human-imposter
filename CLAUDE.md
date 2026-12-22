@@ -52,7 +52,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - Alternative: `python3 -m http.server 8000 --directory dist`
 - `npm run check`: runs `node --check` on every module in `dist/` that we wrote and on `server.mjs`. This checks syntax only.
 
-`npm test` runs the rule tests in `tests/` with Node's test runner; run one with `node --test --test-name-pattern="chase" tests/rules.test.mjs`. There is no linter or build step. To verify a gameplay change, run the server and load the page in a browser. `window.imposter` exposes read-only debug getters (seed, player position, loaded blocks, explored blocks, removed pieces, pending chunks, people, traffic, time). Loading the page with `#dev` also exposes `window.dev`, with teleport (`go`), clock (`time`), weather (`rain`) and engine internals for testing.
+`npm test` runs the rule tests in `tests/` with Node's test runner; run one with `node --test --test-name-pattern="chase" tests/rules.test.mjs`. `npm run smoke` plays the first minutes in a real browser (`tests/browser/smoke.mjs`); it needs Playwright with Chromium, and also runs on GitHub. Add a step there for a feature that touches the engine. There is no linter or build step. To verify a gameplay change, run the server and load the page in a browser. `window.imposter` exposes read-only debug getters (seed, player position, loaded blocks, explored blocks, removed pieces, pending chunks, people, traffic, time). Loading the page with `#dev` also exposes `window.dev`, with teleport (`go`), clock (`time`), weather (`rain`) and engine internals for testing.
 
 ## Architecture
 
