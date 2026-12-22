@@ -216,10 +216,11 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
   p.waiting=safe&&next[0]===T[0]&&next[1]===T[1]&&d<1.2;if(p.waiting){p.v=0;p.path=null;p.act='guard';p.yaw+=angle(Math.atan2(pl.x-p.x,pl.z-p.z)-p.yaw)*Math.min(1,dt*6);return}
   if(driving&&!detour&&d<.3){p.v=0;p.path=null;p.act='guard';p.yaw+=angle(Math.atan2(car.x-p.x,car.z-p.z)-p.yaw)*Math.min(1,dt*8);return}
   // Different floor: take the lift, a few seconds behind the player.
-  p.lift=Math.abs(up)>2&&d<30?(p.lift||0)+dt:0;if(p.lift>7){p.lift=0;const b=E.insideBuilding();p.path=null;if(p.ch?.l?.valley&&!p.up);else if(b&&pl.y>2){p.x=b.liftX;p.z=b.liftZ;p.y=pl.y;p.up=true}else{p.y=.2;p.up=false}}
+  // From roof to roof they go down again first: they never jump, and stop at the edge.
+  p.lift=(Math.abs(up)>2||p.up&&p.top!==E.insideBuilding())&&d<30?(p.lift||0)+dt:0;if(p.lift>(p.up?11:7)){p.lift=0;const b=E.insideBuilding();p.path=null;if(p.ch?.l?.valley&&!p.up);else if(b&&pl.y>2){p.x=b.liftX;p.z=b.liftZ;p.y=E.floorAt(p.x,p.z,pl.y,pl.y);p.up=true;p.top=b}else{if(p.up&&p.top){p.x=p.top.liftX;p.z=p.top.liftZ}p.y=.2;p.up=false;p.top=null}}
   p.re=(p.re??0)-dt;if(p.re<=0){p.re=.6;p.path=null;if(!detour&&!p.ride&&!E.clear(p.x,p.y+.9,p.z,pl.x,pl.y+.9,pl.z)&&!p.up&&Math.abs(up)<2){const n=p.ch?.l&&!p.ch.l.valley&&(p.ch.nav||=buildNav(p.ch,null,E.activePart));if(n&&p.ch===E.chunkAt(pl.x,pl.z)){p.path=findPath(n,p.x,p.z,T[0],T[1]);p.i=0}}}
   let gx=dx/d,gz=dz/d;if(p.path){let g=p.path[p.i];while(g&&Math.hypot(g[0]-p.x,g[1]-p.z)<.35)g=p.path[++p.i];if(g){const l=Math.hypot(g[0]-p.x,g[1]-p.z);gx=(g[0]-p.x)/l;gz=(g[1]-p.z)/l}}
-  const sp=p.speed*(this.rain?.95:1),try1=a=>{const c=Math.cos(a),s=Math.sin(a),ux=gx*c-gz*s,uz=gx*s+gz*c,x=p.x+ux*sp*dt,z=p.z+uz*sp*dt;if(E.blocked(x,p.y+.02,z,.24)||car&&p.y<1.2&&inCar(x,z,.29)&&!inCar(p.x,p.z,.29)||onGrounds(x,z,E.CELL,.4)&&!onGrounds(p.x,p.z,E.CELL,.4))return false;p.x=x;p.z=z;p.yaw+=angle(Math.atan2(ux,uz)-p.yaw)*Math.min(1,dt*9);return true};
+  const sp=p.speed*(this.rain?.95:1),try1=a=>{const c=Math.cos(a),s=Math.sin(a),ux=gx*c-gz*s,uz=gx*s+gz*c,x=p.x+ux*sp*dt,z=p.z+uz*sp*dt;if(E.blocked(x,p.y+.02,z,.24)||p.up&&E.floorAt(x,z,p.y,p.y)<p.y-.6||car&&p.y<1.2&&inCar(x,z,.29)&&!inCar(p.x,p.z,.29)||onGrounds(x,z,E.CELL,.4)&&!onGrounds(p.x,p.z,E.CELL,.4))return false;p.x=x;p.z=z;p.yaw+=angle(Math.atan2(ux,uz)-p.yaw)*Math.min(1,dt*9);return true};
   p.v=0;if(d>(detour||driving||p.ride?.2:.9))for(const a of[0,.5,-.5,1,-1,1.5,-1.5,2.2,-2.2].map(a=>a*(p.seed>50?-1:1)))if(try1(a)){p.v=sp;break}
   p.ph+=p.v*dt*TAU/(2.3*p.scale);if(!p.up){const g=this.groundAt(p);p.y+=(g-p.y)*Math.min(1,dt*14)}
  }

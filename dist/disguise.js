@@ -2,7 +2,7 @@
 // Pure: OUTFITS, excused(), Disguise, gossip(). Infiltration applies them, store.js sells some of them.
 // excuses: offences nobody minds while it is worn; uses: only in these buildings. asks: who may ask what the player does here. from: whose uniform it is.
 export const OUTFITS={
- vest:{name:'Hi-vis vest',excuses:['tool','closed'],asks:['Foreman','Shift manager'],from:['Repair crew','Foreman','Warehouse worker','Assembler','Machinist'],
+ vest:{name:'Hi-vis vest',excuses:['tool','closed','climb'],asks:['Foreman','Shift manager'],from:['Repair crew','Foreman','Warehouse worker','Assembler','Machinist'],
   quiz:[{ask:'I do not know you. Which crew are you with?',options:['The one that was never here.','The one with the explosives.','I work alone.']},{ask:'And what happened to this wall?',options:['It fell down by itself.','I happened to it.','What wall?']},{ask:'Why does the third one of us hammer?',options:['Because humans did.','To fix things.','They lost a bet.']}]},
  coat:{name:'Medic\'s coat',excuses:['closed','search'],uses:['hospital','clinic'],asks:['Doctor','Ward nurse'],from:['Nurse','Ward nurse','Doctor','Pharmacist'],
   quiz:[{ask:'Colleague! What is wrong with the patient in bed two?',options:['Nothing. They are practising.','Everything.','I would have to look inside.']},{ask:'What do we tell them all?',options:['It will be all right.','It is over.','Next!']}]},

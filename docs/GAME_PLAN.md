@@ -16,6 +16,7 @@
 - An 11-mission story with two endings, then endless assignments
 - Weapons: fists and a pistol that knock people out, and a limited supply of charges that bring buildings down
 - Disguises: uniforms taken off people who lie down or bought in clothing stores, forged papers, envelopes for wardens, residents who remember and gossip, and dumpsters and wardrobes to hide in
+- Fire escapes on flat-roofed buildings, jumps from roof to roof, and wardens who have to take the lift
 - Undercover jobs: serving bean water in a café and driving the number 14 bus, where being too good at it is suspicious
 - Improvements of the embassy, paid from the safe
 - Weapons stores that sell a machine gun, a bazooka and ammunition for stolen money
