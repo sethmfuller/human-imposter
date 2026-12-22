@@ -2,7 +2,7 @@
 
 Run from the project folder:  python3 tools/pack_sounds.py      (needs ffmpeg)
 The raw library (assets/sounds/, about 7.8 GB) is the Sonniss GDC 2026 bundle, plus a pistol
-folder from Freesound, and is not in version control.
+folder, an engine and a tire squeal from Freesound, and is not in version control.
 To change a sound, edit its line and run this again. Volumes are set in dist/audio.js.
 To make only some of them, name them:  python3 tools/pack_sounds.py mg rocket
 """
@@ -33,11 +33,15 @@ EFFECTS = {
     'carOpen': [('Car Door Open and Close Exterior 04', 0, 1.2)], 'carClose': [('Car Door Open and Close Exterior 04', 1.6, 1.3)],
     'voice1': [('Animal Frog Echo Short Squished', 0, .5)], 'voice2': [('Aquatic Creature Gurgling 2', 0, 3.6)],
 }
-# name: (part of the file name, start, seconds). The end is blended into the start, so they repeat without a seam.
+# name: (part of the file name, start, seconds[, ffmpeg filter, seconds blended]). The end is blended into the start, so they repeat without a seam.
 LOOPS = {
     'street': ('AMBUrbn_Ambience, City, Madrid', 20, 40), 'crowd': ('CRWDWalla_Pub Walla, Crowd, Bar', 20, 30),
     'rain': ('RAINConc_Rain Medium Exterior Splatter City Traffic 6', 20, 30), 'chase': ('Dark Loop Mystic Forest', 5, 40),
     'drive': ('VEHCar_TownDrivingAmbience13', 10, 20),
+    # An idling V8. Almost all of it is at 75 Hz, which small speakers cannot play: less of that, more of the mechanics above it.
+    'engine': ('636066__lumamorph', 1, 14, 'highpass=f=35,bass=g=-7:f=110,treble=g=9:f=900'),
+    # The longest squeal on the recording, without the rumble of the car.
+    'squeal': ('71738__audible-edge', 8.42, .7, 'highpass=f=600,highpass=f=600,acompressor=threshold=-28dB:ratio=4:attack=5:release=60', .2),
 }
 BLEND, SPARE = 2, .5  # seconds blended, and seconds of the start repeated at the end (see Sounds.loop)
 
@@ -64,10 +68,10 @@ def effect(item):
     write(name, args, graph + ''.join(f'[a{i}]' for i in range(len(layers))) + f'amix={len(layers)}:normalize=0[o]', 1, -1, 'max')
 
 def loop(item):
-    name, (part, start, n) = item
-    graph = (f'[0:a]aformat=channel_layouts=stereo,asplit=3[a][b][c];[a]atrim=0:{BLEND},afade=t=in:d={BLEND}:curve=qsin[in];[b]atrim={n}:{n + BLEND},asetpts=PTS-STARTPTS,afade=t=out:d={BLEND}:curve=qsin[tail];'
-             f'[c]atrim={BLEND}:{n},asetpts=PTS-STARTPTS[mid];[in][tail]amix=2:normalize=0[head];[head]asplit[h1][h2];[h2]atrim=0:{SPARE}[again];[h1][mid][again]concat=3:v=0:a=1[o]')
-    write(name, ['-ss', str(start), '-t', str(n + BLEND), '-i', raw(part)], graph, 2, -22, 'mean')
+    name, (part, start, n, *more) = item; extra, blend = (more + ['anull', BLEND][len(more):])
+    graph = (f'[0:a]{extra},aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,asplit=3[a][b][c];[a]atrim=0:{blend},afade=t=in:d={blend}:curve=qsin[in];[b]atrim={n}:{n + blend},asetpts=PTS-STARTPTS,afade=t=out:d={blend}:curve=qsin[tail];'
+             f'[c]atrim={blend}:{n},asetpts=PTS-STARTPTS[mid];[in][tail]amix=2:normalize=0[head];[head]asplit[h1][h2];[h2]atrim=0:{SPARE}[again];[mid]adelay={round(blend * 1000)}:all=1[m];[again]adelay={round(n * 1000)}:all=1[g];[h1][m][g]amix=3:normalize=0[o]')
+    write(name, ['-ss', str(start), '-t', str(n + blend), '-i', raw(part)], graph, 2, -22, 'mean')
 
 def wanted(name): return len(sys.argv) < 2 or name in sys.argv[1:]
 

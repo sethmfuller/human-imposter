@@ -22,6 +22,10 @@ bob.glb, bob-mid.glb, bob-far.glb
 sounds/shot.mp3: "Glock 17 semi-automatic hand gun pistol" by gsparrysound, https://freesound.org/s/591428/, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Changes: trimmed, faded, level adjusted, converted to mono MP3.
 sounds/load.mp3: "Glock19 reload" by Fr3yr, https://freesound.org/s/100804/, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Changes: as above.
 
+sounds/engine.mp3: "Eight cylinder engine idling" by lumamorph, https://freesound.org/s/636066/. Changes: a section cut out and made to repeat, less bass, converted to MP3.
+sounds/squeal.mp3: "Chrysler LHS tire squeal 03 (04-25-2009)" by audible-edge, https://freesound.org/s/71738/. Changes: as above, without the low rumble.
+  Titles and authors are taken from the file names. The licences of these two still have to be confirmed on their pages.
+
 sounds/*.mp3, all others
   Cut from the Sonniss #GameAudioGDC Bundle 2026 (https://sonniss.com/gameaudiogdc), royalty-free, no attribution required.
   The licence forbids selling the sounds on their own and using them to train AI. Which recording each file comes from is

@@ -8,14 +8,14 @@ export const SOUNDS = {
     beep: [.10, ['beep'], 0], set: [.30, ['set'], .04], good: [.16, ['good'], 0], bad: [.13, ['bad'], 0], note: [.14, ['note'], 0], repair: [.16, ['repair'], .05], alarm: [.20, ['alarm'], 0],
     honk: [.10, ['honk1', 'honk2'], .12], doorOpen: [.13, ['doorOpen'], .06], doorClose: [.15, ['doorClose'], .06], carOpen: [.22, ['carOpen'], .03], carClose: [.30, ['carClose'], .03]
 };
-export const VOICES = ['voice1', 'voice2'], LOOPS = ['street', 'crowd', 'rain', 'chase', 'drive'];
+export const VOICES = ['voice1', 'voice2'], LOOPS = ['street', 'crowd', 'rain', 'chase', 'drive'], MOTOR = { engine: 14, squeal: .7 }; // seconds after which the last two repeat, as in tools/pack_sounds.py
 const LOOP_SPARE = .5, vary = k => 1 + (Math.random() * 2 - 1) * k;
 export class Sounds {
     constructor() { this.buffers = new Map(); this.loops = {}; this.started = false }
     // Call once there is an AudioContext. Files arrive in the background; one that fails keeps its generated stand-in.
     load(ctx) {
         if (this.started) return; this.started = true; this.ctx = ctx; this.out = ctx.createDynamicsCompressor(); this.out.threshold.value = -8; this.out.ratio.value = 6; this.out.connect(ctx.destination);
-        for (const n of [...Object.values(SOUNDS).flatMap(s => s[1]), ...VOICES, ...LOOPS]) fetch(new URL('./assets/sounds/' + n + '.mp3', import.meta.url)).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer() }).then(b => ctx.decodeAudioData(b)).then(b => this.buffers.set(n, b)).catch(e => console.warn('Sound unavailable: ' + n, e))
+        for (const n of [...Object.values(SOUNDS).flatMap(s => s[1]), ...VOICES, ...LOOPS, ...Object.keys(MOTOR)]) fetch(new URL('./assets/sounds/' + n + '.mp3', import.meta.url)).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer() }).then(b => ctx.decodeAudioData(b)).then(b => this.buffers.set(n, b)).catch(e => console.warn('Sound unavailable: ' + n, e))
     }
     start(name, volume, rate = 1, at = 0, offset = 0, length) {
         const s = this.ctx.createBufferSource(), g = this.ctx.createGain(), t = this.ctx.currentTime + at; s.buffer = this.buffers.get(name); s.playbackRate.value = rate; g.gain.value = volume; s.connect(g).connect(this.out);
@@ -40,18 +40,22 @@ export class Sounds {
     }
 }
 
-// The engine of the player's car, its tires on the road and the wind. All of it is generated, because it follows the speed exactly.
+// The engine of the player's car and its tires. Both are recordings that repeat; the engine's idles, and plays faster the faster it runs.
+export const revs = (rpm, heavy) => (heavy ? .72 : 1) * (.95 + 2.1 * Math.max(0, Math.min(1, (rpm - .16) / .84)));
 export class Motor {
-    constructor(ctx, out) {
-        this.ctx = ctx; this.gain = ctx.createGain(); this.gain.gain.value = 0; this.tone = ctx.createBiquadFilter(); this.tone.type = 'lowpass'; this.tone.Q.value = .8; this.tone.connect(this.gain).connect(out);
-        this.parts = [['sawtooth', 1, .30], ['sawtooth', 1.006, .24], ['square', .5, .20], ['triangle', 2.01, .12]].map(([type, k, v]) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; g.gain.value = v; o.connect(g).connect(this.tone); o.start(); return { o, k } });
-        const n = ctx.sampleRate * 2, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
-        const s = ctx.createBufferSource(); s.buffer = b; s.loop = true; this.cry = ctx.createBiquadFilter(); this.cry.type = 'bandpass'; this.cry.Q.value = 7; this.tires = ctx.createGain(); this.tires.gain.value = 0; s.connect(this.cry).connect(this.tires).connect(out); s.start()
+    constructor(sounds) { this.s = sounds; this.ctx = sounds.ctx; this.off = true; this.rate = 1 }
+    // A recording that repeats, silent at first. Null until it has loaded.
+    voice(name, cut) {
+        const b = this.s.buffers.get(name); if (!b) return null; const c = this.ctx, src = c.createBufferSource(), tone = c.createBiquadFilter(), gain = c.createGain(); src.buffer = b; src.loop = true; src.loopStart = .1; src.loopEnd = .1 + MOTOR[name]; tone.type = 'lowpass'; tone.frequency.value = cut; gain.gain.value = 0;
+        src.connect(tone).connect(gain).connect(this.s.out); src.start(0, .1); return { src, tone, gain }
     }
     // rpm and load: 0 to 1. slip: how fast the tires scrape, m/s. null: engine off.
     set(m) {
-        if (!m && this.off) return; this.off = !m; const t = this.ctx.currentTime, to = (p, v, k = .05) => p.setTargetAtTime(v, t, k); if (!m) { to(this.gain.gain, 0, .12); to(this.tires.gain, 0); return }
-        const f = (m.heavy ? 34 : 46) + m.rpm * (m.heavy ? 88 : 150); for (const { o, k } of this.parts) to(o.frequency, f * k); to(this.tone.frequency, 240 + m.rpm * 900 + m.load * 650, .08); to(this.gain.gain, .045 + m.rpm * .045 + m.load * .045, .08);
-        const s = Math.max(0, Math.min(1, (m.slip - 1.6) / 7)); to(this.cry.frequency, (m.wet > .5 ? 2600 : 900) + s * 420, .06); to(this.tires.gain, s * (m.wet > .5 ? .22 : .5), .05)
+        if (!m && this.off) return; this.engine ||= this.voice('engine', 1500); this.tires ||= this.voice('squeal', 6000); this.echo ||= this.voice('squeal', 4500); // twice, at different speeds: that hides how short it is
+        const t = this.ctx.currentTime, to = (p, v, k = .05) => p.setTargetAtTime(v, t, k);
+        this.off = !m; if (!m) { for (const v of [this.engine, this.tires, this.echo]) if (v) to(v.gain.gain, 0, .1); return }
+        // Changing gear takes a moment, as the engine has to speed up or slow down.
+        if (this.engine) { to(this.engine.src.playbackRate, revs(m.rpm, m.heavy), .11); to(this.engine.tone.frequency, 1100 + m.rpm * 1700 + m.load * 1800, .1); to(this.engine.gain.gain, .30 + m.rpm * .14 + m.load * .16, .1) }
+        const s = Math.max(0, Math.min(1, (m.slip - 1.8) / 6)); [[this.tires, 1], [this.echo, .87]].forEach(([v, k]) => { if (v) { to(v.gain.gain, s * k * (m.wet > .5 ? .07 : .30), .06); to(v.src.playbackRate, k * (.92 + s * .14), .08) } })
     }
 }

@@ -580,7 +580,7 @@ function ambient(){
   const at=insideBuilding(),inside=!!at,air=heardAir=openAir(),t=audio.currentTime,mute=paused?0:1;let cars=0;for(const c of life.cars){const d=Math.hypot(c.x-player.x,c.z-player.z);cars+=c.v/(6+d)}let folk=0;for(const p of life.people)if(p.dist<9)folk+=(inside?p.room?.b===at?1:p.room?0:air:p.room?0:1)/(1+p.dist);
   // Walls keep the city out: indoors only the people in the same building are heard, and whatever comes in through an open door.
   // Recordings carry the place; the generated road noise underneath follows the cars that are really nearby.
-  const day=hour>7&&hour<21?1:.5,speed=vehicle?Math.abs(vehicle.speed):0,has=(n,v,fade)=>recorded.loop(n,mute*v,fade);has('street',(vehicle?.10:.38)*air*day*(1-upHill*.88),.15);has('drive',vehicle?.18+Math.min(.5,speed*.022):0);has('chase',cover.story&&cover.cover.exposed?.42:0);
+  const day=hour>7&&hour<21?1:.5,speed=vehicle?Math.abs(vehicle.speed):0,has=(n,v,fade)=>recorded.loop(n,mute*v,fade);has('street',(vehicle?.10:.38)*air*day*(1-upHill*.88),.15);has('drive',vehicle?.08+Math.min(.34,speed*.014):0);has('chase',cover.story&&cover.cover.exposed?.42:0);
   {let near=1e9;for(const c of pursuit.sirens)near=Math.min(near,Math.hypot(c.x-player.x,c.z-player.z));ambience.siren.gain.setTargetAtTime(mute*air*(near<1e9?.030/(1+(near/30)**2):0),t,.3)}
   const rainy=has('rain',raining?(vehicle?.14:.5)*air:0,.15),chatty=has('crowd',Math.min(.30,folk*.05)*(inside?1:.45));
   ambience.road.v.gain.setTargetAtTime(mute*Math.max(Math.min(.11,.012+cars*.018)*air,player.y<-2?subway.speed*.009:0),t,.15);ambience.rain.v.gain.setTargetAtTime(mute*(raining&&!rainy?.035*air:0),t,.5);ambience.talk.v.gain.setTargetAtTime(mute*(chatty?0:1)*Math.min(.02,folk*.004)*(.6+Math.random()*.8),t,.3)}catch{}
@@ -741,7 +741,7 @@ let walkPhase=0,stepCount=0,wetness=0,motor=null;const leap=new Leap(),eyes=new 
 function widen(want,dt){const f=camera.fov+(want-camera.fov)*(1-Math.exp(-5*(dt||0)));if(Math.abs(f-camera.fov)>.01){camera.fov=f;camera.updateProjectionMatrix()}}
 // The street soaks quickly and dries slowly.
 function soak(dt){const to=raining?1:0;if(wetness!==to)wetness=raining?Math.min(1,wetness+dt/7):Math.max(0,wetness-dt/45);U.wet.value=wetness;mats.road.roughness=.93-.55*wetness;mats.road.color.setScalar(1-.38*wetness);mats.pave.roughness=.9-.4*wetness;mats.pave.color.setScalar(1-.25*wetness)}
-function hum(){if(!motor&&vehicle&&recorded.ctx)motor=new Motor(recorded.ctx,recorded.out);if(!motor)return;if(!vehicle||paused){motor.set(null);return}const v=vehicle,g=gears(v.speed,HANDLING[v.type].top,v.gear);v.gear=g.gear;motor.set({rpm:g.rpm,load:keys.has('KeyW')||keys.has('ArrowUp')||touch.z<-.1?1:0,slip:v.wreck?0:v.slip||0,heavy:VEHICLES[v.type].H>2.2,wet:wetness})}
+function hum(){if(!motor&&vehicle&&recorded.ctx)motor=new Motor(recorded);if(!motor)return;if(!vehicle||paused){motor.set(null);return}const v=vehicle,g=gears(v.speed,HANDLING[v.type].top,v.gear);v.gear=g.gear;motor.set({rpm:g.rpm,load:keys.has('KeyW')||keys.has('ArrowUp')||touch.z<-.1?1:0,slip:v.wreck?0:v.slip||0,heavy:VEHICLES[v.type].H>2.2,wet:wetness})}
 function updateCamera(dt){
  if(vehicle){widen(68+(weapons.calm?0:driving.rush*13),dt);driving.camera(vehicle,dt||0,weapons.calm);eyes.reset();return}driving.rush=0;
  if(bikes.on){widen(68,dt);eyes.reset();
