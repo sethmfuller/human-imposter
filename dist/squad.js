@@ -1,25 +1,23 @@
-// The player's soldiers: Sergeant Okafor and three troopers, and up to four more who were freed from prison (capture.js). Orders go to the leader, who answers by radio; the squad works out the rest.
-// Pure: SLOTS, slot(), inLine(), stepAside(), choose(), rival(), NEXT. Squad moves them, lets them fight, and draws the panel.
+// The player's soldiers: up to four squads (teams.js), each with a leader who takes orders and answers by radio; the squads work out the rest.
+// Pure: slot(), inLine(), stepAside(), choose(), rival(). Squad moves them, lets them fight, and draws the panel.
 import * as THREE from './three.module.min.js';
 import {buildNav,findPath,toCar} from './nav.js';
 import {onGrounds} from './estate.js';
 import {SOLDIER,SERGEANT} from './resident.js';
 import {aimChance} from './pursuit.js';
-import {MARKS,BOARD} from './basement.js';
+import {MARKS,BOARD,PAD} from './basement.js';
+import {TEAMS,CAP,LIFTED,place,missing,clearOf} from './teams.js';
 import {LIFT,CHAMBER,CELL} from './ground.js';
 import {BLEED} from './capture.js';
 
 const TAU=Math.PI*2,rnd=(a,b)=>a+Math.random()*(b-a),angle=a=>Math.atan2(Math.sin(a),Math.cos(a)),$=id=>document.getElementById(id),pick=a=>a[Math.floor(Math.random()*a.length)];
-const FULL=4,full=p=>p.leader?120:75;
-export const LEADER='Sergeant Okafor'; // the squad's leader has number 0; troopers have 1 to 7
-const SEE=32,LEASH=13,WOUND=14,DOWNED=3,BURST=3,GAP=.11,AIM=.7,TOUGH=9; // metres a soldier sees; how far from the player they stop to fight; a warden's bullet; bullets that take a warden out; rounds in a burst and seconds between them; a warden's aim; bullets until a crew leaves its car
+const full=p=>TEAMS[p.team].hp[p.leader?0:1];
+const SEE=32,LEASH=13,WOUND=14,DOWNED=3,GAP=.11,AIM=.7,TOUGH=9; // metres a soldier sees; how far from the player they stop to fight; a warden's bullet; bullets that take a warden out; seconds between rounds; a warden's aim; bullets until a crew leaves its car
 // A police car, or a wagon with prisoners; people have a unit too, the car they stand beside.
 const isCar=q=>q.unit===true||!!q.wagon;
 const CRUMB=1.2,TRAIL=160; // metres between two points of the player's trail, and how many are kept
-// Where each of them walks: metres to the player's right, and behind. Never in front, where the player shoots.
-export const SLOTS=[[1.8,.7],[-1.9,1.1],[3.1,2.5],[-3.2,2.9],[1.5,3.4],[-1.4,4],[2.9,5],[-2.9,5.4]];
 // The place for number i beside somebody at (x, z) who heads towards yaw (as the player's: 0 is north, -z).
-export function slot(i,x,z,yaw){const[r,b]=SLOTS[i%SLOTS.length],s=Math.sin(yaw),c=Math.cos(yaw);return[x+c*r+s*b,z-s*r+c*b]}
+export function slot(i,x,z,yaw){const[r,b]=place(i),s=Math.sin(yaw),c=Math.cos(yaw);return[x+c*r+s*b,z-s*r+c*b]}
 // Whether q stands within r metres of the line from a to b, a little before a's own feet excluded.
 export function inLine(a,b,q,r=.6){const dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1,u=((q.x-a.x)*dx+(q.z-a.z)*dz)/l;if(u<.35||u>l+.6)return false;return Math.abs((q.x-a.x)*dz-(q.z-a.z)*dx)/l<r}
 // Somebody in front of the player's gun steps to the nearer side: [x, z] of that direction, or null when they are not in the way.
@@ -56,53 +54,73 @@ const SAY={
 };
 const TALK={leader:['I have fought in worse places. None of them waved at me.','If anybody asks, we are a marching band.','They clap when we walk past. I do not like it.','You point. We go. That is the whole arrangement.','I was told there would be a briefing. Was the book the briefing?'],trooper:['Sergeant does the talking.','All good behind this helmet. Probably.','One of them asked me where I bought my face.','I have been saluted by a dog with six legs.']};
 
+const VOICE={
+ kowalski:{follow:['I walk behind you. I am a wall with feet.','Coming. Careful, that kerb is small.'],hold:['We stand. Nobody moves us.','Here is good. There is a dog here.'],attack:['Okay. I am sorry, little one.','We go. Loudly.'],move:['We go there. Slowly. But we go.'],there:['We are there. It is ours now.'],clear:['Finished. Everybody can breathe.'],contact:['They shoot at me. Good. I am big.'],freed:['The soup was small. The people were nice.']},
+ vex:{follow:['Coming! Can I blow up that? No? What about that?','Behind you. Do not stop suddenly.'],hold:['Holding. Not touching anything. Much.','Fine. I will count my rockets again.'],attack:['Oh, yes. Finally.','Stand back! No, further.'],move:['On the way! Is there something to blow up there?'],there:['We are there. It is still standing. For now.'],clear:['It was there a moment ago!'],contact:['They started it! Everybody saw that they started it!'],up:['Did you see that? I flew!']},
+ marlowe:{follow:['With you. One of them just smiled with the wrong muscles. Fascinating.','Coming. I only need one more drawing.'],hold:['Good. I have notes to write.','We stay. Nobody touch the specimens.'],attack:['If we must. Aim for something I do not need later.','Understood. For the record, I object.'],move:['Moving. Mind the flower beds, they are listening.'],there:['We are in place. The architecture is wrong in an interesting way.'],clear:['Done. Who is bleeding? Hands up. Not you.'],contact:['They are shooting at a doctor!']}
+};
+
 export class Squad{
  constructor(E){
-  this.E=E;this.members=[];this.order={kind:'follow'};this.trail=[];this.first=0;this.head=0;this.scan=0;this.quiet=9;this.fought=false;this.loudT=0;this.met=false;this.due=0;this.line=null;
+  this.E=E;this.members=[];this.sel=-1;this.recall();this.trail=[];this.first=0;this.head=0;this.scan=0;this.quiet=9;this.fought=false;this.loudT=0;this.met=false;this.due=0;this.line=null;
   this.ring=new THREE.Mesh(new THREE.RingGeometry(.80,1,40).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0x4fc0ff,transparent:true,opacity:.7,depthWrite:false,side:THREE.DoubleSide}));this.ring.renderOrder=3;this.ring.visible=false;E.scene.add(this.ring);
   $('squadFollow').onclick=()=>this.give('follow');$('squadHold').onclick=()=>this.give('hold');$('squadAttack').onclick=()=>this.give('attack')
  }
  get up(){return this.members.filter(p=>p.state!=='down')}
- get chief(){return this.up[0]||null}
- followers(){return this.order.kind==='follow'?this.up:[]}
- say(kind,urgent=true){const p=this.chief;if(!p||!urgent&&this.hush>0)return;this.hush=6;p.talk=2.6;this.E.sound('radio');this.E.caption({name:p.name,what:'Radio',line:pick(SAY[kind])},3.6)}
+ // Every squad has an order of its own. sel: the squad that listens to the player now, or -1 for all of them.
+ recall(){this.orders=TEAMS.map(()=>({kind:'follow'}))}
+ of(p){return this.orders[p.team]}
+ get teams(){return TEAMS.map((_,i)=>i).filter(i=>this.members.some(p=>p.team===i))}
+ get picked(){return this.sel<0?this.up:this.up.filter(p=>p.team===this.sel)}
+ get chief(){return this.picked[0]||null}
+ get order(){return this.orders[this.sel<0?this.chief?.team??0:this.sel]}
+ choose(i){this.sel=this.teams.includes(i)?i:-1;this.E.sound('set',.5);this.render()}
+ // B goes through the squads, and then to all of them.
+ next(){const L=this.teams;if(L.length<2){if(L.length)this.E.notify('You only have one squad so far. The basement knows where the others are.');return}const k=L.indexOf(this.sel);this.choose(k<0?L[0]:k===L.length-1?-1:L[k+1]);this.E.notify(this.sel<0?'All squads are listening':TEAMS[this.sel].short+'’s '+TEAMS[this.sel].what.toLowerCase()+' are listening')}
+ // The lift carries so many; the others take the back stairs.
+ get following(){return this.up.filter(p=>this.of(p).kind==='follow')}
+ followers(){return this.following.slice(0,LIFTED)}
+ // by: the squad that answers.
+ say(kind,urgent=true,by=null){const p=(by===null?null:this.up.find(p=>p.team===by))||this.chief||this.up[0];if(!p||!urgent&&this.hush>0)return;this.hush=6;p.talk=2.6;this.E.sound('radio');this.E.caption({name:p.name,what:'Radio',line:pick(p.leader&&VOICE[TEAMS[p.team].id]?.[kind]||SAY[kind])},3.6)}
  // ---------- Arriving ----------
- missing(){
-  const C=this.E.capture,out=[],M=this.members;if(!M.some(p=>p.leader)&&!C.gone(LEADER))out.push(0);const n=M.filter(p=>!p.leader).length;for(let i=1,k=n;k<FULL-1;i++)if(!M.some(p=>p.no===i)){out.push(i);k++}return out
- }
- // A free number for somebody who joins, or -1.
- room(leader,used=[]){for(let i=leader?0:1;i<(leader?1:SLOTS.length);i++)if(!this.members.some(p=>p.no===i)&&!used.includes(i))return i;return-1}
+ missing(){const C=this.E.capture;return missing(this.members,C.army.found,TEAMS.map(t=>t.leader).filter(n=>C.gone(n)))}
+ // A free number for somebody who joins, or -1. Numbers only tell places apart; the name is who somebody is.
+ room(used=[]){for(let i=0;i<CAP;i++)if(!this.members.some(p=>p.no===i)&&!used.includes(i))return i;return-1}
+ sort(){this.members.sort((a,b)=>a.team-b.team||!!b.leader-!!a.leader||a.no-b.no)}
  away(){return this.up.filter(p=>!this.E.basement.inside(p)&&!this.E.basement.riding(p))}
- beamHint(){if(this.due>0)return null;if(this.E.capture.away)return'Your squad is at the prison';const n=this.missing().length;return n&&!this.members.length?'E · Beam in your soldiers':n?'E · Beam in '+n+(n===1?' replacement':' replacements'):this.away().length?'E · Call everybody back here':'Everybody is here'}
+ beamHint(){if(this.due>0)return null;if(this.E.capture.away)return'Your soldiers are at the prison';const n=this.missing().length;return n&&!this.members.length?'E · Beam in your soldiers':n?'E · Beam in '+n+(n===1?' soldier':' more soldiers'):this.away().length?'E · Call everybody back here':'Everybody is here'}
  // Empty places are filled, and whoever is somewhere else comes back through the light.
  call(){
-  if(this.due>0||this.E.capture.away)return;const E=this.E,first=!this.members.length,n=this.missing(),gone=this.away(),back=gone.map(p=>{E.basement.column(p.x,p.y,p.z,()=>{},14);const o={i:p.no,hp:p.hp,q:{name:p.name,leader:p.leader}};this.drop(p);return o}),all=[...n.map(i=>({i})),...back].sort((a,b)=>(a.i||9)-(b.i||9));
-  if(!all.length){E.notify('Everybody is here.');return}this.bring(all,first&&!n[0]?'hello':n.length?'more':'back');E.sound('set')
+  if(this.due>0||this.E.capture.away)return;const E=this.E,first=!this.members.length,n=this.missing(),gone=this.away(),back=gone.map(p=>{E.basement.column(p.x,p.y,p.z,()=>{},14);const o={hp:p.hp,q:{name:p.name,leader:p.leader,team:p.team}};this.drop(p);return o}),all=[...n.map(q=>({q})),...back].sort((a,b)=>a.q.team-b.q.team||!!b.q.leader-!!a.q.leader);
+  if(!all.length){E.notify('Everybody is here.');return}this.bring(all,first&&all[0].q.team===0&&all[0].q.leader?'hello':n.length?'more':'back');E.sound('set')
  }
  bring(all,word){
   this.E.life.crowd.fetch();
-  const E=this.E,used=[];for(const o of all){o.i??=this.room(o.q?.leader,used);used.push(o.i)}all=all.filter(o=>o.i>=0);if(!all.length)return;this.order={kind:'follow'};this.due=all.length;this.line=word;this.queue=all.map((o,k)=>({...o,at:.5+k*.6}))
+  const E=this.E,used=[];for(const o of all){o.i=this.room(used);used.push(o.i)}all=all.filter(o=>o.i>=0);if(!all.length)return;this.recall();this.due=all.length;this.line=word;this.queue=all.map((o,k)=>({...o,at:.5+k*.4}))
  }
- make(i,x,y,z,hp,q){const C=this.E.capture;q||={leader:!i,name:i?C.recruit():LEADER};const p=this.body(q,x,y,z);p.no=i;if(hp)p.hp=hp;this.members.push(p);this.members.sort((a,b)=>a.no-b.no);return p}
+ make(i,x,y,z,hp,q){const C=this.E.capture;q={leader:!i,team:0,...q};q.name||=q.leader?TEAMS[q.team].leader:C.recruit();const p=this.body(q,x,y,z);p.no=i;if(hp)p.hp=hp;this.members.push(p);this.sort();return p}
  // Somebody who is already in the city joins.
- enlist(p){p.no=this.room(p.leader);p.state='squad';p.crumb=-1;this.members.push(p);this.members.sort((a,b)=>a.no-b.no);this.render()}
- // q: {name, leader}. The body alone; prisoners have one too.
+ enlist(p){p.no=this.room();p.state='squad';p.crumb=-1;this.members.push(p);this.sort();this.render()}
+ // q: {name, leader, team}. The body alone; prisoners have one too.
  body(q,x,y,z){
-  this.E.life.crowd.fetch();const i=q.leader?0:1,L=this.E.life,p=L.person({role:i?'Trooper':'Sergeant',staff:true,six:0});
-  Object.assign(p,{soldier:true,leader:!i,no:i,hp:i?75:120,name:q.name,plain:true,look:i?SOLDIER:SERGEANT,original:true,kit:null,print:null,extra:null,six:false,style:null,hat:null,over:null,coat:null,skirt:null,bag:null,dog:null,tail:false,female:false,kid:false,kind:0,wide:1,scale:i?1.02+q.name.length%5*.012:1.03,x,y,z,ch:null,room:null,state:'squad',act:'rifle',yaw:Math.PI*1.5,v:0,vy:0,reload:rnd(.3,1),burst:0,gap:0,target:null,seen:false,re:0,path:null,crumb:-1,stuck:0,lost:0,calm:9,stun:0,muzzle:new THREE.Vector3(),dist:0});L.people.includes(p)||L.people.push(p);return p
+  this.E.life.crowd.fetch();const i=q.leader?0:1,team=q.team||0,T=TEAMS[team],L=this.E.life,p=L.person({role:i?'Trooper':T.rank,staff:true,six:0});
+  Object.assign(p,{soldier:true,leader:!i,team,no:i,hp:T.hp[i],name:q.name,plain:true,look:i||team?SOLDIER:SERGEANT,top:new THREE.Color(T.color),original:true,kit:null,print:null,extra:null,six:false,style:null,hat:null,over:null,coat:null,skirt:null,bag:null,dog:null,tail:false,female:false,kid:false,kind:0,wide:1,scale:T.tall[i]+(i?q.name.length%5*.008:0),rocket:3,x,y,z,ch:null,room:null,state:'squad',act:'rifle',yaw:Math.PI*1.5,v:0,vy:0,reload:rnd(.3,1),burst:0,gap:0,target:null,seen:false,re:0,path:null,crumb:-1,stuck:0,lost:0,calm:9,stun:0,muzzle:new THREE.Vector3(),dist:0});L.people.includes(p)||L.people.push(p);return p
  }
  drop(p){const i=this.members.indexOf(p);if(i>=0)this.members.splice(i,1);this.E.life.remove(p)}
  // The player was carried off to the embassy: the soldiers come back to the pad.
- retreat(){const L=this.up;this.trail=[];this.first=0;this.order={kind:'follow'};for(const p of L){const[x,z]=MARKS[p.no];Object.assign(p,{x,z,y:CHAMBER.floor+.15,vy:0,target:null,tend:null,path:null,crumb:-1,aboard:false,lost:0,stun:0})}}
- reset(){for(const p of this.members.slice())this.drop(p);this.trail=[];this.first=0;this.order={kind:'follow'};this.queue=[];this.due=0}
+ retreat(){const L=this.up;this.trail=[];this.first=0;this.recall();for(const p of L){const[a,b]=MARKS[p.no%8],k=p.no>7?.72:1,x=PAD.x+(a-PAD.x)*k-(p.no>7?3.4:0),z=PAD.z+(b-PAD.z)*k;Object.assign(p,{x,z,y:CHAMBER.floor+.15,vy:0,target:null,tend:null,path:null,crumb:-1,aboard:false,lost:0,stun:0})}}
+ reset(){for(const p of this.members.slice())this.drop(p);this.trail=[];this.first=0;this.sel=-1;this.recall();this.queue=[];this.due=0}
  // ---------- Orders ----------
  give(kind){
   const E=this.E;if(!this.up.length){E.notify('You have no soldiers yet. There is an odd book in your office at the embassy.');return}
-  if(kind==='follow'){this.order={kind};this.say('follow')}
-  else if(kind==='hold'){const p=this.chief,pl=E.player,near=Math.hypot(p.x-pl.x,p.z-pl.z)<14&&!E.getVehicle(),at=near?pl:p;this.order={kind,x:at.x,y:at.y,z:at.z,yaw:pl.yaw};this.say('hold')}
-  else{const t=this.aimed();if(!t)return;if(t.no){this.say(t.no);return}this.order={kind:'attack',...t,quiet:0};this.say(t.who?'attack':'move')}
-  for(const p of this.up){p.path=null;p.re=0;p.crumb=-1}this.render()
+  if(!this.chief){E.notify('That squad is not here');return}
+  if(kind==='follow'){this.set({kind});this.say('follow')}
+  else if(kind==='hold'){const p=this.chief,pl=E.player,near=Math.hypot(p.x-pl.x,p.z-pl.z)<14&&!E.getVehicle()&&!E.command.on,at=near?pl:p;this.set({kind,x:at.x,y:at.y,z:at.z,yaw:pl.yaw});this.say('hold')}
+  else{const t=this.aimed();if(!t)return;if(t.no){this.say(t.no);return}this.send(t)}
  }
+ set(o){for(const p of this.picked)Object.assign(p,{path:null,re:0,crumb:-1});for(const i of this.sel<0?this.teams:[this.sel])this.orders[i]={...o};this.render()}
+ // t: {who, x, y, z}: somebody to attack, or a place to take.
+ send(t){if(!this.chief){this.E.notify('That squad is not here');return}this.set({kind:'attack',...t,quiet:0});this.say(t.who?'attack':'move')}
  // What the player points at: a warden, a police car, or a place.
  aimed(){
   const E=this.E,W=E.weapons;W.eye();const o=W.o.clone(),d=W.d.clone(),see=(x,y,z)=>{const dx=x-o.x,dy=y-o.y,dz=z-o.z,l=Math.hypot(dx,dy,dz)||1;return{l,c:(dx*d.x+dy*d.y+dz*d.z)/l}};const off=q=>q.l*Math.sqrt(Math.max(0,1-q.c*q.c));let best=null,s=.978,civil=null,cs=0;
@@ -123,16 +141,15 @@ export class Squad{
  // ---------- Sight ----------
  sees(p,q){const E=this.E,h=isCar(q)?.95:1.2;return E.clear(p.x,p.y+1.38,p.z,q.x,(q.y||0)+h,q.z)}
  lives(q){return q&&(q.wagon?this.E.capture.moving(q):isCar(q)?q.crew.length>0&&!q.leaving&&this.E.life.cars.includes(q):!q.dead&&q.state!=='down'&&!q.leaving)}
- get free(){return this.order.kind==='attack'?this.order.who:null}
  // Everybody they may shoot at. Wardens who only stand guard are left alone until somebody says otherwise.
- enemies(){const E=this.E,o=this.order,all=o.kind==='attack';return[...E.life.people.filter(p=>p.warden&&this.lives(p)&&(p.state==='hunt'||p.state==='escort'||p===o.who||all&&this.fought&&Math.hypot(p.x-o.x,p.z-o.z)<20)),...E.life.cars.filter(c=>(c.unit||c.wagon)&&this.lives(c)&&(c.siren||c.wagon||c===o.who))]}
+ enemies(){const E=this.E,O=this.orders.filter((o,i)=>o.kind==='attack'&&this.teams.includes(i)),told=q=>O.some(o=>o.who===q);return[...E.life.people.filter(p=>p.warden&&this.lives(p)&&(p.state==='hunt'||p.state==='escort'||told(p)||this.fought&&O.some(o=>Math.hypot(p.x-o.x,p.z-o.z)<20))),...E.life.cars.filter(c=>(c.unit||c.wagon)&&this.lives(c)&&(c.siren||c.wagon||told(c)))]}
  look(){
-  const E=this.E,foes=this.enemies(),L=this.up,pl=E.player,range=this.order.kind==='attack'?SEE+8:SEE;
-  for(const p of L){const list=onGrounds(p.x,p.z,CELL)||p.unarmed?[]:foes.map(q=>({q,d:Math.hypot(q.x-p.x,q.z-p.z)})).filter(o=>o.d<range).sort((a,b)=>a.d-b.d).slice(0,6);for(const o of list)o.seen=this.sees(p,o.q);p.target=choose(list,p.target,this.order.who);p.seen=!!p.target}
+  const E=this.E,foes=this.enemies(),L=this.up,pl=E.player;
+  for(const p of L){const mine=this.of(p),range=mine.kind==='attack'?SEE+8:SEE;p.cared=L.some(q=>TEAMS[q.team].doctor&&Math.hypot(q.x-p.x,q.z-p.z)<8);const list=onGrounds(p.x,p.z,CELL)||p.unarmed?[]:foes.map(q=>({q,d:Math.hypot(q.x-p.x,q.z-p.z)})).filter(o=>o.d<range).sort((a,b)=>a.d-b.d).slice(0,6);for(const o of list)o.seen=this.sees(p,o.q);p.target=choose(list,p.target,mine.who);p.seen=!!p.target}
   if(L.some(p=>p.target)){if(this.quiet>8&&this.met!==true){this.say('contact',false)}this.met=true;this.quiet=0}
   // Wardens turn on the soldiers they can see.
   for(const w of E.life.people)if(w.warden){if(w.state!=='hunt'||w.ride){w.foe=null;continue}
-   const list=L.filter(q=>!onGrounds(q.x,q.z,CELL)&&!E.basement.inside(q)&&Math.abs(q.y-w.y)<5).map(q=>({q,d:Math.hypot(q.x-w.x,q.z-w.z)})).filter(o=>o.d<26);for(const o of list)o.seen=this.sees(w,o.q);const was=w.foe;w.foe=rival(list,Math.hypot(pl.x-w.x,pl.z-w.z)+1);if(was&&!w.foe)w.aim=0;
+   const list=L.filter(q=>!onGrounds(q.x,q.z,CELL)&&!E.basement.inside(q)&&Math.abs(q.y-w.y)<5).map(q=>({q,d:Math.max(.1,Math.hypot(q.x-w.x,q.z-w.z)-TEAMS[q.team].draw)})).filter(o=>o.d<26);for(const o of list)o.seen=this.sees(w,o.q);const was=w.foe;w.foe=rival(list,Math.hypot(pl.x-w.x,pl.z-w.z)+1);if(was&&!w.foe)w.aim=0;
    // Without a story nobody is after the player: once the soldiers are gone, they give up.
    if(!E.cover.story){w.bored=w.foe?0:(w.bored||0)+.4;if(w.bored>8){w.bored=0;E.life.dismiss(w)}}}
  }
@@ -146,10 +163,15 @@ export class Squad{
   if(E.cover.story){E.cover.wild=true;E.cover.expose('Your soldiers opened fire')}else if(first||Math.random()<.2)E.life.callGuards()
  }
  fire(p){
-  const E=this.E,t=p.target,d=Math.hypot(t.x-p.x,t.z-p.z),y=p.y+1.38,x=p.x+Math.sin(p.yaw)*.75,z=p.z+Math.cos(p.yaw)*.75,hit=Math.random()<aimChance(d,0)*.5,near=E.nearness(p.x,p.z);
+  const E=this.E,t=p.target,d=Math.hypot(t.x-p.x,t.z-p.z),y=p.y+1.38,x=p.x+Math.sin(p.yaw)*.75,z=p.z+Math.cos(p.yaw)*.75,hit=Math.random()<aimChance(d,0)*TEAMS[p.team].aim,near=E.nearness(p.x,p.z);
   if(p.burst%2===0||p.dist<12)E.sound('mg',.55*near);this.loud(p);const got=E.weapons.incoming(x,y,z,t.x,(t.y||0)+(isCar(t)?.95:1.2),t.z,hit,0x9fe0ff);
   if(t.wagon){if(got)E.capture.struck(t);return}if(isCar(t)){t.pounded=(t.pounded||0)+1;if(t.pounded>=TOUGH&&t.crew.length){t.pounded=0;t.v=0;E.pursuit.alight(t)}return}
   if(!got)return;t.shots=(t.shots||0)+1;if(t.shots>=DOWNED){E.life.down(t,p.x,p.z,1.6);p.target=null}else{t.stun=Math.max(t.stun||0,.28);E.puff(t.x,t.y+1.2,t.z,.22,1)}
+ }
+ // A rocket, if nobody of ours is close to where it lands.
+ launch(p,t){
+  const E=this.E,pl=E.player,at={x:t.x,z:t.z};if(p.rocket>0||!clearOf(p,at,[...this.up,...E.capture.captives,...this.members.filter(q=>q.wound),...(E.getVehicle()?[E.getVehicle()]:[pl])]))return false;
+  if(t.wagon)return false;p.rocket=TEAMS[p.team].rocket*rnd(.8,1.3);this.loud(p);E.weapons.rocketFrom([p.x+Math.sin(p.yaw)*.8,p.y+1.5,p.z+Math.cos(p.yaw)*.8],[t.x,(t.y||0)+(isCar(t)?.7:.8),t.z],E.nearness(p.x,p.z));return true
  }
  // Wardens' shots at soldiers. Those at the player are in pursuit.js.
  duel(dt){
@@ -160,11 +182,12 @@ export class Squad{
  // ---------- Where to go ----------
  // The point somebody should walk to: {x, z, y, trail}. trail: the player went there, so their steps show the way. stay: do not move at all.
  goal(p){
-  const E=this.E,o=this.order,B=E.basement,pl=E.player,i=this.up.indexOf(p);
+  const E=this.E,o=this.of(p),B=E.basement,pl=E.player,i=(o.kind==='follow'?this.following:this.up.filter(q=>{const r=this.of(q);return r.kind===o.kind&&r.x===o.x&&r.z===o.z})).indexOf(p);
   if(p.tend)return{x:p.tend.x,z:p.tend.z,y:p.tend.y,loose:1.1};
+  p.back=o.kind==='follow'&&i>=LIFTED;
   if(o.kind==='follow'){
    const mine=B.level(p),his=B.level(pl),on=B.riding(pl)&&!E.getVehicle(),near=Math.hypot(p.x-LIFT.x,p.z-LIFT.z);
-   if(near<45&&(on||mine!==his)){const[x,z]=BOARD[p.no];if(B.riding(p)||B.at===mine)return{x,z,y:p.y,board:true};if(near<3.4)return null;return{x:LIFT.x+(mine==='top'?2.4:3),z:LIFT.z+(p.no%4-1.5)*.8,y:p.y,trail:mine==='top'}}
+   if(p.back&&mine!==his)return null;if(!p.back&&near<45&&(on||mine!==his)){const[x,z]=BOARD[i];if(B.riding(p)||B.at===mine)return{x,z,y:p.y,board:true};if(near<3.4)return null;return{x:LIFT.x+(mine==='top'?2.4:3),z:LIFT.z+(i%4-1.5)*.8,y:p.y,trail:mine==='top'}}
    if(E.getVehicle()&&p.dist>9)return{x:pl.x,z:pl.z,y:pl.y,trail:true};
    const[x,z]=slot(i,pl.x,pl.z,this.head);if(p.dist<14&&!E.blocked(x,pl.y+.05,z,.3)&&E.clear(pl.x,pl.y+.6,pl.z,x,pl.y+.6,z)&&Math.abs(E.floorAt(x,z,pl.y,pl.y)-pl.y)<.5)return{x,z,y:pl.y,trail:true};
    const c=this.trail[Math.max(0,this.trail.length-2-i)];return c&&Math.abs(c.y-pl.y)<1.5&&Math.hypot(c.x-pl.x,c.z-pl.z)>1.1?{...c,trail:true}:p.dist>3?{x:pl.x,z:pl.z,y:pl.y,trail:true}:null
@@ -207,8 +230,8 @@ export class Squad{
  }
  // Left behind, or on a level they cannot reach: they turn up again just out of the player's sight, on the way the player came.
  rejoin(p,dt){
-  const E=this.E,pl=E.player,B=E.basement;if(this.order.kind!=='follow'||B.riding(p)||B.riding(pl)){p.lost=0;return false}
-  if(p.dist<6)p.fails=0;const far=p.dist>42||p.fails>2,high=Math.abs(pl.y-p.y)>2.2&&!(B.level(p)!==B.level(pl)&&p.dist<45);p.lost=far||high?p.lost+dt:Math.max(0,p.lost-dt*2);if(p.lost<(far?2.5:6)||E.getVehicle()&&Math.abs(E.getVehicle().speed)>2||!E.player.grounded&&!E.getVehicle())return false;
+  const E=this.E,pl=E.player,B=E.basement;if(this.of(p).kind!=='follow'||B.riding(p)||B.riding(pl)){p.lost=0;return false}
+  if(p.dist<6)p.fails=0;const far=p.dist>42||p.fails>2,high=Math.abs(pl.y-p.y)>2.2&&!(!p.back&&B.level(p)!==B.level(pl)&&p.dist<45);p.lost=far||high?p.lost+dt:Math.max(0,p.lost-dt*2);if(p.lost<(far?2.5:6)||E.getVehicle()&&Math.abs(E.getVehicle().speed)>2||!E.player.grounded&&!E.getVehicle())return false;
   if(p.dist<60&&E.life.inView(p)&&E.clear(p.x,p.y+1.2,p.z,pl.x,pl.y+1.5,pl.z))return false;
   const free=(x,y,z)=>!E.blocked(x,y+.03,z,.3)&&!E.life.hit(x,z,.35,y)&&!E.life.inView({x,y,z})&&!this.up.some(q=>q!==p&&Math.hypot(q.x-x,q.z-z)<.8),put=(x,y,z)=>{Object.assign(p,{x,y,z,vy:0,lost:0,stuck:0,crumb:-1,path:null,re:0});return true};
   for(let k=this.trail.length-1;k>=0;k--){const c=this.trail[k],d=Math.hypot(c.x-pl.x,c.z-pl.z);if(d<3||d>26||Math.abs(c.y-pl.y)>1.4)continue;if(free(c.x,c.y,c.z))return put(c.x,c.y,c.z)}
@@ -217,13 +240,14 @@ export class Squad{
  }
  // ---------- One soldier ----------
  step(p,dt){ // called by Life.step()
+  if(p.state==='lost')return; // leaders.js
   if(p.state!=='squad')return this.E.capture.step(p,dt);
-  const E=this.E,pl=E.player;p.calm+=dt;if(p.calm>7&&p.hp<full(p))p.hp=Math.min(full(p),p.hp+dt*3);
+  const E=this.E,pl=E.player;p.calm+=dt;if(p.calm>(p.cared?3:7)&&p.hp<full(p))p.hp=Math.min(full(p),p.hp+dt*(p.cared?9:3));p.rocket-=dt;
   const hold=p.aboard;p.v=0;p.ch=null;if(!p.tend&&this.rejoin(p,dt))return;
   // Where the city is not loaded there is nothing to stand on or walk around.
   const ch=E.chunkAt(p.x,p.z);if(p.dist>75&&!ch?.detail)return;
   if(!hold){
-   const t=p.target,fight=t&&this.lives(t),o=this.order.kind,d=fight?Math.hypot(t.x-p.x,t.z-p.z):0,stand=fight&&(o==='follow'?p.dist<LEASH&&!E.getVehicle():o==='attack'?d<24:true),gun=E.armed?.();let moved=false;
+   const t=p.target,fight=t&&this.lives(t),o=this.of(p).kind,d=fight?Math.hypot(t.x-p.x,t.z-p.z):0,stand=fight&&(o==='follow'?p.dist<LEASH&&!E.getVehicle():o==='attack'?d<24:true),gun=E.armed?.();let moved=false;
    const aside=gun&&!E.getVehicle()&&Math.abs(p.y-pl.y)<2&&!E.basement.riding(p)?stepAside(pl,p):null;
    if(aside){p.dodge=[aside[0],aside[1],.35]}
    if(p.dodge&&(p.dodge[2]-=dt)>0){p.re=1;p.path=null;const[x,z]=p.dodge;this.walk(p,{x:p.x+x*3,z:p.z+z*3,y:p.y},dt);moved=p.v>.1}else p.dodge=null;
@@ -232,18 +256,18 @@ export class Squad{
     if(p.burst>0){if((p.gap-=dt)<=0){p.gap=GAP;p.burst--;this.fire(p);if(!p.burst)p.reload=rnd(.8,1.5)}}
     else if(p.reload<=0&&Math.abs(angle(want-p.yaw))<.2){
      // Never through a friend: step to the side until the line is free.
-     const friend=[...this.up.filter(m=>m!==p),...(E.getVehicle()?[]:[pl])].find(m=>Math.abs(m.y-p.y)<2&&inLine(p,t,m));if(friend){const k=((friend.x-p.x)*(t.z-p.z)-(friend.z-p.z)*(t.x-p.x))>0?-1:1,l=d||1;p.dodge=[(t.z-p.z)/l*k,-(t.x-p.x)/l*k,rnd(.25,.5)];p.reload=.2}else{p.burst=BURST+(Math.random()<.3?1:0);p.gap=0}
+     const friend=[...this.up.filter(m=>m!==p),...(E.getVehicle()?[]:[pl])].find(m=>Math.abs(m.y-p.y)<2&&inLine(p,t,m));if(friend){const k=((friend.x-p.x)*(t.z-p.z)-(friend.z-p.z)*(t.x-p.x))>0?-1:1,l=d||1;p.dodge=[(t.z-p.z)/l*k,-(t.x-p.x)/l*k,rnd(.25,.5)];p.reload=.2}else if(TEAMS[p.team].rocket&&this.launch(p,t))p.reload=1.6;else{p.burst=TEAMS[p.team].burst+(Math.random()<.3?1:0);p.gap=0}
     }
    }else if(!moved){
     p.burst=0;const g=this.goal(p),left=g?Math.hypot(g.x-p.x,g.z-p.z):0,end=g?.loose??(p.going?.35:g?.board?.4:1.25);
     if(g&&left>end){p.going=true;this.walk(p,g,dt)}else{p.going=false;p.near=null;p.stuck=0}
-    if(p.v<.1){p.act=p.tend?'kneel':p.unarmed?'idle':'rifle';const back=[.5,-.6,2.5,-2.4][p.no%4],base=E.basement.riding(p)?Math.atan2(pl.x-p.x,pl.z-p.z):(this.order.yaw??this.head)+Math.PI+back;if(!p.going)p.yaw+=angle(base-p.yaw)*Math.min(1,dt*3)}
+    if(p.v<.1){p.act=p.tend?'kneel':p.unarmed?'idle':'rifle';const back=[.5,-.6,2.5,-2.4][p.no%4],base=E.basement.riding(p)?Math.atan2(pl.x-p.x,pl.z-p.z):(this.of(p).yaw??this.head)+Math.PI+back;if(!p.going)p.yaw+=angle(base-p.yaw)*Math.min(1,dt*3)}
    }
   }else p.act='rifle';
   p.ph+=p.v*dt*TAU/((p.v>3.4?2.3:1.42)*p.scale);
   if(!hold){const f=E.floorAt(p.x,p.z,p.y,p.y);if(p.y>f+.35){p.vy-=17*dt;p.y=Math.max(f,p.y+p.vy*dt);if(p.y===f)p.vy=0}else{p.vy=0;p.y+=(f-p.y)*Math.min(1,dt*14)}}
  }
- talk(p){if(p.state!=='squad')return this.E.capture.talk(p);this.E.sound('radio');return{name:p.name,what:p.role,line:pick(p.leader?TALK.leader:TALK.trooper)}}
+ talk(p){if(p.state!=='squad')return this.E.capture.talk(p);this.E.sound('radio');return{name:p.name,what:p.role,line:pick(p.leader?VOICE[TEAMS[p.team].id]?.follow||TALK.leader:TALK.trooper)}}
  // ---------- Frame ----------
  track(){
   const E=this.E,pl=E.player,T=this.trail,c=T.at(-1),d=c?Math.hypot(c.x-pl.x,c.z-pl.z,(c.y-pl.y)*1.5):9;if(!pl.grounded&&!E.getVehicle())return;
@@ -252,20 +276,24 @@ export class Squad{
  }
  update(dt){
   const E=this.E;this.hush=Math.max(0,(this.hush||0)-dt);this.loudT-=dt;
-  if(this.queue?.length&&!E.life.crowd.waiting)for(const o of this.queue.slice())if((o.at-=dt)<=0){this.queue.splice(this.queue.indexOf(o),1);const[x,z]=MARKS[o.i],y=CHAMBER.floor+.15;E.basement.column(x,y,z,()=>{this.make(o.i,x,y,z,o.hp,o.q);if(--this.due===0){this.render();setTimeout(()=>this.say(this.line),900)}})}
+  if(this.queue?.length&&!E.life.crowd.waiting)for(const o of this.queue.slice())if((o.at-=dt)<=0){this.queue.splice(this.queue.indexOf(o),1);const[x,z]=MARKS[o.i%8],y=CHAMBER.floor+.15;E.basement.column(x,y,z,()=>{this.make(o.i,x,y,z,o.hp,o.q);if(--this.due===0){this.render();setTimeout(()=>this.say(this.line),900)}})}
   if(!this.members.length){if(this.shown)this.render();this.ring.visible=false;return}
   this.track();this.quiet+=dt;if((this.scan-=dt)<=0){this.scan=.4;this.look()}this.duel(dt);
-  if(this.met&&this.quiet>5){this.met=false;this.fought=false;if(this.order.kind!=='attack')this.say('quiet',false)}
-  const o=this.order;if(o.kind==='attack'){
-   if(o.who){if(this.lives(o.who)){o.x=o.who.x;o.y=o.who.y||0;o.z=o.who.z;o.quiet=0}else if(!this.up.some(p=>p.target)&&(o.quiet+=dt)>2.5){this.order={kind:'follow'};this.say('clear')}}
-   else if(this.chief&&Math.hypot(this.chief.x-o.x,this.chief.z-o.z)<3.5&&!this.up.some(p=>p.target)&&(o.quiet+=dt)>1.2){this.order={kind:'hold',x:o.x,y:o.y,z:o.z,yaw:Math.atan2(-(o.x-E.player.x),-(o.z-E.player.z))};this.say('there')}
-  }
+  if(this.met&&this.quiet>5){this.met=false;this.fought=false;if(!this.orders.some(o=>o.kind==='attack'))this.say('quiet',false)}
+  this.orders.forEach((o,i)=>{
+   if(o.kind!=='attack')return;const L=this.up.filter(p=>p.team===i),c=L[0];if(!c)return;
+   if(o.who){if(this.lives(o.who)){o.x=o.who.x;o.y=o.who.y||0;o.z=o.who.z;o.quiet=0}else if(!L.some(p=>p.target)&&(o.quiet+=dt)>2.5){this.orders[i]=o.far?{kind:'hold',x:c.x,y:c.y,z:c.z,yaw:0}:{kind:'follow'};this.say('clear',true,i)}}
+   else if(Math.hypot(c.x-o.x,c.z-o.z)<3.5&&!L.some(p=>p.target)&&(o.quiet+=dt)>1.2){this.orders[i]={kind:'hold',x:o.x,y:o.y,z:o.z,yaw:Math.atan2(-(o.x-E.player.x),-(o.z-E.player.z))};this.say('there',true,i)}
+  });
   const at=this.order.kind==='follow'?null:this.order;this.ring.visible=!!at&&!E.getVehicle();if(at){const k=1+Math.sin(E.life.t*4)*.08,r=(at.who?.7:.9)*k;this.ring.position.set(at.x,at.y+.06,at.z);this.ring.scale.set(r,1,r);this.ring.material.color.setHex(at.kind==='attack'?0xff7a4a:0x4fc0ff)}
   if((this.paint=(this.paint||0)-dt)<=0){this.paint=.25;this.render()}
  }
  render(){
-  const L=this.members,el=$('squad');this.shown=L.length>0;el.classList.toggle('hidden',!this.shown);if(!this.shown)return;
-  const o=this.order,c=this.chief,hurt=L.filter(p=>p.wound).length,t=!c?hurt?'Everybody is wounded':'Nobody left standing':o.kind==='follow'?'Following you':o.kind==='hold'?'Holding position':o.who?'Attacking':'Moving up',n=this.up.filter(p=>p.target).length;$('squadName').textContent=c?.name||'Your squad';$('squadOrder').textContent=t+(n?' · fighting':'')+(c&&hurt?' · '+hurt+' wounded':'');
-  SLOTS.forEach((_,i)=>{const p=L.find(p=>p.no===i),b=$('squadBar'+i),w=p?.wound;b.style.width=(w?w.left/BLEED*100:p?p.hp/full(p)*100:0)+'%';b.parentElement.classList.toggle('gone',!p||p.state==='down'&&!w);b.parentElement.classList.toggle('hurt',!!w);b.parentElement.classList.toggle('hidden',i>=FULL&&!p)});for(const[id,k]of[['squadFollow','follow'],['squadHold','hold'],['squadAttack','attack']])$(id).classList.toggle('active',o.kind===k)
+  const L=this.members,el=$('squad'),teams=this.teams;this.shown=L.length>0;el.classList.toggle('hidden',!this.shown);if(this.sel>=0&&!teams.includes(this.sel))this.sel=-1;if(!this.shown)return;
+  const all=this.sel<0,mine=all?L:L.filter(p=>p.team===this.sel),o=this.order,c=this.chief,hurt=mine.filter(p=>p.wound).length,same=!all||teams.every(i=>this.orders[i].kind===o.kind),t=!c?hurt?'Everybody is wounded':'Nobody left standing':!same?'Different orders':o.kind==='follow'?'Following you':o.kind==='hold'?'Holding position':o.who?'Attacking':'Moving up',n=mine.filter(p=>p.target&&!p.wound).length;
+  $('squadName').textContent=all&&teams.length>1?'All squads':TEAMS[all?teams[0]:this.sel].leader;$('squadOrder').textContent=t+(n?' · fighting':'')+(c&&hurt?' · '+hurt+' wounded':'');
+  const chips=$('squadTeams');chips.classList.toggle('hidden',teams.length<2);if(chips.dataset.for!==teams.join()){chips.dataset.for=teams.join();chips.replaceChildren(...teams.map(i=>{const b=document.createElement('button');b.textContent=TEAMS[i].short;b.dataset.team=i;b.style.setProperty('--c','#'+TEAMS[i].color.toString(16).padStart(6,'0'));b.onclick=()=>this.choose(this.sel===i?-1:i);return b}))}for(const b of chips.children)b.classList.toggle('active',+b.dataset.team===this.sel);
+  const bars=$('squadBars');while(bars.children.length<mine.length){const a=document.createElement('i');a.append(document.createElement('b'));bars.append(a)}[...bars.children].forEach((a,i)=>{const p=mine[i],w=p?.wound;a.className=!p?'hidden':(p.leader?'lead ':'')+(w?'hurt':p.state==='down'?'gone':'');if(!p)return;a.firstChild.style.width=(w?w.left/BLEED*100:p.hp/full(p)*100)+'%';a.firstChild.style.background=w?'':'#'+TEAMS[p.team].color.toString(16).padStart(6,'0')});
+  for(const[id,k]of[['squadFollow','follow'],['squadHold','hold'],['squadAttack','attack']])$(id).classList.toggle('active',same&&o.kind===k)
  }
 }

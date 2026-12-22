@@ -149,6 +149,11 @@ export class Weapons {
         this.rockets.push({ m, fire, p: this.o.clone(), d: this.d.clone(), off, gone: 0, v: ROCKET_SPEED[0], puff: 0 }); E.puff(at.x, at.y, at.z, .8, 4); if (!this.calm) this.shake = Math.max(this.shake, .35);
         E.cover.event('shot', pl.x, pl.z); E.life.scare(pl.x, pl.z, 24); this.unsaved = .5; this.render()
     }
+    // A soldier's rocket: from one place to another, both [x, y, z].
+    rocketFrom(a, b, loud) {
+        const E = this.E, p = V(...a), d = V(...b).sub(p).normalize(), m = new THREE.Group(), body = new THREE.Mesh(this.rocketGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6 })), fire = new THREE.Mesh(E.geo.ball, new THREE.MeshBasicMaterial({ color: 0xffa53a, transparent: true, opacity: .9, depthWrite: false, blending: THREE.AdditiveBlending })); fire.position.z = .42; m.add(body, fire);
+        m.position.copy(p); m.lookAt(p.clone().sub(d)); E.scene.add(m); E.sound('rocket', loud); E.puff(p.x, p.y, p.z, .8, 4); this.rockets.push({ m, fire, p, d, off: V(0, 0, 0), gone: 0, v: ROCKET_SPEED[0], puff: 0 })
+    }
     fly(r, dt) {
         const E = this.E; r.v = Math.min(ROCKET_SPEED[1], r.v + 90 * dt); const step = r.v * dt; let t = Math.min(this.cast(r.p, r.d, step)?.t ?? step, this.traffic(r.p, r.d, step));
         for (const p of E.life.people) if (p.state !== 'down' && !p.soldier) { const q = E.rayAABB(bodyBox(p, E.life.seated(p)), r.p, r.d, t); if (q !== null && q < t) t = q }

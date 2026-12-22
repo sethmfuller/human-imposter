@@ -24,7 +24,7 @@ import {lay,loud,SONGS,BLEND,REST as SILENCE} from '../dist/music.js';
 import {review,keep,MAX} from '../dist/photo.js';
 import {OUTFITS,excused,Disguise,gossip,MAX_PAPERS} from '../dist/disguise.js';
 import {rounds} from '../dist/hide.js';import {patches,minus,CELL as SQUARE} from '../dist/grass.js';import {SURFACES,EXTRA,files} from '../dist/scans.js';import {smooth} from '../dist/models.js';import {existsSync} from 'node:fs';
-import {Army,chances,raid} from '../dist/capture.js';
+import {Army,chances,raid} from '../dist/capture.js';import {TEAMS,CAP,LIFTED,missing,clearOf,teamOf} from '../dist/teams.js';import {ground,middle,apart} from '../dist/command.js';
 import {PRISON,DESK,ROOM,berth,forbidden,prisonLayout,buildPrison} from '../dist/prison.js';
 import {LESSONS,pick as lesson,ease as start,Lessons,SHOWN} from '../dist/lessons.js';
 import {fits,sites,climbTo,thud,buildEscape} from '../dist/climb.js';
@@ -270,7 +270,7 @@ test('only pieces that would leave a visible shadow are drawn into the shadow ma
  assert.equal(sortCasters(b,g),2);assert.deepEqual(b.entries.map(q=>q.n),[1,3,0,2]);assert.deepEqual(b.entries.map(q=>q.index),[0,1,2,3]);
  const m=new THREE.InstancedMesh(g,new THREE.MeshBasicMaterial(),4);m.castShadow=true;limitShadow(m,2);m.onBeforeShadow();assert.equal(m.count,2);m.onAfterShadow();assert.equal(m.count,4);const o=new THREE.InstancedMesh(g,m.material,4);o.castShadow=true;limitShadow(o,0);assert.equal(o.castShadow,false);
 });
-import {call as sendLift,MARKS,BOARD,PAD} from '../dist/basement.js';import {CHAMBER,LIFT,inBasement,below as underneath} from '../dist/ground.js';import {SLOTS,slot,inLine,stepAside,choose,rival} from '../dist/squad.js';
+import {call as sendLift,MARKS,BOARD,PAD} from '../dist/basement.js';import {CHAMBER,LIFT,inBasement,below as underneath} from '../dist/ground.js';import {slot,inLine,stepAside,choose,rival} from '../dist/squad.js';
 
 test('the lift to the basement waits for soldiers, but not for ever, and does not leave with nobody on it',()=>{
  const l=o=>sendLift({at:'top',home:'top',armed:true,on:true,waiting:0,boarding:0,aboard:0,patience:4,...o});
@@ -285,7 +285,7 @@ test('the basement is a closed room under the embassy: ground to stand on, walls
  for(const[x,z]of BOARD)assert.ok(Math.abs(x-LIFT.x)<LIFT.half&&Math.abs(z-LIFT.z)<LIFT.half);
 });
 test('soldiers walk beside and behind the player, whichever way they go',()=>{
- for(const yaw of[0,1,2.5,-2]){const f=[-Math.sin(yaw),-Math.cos(yaw)];const at=SLOTS.map((_,i)=>slot(i,10,20,yaw));for(const[x,z]of at)assert.ok((x-10)*f[0]+(z-20)*f[1]<0,'never in front');for(let i=0;i<4;i++)for(let j=0;j<i;j++)assert.ok(Math.hypot(at[i][0]-at[j][0],at[i][1]-at[j][1])>1)}
+ for(const yaw of[0,1,2.5,-2]){const f=[-Math.sin(yaw),-Math.cos(yaw)];const at=Array.from({length:CAP},(_,i)=>slot(i,10,20,yaw));for(const[x,z]of at)assert.ok((x-10)*f[0]+(z-20)*f[1]<0,'never in front');for(let i=0;i<CAP;i++)for(let j=0;j<i;j++)assert.ok(Math.hypot(at[i][0]-at[j][0],at[i][1]-at[j][1])>1)}
  const[x,z]=slot(0,0,0,0);assert.ok(x>0&&z>0,'facing north, the leader is to the east and behind');
 });
 test('nobody shoots through a friend, and soldiers leave the player’s line of fire',()=>{
@@ -301,9 +301,20 @@ test('soldiers take the nearest enemy in sight, or the one they were told; warde
 
 // Capture and the prison.
 test('nobody is in prison twice, leaders are not replaced, and names of the dead and the captured stay taken',()=>{
- const a=new Army();assert.equal(a.recruit(),'Trooper Two');a.jail({name:'Trooper Two'});a.jail({name:'Trooper Two'});assert.equal(a.held.length,1);a.dead.push('Trooper Three');assert.equal(a.recruit(['Trooper Four']),'Trooper Five');
+ const a=new Army();assert.equal(a.recruit(),'Trooper Two');a.jail({name:'Trooper Two'});a.jail({name:'Trooper Two'});assert.equal(a.held.length,2,'and Kowalski, from the start');a.dead.push('Trooper Three');assert.equal(a.recruit(['Trooper Four']),'Trooper Five');
  a.jail({name:'Sergeant Okafor',leader:true});const b=new Army(JSON.parse(JSON.stringify(a.pack())));assert.deepEqual(b.pack(),a.pack());assert.ok(b.has('Sergeant Okafor'));assert.equal(b.release('Sergeant Okafor').leader,true);assert.ok(!b.has('Sergeant Okafor'));assert.equal(b.release('Nobody'),null);
- for(const bad of[undefined,null,{},{held:'x',dead:3},{held:[null,{name:4}]}])assert.deepEqual(new Army(bad).pack(),{held:[],dead:[]})});
+ for(const bad of[undefined,null,{},{held:'x',dead:3},{held:[null,{name:4}]}])assert.deepEqual(new Army(bad).pack(),{held:[{name:'Tiny Kowalski',leader:true,team:1}],dead:[],found:['okafor']})});
+test('a leader joins when found, and stays found; whoever is freed from the prison is found',()=>{
+ const a=new Army();assert.equal(a.release('Tiny Kowalski').team,1);assert.deepEqual(a.found,['okafor','kowalski']);const b=new Army(JSON.parse(JSON.stringify(a.pack())));assert.ok(!b.has('Tiny Kowalski'),'not back in the cell');b.jail({name:'Tiny Kowalski',leader:true,team:1});assert.ok(new Army(b.pack()).found.includes('kowalski'));
+ assert.deepEqual(new Army({found:['vex','nobody']}).found,['okafor','vex'])});
+test('the beam brings one squad for every leader who was found, and never more than the city holds',()=>{
+ assert.deepEqual(missing([],['okafor']),[{team:0,leader:true},{team:0,leader:false},{team:0,leader:false},{team:0,leader:false}]);const all=TEAMS.map(t=>t.id),L=missing([],all);assert.equal(L.length,TEAMS.reduce((n,t)=>n+t.size,0));assert.ok(L.length<=CAP);assert.equal(L.filter(q=>q.leader).length,4);
+ assert.deepEqual(missing(L,all),[]);assert.ok(!missing([],['okafor'],['Sergeant Okafor']).some(q=>q.leader),'not a leader who is in prison');assert.ok(BOARD.length>=LIFTED);assert.equal(teamOf('vex'),2)});
+test('rockets are never fired close to a friend, or to whoever fires',()=>{const a={x:0,z:0},t={x:0,z:20};assert.ok(clearOf(a,t,[{x:0,z:5}]));assert.ok(!clearOf(a,t,[{x:3,z:17}]));assert.ok(!clearOf(a,{x:0,z:6},[]))});
+test('a click from above finds the ground, also on a hill, and a squad is where most of it stands',()=>{
+ const g=ground({x:0,y:50,z:0},{x:0,y:-1/Math.SQRT2,z:-1/Math.SQRT2});assert.ok(Math.abs(g.z+50)<1e-6&&Math.abs(g.y)<1e-6);assert.equal(ground({x:0,y:50,z:0},{x:0,y:.1,z:-1}),null);assert.ok(Math.abs(ground({x:0,y:50,z:0},{x:0,y:-1/Math.SQRT2,z:-1/Math.SQRT2},()=>10).z+40)<1e-6);
+ assert.equal(middle([]),null);assert.deepEqual(middle([{x:0,y:0,z:0},{x:2,y:0,z:0},{x:90,y:0,z:0}]),{x:1,y:0,z:0});
+ const L=apart([[100,100],[104,96],[110,108],[400,100]]);for(let i=0;i<4;i++)for(let j=0;j<i;j++)assert.ok(Math.abs(L[i][0]-L[j][0])>=92||Math.abs(L[i][1]-L[j][1])>=30);assert.deepEqual(L[3],[400,100])});
 test('a rescue is likelier with more soldiers and a leader, never certain, and never kills a leader',()=>{
  assert.equal(chances(1,true),0);assert.ok(chances(2,false)<chances(4,false)&&chances(4,false)<chances(4,true));assert.ok(chances(20,true)<1);
  const team=[{name:'Sergeant Okafor',leader:true},{name:'A'},{name:'B'},{name:'C'}];let q=5;const r=()=>(q=q*16807%2147483647)/2147483647;let won=0;for(let i=0;i<400;i++){const o=raid(team,r);won+=o.won;assert.equal(o.back.length+o.jailed.length+o.dead.length,4);assert.ok(!o.dead.some(p=>p.leader));if(o.won)assert.equal(o.jailed.length,0)}assert.ok(Math.abs(won/400-chances(4,true))<.08)});

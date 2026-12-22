@@ -8,28 +8,32 @@ import {onGrounds} from './estate.js';
 import {directions,kerbs} from './crew.js';
 import {PRISON,DESK,berth,inYard,ROOM} from './prison.js';
 import {TABLE} from './basement.js';
+import {TEAMS,CAP,teamOf} from './teams.js';
 
 export const BLEED=42,HELP=2.2,SEIZE=1.8;                 // seconds a wounded trooper lasts, that it takes to help them up, and that a warden needs to arrest them
 const LOCK=2.6,PASS=150,AWAY=70,STANDSTILL=75,SHOTS=10;   // seconds to pick a cell's lock; that forged transfer papers are believed; a rescue takes; until a stopped wagon drives on; bullets that stop one
-const REACH=1.9,FREE=8,KEY='human-imposter-army-v1';      // metres; the most soldiers in the field at once
+const REACH=1.9,KEY='human-imposter-army-v1';      // metres
 const TAU=Math.PI*2,rnd=(a,b)=>a+Math.random()*(b-a),angle=a=>Math.atan2(Math.sin(a),Math.cos(a)),dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),pick=a=>a[Math.floor(Math.random()*a.length)];
 const WORDS=['Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen','Twenty'];
 
 // Who is in prison, and how many troopers there have been. A leader keeps the name and comes back only if somebody gets them out.
 export class Army{
- constructor(o){const ok=h=>h&&typeof h.name==='string'&&h.name.length<40;this.held=(Array.isArray(o?.held)?o.held:[]).filter(ok).map(h=>({name:h.name,leader:!!h.leader}));this.dead=(Array.isArray(o?.dead)?o.dead:[]).filter(n=>typeof n==='string'&&n.length<40)}
- pack(){return{held:this.held,dead:this.dead}}
+ constructor(o){const ok=h=>h&&typeof h.name==='string'&&h.name.length<40;this.held=(Array.isArray(o?.held)?o.held:[]).filter(ok).map(h=>({name:h.name,leader:!!h.leader,team:TEAMS[h.team]?h.team:0}));this.found=TEAMS.map(t=>t.id).filter((id,i)=>!i||Array.isArray(o?.found)&&o.found.includes(id));
+  // Kowalski's beam ended in a cell.
+  const K=teamOf('kowalski');if(!this.found.includes('kowalski')&&!this.has(TEAMS[K].leader))this.held.unshift({name:TEAMS[K].leader,leader:true,team:K});this.dead=(Array.isArray(o?.dead)?o.dead:[]).filter(n=>typeof n==='string'&&n.length<40)}
+ pack(){return{held:this.held,dead:this.dead,found:this.found}}
  // The next trooper's name: Two to Twenty, then numbers; never that of somebody who is dead, in prison or in used.
  recruit(used=[]){for(let n=0;;n++){const name='Trooper '+(WORDS[n]||n+2);if(!used.includes(name)&&!this.dead.includes(name)&&!this.has(name))return name}}
- jail(q){if(!this.held.some(h=>h.name===q.name))this.held.push({name:q.name,leader:!!q.leader})}
+ jail(q){if(!this.held.some(h=>h.name===q.name))this.held.push({name:q.name,leader:!!q.leader,team:q.team||0})}
  has(name){return this.held.some(h=>h.name===name)}
- release(name){const i=this.held.findIndex(h=>h.name===name);return i<0?null:this.held.splice(i,1)[0]}
+ release(name){const i=this.held.findIndex(h=>h.name===name);if(i<0)return null;const h=this.held.splice(i,1)[0],t=TEAMS[h.team];if(h.leader&&t&&!this.found.includes(t.id))this.found.push(t.id);return h}
 }
 // How likely a squad gets everybody out by itself.
-export const chances=(n,leader)=>n<2?0:Math.min(.92,.17*n+(leader?.16:0));
-// A rescue without the player. team: [{name, leader}]. Returns who comes back, who is captured and who is dead.
+export const chances=(n,leader,doctor=false)=>n<2?0:Math.min(.92,.15*n+(leader?.16:0)+(doctor?.12:0));
+const odds=team=>chances(team.length,team.some(q=>q.leader),team.some(q=>TEAMS[q.team]?.doctor));
+// A rescue without the player. team: [{name, leader, team}]. Returns who comes back, who is captured and who is dead.
 export function raid(team,r=Math.random){
- const won=r()<chances(team.length,team.some(q=>q.leader)),out={won,back:[],jailed:[],dead:[]};
+ const won=r()<odds(team),out={won,back:[],jailed:[],dead:[]};
  for(const q of team){const v=r();if(won)(v<.1&&!q.leader?out.dead:out.back).push(q);else(v<.3&&!q.leader?out.dead:v<.45?out.back:out.jailed).push(q)}return out
 }
 // The nearest of a list to somebody, within a distance.
@@ -60,10 +64,10 @@ export class Capture{
   for(const p of L){
    const w=p.wound;if(p===this.helping){if(dist(p,E.player)>REACH+.4||E.getVehicle())this.helping=null;else w.help+=dt/HELP}
    let by=up.find(q=>q.tend===p);if(!by&&S.quiet>1.2){by=nearest(up.filter(q=>!q.tend&&!q.target&&Math.abs(q.y-p.y)<3&&!q.unarmed),p,40);if(by){by.tend=p;by.path=null;by.re=0}}
-   if(by&&dist(by,p)<1.5)w.help+=dt/(HELP*1.5);if(w.help>=1){if(this.helping===p)this.helping=null;this.raise(p);E.notify(p.name+' is back on their feet');continue}
+   if(by&&dist(by,p)<1.5)w.help+=dt/(HELP*1.5)*(TEAMS[by.team].doctor||1);if(w.help>=1){if(this.helping===p)this.helping=null;this.raise(p);E.notify(p.name+' is back on their feet');continue}
    // Somebody is with them: they hang on. Otherwise time runs out; a leader gets up alone in the end.
    if(w.seize>0||by||this.helping===p)continue;w.left-=dt;if(w.left>0)continue;
-   if(p.leader){this.raise(p,30);S.say('up')}else{p.wound=null;p.until=E.life.t;this.killed(p);E.notify(p.name+' did not make it')}
+   if(p.leader){this.raise(p,30);S.say('up',true,p.team)}else{p.wound=null;p.until=E.life.t;this.killed(p);E.notify(p.name+' did not make it')}
   }
  }
  // ---------- Arrests ----------
@@ -83,7 +87,7 @@ export class Capture{
  // Nobody holds them any longer.
  loose(p,why){
   const i=this.captives.indexOf(p),S=this.squad,E=this.E;if(i>=0)this.captives.splice(i,1);if(p.escort){const w=p.escort;p.escort=null;if(w.state==='escort')this.back(w)}
-  if(S.members.length>=FREE||S.room(p.leader)<0){E.basement.column(p.x,p.y,p.z,()=>E.life.remove(p),12);E.notify(p.name+' is free, and on the way home');return}
+  if(S.room()<0){E.basement.column(p.x,p.y,p.z,()=>E.life.remove(p),12);E.notify(p.name+' is free, and on the way home');return}
   p.unarmed=this.pass>0;S.enlist(p);this.raise(p,60);if(why)E.notify(p.name+' '+why)
  }
  back(w){Object.assign(w,{leads:null,path:null,state:'hunt'});if(this.E.cover.wardens.includes(w)||!this.E.cover.story){w.state='hunt';w.speed=w.huntSpeed||w.speed}else this.E.life.dismiss(w)}
@@ -145,7 +149,7 @@ export class Capture{
   if(E.cover.story&&!was&&dist(c,E.player)<40)E.cover.expose('Stopping a prison wagon')
  }
  // A stopped wagon: a soldier who is near opens it when it is quiet. The player does it with E (rides.js).
- open(dt){const c=this.wagon,[x,z]=fromCar(c,0,c.L/2+.8),by=this.squad.quiet>2&&nearest(this.squad.up,{x,z},9);this.job.pry=by?(this.job.pry||0)+dt:0;if(this.job.pry>3.5)this.unlock(c)}
+ open(dt){const c=this.wagon,[x,z]=fromCar(c,0,c.L/2+.8),by=this.squad.quiet>2&&nearest(this.squad.up,{x,z},9);this.job.pry=by?(this.job.pry||0)+dt*(TEAMS[by.team].doctor||1):0;if(this.job.pry>3.5)this.unlock(c)}
  unlock(c){
   if(c!==this.wagon||!this.aboard.length)return false;const E=this.E;E.rides.swing(c,1);E.sound('carOpen',E.nearness(c.x,c.z));const list=this.aboard;list.forEach((p,i)=>{const[x,z]=fromCar(c,(i%3-1)*.7,c.L/2+.8+Math.floor(i/3)*.8);Object.assign(p,{x,z,y:E.floorAt(x,z,(c.y||0)+.5,(c.y||0)+.5)});this.loose(p)});
   E.sound('good');E.notify(list.length===1?list[0].name+' is free!':list.length+' soldiers are free!');this.squad.say('freed');c.held=true;this.wagon=null;this.job=null;this.rest=20;Object.assign(c,{wagon:false,works:false,held:false,parked:true,v:0,park:null,steer:null,empty:{carColor:c.color.getHex()},age:0});return true
@@ -171,24 +175,24 @@ export class Capture{
  }
  // ---------- Rescue without the player ----------
  table(){const E=this.E,p=E.player;return E.basement.inside()&&Math.hypot(p.x-TABLE.x,p.z-TABLE.z)<2.6}
- raidHint(){const n=this.squad.up.length,h=this.army.held.length;return this.away?'Your squad is at the prison':!h?'Nobody is in prison':n<2?'You need at least two soldiers here to send a rescue':`E · Send your squad to the prison · ${h} held · odds ${Math.round(chances(n,this.squad.up.some(p=>p.leader))*100)}%`}
+ raidHint(){const L=this.squad.picked,n=L.length,h=this.army.held.length;return this.away?'They are at the prison':!h?'Nobody is in prison':n<2?'You need at least two soldiers to send':`Send ${n} soldiers to break them out · ${Math.round(odds(L)*100)}%`}
  raid(){
-  const E=this.E,S=this.squad,L=S.up;if(this.away||!this.army.held.length||L.length<2){E.notify(this.raidHint());return}S.say('raid');const team=L.map(p=>({name:p.name,leader:p.leader}));this.away={team,left:AWAY,told:false};
-  for(const p of L)E.basement.column(p.x,p.y,p.z,()=>S.drop(p),14);E.notify('Your squad is on its way. You will hear from them by radio.')
+  const E=this.E,S=this.squad,L=S.picked;if(this.away||!this.army.held.length||L.length<2){E.notify(this.raidHint());return}S.say('raid');const team=L.map(p=>({name:p.name,leader:p.leader,team:p.team}));this.away={team,left:AWAY,told:false};
+  for(const p of L)E.basement.column(p.x,p.y,p.z,()=>S.drop(p),14);E.notify('They are on their way. You will hear from them by radio.')
  }
  returning(dt){
   const a=this.away,E=this.E,S=this.squad;a.left-=dt;const name=a.team[0].name,say=line=>{E.sound('radio');E.caption({name,what:'Radio',line},4.5)};if(!a.told&&a.left<AWAY*.5){a.told=true;say('We are at the wall. There is a sign that says walk here, in despair. Going in.')}if(a.left>0)return;
-  this.away=null;const r=raid(a.team),freed=r.won?this.army.held.splice(0):[];for(const q of r.jailed)this.army.jail(q);this.army.dead.push(...r.dead.map(q=>q.name));for(const p of this.inmates)E.life.remove(p);this.inmates=[];this.save();
-  const home=[...r.back,...freed].sort((a,b)=>b.leader-a.leader);S.bring(home.slice(0,FREE-S.members.length).map(q=>({q})),r.won?'rescued':'beaten');
+  this.away=null;const r=raid(a.team),freed=r.won?this.army.held.slice().map(h=>this.army.release(h.name)):[];for(const q of r.jailed)this.army.jail(q);this.army.dead.push(...r.dead.map(q=>q.name));for(const p of this.inmates)E.life.remove(p);this.inmates=[];this.save();
+  const home=[...r.back,...freed].sort((a,b)=>b.leader-a.leader);S.bring(home.slice(0,CAP-S.members.length).map(q=>({q})),r.won?'rescued':'beaten');
   E.notify(r.won?'Rescue: '+freed.length+' freed'+(r.dead.length?', '+r.dead.length+' lost':''):'The rescue failed: '+r.jailed.length+' captured, '+r.dead.length+' lost');if(!home.length)E.sound('bad')
  }
  // ---------- For game.js ----------
  hint(){
   const p=this.patient();if(p)return this.helping===p?'Helping '+p.name+' up · '+Math.min(99,Math.floor(p.wound.help*100))+'% · Stay close':'E · Help '+p.name+' up · '+Math.ceil(p.wound.left)+' s';
-  if(this.table())return this.raidHint();if(this.desk())return this.E.cover.me.papers?'E · Hand over a transfer order (forged papers)':'You need forged papers. Clothing stores have them under the counter';if(this.lock)return'Picking the lock · '+Math.floor(this.lock.t/LOCK*100)+'% · Stay close';if(this.pass<=0&&this.door())return'E · Pick the lock of the cell';return null
+  if(this.table())return'E · War table';if(this.desk())return this.E.cover.me.papers?'E · Hand over a transfer order (forged papers)':'You need forged papers. Clothing stores have them under the counter';if(this.lock)return'Picking the lock · '+Math.floor(this.lock.t/LOCK*100)+'% · Stay close';if(this.pass<=0&&this.door())return'E · Pick the lock of the cell';return null
  }
  interact(){
-  const E=this.E,p=this.patient();if(p){this.helping=p;return true}if(this.table()){this.raid();return true}
+  const E=this.E,p=this.patient();if(p){this.helping=p;return true}if(this.table()){E.showWar(true);return true}
   if(this.desk()){const me=E.cover.me;if(!me.papers){E.sound('bad');E.notify('You need forged papers for this');return true}me.papers--;E.cover.saveMe();this.pass=PASS;const r=E.life.people.find(q=>q.role==='Registrar'&&q.state!=='down');if(r)r.talk=4;E.caption({name:r?.name||'Registrar',what:'Delighted',line:pick(LINES.desk)},6);this.release(this.ch.cells.map(c=>c.i),true);return true}
   if(this.lock)return true;const d=this.pass<=0&&this.door();if(d){this.lock={c:d,t:0,tick:0};return true}return false
  }

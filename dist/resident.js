@@ -99,7 +99,9 @@ const TROOPER={file:'trooper',later:true,rifle:true,unit:1/1.90306,lift:.50003,
  skin:(p,add)=>{const ax=Math.abs(p.x),y=p.y,z=p.z,r=Math.hypot(ax,z+.018);
   if(y>.776&&ax<.115&&(r<.056||y>.822)){const h=smooth(.824,.836,y+(z>.025?.014:0)),n=(1-h)*(r<.046?smooth(.798,.818,y):0);add('head',h);add('neck',n);add('spine_03',1-h-n);return}plates(p,y,add)},
  paint:`
-   gEye=step(.05,vRest.z)*step(ax,.062)*smoothstep(.872,.878,y)*smoothstep(.918,.912,y)*smoothstep(1.25,1.7,c.b/max(c.r,.004))*smoothstep(.10,.22,c.b);skin=c;`};
+   gEye=step(.05,vRest.z)*step(ax,.062)*smoothstep(.872,.878,y)*smoothstep(.918,.912,y)*smoothstep(1.25,1.7,c.b/max(c.r,.004))*smoothstep(.10,.22,c.b);skin=c;
+   // Shoulders and a band round the helmet in the colour of the squad.
+   {float plate=step(.095,ax)*smoothstep(.735,.745,y)*smoothstep(.10,.30,c.g),band=smoothstep(.925,.928,y)*smoothstep(.945,.942,y)*smoothstep(.10,.30,c.g);c=mix(c,uShirt*c.g*1.1,max(plate,band)*.9);}`};
 // Sergeant Okafor: the same armour, a little higher above the hips because the head is smaller, with a face and a coat that is open in front and split behind.
 const onTrooper=y=>y-.021*smooth(.42,.48,y)-.008*smooth(.70,.76,y);
 const OKAFOR={file:'okafor',later:true,rifle:true,colours:true,unit:1/1.90064,lift:.50062,
