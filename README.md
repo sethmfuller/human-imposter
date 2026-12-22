@@ -26,7 +26,7 @@ Alternatively, run `python3 -m http.server 8000 --directory dist`.
 - `dist/masonry.js`, `dist/wardrobe.js` — mouldings and roof machinery; uniforms, clothes, hats and glasses
 - `dist/scans.js`, `dist/probe.js`, `dist/grass.js` — photographed surfaces, live reflections, blades of grass
 - `dist/lessons.js` — what the first missions teach, and how much easier they are
-- `dist/music.js`, `dist/photo.js` — music that follows suspicion, photo mode
+- `dist/music.js`, `dist/photo.js` — the songs, blended into each other with silences in between; photo mode
 - `dist/embassy.js`, `dist/estate.js`, `dist/scenery.js`, `dist/forms.js` — the embassy, the hill it stands on, and their shapes
 - `dist/cityhall.js` — City Hall, where the mayor works
 - `dist/address.js` — the mayor's daily speech at noon

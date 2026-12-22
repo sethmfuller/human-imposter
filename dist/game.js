@@ -906,7 +906,7 @@ function animate(now){
  if(quality==='auto'&&frame>30&&frame%40===0&&smoothed>.024&&renderer.getPixelRatio()>.73){renderer.setPixelRatio(Math.max(.70,renderer.getPixelRatio()*.83));renderer.setSize(innerWidth,innerHeight)}
  // Still too slow: first the reflections of the surroundings stop being renewed, then the blades of grass go.
  else if(quality==='auto'&&frame>30&&frame%60===0&&smoothed>.026&&spare>0)spare--;
- if(!paused&&started){subway.update(dt);physics.update(Math.min(dt,.1))}let steps=Math.max(1,Math.ceil(dt/.036));for(let i=0;i<steps;i++)move(dt/steps);stream();if(!paused)soak(dt);updateCamera(dt);hum();music.update(audio,{suspicion:cover.story?cover.cover.value:0,exposed:cover.story&&cover.cover.exposed,quiet:paused||!started});updateEffects(dt);updateRain(dt);
+ if(!paused&&started){subway.update(dt);physics.update(Math.min(dt,.1))}let steps=Math.max(1,Math.ceil(dt/.036));for(let i=0;i<steps;i++)move(dt/steps);stream();if(!paused)soak(dt);updateCamera(dt);hum();music.update(audio,{exposed:cover.story&&cover.cover.exposed,quiet:paused||!started});updateEffects(dt);updateRain(dt);
  if(tool===MACHINEGUN&&!paused&&(keys.has('Fire')||keys.has('KeyF')))useTool();
  weapons.update(paused?0:Math.min(dt,.1),tool,started&&!paused&&!vehicle&&!bikes.on&&!photos.on&&!hide.on&&!climb.on);
  if(frame%7===0){mapUpdate();hintUpdate()}
