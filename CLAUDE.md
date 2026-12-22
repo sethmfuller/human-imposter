@@ -15,6 +15,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/heist.js`: money. `Wallet` (pure), `fortify()` (the vault in every bank), `buildSafe()` (the player's safe) and `Heist` (cracking, taking, depositing, cameras, alarm).
 - `dist/pursuit.js`: what can hurt the player. `Health`, `route()`, `impact()` and `aimChance()` (pure) and `Pursuit` (wardens' gunfire, police cars, patrols, traffic hitting the player).
 - `dist/crew.js`: the Housekeepers' repair crew. `Schedule`, `order()` and `directions()` (pure) and `Crew` (truck, workers, flying pieces).
+- `dist/ride.js`: riding along with traffic. `reach()`, `inBed()` and `overSide()` (pure) and `Rides` (climbing on, being carried, hopping off, being out of sight).
 - `dist/glass.js`: `paneHit()` (which pane a bullet meets) and `Shards` (the pieces falling out of the frame).
 - `dist/audio.js`: `Sounds`, the recorded effects and background loops, with their volumes. `sound()` in `game.js` plays these and falls back to its generated cues. Files are cut from the raw library (`assets/sounds/`, not in git) by `tools/pack_sounds.py`.
 - `dist/embassy.js`: the player's hub, a hand-made building that is the same in every world. Tables for walls, rooms, furniture, shells and pavilions.
@@ -138,6 +139,14 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - Workers are people with `p.works` (their job); `Life.think()` and `arrive()` hand them to `Crew`. Fewer workers standing means slower repairs.
 - `held()` lists what must wait: pieces where the player or their car stands, the whole building the player is in, and buildings still collapsing. Never repair around the player, or they are walled in.
 - Damaged blocks without detail nearby are forgotten after `AWAY` seconds (`forget()` in `game.js`); they are drawn whole anyway. The embassy's estate is never repaired: aliens do not enter it. River valleys are only repaired this way.
+
+### Riding along
+- A vehicle with a `deck` in `VEHICLES` (the pickup) can be climbed on. Deck sizes are in the car's own metres: `u` to its right, `v` to its rear, as in `toCar()`.
+- `Rides.carry()` runs right after `life.update()`, and the camera is updated again after it, or the view trembles against the car.
+- While `rides.on` is set, `move()` only calls `walk()`, and collisions and `struck()` are skipped. Whatever moves the player somewhere else (`wakeUp()`, `home()`) must call `rides.drop()` first.
+- `rides.hidden(x, y, z)` says whether the player is out of sight from there. Everything that looks for the player must ask it besides `clear()`.
+- Wardens go to `rides.target`: once the player lies low and nobody sees them, that is the place where they were last seen, not where they are.
+- A car the player rides on does not pull over for sirens.
 
 ### Weapons
 - Fists affect people only. Bullets also break window glass, one pane at a time. Explosions (charges and rockets, both through `detonate()`) are the only thing that damages anything else, through `setAlive()`; keep it that way.

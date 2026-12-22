@@ -186,7 +186,7 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
  // Where they stand around a car with the player in it: at the doors, in front, behind, then by the wheels.
  post(p,c){const S=c.W/2+.6,E=c.L/2+.6,posts=[[-S,-.4],[S,-.4],[0,-E],[0,E],[-S,1],[S,1]].map(q=>fromCar(c,...q)).filter(([x,z])=>!this.E.blocked(x,.2,z,.24)),k=this.people.filter(q=>q.state==='hunt').indexOf(p);return posts.length?posts[k%posts.length]:fromCar(c,-S,0)}
  hunt(p,dt){
-  const E=this.E,pl=E.player,safe=onGrounds(pl.x,pl.z,E.CELL);p.ch=E.chunkAt(p.x,p.z)||p.ch;
+  const E=this.E,pl=E.rides.target,safe=onGrounds(pl.x,pl.z,E.CELL);p.ch=E.chunkAt(p.x,p.z)||p.ch;
   const car=this.ownCar(),driving=!!E.getVehicle(),inCar=(x,z,r)=>{const[u,v]=toCar(car,x,z);return Math.abs(u)<car.W/2+r&&Math.abs(v)<car.L/2+r};
   if(car&&p.y<1.2&&inCar(p.x,p.z,.3)){const[u,v]=toCar(car,p.x,p.z),X=car.W/2+.31,Z=car.L/2+.31,side=X-Math.abs(u)<Z-Math.abs(v),[x,z]=fromCar(car,side?(u<0?-X:X):u,side?v:v<0?-Z:Z);if(!E.blocked(x,p.y+.02,z,.2)){p.x=x;p.z=z}}
   if(p.stun>0){p.stun-=dt;p.v=0;p.act='flinch';return}p.act='idle';
@@ -214,7 +214,7 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
  // Streets are flat except on the bridges over a river valley.
  climb(c){if(!valleyRow(Math.floor(c.z/this.E.CELL+.5))){c.y=0;c.slope=0;return}const g=z=>this.E.groundAt(c.x,z,1.5);c.y=g(c.z)-.035;c.slope=Math.atan2(g(c.z-Math.cos(c.yaw))-g(c.z+Math.cos(c.yaw)),2)}
  spawnCar(first){
-  const C=this.E.CELL,pl=this.E.player,axis=Math.random()<.5?'x':'z',pa=axis==='z'?pl.z:pl.x,pb=axis==='z'?pl.x:pl.z,near=Math.floor(pb/C),line=near+pick([-1,0,0,1,-2]),dir=Math.random()<.5?1:-1,s=pa+(first?rnd(-115,115):(Math.random()<.5?-1:1)*rnd(88,125)),q=Math.random(),type=q<.29?'sedan':q<.47?'hatch':q<.66?'suv':q<.79?'taxi':q<.87?'van':q<.93?'pickup':q<.96?'bus':q<.985?'truck':'police';
+  const C=this.E.CELL,pl=this.E.player,axis=Math.random()<.5?'x':'z',pa=axis==='z'?pl.z:pl.x,pb=axis==='z'?pl.x:pl.z,near=Math.floor(pb/C),line=near+pick([-1,0,0,1,-2]),dir=Math.random()<.5?1:-1,s=pa+(first?rnd(-115,115):(Math.random()<.5?-1:1)*rnd(88,125)),q=Math.random(),type=q<.28?'sedan':q<.45?'hatch':q<.62?'suv':q<.75?'taxi':q<.82?'van':q<.93?'pickup':q<.96?'bus':q<.985?'truck':'police';
   const f=((s/C-.5)%1+1)%1*C;if(f<13||f>C-13||!street(axis,line,Math.floor(s/C+.5)))return;const c={type,axis,line,dir,s,v:first?7:9,cruise:rnd(8.2,11.5),L:VEHICLES[type].L,W:VEHICLES[type].W,color:new THREE.Color(type==='taxi'?0xe0a81e:type==='bus'?pick([0x2f6a9c,0xb8402c,0x3f7a5a]):type==='police'?0xf0f0ee:type==='van'||type==='truck'?pick([0xf0f0ec,0xc9ccce,0x27405c]):pick([0x8c2a24,0x27405c,0xc9ccce,0xf0f0ec,0x1c1f22,0x5a6266,0x2f4a3c,0xb08a4a,0x3f6f8c,0x6b2230])),stuck:0,pitch:0,brake:false,turn:null,honk:0};
   this.plan(c);this.lane(c);const d=Math.hypot(c.x-pl.x,c.z-pl.z);if(d<16)return;if(this.cars.filter(o=>o.type===type).length>=15)return;for(const o of this.cars)if(Math.hypot(o.x-c.x,o.z-c.z)<14)return;this.cars.push(c)
  }
@@ -227,7 +227,7 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
  }
  drive(c,dt,obstacles){
   const C=this.E.CELL;let v0=c.cruise*(this.rain?.8:1),gap=1e3,lead=v0;const fx=-Math.sin(c.yaw),fz=-Math.cos(c.yaw),rx=-fz,rz=fx,see=(o,hl,hw,ov)=>{if(Math.abs((o.y||0)-(c.y||0))>2.5)return;const dx=o.x-c.x,dz=o.z-c.z,f=dx*fx+dz*fz,l=Math.abs(dx*rx+dz*rz);if(f<=0||f>32||l>c.W/2+hw+.12)return;const g=f-c.L/2-hl;if(g<gap){gap=g;lead=ov}};
-  const patient=c.stuck<9,siren=!c.turn&&this.E.pursuit.sirens.some(q=>Math.hypot(q.x-c.x,q.z-c.z)<40);if(siren)v0=2.5;
+  const patient=c.stuck<9,siren=!c.turn&&c!==this.E.rides.car&&this.E.pursuit.sirens.some(q=>Math.hypot(q.x-c.x,q.z-c.z)<40);if(siren)v0=2.5;
   // c.park: where to stop, and how far to move over for it. bay: metres to go on that road.
   const P=c.park,bay=P&&!c.turn&&P.axis===c.axis&&P.line===c.line&&P.dir===c.dir?(P.s-c.s)*c.dir:1e3,over=bay<9&&bay>-2?P.pull:siren?.9:0,was=c.pull||0;if(!c.turn)c.pull=was<over?Math.min(over,was+(P?1.5:1.2)*dt):Math.max(over,was-(was>.9?1.1:.6)*dt);if(bay>-2&&bay<30)v0=Math.min(v0,2.6+Math.max(0,bay-7)*.4);
   if(patient)for(const o of this.cars){if(o===c)continue;const al=Math.cos(o.yaw-c.yaw);if(al<-.7&&!c.turn&&!o.turn)continue;see(o,Math.abs(al)>.7?o.L/2:o.W/2,Math.abs(al)>.7?o.W/2:o.L/2,Math.max(0,o.v*al))}
@@ -271,7 +271,7 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
    // The player's car kills whoever it hits at speed. People only step clear of it while it crawls.
    if(veh&&Math.abs(veh.speed)>=RUNOVER&&p.dist<5&&p.y<1&&p.state!=='down'){const[u,v]=toCar(veh,p.x,p.z),V=VEHICLES[veh.type];if(Math.abs(u)<V.W/2+.3&&Math.abs(v)<V.L/2+.35&&E.clear(veh.x,1.1,veh.z,p.x,p.y+1.1,p.z)){this.runOver(p,veh);continue}}
    if(veh&&Math.abs(veh.speed)>.5&&Math.abs(veh.speed)<RUNOVER&&p.dist<5&&p.y<.5&&p.state!=='down'&&!SEATED.has(p.act)){const s=Math.sin(veh.yaw),q=Math.cos(veh.yaw),dx=p.x-veh.x,dz=p.z-veh.z,l=dx*q-dz*s,f=-(dx*s+dz*q)*Math.sign(veh.speed);if(Math.abs(l)<1.6&&f>-2.6&&f<4.6){const k=(l<0?-1:1)*dt*7;p.x+=q*k;p.z-=s*k}}}
-  if(!veh&&(pl.y<.12||valleyRow(Math.floor(pl.z/E.CELL+.5))))obst.push({x:pl.x,z:pl.z,y:pl.y,r:.6,you:true});if(veh)obst.push({x:veh.x,z:veh.z,y:veh.y,r:1.5});const pv=E.getParked();if(pv)obst.push({x:pv.x,z:pv.z,y:pv.y,r:1.3});
+  if(!veh&&!E.rides?.on&&(pl.y<.12||valleyRow(Math.floor(pl.z/E.CELL+.5))))obst.push({x:pl.x,z:pl.z,y:pl.y,r:.6,you:true});if(veh)obst.push({x:veh.x,z:veh.z,y:veh.y,r:1.5});const pv=E.getParked();if(pv)obst.push({x:pv.x,z:pv.z,y:pv.y,r:1.3});
   const h=Math.min(dt,.06);for(const c of this.cars)if(c.way)E.valley.drive(c,h,obst);else if(!c.unit&&!c.parked)this.drive(c,h,obst);
   this.draw(dt);this.sky(dt,det)
  }
