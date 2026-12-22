@@ -6,14 +6,15 @@ import {buildNav,findPath,isFree,toCar,fromCar,aroundCar} from './nav.js';
 import {pose,walk,run,PROP,SEATED,J,N} from './poses.js';
 import {U} from './gfx.js';
 import {Crowd,MAYOR} from './resident.js';
+import {casual} from './wardrobe.js';
 import {onGrounds,gatePost,around} from './estate.js';
 import {street,freeCrossing,valleyRow} from './ground.js';
 import {alienName,SKIN,ACCENT,EYE,LINES} from './culture.js';
 
 const TAU=Math.PI*2,pick=a=>a[Math.floor(Math.random()*a.length)],rnd=(a,b)=>a+Math.random()*(b-a),angle=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const TOP=[0x2f3d52,0x8c3b32,0xe8e4da,0x4f6a52,0xc9a24a,0x5d7f95,0x222629,0xb5654a,0x7a6a8c,0xd9c7a8,0x3f5e58,0x9c4a5e],BOTTOM=[0x26303f,0x34465e,0x1f2224,0x5a4c3c,0x6b6f72,0x8a7a5e,0x3a3f36],DRESSES=[0xd9a02c,0xd8553f,0x2f8f8a,0xe08aa0,0x6a5bb0,0x4f8fc4,0x7fa84a,0xe9dcc0];
-const SUIT={chef:{top:0xf4f3ef,bottom:0x2a2d30,hat:0xf8f8f5},med:{top:0x3f8f94,bottom:0x3f8f94},doctor:{top:0xf6f7f7,bottom:0x34465e,coat:0xf6f7f7},police:{top:0x1c2a4a,bottom:0x161c2a,hat:0x141b2c},fire:{top:0x8c1f1a,bottom:0x26282a},apron:{apron:0x2f4a40},hivis:{vest:0xe8791c,bottom:0x34404a,hat:0xf0c020},mech:{top:0x2c4a6a,bottom:0x2c4a6a},suit:{top:0x23282f,bottom:0x1f242b},patient:{top:0xbfd6dc,bottom:0xbfd6dc},red:{top:0x8c1f2a,bottom:0x17191b},warden:{top:0x15181f,bottom:0x101218,vest:0x2a2f3a},sport:{top:0x2aa39a,bottom:0x17191b}};
-const DRESS={Warden:'warden','Repair crew':'hivis',Foreman:'hivis',Barista:'apron',Bartender:'suit',Baker:'chef',Chef:'chef',Nurse:'med','Ward nurse':'med',Doctor:'doctor',Pharmacist:'doctor','Police officer':'police','Desk sergeant':'police',Detective:'suit','Security guard':'police',Security:'police','Museum guard':'suit','Fire captain':'fire','Warehouse worker':'hivis',Machinist:'hivis',Assembler:'hivis','Shift manager':'suit',Mechanic:'mech',Florist:'apron',Cashier:'apron','Hotel concierge':'red',Usher:'red',Concierge:'suit',Patient:'patient','Street food vendor':'apron',Trainer:'sport','Yoga instructor':'sport','Bank teller':'suit','Loan officer':'suit',Host:'suit'};
+const SUIT={chef:{top:0xf4f3ef,bottom:0x2a2d30,hat:0xf8f8f5},med:{top:0x3f8f94,bottom:0x3f8f94},doctor:{top:0xf6f7f7,bottom:0x34465e,coat:0xf6f7f7},police:{top:0x1c2a4a,bottom:0x161c2a,hat:0x141b2c},fire:{top:0x8c1f1a,bottom:0x26282a},apron:{top:0xe6e0d0,bottom:0x2c3440,apron:0x2f4a40},hivis:{vest:0xe8791c,bottom:0x34404a,hat:0xf0c020},mech:{top:0x2c4a6a,bottom:0x2c4a6a},suit:{top:0x23282f,bottom:0x1f242b},patient:{top:0xbfd6dc,bottom:0xbfd6dc},red:{top:0x8c1f2a,bottom:0x17191b},warden:{top:0x15181f,bottom:0x101218,vest:0x2a2f3a},sport:{top:0x2aa39a,bottom:0x17191b}};
+export const DRESS={Warden:'warden','Repair crew':'hivis',Foreman:'hivis',Barista:'apron',Bartender:'suit',Baker:'chef',Chef:'chef',Nurse:'med','Ward nurse':'med',Doctor:'doctor',Pharmacist:'doctor','Police officer':'police','Desk sergeant':'police',Detective:'suit','Security guard':'police',Security:'police','Museum guard':'suit','Fire captain':'fire','Warehouse worker':'hivis',Machinist:'hivis',Assembler:'hivis','Shift manager':'suit',Mechanic:'mech',Florist:'apron',Cashier:'apron','Hotel concierge':'red',Usher:'red',Concierge:'suit',Patient:'patient','Street food vendor':'apron',Trainer:'sport','Yoga instructor':'sport','Bank teller':'suit','Loan officer':'suit',Host:'suit'};
 const GUN=1.35,CYCLE=27,RUNOVER=3.5; // seconds for all lights; metres per second from which a car kills
 export class Life{
  constructor(E){
@@ -44,7 +45,11 @@ export class Life{
   if(o.dog)p.dog={x:0,z:0,yaw:0,ph:0,col:C(pick(SKIN)),s:rnd(.7,1.1)};
   // Anybody without a uniform wears the modelled outfit. Dress the simple body to match, since it stands in for it far away.
   if(!SUIT[DRESS[o.role]]&&!this.crowd.failed){p.plain=true;p.look=f?1:0;p.sleeve=p.skin;p.hat=p.over=null;p.style='antennae';p.tail=false;if(f){if(!suit&&Math.random()<.6)p.top=C(pick(DRESSES));p.skirt=p.top;p.shin=p.skin;p.shoe=p.bottom}else{p.skirt=null;p.shin=C(0xe8e2d6);p.shoe=C(0x5a3a26)}}
-  if(p.plain&&!p.warden&&!kid&&Math.random()<(o.six??.07))this.six(p);
+  // At work they wear the uniform of the job, cut for the same modelled bodies.
+  const kit=p.warden?null:DRESS[o.role]||(o.formal?'suit':null);
+  if(kit&&!kid&&!this.crowd.failed){Object.assign(p,{plain:true,look:f?1:0,kit,style:'antennae',tail:false,wide:Math.min(p.wide,1.06)});if(f)p.skirt=p.coat||p.bottom}
+  else if(p.plain&&!kid)Object.assign(p,casual(p.seed));
+  if(p.plain&&!kit&&!p.warden&&!kid&&Math.random()<(o.six??.07))this.six(p);
   if(p.warden&&!this.crowd.failed)Object.assign(p,{plain:true,look:2,original:true,wide:1});
   this.people.push(p);return p
  }
