@@ -80,6 +80,9 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - One resident per civilian design (`p.star`, on block 0,0) keeps the model's original colours. `starCheck()` and `starThink()` in `life.js` place them and keep them on their block.
 - Doors: `hangDoor()` and `hangShutter()` add moving entries to the `Doorway` and shutter bay parts, in their own `door|…` batches; `poseDoor()` moves them. The player opens them with E (`doorInReach()`); only uses in `AUTOMATIC` open by themselves. Residents open a door when their path leads through it (`headsThrough()`), and never use shutters. Shut doors stop the player in `blocked()` but are left out of `ch.colliders`, so paths go through them. Shut wooden doors and shutters also block `clearLine()`.
 - `openAir()` says how much of the outdoors the player hears: 1 outside, and indoors whatever comes through this building's open doors. `ambient()` scales street, rain and traffic by it.
+- Outside walls use materials made by `outer()` in `gfx.js` (`stucco`, `brickwall`, `limestone`, `cladding`, `ledge`): `weather()` adds stains, dirt and faded paint by world position, only on faces whose local normal is +z. `facade()` therefore turns every piece so that its +z looks outwards. Use the plain `brick`, `paint` and `concrete` indoors.
+- `trimFacade()` adds relief (cornices, corner stones, window surrounds, rain pipes) to existing parts. It must not make parts, draw random numbers or add panes, or saved damage shifts.
+- Distant buildings are plain boxes; `farMaterial()` draws storeys and windows on them. Its table `FAR` repeats `OPENING`, `GF` and `FH` from `game.js`: change both together, or buildings change shape as the player comes near.
 - `lampPool` is a fixed set of point lights that is shown or hidden as a whole. Changing the number of visible lights recompiles every shader.
 
 ### The embassy and its hill
