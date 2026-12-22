@@ -20,7 +20,8 @@ export class Jobs{
   const E=this.E,pl=E.player;if(this.on||E.getVehicle()||E.cover.story&&E.cover.cover.exposed)return null;
   for(const ch of E.localChunks()){
    for(const b of ch.buildings){const p=b.bar;if(p?.alive&&b.use==='cafe'&&E.isOpen(b.use)&&!(this.rest.get(p.id)>this.t)&&Math.abs(pl.y-(p.y-p.h/2))<1.2&&Math.hypot(Math.max(0,Math.abs(pl.x-p.x)-p.w/2),Math.max(0,Math.abs(pl.z-p.z)-p.d/2))<REACH)return{kind:'cafe',p,b}}
-   for(const p of ch.parts)if(p.name==='Bus shelter'&&p.alive&&!(this.rest.get(p.id)>this.t)&&Math.abs(pl.y-p.y)<2&&Math.hypot(p.x+2.35-pl.x,p.z+1.1-pl.z)<1.6)return{kind:'bus',p}
+   // Whoever waits there can still be talked to.
+   if(!E.life.talkTarget())for(const p of ch.parts)if(p.name==='Bus shelter'&&p.alive&&!(this.rest.get(p.id)>this.t)&&Math.abs(pl.y-p.y)<2&&Math.hypot(p.x+2.35-pl.x,p.z+1.1-pl.z)<1.6)return{kind:'bus',p}
   }return null
  }
  hint(){const n=this.near();return n?n.kind==='cafe'?'E · Work a shift at the counter':'E · Drive the 14 for a while':null}
