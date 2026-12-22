@@ -65,7 +65,7 @@ export class Physics{
  }
  // ---------- Cars ----------
  size(c){const V=VEHICLES[c.type];return{x:c.x,z:c.z,yaw:c.yaw,L:V.L,W:V.W}}
- velocity(c){const w=this.wrecks.get(c);if(w){const v=w.body.linvel();return[v.x,v.z]}const s=c.speed??c.v;return[-Math.sin(c.yaw)*s,-Math.cos(c.yaw)*s]}
+ velocity(c){const w=this.wrecks.get(c);if(w){const v=w.body.linvel();return[v.x,v.z]}const s=c.speed??c.v,l=c.side||0;return[-Math.sin(c.yaw)*s+Math.cos(c.yaw)*l,-Math.cos(c.yaw)*s-Math.sin(c.yaw)*l]}
  // Lets go of a car: from now on the engine moves it, with the speed it had.
  release(c){
   let w=this.wrecks.get(c);if(w){w.t=0;w.still=0;w.body.wakeUp();return w}
@@ -89,13 +89,16 @@ export class Physics{
  }
  // A hard blow in direction x, z also lifts a car a little and tips it that way; heavy ones hardly notice.
  tip(c,x,z,hard){if(hard<9)return;const b=this.wrecks.get(c).body,k=Math.min(1,(hard-9)/14)*Math.min(1,1400/b.mass()),v=b.linvel(),w=b.angvel();b.setLinvel({x:v.x,y:v.y+k*3.2,z:v.z},true);b.setAngvel({x:w.x+z*k*2.4,y:w.y,z:w.z-x*k*2.4},true)}
- // The player's car is about to be at x, z. Returns whether it hit another car hard enough for the engine to take over.
+ // The player's car is about to be at x, z. Returns true if it hit something hard enough for the engine to take over.
  impact(v,x,z){
   if(!this.world||Math.abs(v.speed)<1)return false;const a={...this.size(v),x,z};
   for(const c of this.E.life.cars){if(Math.abs((c.y||0)-v.y)>1.7||Math.abs(c.x-x)>9||Math.abs(c.z-z)>9)continue;const n=contact(a,this.size(c));if(!n)continue;const hard=closing(this.velocity(v),this.velocity(c),n);if(hard<CRASH)continue;this.crash(v,c,n,hard);return true}
   for(const q of this.parked(x,z,v.y)){const n=contact(a,q);if(!n)continue;const hard=closing(this.velocity(v),[0,0],n);if(hard<CRASH)continue;const c=this.loosen(q.p);if(!c)continue;this.crash(v,c,n,hard);return true}
   // Slow cars are checked around their middle (move() in game.js). A fast one must stop at its nose, or the engine would find it halfway through the wall.
-  if(Math.abs(v.speed)>=WALL)for(const u of[-.6,0,.6]){const[nx,nz]=fromCar(a,u,-Math.sign(v.speed)*(a.L/2-.3));if(this.E.blocked(nx,Math.max(v.y,this.E.groundAt(nx,nz,v.y)),nz,.3))return this.wall(v)}
+  if(Math.abs(v.speed)>=WALL)for(const u of[-.6,0,.6]){const[nx,nz]=fromCar(a,u,-Math.sign(v.speed)*(a.L/2-.3));if(this.E.blocked(nx,Math.max(v.y,this.E.groundAt(nx,nz,v.y)),nz,.3)){
+   // Only what goes into the wall counts. Somebody who grazes it slides along: the blocked direction is returned.
+   const[a,b]=this.velocity(v),y=Math.max(v.y,this.E.groundAt(nx,nz,v.y)),open=(p,q)=>!this.E.blocked(p,y,q,.3),ix=Math.sign(a)*Math.min(.6,Math.abs(a)*.08),iz=Math.sign(b)*Math.min(.6,Math.abs(b)*.08),byX=open(nx-ix,nz),byZ=open(nx,nz-iz);
+   if(byX&&!byZ&&Math.abs(a)<WALL*.65)return'x';if(byZ&&!byX&&Math.abs(b)<WALL*.65)return'z';return this.wall(v)}}
   return false
  }
  wall(v){if(!this.world||Math.abs(v.speed)<WALL)return false;this.crash(v,null,null,Math.abs(v.speed));return true}
@@ -126,7 +129,7 @@ export class Physics{
    }
    if(w.mine){
     // The driver has it under control again once it runs straight. A car on its side or roof is put back on its wheels.
-    const side=Math.abs(v.x*Math.cos(c.yaw)-v.z*Math.sin(c.yaw));if(w.up>.86&&w.t>.45&&(Math.abs(a.y)<1.1&&side<2&&Math.abs(v.y)<1||w.still>.3)){const s=c.speed;this.free(c);c.speed=clamp(s,-10,31)}
+    const side=Math.abs(v.x*Math.cos(c.yaw)-v.z*Math.sin(c.yaw));if(w.up>.86&&w.t>.45&&(Math.abs(a.y)<1.1&&side<2&&Math.abs(v.y)<1||w.still>.3)){const s=c.speed;this.free(c);c.speed=clamp(s,-10,35);c.side=v.x*Math.cos(c.yaw)-v.z*Math.sin(c.yaw);c.spin=0}
     else if(w.up<.7&&w.still>1){w.body.setTranslation({x:c.x,y:c.y+1.1,z:c.z},true);w.body.setRotation(upright(c.yaw),true);w.body.setLinvel({x:0,y:0,z:0},true);w.body.setAngvel({x:0,y:0,z:0},true);w.t=w.still=0;E.puff(c.x,c.y+.6,c.z,1.4,4)}
     continue
    }

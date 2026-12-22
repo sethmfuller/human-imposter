@@ -16,12 +16,14 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/pursuit.js`: what can hurt the player. `Health`, `route()`, `impact()` and `aimChance()` (pure) and `Pursuit` (wardens' gunfire, police cars, patrols, traffic hitting the player).
 - `dist/crew.js`: the Housekeepers' repair crew. `Schedule`, `order()` and `directions()` (pure) and `Crew` (truck, workers, flying pieces).
 - `dist/ride.js`: riding along with traffic. `reach()`, `inBed()`, `overSide()`, `atDoors()` and `intoHold()` (pure) and `Rides` (climbing on, being carried, hopping off, being out of sight).
+- `dist/drive.js`: the player's car. `HANDLING` (per type), `drive()`, `gears()`, `slide()`, `across()` and `scrape()` (pure), `rig()` (turning wheels, brake lamps) and `Driving` (camera, lean, tire marks, smoke).
+- `dist/stride.js`: moving on foot (pure): `glide()` (getting up to speed), `Leap` (forgiving jumps) and `Eyes` (soft kerbs, landings, sidesteps).
 - `dist/bike.js`: bicycles. `pedal()`, `steer()`, `lap()` and `legs()` (pure) and `Bikes` (taking one, riding it, residents who ride round their block).
 - `dist/physics.js`: what tumbles. `contact()`, `closing()`, `ease()` and `lanePose()` (pure) and `Physics` (rubble, cars out of control, what they fall on).
 - `dist/rapier/`: the Rapier physics engine, unmodified `@dimforge/rapier3d-compat` v0.21.0 (`rapier.mjs` renamed to `rapier.js`, source map comment removed). Only `physics.js` imports it, once the game runs.
 - `dist/bodywork.js`: what bullets do to cars. `panes()`, `paneOf()`, `wheels()`, `wheelAt()`, `lean()` and `limp()` (pure) and `Bodywork` (the exact hit, broken windows, flat tires, bullet holes, the cabin behind the glass).
 - `dist/glass.js`: `paneHit()` (which pane a bullet meets) and `Shards` (the pieces falling out of the frame).
-- `dist/audio.js`: `Sounds`, the recorded effects and background loops, with their volumes. `sound()` in `game.js` plays these and falls back to its generated cues. Files are cut from the raw library (`assets/sounds/`, not in git) by `tools/pack_sounds.py`; the safe, bullets on metal and the bursting tire are computed by `tools/make_sounds.py`, which needs no library.
+- `dist/audio.js`: `Sounds`, the recorded effects and background loops, with their volumes, and `Motor`, the generated engine and tire noise of the player's car. `sound()` in `game.js` plays these and falls back to its generated cues. Files are cut from the raw library (`assets/sounds/`, not in git) by `tools/pack_sounds.py`; the safe, bullets on metal and the bursting tire are computed by `tools/make_sounds.py`, which needs no library.
 - `dist/embassy.js`: the player's hub, a hand-made building that is the same in every world. Tables for walls, rooms, furniture, shells and pavilions.
 - `dist/estate.js`: the hill the embassy stands on (pure, no Three.js): where it is, the height of the ground, the driveway, and which streets it interrupts.
 - `dist/ground.js`: what is solid, everywhere (pure, no Three.js): streets, the hill, river valleys with their winding road, tunnel and bridges, and the subway with its timetable. `street()` here says which streets exist.
@@ -168,6 +170,18 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - Parked cars are parts until something hits them. `loosen()` turns one into an entry of `life.cars` with `empty` (its part), and `E.claim()` hides the part as if it had been driven away. `tidy()` puts it back when nobody looks.
 - `surroundings()` adds colliders and squares of ground near what moves, and `leave()` drops them. A fast car is checked at its nose in `impact()`: if the engine gets a car that is already halfway through a wall, it pushes it out on the wrong side.
 - Damage still only happens in `detonate()`: crashes never break parts.
+
+### Driving
+- The player's car has `speed` (forward) and `side` (to its right), both in its own directions. `drive()` changes them; `across()` gives the movement in the world. Anything that sets `speed` from outside should also think of `side` and `spin`.
+- A car only turns while it rolls. Grip limits the curve, less in the rain (`wetness`); the handbrake (Space) lets the rear slide.
+- `physics.impact()` returns `true` for a crash, or `'x'` or `'z'` when a fast car only grazes a wall in that direction; `move()` then slides along it with `scrape()`.
+- `v.roll` and `v.squat` are part of `bodywork.seat()`, so bullet holes lean along. Wheels are turned in the shader by `rig()`, on the player's car only.
+- `Driving.camera()` stays outside buildings, looks around with the mouse and swings back by itself. Lean, speed blur, wider view and dips are off with reduced motion (`weapons.calm`).
+
+### Wet streets and light
+- `wetness` (game.js) rises within seconds of rain and dries slowly; it is `U.wet` in the shaders. `raining` only says whether drops fall.
+- `soaked()` in `gfx.js` puts puddles on `road` and `pave` and writes how much a spot mirrors into the picture's alpha, as a negative number. `Post` follows rays from there (`mirror`). Other opaque materials must leave alpha alone.
+- `Post.render()` also draws sun shafts (`shafts`) and speed blur (`rush`). All three are off on Low quality.
 
 ### Damage to cars
 - A car's damage is `c.harm` (`gone`: a bit for each broken window, `flat`: a bit for each tire, `holes`), in the car's own metres. It moves along when a parked car becomes traffic (`loosen()`), when the player gets in (`enterCar()`) and when they leave it. It is not saved.

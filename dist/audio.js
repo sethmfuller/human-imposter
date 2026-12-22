@@ -8,7 +8,7 @@ export const SOUNDS = {
     beep: [.10, ['beep'], 0], set: [.30, ['set'], .04], good: [.16, ['good'], 0], bad: [.13, ['bad'], 0], note: [.14, ['note'], 0], repair: [.16, ['repair'], .05], alarm: [.20, ['alarm'], 0],
     honk: [.10, ['honk1', 'honk2'], .12], doorOpen: [.13, ['doorOpen'], .06], doorClose: [.15, ['doorClose'], .06], carOpen: [.22, ['carOpen'], .03], carClose: [.30, ['carClose'], .03]
 };
-export const VOICES = ['voice1', 'wvoice2'], LOOPS = ['street', 'crowd', 'rain', 'chase', 'drive'];
+export const VOICES = ['voice1', 'voice2'], LOOPS = ['street', 'crowd', 'rain', 'chase', 'drive'];
 const LOOP_SPARE = .5, vary = k => 1 + (Math.random() * 2 - 1) * k;
 export class Sounds {
     constructor() { this.buffers = new Map(); this.loops = {}; this.started = false }
@@ -37,5 +37,21 @@ export class Sounds {
         const b = this.buffers.get(name); if (!b) return false; let g = this.loops[name];
         if (!g) { if (volume < .001) return true; const s = this.ctx.createBufferSource(); g = this.loops[name] = this.ctx.createGain(); g.gain.value = 0; s.buffer = b; s.loop = true; const length = Math.floor(b.duration - LOOP_SPARE + .02); s.loopStart = .2; s.loopEnd = .2 + length; s.connect(g).connect(this.out); s.start(0, .2 + Math.random() * (length - 1)) }
         g.gain.setTargetAtTime(volume, this.ctx.currentTime, fade); return true
+    }
+}
+
+// The engine of the player's car, its tires on the road and the wind. All of it is generated, because it follows the speed exactly.
+export class Motor {
+    constructor(ctx, out) {
+        this.ctx = ctx; this.gain = ctx.createGain(); this.gain.gain.value = 0; this.tone = ctx.createBiquadFilter(); this.tone.type = 'lowpass'; this.tone.Q.value = .8; this.tone.connect(this.gain).connect(out);
+        this.parts = [['sawtooth', 1, .30], ['sawtooth', 1.006, .24], ['square', .5, .20], ['triangle', 2.01, .12]].map(([type, k, v]) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; g.gain.value = v; o.connect(g).connect(this.tone); o.start(); return { o, k } });
+        const n = ctx.sampleRate * 2, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+        const s = ctx.createBufferSource(); s.buffer = b; s.loop = true; this.cry = ctx.createBiquadFilter(); this.cry.type = 'bandpass'; this.cry.Q.value = 7; this.tires = ctx.createGain(); this.tires.gain.value = 0; s.connect(this.cry).connect(this.tires).connect(out); s.start()
+    }
+    // rpm and load: 0 to 1. slip: how fast the tires scrape, m/s. null: engine off.
+    set(m) {
+        if (!m && this.off) return; this.off = !m; const t = this.ctx.currentTime, to = (p, v, k = .05) => p.setTargetAtTime(v, t, k); if (!m) { to(this.gain.gain, 0, .12); to(this.tires.gain, 0); return }
+        const f = (m.heavy ? 34 : 46) + m.rpm * (m.heavy ? 88 : 150); for (const { o, k } of this.parts) to(o.frequency, f * k); to(this.tone.frequency, 240 + m.rpm * 900 + m.load * 650, .08); to(this.gain.gain, .045 + m.rpm * .045 + m.load * .045, .08);
+        const s = Math.max(0, Math.min(1, (m.slip - 1.6) / 7)); to(this.cry.frequency, (m.wet > .5 ? 2600 : 900) + s * 420, .06); to(this.tires.gain, s * (m.wet > .5 ? .22 : .5), .05)
     }
 }

@@ -61,6 +61,8 @@ This works with parked pickups and trucks as well, and with one you drove yourse
 
 Trucks are better hiding places. Stand behind one that waits at a light and press E to force its back doors. Inside nobody sees you; C opens the doors a crack to look out. If somebody saw you get in, the wardens will stop the truck and search it.
 
+Cars have weight: each type accelerates, grips and turns differently, and slides more in the rain. W A S D or the arrow keys drive, S brakes, Space is the handbrake for drifting, F honks, and the mouse looks around.
+
 Bicycles stand in racks around the city. E takes one, W pedals, Shift goes faster than any warden can run, and F rings the bell. They fit through parks and gaps where cars cannot follow. The residents ride them too, mostly round and round the same block.
 
 E talks, searches, drives, uses lifts, and opens and closes doors and shutters. Hospital, grocery and hotel doors open by themselves. Hold Q to mimic a resident. J opens your notebook.
