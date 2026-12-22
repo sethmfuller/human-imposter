@@ -42,6 +42,11 @@ function bodyBox(p, seated) {
     return { minX: p.x - r, maxX: p.x + r, minY: p.y, maxY: p.y + h, minZ: p.z - r, maxZ: p.z + r }
 }
 
+// How far hands and gun move with the player's steps. phase: a full turn for each step, as the camera counts them; stride: 0 standing, 1 walking, 2 running; t: seconds, for breathing.
+export function sway(phase, stride, t = 0) {
+    const a = Math.min(1, stride), run = Math.max(0, stride - 1), side = Math.sin(phase / 2), step = Math.sin(phase + .5), k = a * (1 + run * .9), rest = 1 - a;
+    return { x: side * .011 * k, y: -Math.abs(side) * .009 * k + step * .003 * k - run * .035 + Math.sin(t * 1.7) * .0022 * rest, z: step * .006 * k + run * .03, pitch: step * .012 * k - run * .13 + Math.sin(t * 1.7 + .6) * .003 * rest, yaw: side * .016 * k + run * .10, roll: -side * .022 * k }
+}
 export class Weapons {
     constructor(E, charges) {
         this.E = E; this.supply = new Supply(charges); { let o = null; try { o = JSON.parse(localStorage.getItem(ARMS) || 'null') } catch { } this.arms = new Arsenal(o) } this.rockets = []; this.heat = 0; this.noise = 0; this.unsaved = 0; this.live = []; this.late = []; this.flashes = []; this.wait = 0; this.swing = 0; this.kick = 0; this.side = 1; this.shake = 0; this.calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -96,12 +101,14 @@ export class Weapons {
     traffic(o, d, limit) {
         let t = limit; const own = this.E.getParked(), cars = own ? [...this.E.life.cars, { ...own, L: VEHICLES[own.type].L, W: VEHICLES[own.type].W }] : this.E.life.cars; for (const c of cars) { if (c === this.E.rides.car) continue; const s = Math.sin(c.yaw), q = Math.cos(c.yaw), x = o.x - c.x, z = o.z - c.z, L = c.L / 2, W = c.W / 2, r = this.E.rayAABB({ minX: -W, maxX: W, minY: .2, maxY: VEHICLES[c.type].H || 1.45, minZ: -L, maxZ: L }, { x: x * q - z * s, y: o.y - (c.y || 0), z: x * s + z * q }, { x: d.x * q - d.z * s, y: d.y, z: d.x * s + d.z * q }, t); if (r !== null && r < t) t = r } return t
     }
+    // The car a bullet meets first, and where on it. Unlike traffic(), which is for rockets, this goes by its real shape.
+    vehicle(limit) { return this.E.bodywork.first(this.o, this.d, limit, this.E.rides.car) }
     clearTo(p, x, y, z) { const o = this.o, d = V(x - o.x, y - o.y, z - o.z), l = d.length(); if (l < .05) return true; d.divideScalar(l); return !this.cast(o, d, l - .1, b => holds(b, p)) }
     // Whether the line of fire passes a standing person above the shoulders.
     atHead(p) { const o = this.o, d = this.d, k = ((p.x - o.x) * d.x + (p.z - o.z) * d.z) / (d.x * d.x + d.z * d.z || 1); return o.y + d.y * k > p.y + HEAD * p.scale }
     // The person a shot would hit, or null. spread: how far the bullet may stray.
     inSights(spread = 0) {
-        this.eye(); if (spread) this.d.add(V(Math.random() - .5, Math.random() - .5, Math.random() - .5).multiplyScalar(spread * 2)).normalize(); const E = this.E, car = this.traffic(this.o, this.d, PISTOL_RANGE), hits = [];
+        this.eye(); if (spread) this.d.add(V(Math.random() - .5, Math.random() - .5, Math.random() - .5).multiplyScalar(spread * 2)).normalize(); const E = this.E, car = this.vehicle(PISTOL_RANGE)?.t ?? PISTOL_RANGE, hits = [];
         for (const p of E.life.people) { if (p.state === 'down') continue; const t = E.rayAABB(bodyBox(p, E.life.seated(p)), this.o, this.d, car); if (t !== null) hits.push([t, p]) }
         hits.sort((a, b) => a[0] - b[0]); for (const [t, p] of hits) { const w = this.trace(this.o, this.d, t, b => holds(b, p)); if (!w.at) return { p, t, head: this.atHead(p), panes: w.panes } } return null
     }
@@ -151,8 +158,11 @@ export class Weapons {
     }
     bullet(sound, wait, spread = 0) {
         const E = this.E, hit = this.inSights(spread), pl = E.player, heard = !spread || this.noise <= 0; this.wait = wait; this.kick = 1; E.sound(sound); if (heard) this.noise = NOISE;
-        const car = hit ? 0 : this.traffic(this.o, this.d, PISTOL_RANGE), w = hit ? null : this.trace(this.o, this.d, car), t = hit ? hit.t : w.at?.t ?? car, end = this.o.clone().addScaledVector(this.d, t);
-        this.tracer(end); if (hit) { const p = hit.p; p.shots = (p.shots || 0) + 1; if (p.warden && !hit.head && p.shots < WARDEN_SHOTS) { p.stun = .4; E.sound('punch', .7); E.puff(end.x, end.y, end.z, .25, 2); E.notify('Warden hit! One more, or aim for the head') } else { E.life.down(p, pl.x, pl.z, 1.6); E.notify(hit.head ? 'Headshot! ' + p.name + ' is out cold' : p.name + ' is out cold') } } else if (t < PISTOL_RANGE) { const metal = !w.at || w.at.box?.p?.entries.some(e => e.batch.mat === 'carPaint'); this.flash(end, metal ? 0xfff2c8 : 0xffd9a0, metal ? .22 : .10, .12); if (!metal) E.puff(end.x, end.y, end.z, .22, 2); }
+        let auto = null, w = null; const look = () => { auto = this.vehicle(PISTOL_RANGE); w = this.trace(this.o, this.d, auto?.t ?? PISTOL_RANGE) };
+        // A parked car is part of its block until it is hit. Then it becomes a car that can be damaged.
+        if (!hit) { look(); const p = w.at?.box?.p; if (p?.carType && E.physics.loosen(p)) look(); if (w.at) auto = null }
+        const t = hit ? hit.t : w.at?.t ?? auto?.t ?? PISTOL_RANGE, end = this.o.clone().addScaledVector(this.d, t);
+        this.tracer(end); if (hit) { const p = hit.p; p.shots = (p.shots || 0) + 1; if (p.warden && !hit.head && p.shots < WARDEN_SHOTS) { p.stun = .4; E.sound('punch', .7); E.puff(end.x, end.y, end.z, .25, 2); E.notify('Warden hit! One more, or aim for the head') } else { E.life.down(p, pl.x, pl.z, 1.6); E.notify(hit.head ? 'Headshot! ' + p.name + ' is out cold' : p.name + ' is out cold') } } else if (t < PISTOL_RANGE) { const did = auto && E.bodywork.mark(auto, this.d), metal = did ? did === 'metal' : w.at?.box?.p?.entries.some(e => e.batch.mat === 'carPaint'); if (did && E.life.bail(auto.c)) E.notify('The driver is making a run for it'); this.flash(end, metal ? 0xfff2c8 : 0xffd9a0, metal ? .22 : .10, .12); if (!metal && !did) E.puff(end.x, end.y, end.z, .22, 2); }
         this.shatter((hit || w).panes);
         if (heard) { E.cover.event('shot', pl.x, pl.z); E.life.scare(pl.x, pl.z, 24) } if (hit) E.cover.event('attack', hit.p.x, hit.p.z); if (hit) E.life.scare(hit.p.x, hit.p.z, 12)
     }
@@ -160,9 +170,11 @@ export class Weapons {
     // Returns true if it reaches the player: a car in between stops it.
     incoming(ax, ay, az, bx, by, bz, hit) {
         const E = this.E, from = V(ax, ay, az), to = V(bx, by, bz), side = Math.random() < .5 ? -1 : 1; if (!hit) { const l = Math.hypot(bx - ax, bz - az) || 1, k = side * (.7 + Math.random() * 1.1); to.x += (bz - az) / l * k; to.z -= (bx - ax) / l * k; to.y += Math.random() * .8 - .3 }
-        this.o.copy(from); this.d.copy(to).sub(from); const l = this.d.length() || 1; this.d.divideScalar(l); const car = E.getVehicle() ? PISTOL_RANGE : this.traffic(this.o, this.d, PISTOL_RANGE);
+        this.o.copy(from); this.d.copy(to).sub(from); const l = this.d.length() || 1; this.d.divideScalar(l); const own = E.getVehicle(), auto = own ? null : this.E.bodywork.first(this.o, this.d, PISTOL_RANGE, E.rides.car), car = auto?.t ?? PISTOL_RANGE;
+        // Behind the wheel, the car takes the marks as well, but keeps its tires.
+        if (own) { const h = E.bodywork.cast(own, this.o, this.d, PISTOL_RANGE); if (h) E.bodywork.mark(h, this.d, false) }
         if (hit && car > l) { this.tracer(from.clone().addScaledVector(this.d, Math.max(1, l - .7)), from); this.flash(from, 0xffd27a, .22, .07); return true }
-        const w = this.trace(this.o, this.d, car), t = w.at?.t ?? car, end = from.clone().addScaledVector(this.d, t); this.tracer(end, from); this.flash(from, 0xffd27a, .22, .07); if (t < PISTOL_RANGE) { this.flash(end, 0xffd9a0, .12, .12); if (w.at) E.puff(end.x, end.y, end.z, .22, 2) } this.shatter(w.panes); return false
+        const w = this.trace(this.o, this.d, car), t = w.at?.t ?? car, end = from.clone().addScaledVector(this.d, t); this.tracer(end, from); this.flash(from, 0xffd27a, .22, .07); if (t < PISTOL_RANGE) { this.flash(end, 0xffd9a0, .12, .12); if (!w.at && auto) E.bodywork.mark(auto, this.d); if (w.at) E.puff(end.x, end.y, end.z, .22, 2) } this.shatter(w.panes); return false
     }
     shatter(panes) {
         let first = null; for (const { e, t } of panes) if (this.E.breakPane(e)) { const at = this.o.clone().addScaledVector(this.d, t); this.shards.burst(e, at, this.d); if (!first || t < first.t) first = { t, at } }
@@ -228,7 +240,7 @@ export class Weapons {
         this.shards.update(dt);
         for (const f of this.flashes.slice()) { f.age += dt; const k = f.age / f.life; if (k >= 1) { E.scene.remove(f.m); f.m.material.dispose(); this.flashes.splice(this.flashes.indexOf(f), 1); continue } if (f.size) f.m.scale.setScalar(f.size * (.3 + .7 * Math.sqrt(k))); f.m.material.opacity = .9 * (1 - k) }
         if (this.shake > .01) { const s = this.shake * .035, c = E.camera; c.rotation.x += (Math.random() - .5) * s; c.rotation.y += (Math.random() - .5) * s; c.rotation.z += (Math.random() - .5) * s; this.shake *= Math.pow(.03, dt) }
-        this.held.visible = shown; if (shown) this.hands(slot);
+        this.held.visible = shown; if (shown) { this.hands(slot); this.carry(dt) }
         const next = this.live[0], text = next ? (this.live.length > 1 ? this.live.length + ' charges · ' : 'Charge · ') + Math.ceil(next.left) + ' s' : ''; if (text !== this.fuse) { this.fuse = text; const el = document.getElementById('fuse'); el.textContent = text; el.classList.toggle('hidden', !text) }
     }
     hands(slot) {
@@ -242,6 +254,12 @@ export class Weapons {
         const load = slot === BAZOOKA ? this.wait / ROCKET_WAIT : 0, dip = this.arms.rockets ? Math.sin(Math.min(1, load * 1.15) * Math.PI) : 0; this.tube.visible = slot === BAZOOKA; this.tube.position.set(.25, -.25 - dip * .10, -.42 + k * .09); this.tube.rotation.set(k * .10 - dip * .22, .03, dip * .12); this.round.visible = this.arms.rockets > 0 && load < .45;
         this.pack.visible = slot === CHARGE && this.supply.left > 0; this.pack.position.set(.20, -.25 + s * .08, -.52 - s * .22); this.pack.rotation.set(.75 - s * .4, -.25, .05);
         this.fix.visible = slot === REPAIR; this.fix.position.set(.62, -.53 + s * .15, -1.03 - s * .15); this.fix.rotation.set(.16 - s * .66, .22 + s * .12, -.28 + s * .31)
+    }
+    // The hands move with the body: from side to side with each step, down when running, a little behind when turning, and breathing when standing still.
+    carry(dt) {
+        const pl = this.E.player, turn = Math.atan2(Math.sin(pl.yaw - (this.yaw ?? pl.yaw)), Math.cos(pl.yaw - (this.yaw ?? pl.yaw))); this.yaw = pl.yaw; this.clock = (this.clock || 0) + dt;
+        if (dt) { this.drag = (this.drag || 0) + (Math.max(-.07, Math.min(.07, turn / dt * .012)) - (this.drag || 0)) * Math.min(1, dt * 9); const busy = this.kick > 0 || this.swing > 0 || this.wait > 0; this.steady = (this.steady ?? 1) + ((busy ? .3 : 1) - (this.steady ?? 1)) * Math.min(1, dt * (busy ? 16 : 5)) }
+        const s = sway(pl.phase || 0, (pl.stride || 0) * (this.steady ?? 1), this.clock), k = this.calm ? 0 : 1; this.held.position.set(s.x * k, s.y * k, s.z * k); this.held.rotation.set(s.pitch * k, (s.yaw + (this.drag || 0)) * k, s.roll * k)
     }
     render() {
         const count = (id, n, one) => { const el = document.getElementById(id); el.textContent = n; el.classList.toggle('empty', !n); el.setAttribute('aria-label', n + ' ' + one + (n === 1 ? '' : 's') + ' left') };

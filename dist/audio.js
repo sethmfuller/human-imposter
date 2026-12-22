@@ -1,9 +1,10 @@
 // Recorded sounds. game.js plays its generated ones instead until these have loaded, or if they cannot be loaded.
-// The files are cut from the raw library by tools/pack_sounds.py. All peak at the same level, so loudness is set here.
+// The files are cut from the raw library by tools/pack_sounds.py; the safe, bullets on metal and the tire are computed by tools/make_sounds.py. All peak at the same level, so loudness is set here.
 // name: [volume, files (one is picked at random), how much the pitch varies]
 export const SOUNDS = {
     punch: [.42, ['punch1', 'punch2', 'punch3', 'punch4'], .08], whoosh: [.10, ['whoosh'], .12], shot: [.45, ['shot'], .04], load: [.26, ['load'], .02], mg: [.34, ['mg'], .05], rocket: [.60, ['rocket'], .05], boom: [.95, ['boom'], .06], collapse: [.65, ['collapse'], .05],
-    glass: [.42, ['glass'], .08],
+    glass: [.42, ['glass'], .08], clank: [.26, ['clank1', 'clank2', 'clank3'], .14], tire: [.40, ['tire'], .08],
+    safeWheel: [.24, ['safeWheel'], .03], safeBolt: [.42, ['safeBolt'], .03], safeSwing: [.30, ['safeSwing'], .05], safeShut: [.62, ['safeShut'], .03],
     beep: [.10, ['beep'], 0], set: [.30, ['set'], .04], good: [.16, ['good'], 0], bad: [.13, ['bad'], 0], note: [.14, ['note'], 0], repair: [.16, ['repair'], .05], alarm: [.20, ['alarm'], 0],
     honk: [.10, ['honk1', 'honk2'], .12], doorOpen: [.13, ['doorOpen'], .06], doorClose: [.15, ['doorClose'], .06], carOpen: [.22, ['carOpen'], .03], carClose: [.30, ['carClose'], .03]
 };

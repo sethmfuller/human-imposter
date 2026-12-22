@@ -14,6 +14,8 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),angle=a=>Math.atan2(Math.sin(a),M
 export const inBed=(D,u,v)=>[clamp(u,-D.half,D.half),clamp(v,D.front,D.rear)];
 // How far somebody at u, v is from the bed, or null when they cannot climb on from there: too far off, or it goes too fast.
 export function reach(D,u,v,speed){if(Math.abs(speed)>SLOW)return null;const[a,b]=inBed(D,u,v),d=Math.hypot(u-a,v-b);return d<=REACH?d:null}
+// A parked pickup is boarded from beside or behind its bed. Further forward is the driver's door.
+export const beside=(D,v)=>v>D.front;
 // Whether eyes at height h above the road, d metres away, look over the side of the bed at somebody lying in it.
 export const overSide=(D,h,d)=>h>D.rail&&(h-D.rail)*.5>=(D.rail-D.floor-.2)*Math.max(0,d-.5);
 
@@ -31,20 +33,24 @@ export class Rides{
  get target(){const r=this.on;if(this.searched&&!r.found){const[x,z]=fromCar(r.c,0,r.D.door+1);return{x,y:r.c.y||0,z}}return this.trail||this.E.player}
  // How dark it is around the player: 1 behind shut doors.
  get shade(){const r=this.on;return r?.D.door?Math.max(0,.95-(r.c.door||0)*1.3):0}
- // The nearest pickup the player can climb on.
+ // Parked trucks and pickups, and the one the player drove here, as far as they are not traffic. take() turns one into a car that can be ridden in.
+ standing(){
+  const E=this.E,pl=E.player,own=E.getParked(),L=E.physics.parked(pl.x,pl.z,pl.y).map(q=>({type:q.p.carType,x:q.x,z:q.z,y:pl.y,yaw:q.yaw,v:0,empty:q.p,take:()=>E.physics.loosen(q.p)}));if(own)L.push({type:own.type,x:own.x,z:own.z,y:own.y,yaw:own.yaw,v:0,empty:own,take:()=>E.releaseParked()});return L
+ }
+ // The nearest vehicle with a back that the player can climb into.
  near(){
   const E=this.E,pl=E.player;if(this.on||E.getVehicle())return null;let best=null,min=1e9;
-  for(const c of E.life.cars){const V=VEHICLES[c.type],D=V.deck,H=V.hold;if(!D&&!H||Math.abs(pl.y-(c.y||0))>1.3||Math.abs(c.x-pl.x)+Math.abs(c.z-pl.z)>9)continue;
-   const[u,v]=toCar(c,pl.x,pl.z),d=H?atDoors(H,u,v,c.v)?v-H.door:null:reach(D,u,v,c.v);if(d!==null&&d<min){min=d;best=c}}
+  for(const c of[...E.life.cars,...this.standing()]){if(c.wreck)continue;const V=VEHICLES[c.type],D=V.deck,H=V.hold;if(!D&&!H||Math.abs(pl.y-(c.y||0))>1.3||Math.abs(c.x-pl.x)+Math.abs(c.z-pl.z)>9)continue;
+   const[u,v]=toCar(c,pl.x,pl.z),d=H?atDoors(H,u,v,c.v)?v-H.door:null:c.empty&&!beside(D,v)?null:reach(D,u,v,c.v);if(d!==null&&d<min){min=d;best=c}}
   return best
  }
  hint(){if(this.force)return'Forcing the doors · '+Math.floor(this.force.t/FORCE*100)+'% · Stay close';const c=this.near();return c?VEHICLES[c.type].hold?'E · Force the back doors':'E · Climb into the back':null}
  // E pressed. Returns whether it was used.
- interact(){if(this.on){this.leave();return true}if(this.force)return true;const c=this.near();if(!c)return false;if(VEHICLES[c.type].hold){this.force={c,t:0,tick:0};this.E.notify('Forcing the doors. Stay behind the truck.')}else this.board(c);return true}
+ interact(){if(this.on){this.leave();return true}if(this.force)return true;let c=this.near();if(c?.take)c=c.take();if(!c)return false;if(VEHICLES[c.type].hold){this.force={c,t:0,tick:0};this.E.notify('Forcing the doors. Stay behind the truck.')}else this.board(c);return true}
  board(c){
   const E=this.E,pl=E.player,D=VEHICLES[c.type].deck||VEHICLES[c.type].hold,[u,v]=toCar(c,pl.x,pl.z),[a,b]=inBed(D,u,v);
   this.on={c,D,u:a,v:b,low:false,t:0,from:[u,v,pl.y-(c.y||0)],yaw:c.yaw};Object.assign(pl,{vy:0,kx:0,kz:0,grounded:true});E.sound('step');
-  $('rideHud').classList.remove('hidden');document.body.classList.add('riding');E.notify(D.door?c.works?'You are hidden among the tools. The crew has not noticed.':'You are hidden. Nobody knows where this truck is going, including the driver.':'The driver has not noticed. E to hop off');this.render()
+  $('rideHud').classList.remove('hidden');document.body.classList.add('riding');E.notify(c.empty?D.door?'You are hidden. This truck is parked, so it is not going anywhere.':'Nobody is at the wheel of this one. E to hop off':D.door?c.works?'You are hidden among the tools. The crew has not noticed.':'You are hidden. Nobody knows where this truck is going, including the driver.':'The driver has not noticed. E to hop off');this.render()
  }
  // C pressed: lie down in a pickup, or push the doors of a truck ajar to look out.
  duck(){const r=this.on;if(!r)return;if(r.D.door){if(r.found)return;r.peek=!r.peek;this.swing(r.c,r.peek?PEEK:0)}else r.low=!r.low;this.render()}

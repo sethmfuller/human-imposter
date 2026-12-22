@@ -5,6 +5,7 @@ import { toCar, fromCar } from './nav.js';
 import { onGrounds, gatePost, around } from './estate.js';
 import { street, valleyRow } from './ground.js';
 import { CRASH } from './physics.js';
+import { limp } from './bodywork.js';
 import * as THREE from './three.module.min.js';
 
 export const MAX_HEALTH = 100, REST = 5, HEAL = 8; // seconds without harm before health returns, and how much returns per second
@@ -99,6 +100,7 @@ export class Pursuit {
         if (ram) { ax = goal.x; az = goal.z; v0 = Math.min(TOP, Math.max(8, Math.abs(veh.speed) + 6)) }
         else { const step = s + Math.sign(left || 1) * Math.max(4, Math.min(11, Math.abs(left))); ax = along ? line : step; az = along ? step : line; if (!R.last) v0 = Math.min(v0, Math.sqrt(70 + 18 * Math.max(0, Math.abs(left) - 7))) }
         if (!c.leaving && still && (R.last || ram)) v0 = Math.min(v0, Math.sqrt(14 * Math.max(0, (ram ? d : Math.abs(left)) - 7.5)));
+        if (c.harm?.flat) v0 *= limp(c.harm.flat).speed ** 1.6;
         // Steering. They back out when they are stuck against something.
         const e = angle(Math.atan2(c.x - ax, c.z - az) - c.yaw); if (v0 > 4.5 && Math.abs(e) > .35) v0 = Math.max(4.5, v0 * (Math.abs(e) > .9 ? .2 : .5)); if (c.back > 0) { c.back -= dt; v0 = -5 }
         const was = c.v; c.v += Math.max(-15 * dt, Math.min(10 * dt, v0 - c.v)); c.yaw += Math.max(-1, Math.min(1, e * 4)) * Math.min(2.4, Math.abs(c.v) * .5) * dt * (c.v < 0 ? -.6 : 1); c.brake = c.v < was - .05 || Math.abs(c.v) < .3; c.pitch += ((c.v - was) / Math.max(dt, .001) * .0015 - c.pitch) * Math.min(1, dt * 5);

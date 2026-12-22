@@ -12,6 +12,7 @@ import {Gait,bend} from '../dist/legs.js';
 import {aroundCar,toCar} from '../dist/nav.js';
 import {Schedule,order,directions,follow,kerbs} from '../dist/crew.js';
 import {reach,inBed,overSide,REACH,SLOW,atDoors,intoHold} from '../dist/ride.js';import {VEHICLES} from '../dist/models.js';import {pedal,steer,lap,legs,LAP,TOP,SPRINT,CRANK} from '../dist/bike.js';
+import {panes,paneOf,wheels,wheelAt,lean,limp} from '../dist/bodywork.js';import {beside} from '../dist/ride.js';import {work} from '../dist/heist.js';import {sway} from '../dist/weapons.js';
 import {contact,closing,ease,lanePose,CRASH} from '../dist/physics.js';
 import {BLOCK,buildEmbassy,embassyLayout,embassySpawn} from '../dist/embassy.js';
 import {onGrounds,gatePost,around,inEstate,street,heightAt,hitGround,DRIVE,HEART,HILL,AREA,EDGE} from '../dist/estate.js';
@@ -136,3 +137,18 @@ test('only what drives into each other crashes',()=>{const n={nx:0,nz:-1};assert
 test('a car that was hit eases back into its lane, unless it is in no state to drive',()=>{
  let k=ease(0,10);assert.equal(k,1);for(let d=.25;d<=10;d+=.25){const q=ease(d,10);assert.ok(q<k&&k-q<.05);k=q}assert.equal(ease(10,10),0);assert.equal(ease(99,10),0);
  assert.ok(lanePose(1,3,.5));assert.ok(lanePose(1,3,2*Math.PI),'angles go round');assert.ok(!lanePose(.2,0,0),'on its side');assert.ok(!lanePose(1,9,0),'far off');assert.ok(!lanePose(1,0,Math.PI),'facing the wrong way')});
+test('every window of a car has its own number, small enough for the shader',()=>{
+ for(const[type,V]of Object.entries(VEHICLES)){const seen=new Set();for(const face of[0,1,2,3])for(let z=-V.L/2;z<=V.L/2;z+=.05)seen.add(paneOf(type,face,z));assert.equal(seen.size,2+2*(type==='van'||V.roof?2:panes(type)[2]),type);assert.equal(Math.max(...seen),seen.size-1,type);assert.ok(seen.size<=23,type+': a float holds 23 bits exactly')}
+ assert.notEqual(paneOf('sedan',2,-.5),paneOf('sedan',2,.9),'front and rear door');assert.notEqual(paneOf('sedan',2,0),paneOf('sedan',3,0),'left and right')});
+test('a tire is hit where the wheels are, and nowhere else',()=>{
+ for(const[type,V]of Object.entries(VEHICLES)){wheels(type).forEach((w,i)=>assert.equal(wheelAt(type,w.x,w.y,w.z),i,type));assert.equal(wheelAt(type,V.W/2,V.wr,0),-1);assert.equal(wheelAt(type,V.W/2,V.wr*2.4,V.wb[0]),-1)}});
+test('a car sinks towards its flat tires, drives more slowly and pulls to that side',()=>{
+ assert.deepEqual(lean('sedan',0),{y:0,pitch:0,roll:0});assert.equal(limp(0).speed,1);assert.equal(limp(0).pull,0);
+ const V=VEHICLES.sedan,corner=(l,w)=>l.y+w.x*Math.sin(l.roll)-w.z*Math.sin(l.pitch);for(let i=0;i<4;i++){const l=lean('sedan',1<<i),h=wheels('sedan').map(w=>corner(l,w));assert.equal(h.indexOf(Math.min(...h)),i,'wheel '+i+' is lowest')}
+ assert.ok(limp(1).pull<0&&limp(2).pull>0&&limp(3).pull===0);let v=1;for(const f of[1,3,7,15]){const q=limp(f).speed;assert.ok(q<v&&q>.3);v=q}assert.ok(V)});
+test('a steel door turns its wheel first and swings afterwards, and shuts the other way round',()=>{
+ const o={w:0,t:0,open:true},go=()=>{const s=[];for(let i=0;i<80;i++){s.push(...work(o,.05,1.15,1.5));assert.ok(o.t===0||o.w===1,'never swings while it is bolted')}return s};assert.deepEqual(go(),['safeWheel','safeBolt','safeSwing']);assert.ok(o.w===1&&o.t===1);
+ o.open=false;assert.deepEqual(go(),['safeSwing','safeShut','safeWheel']);assert.ok(o.w===0&&o.t===0);assert.deepEqual(go(),[])});
+test('hands hold still when standing, and swing more when running than when walking',()=>{
+ const far=n=>{let m=0,p=null,jump=0;for(let a=0;a<25.2;a+=.1){const q=sway(a,n);m=Math.max(m,Math.abs(q.x));if(p)jump=Math.max(jump,Math.hypot(q.x-p.x,q.y-p.y,q.z-p.z));p=q}assert.ok(jump<.006,'smooth');return m};assert.ok(far(0)<1e-9);assert.ok(far(1)>.008&&far(2)>far(1)*1.5&&far(2)<.03);assert.ok(sway(0,2).y<sway(0,1).y-.02,'lowered when running')});
+test('at the cab of a parked pickup E drives it, at the bed it climbs in',()=>{const D=VEHICLES.pickup.deck;assert.ok(!beside(D,-.3));assert.ok(beside(D,1.7)&&beside(D,3))});

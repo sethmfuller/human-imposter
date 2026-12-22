@@ -24,6 +24,7 @@ Alternatively, run `python3 -m http.server 8000 --directory dist`.
 - `dist/embassy.js`, `dist/estate.js`, `dist/scenery.js`, `dist/forms.js` — the embassy, the hill it stands on, and their shapes
 - `dist/heist.js` — money, bank vaults and the safe in the embassy
 - `dist/crew.js` — the alien repair crew that puts damaged blocks back together
+- `dist/bodywork.js` — what bullets do to cars: broken windows, flat tires, holes
 - `dist/glass.js` — windows that shatter when shot
 - `dist/gfx.js` — procedural materials, `Atmosphere` (sun, sky and environment by hour) and `Post` (ambient occlusion, bloom, tone mapping; quality `auto`/`low`/`high`).
 - `dist/models.js`: vehicle, foliage and people geometry. Vehicles face -z, people face +z.
@@ -48,13 +49,15 @@ Run `npm run check` to check the JavaScript syntax and `npm test` to test the ga
 
 Weapons stores (marked **W** on the map) sell a machine gun (**5**, hold to keep firing) for $6,000 and a bazooka (**6**) for $15,000, plus rounds, rockets and charges. They only take the cash you carry; the safe in the embassy lets you take money out. Bought guns are yours for good, even after being caught or in a new world.
 
-Weapons are always at hand: **1** punch, **2** pistol (unlimited ammunition), **3** explosive charge (five-second fuse), and **4** repairs damage. Fists and pistol knock out anybody, wardens included. The pistol also shatters windows, but nothing else in the city; jump through a broken one if it is big enough. Charges blow up any structure. You carry up to five; restock at the crate in the embassy's weapons room, behind the entrance hall.
+Weapons are always at hand: **1** punch, **2** pistol (unlimited ammunition), **3** explosive charge (five-second fuse), and **4** repairs damage. Fists and pistol knock out anybody, wardens included. The pistol also shatters windows, but nothing else in the city except cars: their windows break, their tires burst and the metal keeps the holes. A car with flat tires is slow and pulls to one side, and so are the police. Shoot at somebody's car and they jump out and run; the car is yours. You can also jump through a broken window if it is big enough. Charges blow up any structure. You carry up to five; restock at the crate in the embassy's weapons room, behind the entrance hall.
 
 What you destroy does not stay destroyed. About 20 seconds after the last damage on a block, an orange Housekeeper truck (orange on the map) drives there and a crew floats the pieces back into place. They wait while you are inside the building. Knock them out or blow up the truck and another comes later. Blocks you leave behind are repaired while you are away. Only the embassy is yours to repair.
 
 You have 100 health. Wardens shoot during a chase, and moving cars hurt: both cost health, which returns after a few seconds without harm. At zero you wake up in the embassy without the money you carried. Wardens patrol on foot and beside parked police cars; if you drive away they get in and follow. Your own car kills anybody you hit at speed, and people notice.
 
 You can ride in the back of a pickup: walk up to one that is waiting or moving slowly and press E. It takes you wherever the driver goes. People on the street can see you, and find it odd, unless you lie down with C. That also shakes off wardens. E or Space hops off.
+
+This works with parked pickups and trucks as well, and with one you drove yourself; they just do not go anywhere.
 
 Trucks are better hiding places. Stand behind one that waits at a light and press E to force its back doors. Inside nobody sees you; C opens the doors a crack to look out. If somebody saw you get in, the wardens will stop the truck and search it.
 

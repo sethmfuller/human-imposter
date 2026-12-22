@@ -7,6 +7,7 @@ const KEY='human-imposter-money-v1',$=id=>document.getElementById(id);
 const CRACK=9;                      // seconds to open a vault by its lock
 const WARNING=12,RING=30,SQUAD=7;   // an alarm: seconds until wardens come, seconds it rings, and how many of them
 const NEAR_ALARM=60,CAMERA_RANGE=16,PER_BUNDLE=1000; // metres, metres, and money per bundle seen in the safe
+const WHEEL=1.15;                     // seconds for the wheel of a steel door to spin
 const WITHDRAW=5000;                 // money taken out of the safe at a time
 export const dollars=n=>'$'+n.toLocaleString('en-US');
 
@@ -26,13 +27,32 @@ export class Wallet{
 // A leaf whose pieces are entries of part p. Each piece: [geometry, distance from the hinge, height, distance out, width, height, depth, colour, material, turn about x, turn about z].
 // yaw 0: the leaf runs east from the hinge and opens south. yaw PI: it runs west and opens north.
 function hinged(E,ch,p,[x,y,z],yaw,pieces){
- const o={p,x,y,z,yaw,t:0,open:false,vault:true,leaves:pieces.map(([g,q,h,d,sx,sy,sz,c,m,rx=0,rz=0])=>({at:new THREE.Vector3(q,h,d),size:new THREE.Vector3(sx,sy,sz),turn:new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,0,rz)),e:E.shape(ch,x,y,z,sx,sy,sz,c,g==='box'?'door':g,m,p)}))};
+ const o={p,x,y,z,yaw,t:0,w:0,open:false,vault:true,leaves:pieces.map(([g,q,h,d,sx,sy,sz,c,m,rx=0,rz=0,moves])=>({moves,at:new THREE.Vector3(q,h,d),size:new THREE.Vector3(sx,sy,sz),turn:new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,0,rz)),e:E.shape(ch,x,y,z,sx,sy,sz,c,g==='box'?'door':g,m,p)}))};
  swing(E,o);return o
 }
+const TAU=Math.PI*2,SPINS=2.25,OUT=new THREE.Vector3(0,0,1),W=new THREE.Quaternion(),clamp=v=>Math.max(0,Math.min(1,v)),ease=v=>v*v*(3-2*v); // turns of the wheel
 const UP=new THREE.Vector3(0,1,0),R=new THREE.Quaternion(),Q=new THREE.Quaternion(),P=new THREE.Vector3();
-function swing(E,o){R.setFromAxisAngle(UP,o.yaw-o.t*o.t*(3-2*o.t)*1.85);for(const l of o.leaves){P.copy(l.at).applyQuaternion(R);P.x+=o.x;P.y+=o.y;P.z+=o.z;l.e.matrix.compose(P,Q.multiplyQuaternions(R,l.turn),l.size);E.place(l.e)}}
+function swing(E,o){R.setFromAxisAngle(UP,o.yaw-o.t*o.t*(3-2*o.t)*1.85);const a=-ease(o.w)*SPINS*TAU+(o.dial||0);
+ for(const l of o.leaves){
+  P.copy(l.at);Q.copy(l.turn);
+  // The wheel turns about its middle, and the bolts slide into the door.
+  if(l.moves?.length){const[u,v]=l.moves;W.setFromAxisAngle(OUT,a);P.x-=u;P.y-=v;P.applyQuaternion(W);P.x+=u;P.y+=v;Q.premultiply(W)}else if(l.moves==='bolt')P.x-=.13*ease(clamp((o.w-.75)/.25));
+  P.applyQuaternion(R);P.x+=o.x;P.y+=o.y;P.z+=o.z;l.e.matrix.compose(P,Q.premultiply(R),l.size);E.place(l.e)
+ }
+}
+// Opening: the wheel spins, the bolts slide back, and only then does the door swing. Shutting is the same the other way round.
+// Moves door o on by dt seconds and returns the sounds that start in that time. spin, swing: seconds for each.
+export function work(o,dt,spin,swing){
+ const was=[o.w,o.t],out=[];
+ if(o.open){if(o.w<1){o.w=Math.min(1,o.w+dt/spin);if(was[0]===0)out.push('safeWheel');if(was[0]<.75&&o.w>=.75)out.push('safeBolt')}else if(o.t<1){o.t=Math.min(1,o.t+dt/swing);if(was[1]===0)out.push('safeSwing')}}
+ else if(o.t>0){o.t=Math.max(0,o.t-dt/swing);if(was[1]===1)out.push('safeSwing');if(o.t===0)out.push('safeShut')}
+ else if(o.w>0){o.w=Math.max(0,o.w-dt/spin);if(was[0]===1)out.push('safeWheel')}
+ return out
+}
 // Plain colours: polished metal reflects the dark room and turns black. Wheel, rim and hub, the same on every steel door. q: middle of the leaf, h: height of the wheel, d: its face.
-const wheel=(q,h,d,s=1)=>[['cyl',q,h,d+.02,.92*s,.05,.92*s,0xb9a064,'plain',Math.PI/2],['cyl',q,h,d+.05,.78*s,.05,.78*s,0x7d858a,'plain',Math.PI/2],['cyl',q,h,d+.12,.13*s,.14,.13*s,0xd9dcde,'plain',Math.PI/2],...[0,1,2].map(i=>['box',q,h,d+.16,.62*s,.045,.045,0xd9dcde,'plain',0,i*Math.PI/3])];
+const wheel=(q,h,d,s=1)=>[['cyl',q,h,d+.02,.92*s,.05,.92*s,0xb9a064,'plain',Math.PI/2],['cyl',q,h,d+.05,.78*s,.05,.78*s,0x7d858a,'plain',Math.PI/2],['cyl',q,h,d+.12,.13*s,.14,.13*s,0xd9dcde,'plain',Math.PI/2],...[0,1,2].map(i=>['box',q,h,d+.16,.62*s,.045,.045,0xd9dcde,'plain',0,i*Math.PI/3,[q,h]]),
+ // Grips at the ends of the spokes; one is red, so that the turning shows.
+ ...[0,1,2,3,4,5].map(i=>['ball',q+Math.cos(i*Math.PI/3)*.33*s,h+Math.sin(i*Math.PI/3)*.33*s,d+.17,.095*s,.095*s,.095*s,i?0x2b2f32:0xc23a2c,'plain',0,0,[q,h]])];
 const bundle=(E,ch,p,x,y,z,gold)=>gold?[E.shape(ch,x,y+.04,z,.20,.08,.30,0xe0b04a,'box','plain',p)]:[E.shape(ch,x,y+.045,z,.20,.09,.32,0x6f9a63,'box','plain',p),E.shape(ch,x,y+.045,z,.205,.094,.08,0xf0e8cc,'box','plain',p)];
 
 // ---------- The bank ----------
@@ -49,7 +69,7 @@ export function fortify(E,ch,b,{y,h,hw,hd,v,u0,spots}){
  // The door, on the side of the hall. Its box stops being solid once it stands open.
  const D=V.door=E.part(ch,'Vault door',b.x+u0,y+1.15,b.z+v+.18,1.34,2.3,.22,0x9aa2a6,opt),swingX=b.x+u0-.66;V.shell.push(D);
  for(const k of[-.75,1.75])E.shape(ch,swingX-.03,y+1.15+k*.42,b.z+v+.2,.12,.34,.12,0xb9a064,'cyl','plain',D);
- V.leaf=hinged(E,ch,D,[swingX,y,b.z+v+.18],0,[['box',.66,1.15,0,1.32,2.28,.20,0x9aa2a6,'metal'],['box',.66,1.15,.11,1.16,2.10,.03,0x858e93,'metal'],...wheel(.66,1.2,.12),...[.35,.9,1.45,2].map(q=>['cyl',1.30,q,0,.07,.16,.07,0xd9dcde,'plain',0,Math.PI/2])]);
+ V.leaf=hinged(E,ch,D,[swingX,y,b.z+v+.18],0,[['box',.66,1.15,0,1.32,2.28,.20,0x9aa2a6,'metal'],['box',.66,1.15,.11,1.16,2.10,.03,0x858e93,'metal'],...wheel(.66,1.2,.12),...[.35,.9,1.45,2].map(q=>['cyl',1.30,q,0,.07,.16,.07,0xd9dcde,'plain',0,Math.PI/2,'bolt'])]);
  D.collider.door=V.leaf;E.sign(ch,'VAULT',b.x+u0,y+2.52,b.z+v+.10,1.1,.28,'#173a2c','#e9cf8a',0,D);
  // Racks of money along the back.
  const r=E.rand(b.seed+77),n=Math.max(3,Math.min(6,Math.floor((2*hw-.6)/1.75)));
@@ -76,7 +96,7 @@ export function buildSafe(E,ch,p,y){
  // The top shelf fills first: the panel covers the lower ones.
  for(let s=0;s<4;s++){const at=.30+(3-s)*.475;if(s<3)B(0,at-.02,.04,1.56,.03,.42,0x7d858a);for(let k=0;k<12;k++)safe.bundles.push(bundle(E,ch,p,x-.625+(k%6)*.25,y+at+(k>5?.09:0),z+.08,false))}
  B(0,2.17,-.05,1.2,.03,.05,0xffe1ae,'glow');
- safe.leaf=hinged(E,ch,p,[x+.79,y,z-.25],Math.PI,[['box',.79,1.25,0,1.58,1.92,.12,0x5f696f,'metal'],['box',.79,1.25,.065,1.40,1.74,.03,0x4c555b,'metal'],...wheel(.79,1.25,.07,.9)]);
+ safe.leaf=hinged(E,ch,p,[x+.79,y,z-.25],Math.PI,[['box',.79,1.25,0,1.58,1.92,.12,0x5f696f,'metal'],['box',.79,1.25,.065,1.40,1.74,.03,0x4c555b,'metal'],...wheel(.79,1.25,.07,.9),...[.55,1.25,1.95].map(q=>['cyl',1.60,q,0,.06,.14,.06,0xd9dcde,'plain',0,Math.PI/2,'bolt'])]);
  E.heist?.fill(safe)
 }
 
@@ -93,7 +113,7 @@ export class Heist{
  saveMoney(){try{localStorage.setItem(KEY,JSON.stringify({cash:this.wallet.cash,safe:this.wallet.safe}))}catch{}this.render()}
  // A bank was furnished: put its vault back the way the player left it.
  adopt(V){
-  const r=this.vaults.get(V.key);if(r?.open){V.leaf.open=true;V.leaf.t=1;swing(this.E,V.leaf)}
+  const r=this.vaults.get(V.key);if(r?.open){V.leaf.open=true;V.leaf.t=V.leaf.w=1;swing(this.E,V.leaf)}
   for(const L of V.loot){L.taken=!!r?.taken.has(L.i);if(L.taken)for(const e of L.entries)e.off=true}V.hole=this.holed(V)
  }
  holed(V){return V.shell.some(p=>!p.alive)}
@@ -122,10 +142,11 @@ export class Heist{
   const L=r.loot;L.taken=true;for(const e of L.entries){e.off=true;E.place(e)}this.record(r.V).taken.add(L.i);this.wallet.earn(L.amount);this.saveMoney();E.save();E.sound('good');
   E.notify(dollars(L.amount)+' taken · You carry '+dollars(this.wallet.cash)+'. Put it in your safe at the embassy.');E.cover.event('steal',E.player.x,E.player.z);return true
  }
- unlock(V){V.leaf.open=true;this.record(V).open=true;this.crack=null;this.E.save();this.E.sound('shutter');this.E.life.dirty(V.ch);this.E.notify('The vault is open')}
+ unlock(V){V.leaf.open=true;this.record(V).open=true;this.crack=null;this.E.save();this.E.life.dirty(V.ch);this.E.notify('The vault is open')}
  // ---------- The safe ----------
- openSafe(s){this.safe=s;s.leaf.open=true;this.near=s;this.E.sound('carOpen');this.render();this.E.showSafe(true)}
- closeSafe(){if(this.safe){this.safe.leaf.open=false;this.safe=null;this.E.sound('carClose')}}
+ // The panel waits until the door has swung open, so that it can be seen.
+ openSafe(s){if(this.safe)return;this.safe=this.near=s;this.shown=false;s.leaf.open=true;this.render()}
+ closeSafe(){if(this.safe){this.safe.leaf.open=false;this.safe=null}}
  deposit(){const n=this.wallet.deposit();if(!n)return;this.saveMoney();this.E.sound('good');this.E.notify(dollars(n)+' is safe now');if(this.safe)this.fill(this.safe)}
  withdraw(){const n=this.wallet.withdraw(WITHDRAW);if(!n)return;this.saveMoney();this.E.sound('good');this.E.notify('You carry '+dollars(this.wallet.cash));if(this.safe)this.fill(this.safe)}
  fill(s){const n=Math.ceil(this.wallet.safe/PER_BUNDLE);s.bundles.forEach((b,i)=>{for(const e of b){e.off=i>=n;this.E.place(e)}})}
@@ -140,21 +161,25 @@ export class Heist{
  // Caught: returns what was lost.
  caught(){this.crack=null;this.alarm=null;const n=this.wallet.lose();this.saveMoney();return n}
  // Restore world locks the vaults again but does not refill them. A new city has new banks. The safe keeps its money either way.
- relock(){this.crack=this.alarm=null;for(const r of this.vaults.values())r.open=false;for(const V of this.banks()){V.leaf.open=false;V.leaf.t=0;swing(this.E,V.leaf);V.hole=this.holed(V)}}
+ relock(){this.crack=this.alarm=null;for(const r of this.vaults.values())r.open=false;for(const V of this.banks()){V.leaf.open=false;V.leaf.t=V.leaf.w=0;swing(this.E,V.leaf);V.hole=this.holed(V)}}
  reset(){this.crack=this.alarm=null;this.vaults.clear()}
  // ---------- Frame ----------
  update(dt){
   const E=this.E,pl=E.player,c=this.crack;
-  for(const V of this.banks()){this.turn(V.leaf,dt*.55);const hole=this.holed(V);if(hole&&!V.hole)this.ring(V);V.hole=hole}
-  if(c){const a=this.at(c.V);if(!a||E.getVehicle()||!c.V.door.alive||Math.hypot(a.u-c.V.u0,a.w-c.V.v)>2)this.crack=null;else{c.t+=dt;if((c.tick-=dt)<=0){c.tick=.75;E.sound('beep')}if(c.t>=CRACK)this.unlock(c.V)}}
+  for(const V of this.banks()){this.turn(V.leaf,dt,WHEEL,1.9);const hole=this.holed(V);if(hole&&!V.hole)this.ring(V);V.hole=hole}
+  for(const V of this.banks())if(V.leaf.dial&&c?.V!==V){V.leaf.dial*=Math.max(0,1-dt*6);if(Math.abs(V.leaf.dial)<.01)V.leaf.dial=0;swing(E,V.leaf)}
+  if(c){const a=this.at(c.V);if(!a||E.getVehicle()||!c.V.door.alive||Math.hypot(a.u-c.V.u0,a.w-c.V.v)>2)this.crack=null;else{c.t+=dt;c.V.leaf.dial=Math.sin(c.t*1.9)*.55+Math.sin(c.t*4.3)*.12;swing(E,c.V.leaf);if((c.tick-=dt)<=0){c.tick=.75;E.sound('beep')}if(c.t>=CRACK)this.unlock(c.V)}}
   const a=this.alarm;if(a){
    a.t+=dt;if((a.next-=dt)<=0){a.next=1.7;E.sound('alarm',E.nearness(a.x,a.z))}
    if(a.t>=WARNING&&!a.called){a.called=true;if(Math.hypot(pl.x-a.x,pl.z-a.z)<NEAR_ALARM)E.cover.expose('Bank alarm',SQUAD)}if(a.t>RING)this.alarm=null
   }
  }
  // The safe also moves while its panel pauses the game.
- animate(dt){if(this.near){this.turn(this.near.leaf,dt*1.6);if(!this.near.leaf.open&&this.near.leaf.t===0)this.near=null}}
- turn(o,k){const t=Math.min(1,Math.max(0,o.t+(o.open?k:-k)));if(t!==o.t){o.t=t;swing(this.E,o)}}
+ animate(dt){
+  const s=this.near;if(!s)return;const o=s.leaf,pl=this.E.player;this.turn(o,dt,WHEEL,1.5);if(!o.open&&o.t===0&&o.w===0){this.near=null;return}
+  if(this.safe!==s||this.shown)return;if(!s.p.alive||Math.hypot(pl.x-s.p.x,pl.z-s.p.z)>3.2){this.closeSafe();return}if(o.t>=.85){this.shown=true;this.E.showSafe(true)}
+ }
+ turn(o,dt,spin,time){const t=o.t,w=o.w;for(const s of work(o,dt,spin,time))this.E.sound(s,this.E.nearness(o.x,o.z));if(t!==o.t||w!==o.w)swing(this.E,o)}
  render(){
   const{cash,safe}=this.wallet;for(const e of document.querySelectorAll('.cash-now'))e.textContent=dollars(cash);for(const e of document.querySelectorAll('.cash-safe'))e.textContent=dollars(safe);
   const b=$('deposit');b.disabled=!cash;b.textContent=cash?'Deposit '+dollars(cash):'Nothing to deposit';const w=$('withdraw');w.disabled=!safe;w.textContent=safe?'Take out '+dollars(Math.min(WITHDRAW,safe)):'Safe is empty'
