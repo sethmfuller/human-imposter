@@ -172,6 +172,6 @@ export class War{
   const safe=onGrounds(pl.x,pl.z,E.CELL)||E.basement.inside();if(!safe&&(this.loyal-=.4)<=0){this.loyal=rnd(8,15);this.heckle()}
   // Now and then a few of them come looking.
   if(!safe&&(this.raidT-=.4)<=0){this.raidT=rnd(55,85);if(E.life.people.filter(w=>w.warden&&w.state==='hunt').length<8)for(let i=0;i<(this.c.ready('codes')?1:2);i++){const w=E.life.spawnWarden();if(w)w.post=null}}
-  const M=S.members.length+E.capture.captives.length+S.due+(this.coming?.length||0)+(this.falling||0),A=standing({field:M,away:this.away.length+(E.capture.away?1:0),reserve:this.c.reserve,ready:S.missing().filter(q=>q.leader).length});this.end=A?null:(this.end??3)-.4;if(this.end!==null&&this.end<=0&&!E.busy())this.lose()
+  const M=S.members.length+E.capture.captives.length+S.due+(this.coming?.length||0)+(this.falling||0),A=standing({field:M,away:this.away.length+(E.capture.away?1:0),reserve:this.c.reserve,ready:S.missing().filter(q=>q.leader).length});if(M!==this.count){this.count=M;E.saveWar()}this.end=A?null:(this.end??3)-.4;if(this.end!==null&&this.end<=0&&!E.busy())this.lose()
  }
 }
