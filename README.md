@@ -57,6 +57,8 @@ You can ride in the back of a pickup: walk up to one that is waiting or moving s
 
 Trucks are better hiding places. Stand behind one that waits at a light and press E to force its back doors. Inside nobody sees you; C opens the doors a crack to look out. If somebody saw you get in, the wardens will stop the truck and search it.
 
+Bicycles stand in racks around the city. E takes one, W pedals, Shift goes faster than any warden can run, and F rings the bell. They fit through parks and gaps where cars cannot follow. The residents ride them too, mostly round and round the same block.
+
 E talks, searches, drives, uses lifts, and opens and closes doors and shutters. Hospital, grocery and hotel doors open by themselves. Hold Q to mimic a resident. J opens your notebook.
 
 Saves from Sunbreak City are carried over; the oldest ones lose their list of removed pieces.

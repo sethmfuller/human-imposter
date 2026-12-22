@@ -11,7 +11,7 @@ import {Health,MAX_HEALTH,REST,impact,aimChance,route} from '../dist/pursuit.js'
 import {Gait,bend} from '../dist/legs.js';
 import {aroundCar,toCar} from '../dist/nav.js';
 import {Schedule,order,directions,follow,kerbs} from '../dist/crew.js';
-import {reach,inBed,overSide,REACH,SLOW,atDoors,intoHold} from '../dist/ride.js';import {VEHICLES} from '../dist/models.js';
+import {reach,inBed,overSide,REACH,SLOW,atDoors,intoHold} from '../dist/ride.js';import {VEHICLES} from '../dist/models.js';import {pedal,steer,lap,legs,LAP,TOP,SPRINT,CRANK} from '../dist/bike.js';
 import {BLOCK,buildEmbassy,embassyLayout,embassySpawn} from '../dist/embassy.js';
 import {onGrounds,gatePost,around,inEstate,street,heightAt,hitGround,DRIVE,HEART,HILL,AREA,EDGE} from '../dist/estate.js';
 import {valleyOf,valleyRow,subwayLine,stationBlock,roadV,roadTurn,roadY,bridge,groundAt,solidAt,walled,seeThrough,street as anyStreet,trainAt,trainNear,SPACING,PLATFORM,hitGround as groundHit} from '../dist/ground.js';
@@ -121,3 +121,10 @@ test('a truck is only opened from behind, while it stands still',()=>{
  for(const[u,v]of[[0,9],[-3,-9]]){const[a,b]=inBed(H,u,v);assert.ok(Math.abs(a)<H.wide/2&&b<H.door&&b>-1.6)}});
 test('nobody sees into a truck unless its doors are open and they stand behind it',()=>{
  const H=VEHICLES.truck.hold;assert.ok(!intoHold(H,0,8,0));assert.ok(intoHold(H,0,8,.16));assert.ok(!intoHold(H,4,8,.16));assert.ok(intoHold(H,2,8,1));for(const o of[0,.16,1])assert.ok(!intoHold(H,0,-8,o))});
+test('a bike outruns wardens, stops quickly and turns more sharply when slow',()=>{
+ let v=0;for(let i=0;i<120;i++)v=pedal(v,1,false,.05);assert.ok(v>7.5&&v<=TOP);for(let i=0;i<120;i++)v=pedal(v,1,true,.05);assert.ok(v>TOP&&v<=SPRINT);
+ let d=0;while(v>0){v=pedal(v,-1,false,.05);d+=v*.05}assert.ok(d<9,'stops in '+d);assert.ok(steer(0)>1&&steer(-1.5)<0);assert.ok(steer(3)>steer(12)&&steer(12)>.5)});
+test('cyclists go round the block in one smooth line, forwards, and never on the pavement',()=>{
+ let p=lap(0);for(let s=.25;s<=LAP+.01;s+=.25){const q=lap(s),dx=q.x-p.x,dz=q.z-p.z;assert.ok(Math.hypot(dx,dz)<.27);assert.ok(-Math.sin(q.yaw)*dx-Math.cos(q.yaw)*dz>.24,'forwards at '+s);assert.ok(Math.max(Math.abs(q.x),Math.abs(q.z))>21.5);p=q}
+ const a=lap(5);assert.ok(a.x>20&&-Math.cos(a.yaw)>.9,'the lane next to the block on the right-hand side')});
+test('feet stay on the pedals',()=>{for(let a=0;a<6.3;a+=.2){const{hip,knee}=legs(a),f=.44*Math.sin(hip)+.42*Math.sin(hip-knee),h=.44*Math.cos(hip)+.42*Math.cos(hip-knee);assert.ok(Math.hypot(f-.18-Math.sin(a)*CRANK,h-.60+Math.cos(a)*CRANK)<.02,'at '+a);assert.ok(knee>0)}});

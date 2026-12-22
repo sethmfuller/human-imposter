@@ -1,5 +1,6 @@
 // Body poses. A pose is an array of joint values; act(name,t,phase,out) fills it for one instant of an activity.
 // Angles are radians; positive pitch swings a limb forward, positive roll swings it outward.
+import {legs} from './bike.js';
 export const J={drop:0,lean:1,twist:2,side:3,nod:4,look:5,LP:6,LR:7,LE:8,LY:9,RP:10,RR:11,RE:12,RY:13,lP:14,lR:15,lK:16,rP:17,rR:18,rK:19,lie:20};
 export const N=21;
 const sin=Math.sin,cos=Math.cos,abs=Math.abs,max=Math.max;
@@ -9,7 +10,7 @@ const sit=(o,knee=1.5)=>set(o,{lP:1.52,rP:1.52,lK:knee,rK:knee,lR:.10,rR:.10});
 const squat=(o,k)=>set(o,{lP:k,rP:k,lK:k*1.75,rK:k*1.75,drop:-(1-cos(k*.92))*.92,lR:.16,rR:.16});
 // prop: what is drawn in the hands while doing it
 export const PROP={aim:'gun',phone:'phone',phoneSit:'phone',read:'book',drink:'cup',drinkup:'cup',eatStand:'food',hammer:'hammer',mend:'wand',overhead:'wrench',lift:'barbell',curl:'dumbbells',sing:'mic',guitar:'guitar',photo:'camera',paint:'brush',haircut:'scissors',nurse:'clip',stock:'carton',pack:null,cook:'pan',sweep:'broom',pool:'cue',teach:'chalk',shelf:null,serve:null,wash:null,drum:'sticks',eat:'fork',write:'pen',barista:'cup'};
-export const SEATED=new Set(['tv','read','sit','eat','drink','type','type2','meet','wait','phoneSit','chatSit','watch','write','drum','piano','swing']);
+export const SEATED=new Set(['tv','read','sit','eat','drink','type','type2','meet','wait','phoneSit','chatSit','watch','write','drum','piano','swing','cycle']);
 const ACT={
  idle(o,t){arms(o,.03,.18,.1,.03,.18,.1);set(o,{twist:sin(t*.4)*.06,look:sin(t*.31)*.35,side:sin(t*.5)*.02})},
  chat(o,t){const g=max(0,sin(t*.7));arms(o,.10+g*.45*abs(sin(t*2.1)),.5+g*.8,.3,.12+g*.5*abs(cos(t*1.7)),.6+g*.7,.3);set(o,{look:sin(t*.6)*.25,nod:sin(t*2.4)*.06})},
@@ -53,6 +54,8 @@ const ACT={
  sweep(o,t){const s=sin(t*2.4);arms(o,.75+s*.15,.7,.45,.55+s*.2,1.0,.55);set(o,{lean:.2,nod:.42,twist:s*.35})},
  wave(o,t){arms(o,.03,.18,.1,2.55,.5+sin(t*9)*.35,-.2,.1,.35);set(o,{nod:-.03})},
  cheer(o,t){arms(o,2.8,.3+sin(t*8)*.2,0,2.8,.3-sin(t*8)*.2,0,.25,.25)},
+ // t is the angle of the pedals here, not time.
+ cycle(o,a){arms(o,1.30,.20,.05,1.30,.20,.05,.02,.02);const l=legs(a),r=legs(a+Math.PI);set(o,{lean:.55,nod:-.38,lP:l.hip,lK:l.knee,rP:r.hip,rK:r.knee,lR:.02,rR:.02})},
  // seated
  sit(o,t){sit(o);arms(o,.45,.95,.25,.45,.95,.25);set(o,{look:sin(t*.3)*.25})},
  tv(o,t){sit(o,1.35);arms(o,.30,.85,.35,.30,.8,.35);set(o,{lean:-.18,nod:.12,look:sin(t*.15)*.06})},
