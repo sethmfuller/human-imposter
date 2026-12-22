@@ -40,9 +40,14 @@ export class Life{
   if(o.dog)p.dog={x:0,z:0,yaw:0,ph:0,col:C(pick(SKIN)),s:rnd(.7,1.1)};
   // Anybody without a uniform wears the modelled outfit. Dress the simple body to match, since it stands in for it far away.
   if(!SUIT[DRESS[o.role]]&&!this.crowd.failed){p.plain=true;p.look=f?1:0;p.sleeve=p.skin;p.hat=p.over=null;p.style='antennae';p.tail=false;if(f){if(!suit&&Math.random()<.6)p.top=C(pick(DRESSES));p.skirt=p.top;p.shin=p.skin;p.shoe=p.bottom}else{p.skirt=null;p.shin=C(0xe8e2d6);p.shoe=C(0x5a3a26)}}
+  if(p.plain&&!p.warden&&!kid&&Math.random()<(o.six??.07))this.six(p);
   if(p.warden&&!this.crowd.failed)Object.assign(p,{plain:true,look:2,original:true,wide:1});
   this.people.push(p);return p
  }
+ // Bob: a businessman with six legs. He is most often found at an office, but turns up everywhere.
+ six(p){if(this.crowd.loaded&&!this.crowd.models[3])return;const C=h=>new THREE.Color(h),[r,g,b]=pick([[1,1,1],[1,1,1],[.80,.92,1.25],[1.18,.98,.80],[.86,1.04,.92]]);Object.assign(p,{look:3,six:true,female:false,wide:1,scale:rnd(.92,1.06),bag:null,skirt:null,style:'antennae',top:C(0xffffff).setRGB(r,g,b),sleeve:C(0x2e2b2a),bottom:C(0x2a2726),shin:C(0x2a2726),shoe:C(0x6b5450),skin:C(pick([0xffffff,0xffe4ea,0xdcefff,0xf2e6ff])),hair:C(0xd8cfd0)})}
+ // Offices, and the office floors above shops and banks.
+ business(r){const u=USES[r.b.use];return(r.f>0?u.upper:u.ground)==='office'||r.b.use==='office'||r.b.use==='bank'}
  remove(p){if(p.spot)p.spot.used=null;if(p.next?.spot)p.next.spot.used=null;p.dead=true;const i=this.people.indexOf(p);if(i>=0)this.people.splice(i,1)}
  release(ch){for(const p of this.people.slice())if(p.ch===ch||p.to2===ch)this.remove(p);for(const r of ch.sub)r.gone=true}
  reset(){this.people.slice().forEach(p=>this.remove(p));this.cars.length=0;this.primed=false}
@@ -62,7 +67,7 @@ export class Life{
  }
  populate(r,quiet=true){
   const q=this.quota(r),home=this.residential(r),here=this.people.filter(p=>p.room===r||p.spot&&r.spots.includes(p.spot));let ns=here.filter(p=>p.staff).length,np=here.length-ns;
-  const add=staff=>{let n=0;for(const q of this.people)if(q.room){n++;q.dist=Math.hypot(q.x-this.E.player.x,q.z-this.E.player.z)}if(n>=150){let far=null;for(const q of this.people)if(q.dist>38&&q.room&&q.room!==r&&(!far||q.dist>far.dist))far=q;if(!far){r.check=1.5;r.short=true;return false}this.remove(far)}let list=r.spots.filter(s=>!!s.staff===staff);if(staff){const g=list.filter(s=>s.guard&&!s.used);if(g.length)list=g;else if(!home&&!isOpen(r.b.use,this.hour))return false}const s=this.choose(list,home,Math.random()<.5);if(!s)return false;const p=this.person({role:s.role,staff,kid:s.kid||home&&!staff&&s.act!=='sleep'&&Math.random()<.18&&!SEATED.has(s.act),formal:r.b.use==='office'&&Math.random()<.6});p.ch=r.ch;p.room=r;if(s.guard)this.uniform(p).guard=true;this.occupy(p,s);p.until=this.t+rnd(6,45);return true};
+  const add=staff=>{let n=0;for(const q of this.people)if(q.room){n++;q.dist=Math.hypot(q.x-this.E.player.x,q.z-this.E.player.z)}if(n>=150){let far=null;for(const q of this.people)if(q.dist>38&&q.room&&q.room!==r&&(!far||q.dist>far.dist))far=q;if(!far){r.check=1.5;r.short=true;return false}this.remove(far)}let list=r.spots.filter(s=>!!s.staff===staff);if(staff){const g=list.filter(s=>s.guard&&!s.used);if(g.length)list=g;else if(!home&&!isOpen(r.b.use,this.hour))return false}const s=this.choose(list,home,Math.random()<.5);if(!s)return false;const p=this.person({six:this.business(r)?this.people.some(q=>q.six&&q.room===r)?.10:.8:.07,role:s.role,staff,kid:s.kid||home&&!staff&&s.act!=='sleep'&&Math.random()<.18&&!SEATED.has(s.act),formal:r.b.use==='office'&&Math.random()<.6});p.ch=r.ch;p.room=r;if(s.guard)this.uniform(p).guard=true;this.occupy(p,s);p.until=this.t+rnd(6,45);return true};
   while(ns<q.staff&&add(true))ns++;while(np<q.pub&&add(false))np++
  }
  occupy(p,s){if(p.spot&&p.spot!==s)p.spot.used=null;s.used=p;p.spot=s;p.state='act';p.act=s.act;p.x=s.x;p.z=s.z;p.y=s.y;p.yaw=s.yaw;if(s.b&&s.f===0)p.room=s.b.rooms[0]||p.room;const sleeper=s.act==='sleep';p.until=this.t+(sleeper?rnd(90,200):p.staff?rnd(18,50):SEATED.has(s.act)?rnd(22,60):rnd(9,24))}
@@ -243,7 +248,7 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
   const h=Math.min(dt,.06);for(const c of this.cars)this.drive(c,h,obst);
   this.draw(dt);this.sky(dt,det)
  }
- spawnPed(det,first){if(!det.length||this.people.length>=this.max-10)return;const pl=this.E.player,ch=pick(det),s=rnd(-18,18),k=Math.random()<.5?19.6:-19.6,sw=Math.random()<.5,x=ch.l.x+(sw?s:k),z=ch.l.z+(sw?k:s),d=Math.hypot(x-pl.x,z-pl.z);if(d<(first?7:26))return;const n=ch.nav||=buildNav(ch,null,this.E.activePart);if(!isFree(n,x,z))return;const p=this.person({dog:Math.random()<.13,kid:Math.random()<.08,formal:Math.random()<.18});p.ch=ch;p.x=x;p.z=z;p.dist=d;if(p.dog){p.dog.x=x-.8;p.dog.z=z}if(Math.random()<.07&&!p.dog&&!p.kid){p.jog=true;p.speed=3.1;p.top.set(pick([0x2aa39a,0xe8791c,0xd0305a]));p.bag=null}}
+ spawnPed(det,first){if(!det.length||this.people.length>=this.max-10)return;const pl=this.E.player,ch=pick(det),s=rnd(-18,18),k=Math.random()<.5?19.6:-19.6,sw=Math.random()<.5,x=ch.l.x+(sw?s:k),z=ch.l.z+(sw?k:s),d=Math.hypot(x-pl.x,z-pl.z);if(d<(first?7:26))return;const n=ch.nav||=buildNav(ch,null,this.E.activePart);if(!isFree(n,x,z))return;const p=this.person({dog:Math.random()<.13,kid:Math.random()<.08,formal:Math.random()<.18});p.ch=ch;p.x=x;p.z=z;p.dist=d;if(p.dog){p.dog.x=x-.8;p.dog.z=z}if(Math.random()<.07&&!p.dog&&!p.kid&&!p.six){p.jog=true;p.speed=3.1;p.top.set(pick([0x2aa39a,0xe8791c,0xd0305a]));p.bag=null}}
  put(name,m,c){const q=this.M[name],i=q.count;if(i>=q.instanceMatrix.count)return;m.toArray(q.instanceMatrix.array,i*16);if(c)c.toArray(q.instanceColor.array,i*3);else q.instanceColor.array.fill(1,i*3,i*3+3);q.count=i+1}
  local(out,par,x,y,z,rx=0,ry=0,rz=0,order='XYZ'){this.l.makeRotationFromEuler(this.eu.set(rx,ry,rz,order));this.l.elements[12]=x;this.l.elements[13]=y;this.l.elements[14]=z;return out.multiplyMatrices(par,this.l)}
  prim(name,par,x,y,z,sx,sy,sz,hex,rx=0,ry=0,rz=0){const m=this.m[13];this.local(m,par,x,y,z,rx,ry,rz);this.l.makeScale(sx,sy,sz);m.multiply(this.l);this.put(name,m,hex.isColor?hex:this.col.set(hex))}
@@ -280,10 +285,12 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
   let RH=null,LH=null;const sw=p.female?.162:.186;
   for(const k of[1,-1]){const a=k>0?J.LP:J.RP,A=this.local(M[3],T,k*sw,.435,0,-c[a],0,k*c[a+1]);put('uarm',A,p.top);const F=this.local(M[4],A,0,-.275,0,-c[a+2],-k*c[a+3],0,'YXZ');put('farm',F,p.sleeve);const Q=k>0?M[5]:M[6];this.local(Q,F,0,-.24,0,0,0,0);if(!far)put('hand',Q,p.skin);if(k>0)LH=Q;else RH=Q;
    const b=k>0?J.lP:J.rP,h=this.local(M[7],root,k*.086,-.02,0,-c[b],0,k*c[b+1]);put('thigh',h,p.skirt?p.shin:p.bottom);const n=this.local(M[8],h,0,-.44,0,c[b+2]);put('shin',n,p.shin);const foot=lie>.5?-.35:(c[b]-c[b+2])*(p.state==='walk'||p.state==='crossing'?.55:1);put('shoe',this.local(M[9],n,0,-.42,0,foot),p.shoe);if(own)own.limbs(k,A,F,Q,h,n,M[9])}
-  if(own){own.finish(p,this.t,{grip:umb||p.state==='act'&&p.talk<=0&&!!PROP[p.act],seated:!!sit,lying:lie>.05,airborne:c[J.drop]>.01||p.fear>0});RH=own.G.R;LH=own.G.L}
+  if(own){own.finish(p,this.t,{grip:umb||p.state==='act'&&p.talk<=0&&!!PROP[p.act],seated:!!sit,lying:lie>.05,airborne:c[J.drop]>.01||p.fear>0,...(p.six?this.footing(p,c,umb):null)});RH=own.G.R;LH=own.G.L}
   if(camd<38)this.props(p,RH,LH,T,umb);if(p.dog)this.dog(p,LH)
  }
- blob(p,sit){const m=this.m[11];m.makeRotationY(p.yaw);m.setPosition(p.x,p.y+.02,p.z);this.prim('blob',m,0,0,0,.85,1,.75,0xffffff)}
+ // What six legs need to know about the world: the ground under each foot, and what is in its way.
+ footing(p,cur,umbrella){return{cur,umbrella,moving:p.state==='walk'||p.state==='crossing',ground:(x,z)=>this.groundAt({x,z,ch:p.ch,room:p.room}),wall:(x,z)=>this.E.blocked(x,p.y+.02,z,.07)}}
+ blob(p,sit){const m=this.m[11];m.makeRotationY(p.yaw);m.setPosition(p.x,p.y+.02,p.z);const k=p.six?1.9:1;this.prim('blob',m,0,0,0,.85*k,1,.75*k,0xffffff)}
  props(p,R,L,T,umb){
   const B=(...a)=>this.prim('box',...a),C=(...a)=>this.prim('cyl',...a),S=(...a)=>this.prim('ball',...a),moving=p.state==='walk'||p.state==='crossing';
   if(umb){C(R,0,-.08,.30,.02,.85,.02,0x2a2d30,Math.PI/2);this.local(this.m[10],R,0,-.08,.58,Math.PI/2);this.put('umbrella',this.m[10],p.umb)}

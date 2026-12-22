@@ -7,7 +7,7 @@ export const SOUNDS = {
     beep: [.10, ['beep'], 0], set: [.30, ['set'], .04], good: [.16, ['good'], 0], bad: [.13, ['bad'], 0], note: [.14, ['note'], 0], repair: [.16, ['repair'], .05], alarm: [.20, ['alarm'], 0],
     honk: [.10, ['honk1', 'honk2'], .12], doorOpen: [.13, ['doorOpen'], .06], doorClose: [.15, ['doorClose'], .06], carOpen: [.22, ['carOpen'], .03], carClose: [.30, ['carClose'], .03]
 };
-export const VOICES = ['voice1', 'voice2'], LOOPS = ['street', 'crowd', 'rain', 'chase', 'drive'];
+export const VOICES = ['voice1', 'wvoice2'], LOOPS = ['street', 'crowd', 'rain', 'chase', 'drive'];
 const LOOP_SPARE = .5, vary = k => 1 + (Math.random() * 2 - 1) * k;
 export class Sounds {
     constructor() { this.buffers = new Map(); this.loops = {}; this.started = false }

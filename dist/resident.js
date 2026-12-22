@@ -2,6 +2,8 @@
 // Model: one design, shared. Resident: one body in the scene, with its own bones and colours. Crowd: lends bodies to whoever is nearest.
 import * as THREE from './three.module.min.js';
 import {U} from './gfx.js';
+import {Gait,bend} from './legs.js';
+import {J} from './poses.js';
 
 const Y=new THREE.Vector3(0,1,0),X=new THREE.Vector3(1,0,0),DOWN=new THREE.Vector3(0,-1,0),Z=new THREE.Vector3(0,0,1);
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),smooth=(a,b,v)=>{const t=clamp((v-a)/(b-a));return t*t*(3-2*t)};
@@ -76,7 +78,45 @@ const WARDEN={file:'warden',
      float up=smoothstep(-.05,.05,h-(.36+.62*k)),down=smoothstep(-.05,.05,(.56-.60*k2)-h);
      vec3 ivory=vec3(.62,.53,.33);c=mix(c,mix(vec3(.022,.005,.006),ivory*(.55+.45*smoothstep(0.,.35,min(h,1.-h)+.12)),max(up,down)),mouth); }
    { float r=length(e)/.0196,slit=length(vec2((ax-.0400)/.0032,(y-.8660)/.0115));vec3 ball=mix(vec3(1.,.62,.05),vec3(.62,.13,.01),smoothstep(.35,1.,r))*(1.+.15*sin(atan(y-.866,ax-.040)*30.));c=mix(c,mix(vec3(.004),ball,smoothstep(.85,1.1,slit)),gEye); }`};
-export const DESIGNS=[TOURIST,SARA,WARDEN];
+// Bob: a businessman with six legs and two long arms that hang almost to the ground, plus two small forearms at the waistcoat.
+// His legs are numbered from front to back. tools/repair_bob.py gave the rear pair its own thighs, as separate pieces of mesh.
+const LEGS=[{hip:[.060,.170,0],knee:[.203,.312,.195],foot:[.325,.155,.305],sole:[.352,0,.340],home:[.300,.285],group:0},
+ {hip:[.120,.195,-.055],knee:[.290,.385,-.165],foot:[.430,.158,-.222],sole:[.446,0,-.236],home:[.400,-.060],group:1},
+ {hip:[.060,.170,-.085],knee:[.203,.312,-.280],foot:[.325,.155,-.390],sole:[.352,0,-.425],home:[.290,-.370],group:0}];
+const REAR=2,seg=(p,ax,a,b)=>{const x=b[0]-a[0],y=b[1]-a[1],z=b[2]-a[2],u=ax-a[0],v=p.y-a[1],w=p.z-a[2],t=(u*x+v*y+w*z)/(x*x+y*y+z*z),k=clamp(t);return[t,Math.hypot(u-x*k,v-y*k,w-z*k)]};
+// Along one leg: thigh, shin and foot, blended around the knee and the ankle.
+const legWeights=(p,i,s,add,k=1)=>{const L=LEGS[i],ax=Math.abs(p.x),n=i+1,[t,d]=seg(p,ax,L.hip,L.knee),[u,e]=seg(p,ax,L.knee,L.foot),[v,f]=seg(p,ax,L.foot,L.sole);
+ if(f<e&&f<d||v>.12&&p.y<.13){const a=smooth(-.10,.12,v);add('foot'+n+s,k*a);add('shin'+n+s,k*(1-a));return}
+ const kn=d<e?.5*smooth(.88,1,t):.5+.5*smooth(0,.12,u),an=smooth(.90,1.06,u)*.5;add('thigh'+n+s,k*(1-kn));add('shin'+n+s,k*kn*(1-an));add('foot'+n+s,k*kn*an)};
+const BOB={file:'bob',six:true,colours:true,lift:.3512,size:2.1,
+ parent:{upperarm:'spine_03',claw:'spine_01',nip:'claw',antenna:'head',tendril:'head',plume:'spine_03',...Object.fromEntries([1,2,3].flatMap(n=>[['thigh'+n,'pelvis'],['shin'+n,'thigh'+n],['foot'+n,'shin'+n]]))},
+ centre:{pelvis:[0,.200,-.030],spine_01:[0,.265,-.020],spine_02:[0,.335,.005],spine_03:[0,.410,.045],neck:[0,.480,.135],head:[0,.495,.205]},
+ side:{upperarm:[.122,.450,.080],lowerarm:[.243,.325,-.012],hand:[.276,.150,-.004],fingers:[.285,.105,-.002],claw:[.080,.258,.115],nip:[.064,.268,.183],antenna:[.095,.520,.245],tendril:[.040,.450,.320],plume:[.045,.505,-.005],
+  ...Object.fromEntries(LEGS.flatMap((l,i)=>[['thigh'+(i+1),l.hip],['shin'+(i+1),l.knee],['foot'+(i+1),l.foot]]))},
+ loose:c=>c.z<-.2&&Math.abs(c.x)>.15&&c.y<.25?(p,add)=>legWeights(p,REAR,p.x<0?'_r':'_l',add):null,
+ skin(p,add){
+  const s=p.x<0?'_r':'_l',ax=Math.abs(p.x),{y,z}=p,S=BOB.side;
+  // The small forearms hang in front of the front thighs, so they are told apart first.
+  if(ax<.092&&z>.112&&y<.300&&y>.09&&(y>.235+(z-.12)*.35||z>.17&&ax<.076&&seg(p,ax,LEGS[0].hip,LEGS[0].knee)[1]>.050)){const w=smooth(.170,.192,z),k=smooth(.110,.130,z);add('spine_01',1-k);add('claw'+s,k*(1-w));add('nip'+s,k*w);return}
+  // Limbs: whichever is nearest, measured in its own thickness.
+  let best=1,pick=null;const near=(d,r,f)=>{if(d/r<best){best=d/r;pick=f}};
+  if(y<.43)for(const i of[0,1]){const L=LEGS[i],[t,d]=seg(p,ax,L.hip,L.knee),[,e]=seg(p,ax,L.knee,L.foot),[,f]=seg(p,ax,L.foot,L.sole);
+   if(t>(i?.05:.12))near(d,.066,'leg'+i);near(e,.052,'leg'+i);near(f,y<.05?.085:.050,'leg'+i)}
+  const[a,da]=seg(p,ax,S.upperarm,S.lowerarm),[b,db]=seg(p,ax,S.lowerarm,S.hand),[c,dc]=seg(p,ax,S.hand,[.305,.012,0]);if(ax>.095){near(da,.070,'arm');near(db,.056,'arm')}if(y<.18&&ax>.22)near(dc,.058,'arm');
+  if(pick==='arm'){const k=smooth(.098,.132,ax+(y-.45)*.12);add('spine_03',1-k);
+   if(y<.165){const h=smooth(.166,.138,y),f=smooth(.118,.092,y);add('lowerarm'+s,k*(1-h));add('hand'+s,k*h*(1-f));add('fingers'+s,k*h*f)}else{const e=da<db?.5*smooth(.80,1,a):.5+.5*smooth(0,.20,b);add('upperarm'+s,k*(1-e));add('lowerarm'+s,k*e)}return}
+  if(pick){const i=+pick[3],t=seg(p,ax,LEGS[i].hip,LEGS[i].knee)[0],k=t>.6?1:i?smooth(.05,.30,t):smooth(.12,.42,t);add('pelvis',1-k);legWeights(p,i,s,add,k);return}
+  if(ax>.010&&y>.44&&z<.055&&y>.365+1.54*(z+.1)+.022*(z>0)){const k=smooth(.045,-.045,z);add('spine_03',1-k);add('plume'+s,k);return}
+  const f=z-.140+(y-.485)*.45;if(y>.335&&f>0&&(z>.20||y>.42)){const n=smooth(0,.035,f),h=smooth(.035,.080,f),e=smooth(.095,.165,ax)*smooth(.465,.485,y),m=ax<.12?smooth(.452,.415,y)*smooth(.255,.290,z):0;add('spine_03',1-n);add('neck',n*(1-h));add('head',n*h*(1-e)*(1-m));add('antenna'+s,n*h*e);add('tendril'+s,n*h*(1-e)*m);return}
+  const s1=smooth(.225,.275,y),s2=smooth(.295,.345,y),s3=smooth(.365,.425,y);add('pelvis',1-s1);add('spine_01',s1*(1-s2));add('spine_02',s2*(1-s3));add('spine_03',s3)},
+ eye:'vec2(0.)',lid:0,shape:'{ float j=smoothstep(.27,.32,position.z)*(1.-smoothstep(.435,.470,position.y));transformed.y-=j*uTalk*.010; }',paint:`
+   float head=smoothstep(0.,.04,vRest.z-.14+(y-.485)*.45)*step(.335,y),eyes=1.-smoothstep(.0385,.0415,length(vec3(ax-.0555,y-.489,vRest.z-.300)));
+   float flesh=max(head,smoothstep(1.12,1.35,rg)*smoothstep(.05,.10,c.r)),wool=(1.-flesh)*(1.-smoothstep(.22,.40,c.g));
+   gEye=eyes*(1.-smoothstep(.06,.14,c.g));gSkin=flesh*(1.-gEye);skin=c;
+   c*=mix(1.,2.5,wool);c=mix(c,c*uShirt,wool*uTint);c=mix(c,c*mix(vec3(1.),uSkin,.5),gSkin*uTint);
+   // Compound eyes: the facets shimmer as he turns.
+   { float n=1.-clamp(dot(normalize(vNormal),normalize(vViewPosition)),0.,1.);c+=gEye*(.5+.5*cos(6.28*(n*1.3+vec3(0.,.33,.67))))*vec3(.10,.07,.09)*smoothstep(.1,.8,n); }`};
+export const DESIGNS=[TOURIST,SARA,WARDEN,BOB];
 const V=a=>new THREE.Vector3(...a);
 // Which bones move a point of the surface, as {bone:weight}. Regions blend across each joint so that it bends softly.
 function influence(M,p,out){
@@ -94,7 +134,7 @@ function influence(M,p,out){
 }
 influence.q=new THREE.Vector3();influence.d=new THREE.Vector3();
 
-// Finds the separate pieces of a mesh and asks the design which of them move as one: a list of weights or null for each point.
+// Finds the separate pieces of a mesh and asks the design which of them move as one: a list of weights (or a function that adds them) or null for each point.
 function pieces(pts,links,rule){
  const out=new Array(pts.length).fill(null),seen=new Uint8Array(pts.length),box=new THREE.Box3(),c=new THREE.Vector3();
  for(let i=0;i<pts.length;i++){if(seen[i])continue;const L=[i];seen[i]=1;for(let k=0;k<L.length;k++)for(const j of links[L[k]])if(!seen[j]){seen[j]=1;L.push(j)}
@@ -107,7 +147,7 @@ function skinWeights(g,M,index,passes){
  const p=g.attributes.position,by=new Map(),id=new Uint32Array(p.count),pts=[];for(let i=0;i<p.count;i++){const k=Math.round(p.getX(i)*2e4)+','+Math.round(p.getY(i)*2e4)+','+Math.round(p.getZ(i)*2e4);let j=by.get(k);if(j===undefined){j=pts.length;by.set(k,j);pts.push(new THREE.Vector3().fromBufferAttribute(p,i))}id[i]=j}
  const N=Object.keys(index).length,links=pts.map(()=>new Set()),t=g.index.array;for(let i=0;i<t.length;i+=3)for(let k=0;k<3;k++){links[id[t[i+k]]].add(id[t[i+(k+1)%3]]);links[id[t[i+k]]].add(id[t[i+(k+2)%3]])}
  const loose=M.loose&&pieces(pts,links,M.loose);
- let W=new Float32Array(pts.length*N);pts.forEach((v,i)=>{const o=loose?.[i]?{...loose[i]}:{};if(!loose?.[i])influence(M,v,o);for(const n in o)W[i*N+index[n]]=o[n]});
+ let W=new Float32Array(pts.length*N);pts.forEach((v,i)=>{const l=loose?.[i],o=l&&typeof l!=='function'?{...l}:{},add=(n,w)=>{if(w>0)o[n]=(o[n]||0)+w};if(typeof l==='function')l(v,add);else if(!l)M.skin?M.skin(v,add):influence(M,v,o);for(const n in o)W[i*N+index[n]]=o[n]});
  for(let r=0;r<passes;r++){const B=W.slice();links.forEach((L,i)=>{if(L.size)for(let b=0;b<N;b++){let s=0;for(const j of L)s+=W[j*N+b];B[i*N+b]=W[i*N+b]*.5+s/L.size*.5}});W=B}
  const si=new Uint16Array(p.count*4),sw=new Float32Array(p.count*4),ord=Array.from({length:N},(_,b)=>b);
  const best=pts.map((_,i)=>{const L=ord.map(b=>[W[i*N+b],b]).sort((a,b)=>b[0]-a[0]).slice(0,4),s=L.reduce((a,l)=>a+l[0],0)||1;return L.map(([w,b])=>[w/s,b])});
@@ -118,13 +158,14 @@ function skinWeights(g,M,index,passes){
 // The painted texture, plus what a texture cannot do: other colours, wet eyes, eyelids, a jaw, light through skin and a soft edge of sky light.
 // The lighter meshes have no texture coordinates. `photo` holds the full model seen from the front and from the back, and is projected onto them.
 const HALF_W=.28,TALL=1.0016;
-function surface(M,src,u,photo){const[j0,j1,j2,j3]=M.jaw.map(v=>v.toFixed(4)),R=M.lid.toFixed(4);
- const m=new THREE.MeshStandardMaterial(photo?{roughness:.75,metalness:0,side:THREE.DoubleSide}:{map:src.map,roughnessMap:src.roughnessMap,roughness:1,metalness:0});
+// Designs with `colours` have them in the lighter meshes instead, as square roots, one for each point.
+function surface(M,src,u,photo){const jaw=M.jaw?.map(v=>v.toFixed(4)),R=M.lid.toFixed(4),points=!!M.colours&&!src;
+ const m=new THREE.MeshStandardMaterial(photo||points?{roughness:.75,metalness:0,side:THREE.DoubleSide,vertexColors:points}:{map:src.map,roughnessMap:src.roughnessMap,roughness:1,metalness:0});
  m.onBeforeCompile=s=>{Object.assign(s.uniforms,u,{uDay:U.day});if(photo)s.uniforms.uPhoto={value:photo};
   s.vertexShader='varying vec3 vRest,vRestN;uniform float uTalk;uniform vec2 uLap;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
- vRest=position;vRestN=normal;{ float j=(1.-smoothstep(${j0},${j1},position.y))*smoothstep(${j2},${j3},position.y)*smoothstep(.0,.05,position.z);transformed.y-=j*uTalk*.0085; }${M.shape||''}`);
+ vRest=position;vRestN=normal;${jaw?`{ float j=(1.-smoothstep(${jaw[0]},${jaw[1]},position.y))*smoothstep(${jaw[2]},${jaw[3]},position.y)*smoothstep(.0,.05,position.z);transformed.y-=j*uTalk*.0085; }`:''}${M.shape||''}`);
   s.fragmentShader='varying vec3 vRest,vRestN;uniform float uDay,uLid,uTint;uniform vec3 uSkin,uShirt,uShorts,uBall,uEye;float gEye=0.,gSkin=0.;\n'+(photo?'uniform sampler2D uPhoto;\n':'')+s.fragmentShader
-   .replace('#include <map_fragment>',(photo?`{ float h=vRest.y/${TALL},x=vRest.x/${(HALF_W*4).toFixed(2)};diffuseColor.rgb=mix(texture2D(uPhoto,vec2(.75-x,h)).rgb,texture2D(uPhoto,vec2(.25+x,h)).rgb,smoothstep(-.12,.12,vRestN.z)); }`:'#include <map_fragment>')+`
+   .replace('#include <color_fragment>','').replace('#include <map_fragment>',(points?'diffuseColor.rgb=vColor.rgb*vColor.rgb;':photo?`{ float h=vRest.y/${TALL},x=vRest.x/${(HALF_W*4).toFixed(2)};diffuseColor.rgb=mix(texture2D(uPhoto,vec2(.75-x,h)).rgb,texture2D(uPhoto,vec2(.25+x,h)).rgb,smoothstep(-.12,.12,vRestN.z)); }`:'#include <map_fragment>')+`
  { vec3 c=diffuseColor.rgb;float y=vRest.y,ax=abs(vRest.x),rg=c.r/max(c.g,.01);vec2 e=${M.eye};float face=step(.03,vRest.z),cover=1.;vec3 skin;${M.paint}
    float lid=step(length(e),${R})*face*cover*step(${R}*(1.045-2.09*uLid),e.y)*step(.02,uLid);
    diffuseColor.rgb=mix(c,skin*(.65+.2*smoothstep(-.03,.03,e.y)),lid);gEye*=1.-lid;gSkin=max(gSkin,lid); }`)
@@ -133,7 +174,7 @@ function surface(M,src,u,photo){const[j0,j1,j2,j3]=M.jaw.map(v=>v.toFixed(4)),R=
    outgoingLight+=diffuseColor.rgb*gSkin*f*f*.20*(.15+.85*uDay);
    outgoingLight+=(diffuseColor.rgb*.8+vec3(.08,.11,.15))*pow(f,3.5)*.42*sky*(.2+.8*uDay);${M.glow?` outgoingLight+=diffuseColor.rgb*gEye*${M.glow.toFixed(2)};`:''} }
  #include <opaque_fragment>`)};
- m.customProgramCacheKey=()=>'resident-'+M.file+!!photo;return m
+ m.customProgramCacheKey=()=>'resident-'+M.file+!!src;return m
 }
 // Photograph the full model from both sides. Slightly swollen copies go behind it, so that the colours run past the outline.
 function photograph(R,g,map){
@@ -150,8 +191,8 @@ export class Model{
  name(n){this.index[n]=this.names.length;this.names.push(n)}
  async load(renderer){
   const{GLTFLoader}=await import('./addons/loaders/GLTFLoader.js'),L=new GLTFLoader(),files=await Promise.all(['','-mid','-far'].map(v=>L.loadAsync(new URL('./assets/'+this.table.file+v+'.glb',import.meta.url).href)));
-  this.levels=[];for(const[i,f]of files.entries()){let mesh;f.scene.updateMatrixWorld(true);f.scene.traverse(o=>{if(o.isMesh)mesh=o});const g=mesh.geometry;g.applyMatrix4(mesh.matrixWorld);g.translate(0,LIFT,0);skinWeights(g,this.table,this.index,[5,2,1][i]);this.levels.push(g);if(!i){this.source=mesh.material;if(this.source.map)this.source.map.anisotropy=8}await new Promise(r=>setTimeout(r))}
-  this.photo=photograph(renderer,this.levels[0],this.source.map);return this
+  this.levels=[];for(const[i,f]of files.entries()){let mesh;f.scene.updateMatrixWorld(true);f.scene.traverse(o=>{if(o.isMesh)mesh=o});const g=mesh.geometry;g.applyMatrix4(mesh.matrixWorld);g.translate(0,this.table.lift??LIFT,0);skinWeights(g,this.table,this.index,[5,2,1][i]);this.levels.push(g);if(!i){this.source=mesh.material;if(this.source.map)this.source.map.anisotropy=8}await new Promise(r=>setTimeout(r))}
+  if(!this.table.colours)this.photo=photograph(renderer,this.levels[0],this.source.map);return this
  }
 }
 
@@ -162,17 +203,19 @@ export class Resident{
   const c=()=>({value:new THREE.Color(1,1,1)});this.u={uTalk:{value:0},uLap:{value:new THREE.Vector2()},uLid:{value:0},uTint:{value:1},uSkin:c(),uShirt:c(),uShorts:c(),uBall:c(),uEye:c()};this.id=new THREE.Quaternion();this.q=new THREE.Quaternion();this.q2=new THREE.Quaternion();this.yawI=new THREE.Quaternion();this.m=new THREE.Matrix4();this.root=new THREE.Matrix4();this.v=new THREE.Vector3();this.w=new THREE.Vector3();
   this.sway={a:0,b:0,va:0,vb:0,p:new THREE.Vector3(),v:new THREE.Vector3(),on:false};this.build(model)}
  build(model){
-  const M=model.table,B=this.B={},list=this.bones=[],group=this.group=new THREE.Group();
+  const M=model.table,B=this.B={},list=this.bones=[],group=this.group=new THREE.Group(),PAR=M.parent?{...PARENT,...M.parent}:PARENT;
   const bone=(n,pos,par)=>{const o=new THREE.Bone(),b=B[n]={o,pos:V(pos),parent:par?B[par]:null,goal:null,now:new THREE.Quaternion()};o.name=n;list.push(b);o.position.copy(b.pos);if(b.parent){o.position.sub(b.parent.pos);b.parent.o.add(o)}};
-  for(const n in M.centre)bone(n,M.centre[n],PARENT[n]);
-  for(const[s,k]of[['_l',1],['_r',-1]])for(const n in M.side){const[x,y,z]=M.side[n],par=PARENT[n];bone(n+s,[x*k,y,z],M.centre[par]?par:par+s)}
+  for(const n in M.centre)bone(n,M.centre[n],PAR[n]);
+  for(const[s,k]of[['_l',1],['_r',-1]])for(const n in M.side){const[x,y,z]=M.side[n],par=PAR[n];bone(n+s,[x*k,y,z],M.centre[par]?par:par+s)}
+  this.joints(M,B);
+  group.add(B.pelvis.o);group.updateMatrixWorld(true);const bones=new THREE.Skeleton(list.map(b=>b.o)),full=surface(M,model.source,this.u),light=surface(M,null,this.u,model.photo);
+  this.bodies=model.levels.map((g,i)=>{const q=new THREE.SkinnedMesh(g,i?light:full);q.bind(bones,new THREE.Matrix4());q.frustumCulled=false;q.receiveShadow=true;q.visible=false;group.add(q);return q});group.visible=false;this.scene.add(group)
+ }
+ joints(M,B){
   // The turn that takes each limb from the way it was sculpted to straight down, which is how the game's poses start.
   for(const[a,b]of[['upperarm','lowerarm'],['lowerarm','hand'],['hand','fingers'],['thigh','calf'],['calf','foot']])for(const s of['_l','_r'])B[a+s].down=new THREE.Quaternion().setFromUnitVectors(B[b+s].pos.clone().sub(B[a+s].pos).normalize(),DOWN);
-  group.add(B.pelvis.o);group.updateMatrixWorld(true);const bones=new THREE.Skeleton(list.map(b=>b.o)),full=surface(M,model.source,this.u),light=surface(M,null,this.u,model.photo);
-  this.bodies=model.levels.map((g,i)=>{const q=new THREE.SkinnedMesh(g,i?light:full);q.bind(bones,new THREE.Matrix4());q.frustumCulled=false;q.receiveShadow=true;q.visible=false;group.add(q);return q});group.visible=false;
   this.hip=B.thigh_l.pos.clone().add(B.thigh_r.pos).multiplyScalar(.5);this.size=.902/this.hip.y;this.hipLocal=this.hip.clone().sub(B.pelvis.pos);
-  this.soles=[['_l',1],['_r',-1]].map(([s,k])=>({s,pts:[M.heel,M.toe].map(([x,y,z])=>V([x*k,y,z]).sub(B['foot'+s].pos))}));
-  this.scene.add(group)
+  this.soles=[['_l',1],['_r',-1]].map(([s,k])=>({s,pts:[M.heel,M.toe].map(([x,y,z])=>V([x*k,y,z]).sub(B['foot'+s].pos))}))
  }
  // A new wearer: their colours, and a head and antennae of their own size.
  wear(p){this.p=p;const u=this.u;u.uTint.value=p.original?0:1;u.uSkin.value.copy(p.skin);u.uShirt.value.copy(p.top);u.uShorts.value.copy(p.bottom);u.uBall.value.copy(p.hair);u.uEye.value.copy(p.eye);
@@ -189,6 +232,10 @@ export class Resident{
  goal(n,q){const b=this.B[n];b.goal||=new THREE.Quaternion();b.goal.copy(q);if(b.down)b.goal.multiply(b.down)}
  pose(){for(const b of this.bones){const par=b.parent;b.now.copy(b.goal||(par?par.now:this.id));b.o.quaternion.copy(par?this.q.copy(par.now).invert():this.id).multiply(b.now)}this.group.updateMatrixWorld(true)}
  lowest(f){let y=1e9;for(const v of f.pts)y=Math.min(y,this.v.copy(v).applyMatrix4(this.B['foot'+f.s].o.matrixWorld).y);return y}
+ // What the antennae feel: how the head was thrown about since the last frame.
+ whip(dt){const B=this.B,w=this.sway;
+  const hp=this.v.setFromMatrixPosition(B.head.o.matrixWorld);if(dt>0){if(!w.on||hp.distanceTo(w.p)>1){w.on=true;w.v.set(0,0,0);w.a=w.b=w.va=w.vb=0}else{const nv=this.w.subVectors(hp,w.p).divideScalar(dt).applyQuaternion(this.yawI),ax=nv.x-w.v.x,ay=nv.y-w.v.y,az=nv.z-w.v.z;w.va+=(-w.a*190-w.va*7)*dt-clamp(az*.9+ay*.8,-2,2);w.vb+=(-w.b*190-w.vb*7)*dt+clamp(ax*.9,-2,2);w.a=clamp(w.a+w.va*dt,-.55,.55);w.b=clamp(w.b+w.vb*dt,-.55,.55);w.v.copy(nv)}w.p.copy(hp)}
+ }
  finish(p,t,{grip=false,seated=false,lying=false,airborne=false}={}){
   const B=this.B,D=this.D,u=this.u,g=this.group,S=this.size*p.scale,SW=S*this.wide,dt=clamp(t-this.clock,0,.05);this.clock=t;
   const blink=(t+p.seed)%4.3;u.uLid.value=p.act==='sleep'||p.act==='down'?1:blink<.17?Math.sin(blink/.17*Math.PI):0;u.uTalk.value=p.talk>0?Math.max(0,Math.sin(t*13)*.6+Math.sin(t*7.3)*.5):0;
@@ -212,9 +259,81 @@ export class Resident{
    // These legs have other proportions than the simple body's. Sitting: slide the feet forward until they rest on the floor. Otherwise: stand on it.
    if(seated){let moved=false;this.soles.forEach((f,i)=>{if(low[i]>=0)return;const n='calf'+f.s,L=B['foot'+f.s].pos.distanceTo(B[n].pos)*S,d=this.v.copy(DOWN).applyQuaternion(D.get(n)),now=Math.acos(clamp(-d.y,-1,1)),want=Math.acos(clamp(-d.y+low[i]/L,-1,1));this.goal(n,q.setFromAxisAngle(X,-(want-now)*(d.z<-.02?-1:1)).multiply(D.get(n)));moved=true});if(moved)this.pose()}
    else{const m=Math.min(...low),fix=m<0?-m:airborne?0:-Math.min(m,.07);if(Math.abs(fix)>.0005){po.y+=fix/S;g.updateMatrixWorld(true)}}}
-  const hp=this.v.setFromMatrixPosition(B.head.o.matrixWorld);if(dt>0){if(!w.on||hp.distanceTo(w.p)>1){w.on=true;w.v.set(0,0,0);w.a=w.b=w.va=w.vb=0}else{const nv=this.w.subVectors(hp,w.p).divideScalar(dt).applyQuaternion(this.yawI),ax=nv.x-w.v.x,ay=nv.y-w.v.y,az=nv.z-w.v.z;w.va+=(-w.a*190-w.va*7)*dt-clamp(az*.9+ay*.8,-2,2);w.vb+=(-w.b*190-w.vb*7)*dt+clamp(ax*.9,-2,2);w.a=clamp(w.a+w.va*dt,-.55,.55);w.b=clamp(w.b+w.vb*dt,-.55,.55);w.v.copy(nv)}w.p.copy(hp)}
+  this.whip(dt);
   // Things are held in the palm, which is further from the wrist than on the simple body.
   for(const[k,n,i]of[['L','hand_l',-1],['R','hand_r',1]]){this.v.set(i*.035,-.075,-.025).applyQuaternion(this.q.copy(g.quaternion).multiply(D.get(n))).add(this.w.setFromMatrixPosition(B[n].o.matrixWorld));this.G[k].setPosition(this.v)}
+ }
+}
+
+// ---------- Six legs ----------
+// The trunk follows the same poses as everybody else's. The feet are planted on the ground and step by themselves (legs.js),
+// and the hands go wherever the simple body has them; when they have nothing to do they hang, and swing a little.
+const RAISE=.050,NORTH=new THREE.Vector3(),frameA=new THREE.Matrix4(),frameB=new THREE.Matrix4();
+export class Hexapod extends Resident{
+ joints(M,B){
+  this.size=M.size;this.gait=new Gait([1,-1].flatMap(k=>LEGS.map(l=>({x:l.home[0]*k,z:l.home[1],group:k>0?l.group:1-l.group}))));this.high=null;this.busy=[0,0];this.curl=0;this.sit=0;this.spread=1;this.at=new THREE.Vector3();this.pole=new THREE.Vector3();this.headAt=new THREE.Vector3();this.palms=[new THREE.Vector3(),new THREE.Vector3()];this.level3=new THREE.Quaternion();
+  const chain=(a,b,c)=>{const u=b.clone().sub(a),v=c.clone().sub(b);return{a:u.length(),b:v.length(),u,v,n:new THREE.Vector3().crossVectors(u,v).normalize()}};
+  this.legs=[['_l',1],['_r',-1]].flatMap(([s,k])=>LEGS.map((l,i)=>{const n=i+1,j=chain(B['thigh'+n+s].pos,B['shin'+n+s].pos,B['foot'+n+s].pos),sole=V([l.sole[0]*k,0,l.sole[2]]);return{...j,k,i,names:['thigh'+n+s,'shin'+n+s,'foot'+n+s],up:B['foot'+n+s].pos.clone().sub(sole),way:Math.atan2(sole.x-B['thigh'+n+s].pos.x,sole.z-B['thigh'+n+s].pos.z)}}));
+  this.arms=[['_l',1],['_r',-1]].map(([s,k])=>({...chain(B['upperarm'+s].pos,B['lowerarm'+s].pos,B['hand'+s].pos),k,s,hang:B['hand'+s].pos.clone().sub(B['upperarm'+s].pos)}));
+  for(const s of['_l','_r'])B['hand'+s].down=new THREE.Quaternion().setFromUnitVectors(B['fingers'+s].pos.clone().sub(B['hand'+s].pos).normalize(),DOWN)
+ }
+ wear(p){super.wear(p);this.wide=1;this.gait.on=false;this.high=null;this.busy=[0,0];this.curl=0;this.sit=0}
+ trunk(root,T,H){super.trunk(root,T,H);this.headAt.setFromMatrixPosition(H)}
+ limbs(k,A,F,Q){this.take('hand'+(k>0?'_l':'_r'),Q);const G=k>0?this.G.L:this.G.R;G.copy(Q);this.palms[k>0?0:1].setFromMatrixPosition(Q)}
+ // From the world to the body's own space: metres to mesh units, facing +z.
+ inside(v,p){v.x-=p.x;v.y-=p.y;v.z-=p.z;return v.applyQuaternion(this.yawI).divideScalar(this.S)}
+ // Where a joint is, given how the bones above it are turned.
+ joint(b,out){if(!b.parent)return out.copy(b.o.position);const L=[];for(let q=b;q.parent;q=q.parent)L.push(q);out.copy(L[L.length-1].parent.o.position);for(let i=L.length-1;i>=0;i--)out.add(this.w.copy(L[i].pos).sub(L[i].parent.pos).applyQuaternion(L[i].parent.goal));return out}
+ // Turn a bone so that it points along `dir`, keeping the plane in which its limb bends.
+ aim(name,rest,restN,dir,n){const z=this.v;const f=(m,d,q)=>{const x=this.q2x.copy(d).normalize(),y=z.crossVectors(q,x).normalize();return m.makeBasis(x,y,NORTH.crossVectors(x,y))};
+  f(frameA,rest,restN).transpose();f(frameB,dir,n).multiply(frameA);const b=this.B[name];(b.goal||=new THREE.Quaternion()).setFromRotationMatrix(frameB)}
+ limb(L,names,from,to){const P=[from.x,from.y,from.z],Q=[to.x,to.y,to.z],K=bend(P,Q,L.a,L.b,[this.pole.x,this.pole.y,this.pole.z],[0,0,0]),u=this.la.set(K[0]-P[0],K[1]-P[1],K[2]-P[2]),v=this.lb.set(Q[0]-K[0],Q[1]-K[1],Q[2]-K[2]),n=this.ln.crossVectors(u,v);if(n.lengthSq()<1e-9)n.copy(L.n);this.aim(names[0],L.u,L.n,u,n);this.aim(names[1],L.v,L.n,v,n)}
+ finish(p,t,{grip=false,seated=false,cur,moving=false,umbrella=false,ground,wall}={}){
+  const B=this.B,D=this.D,u=this.u,g=this.group,S=this.S=this.size*p.scale,gap=t-this.clock,dt=clamp(gap,0,.05),q=this.q2;this.clock=t;if(gap>.5){this.gait.on=false;this.high=null}
+  this.q2x||=new THREE.Vector3();this.la||=new THREE.Vector3();this.lb||=new THREE.Vector3();this.ln||=new THREE.Vector3();
+  u.uLid.value=0;u.uTalk.value=p.talk>0?Math.max(0,Math.sin(t*13)*.6+Math.sin(t*7.3)*.5):0;
+  g.position.set(p.x,p.y,p.z);g.quaternion.setFromAxisAngle(Y,p.yaw);g.scale.setScalar(S);
+  // Knocked over backwards he lies on his back with his legs curled up; forwards, he goes flat. He sleeps on his belly.
+  const out=p.state==='down',bed=p.act==='sleep'&&!out,back=out&&p.fall>0,flat=out&&!back,lie=cur[J.lie],up=bed?p.spot?.h||.5:0,ease=k=>Math.min(1,dt*k);
+  const pel=D.get('pelvis'),chest=D.get('chest'),head=D.get('head');if(bed||flat){pel.identity();chest.identity();head.setFromAxisAngle(X,.45*lie)}
+  // At a table he sits up, or his head would be in the monitor.
+  this.sit+=((seated?1:0)-this.sit)*ease(5);if(this.sit>.001)chest.multiply(q.setFromAxisAngle(X,-.42*this.sit));
+  this.curl+=((back?1:0)-this.curl)*ease(6);
+  const e=this.root.elements,breath=Math.sin(t*1.3+p.seed)*.003,stand=.922*p.scale,want=bed?up/S+.085:flat?.080:back?.115:seated?(e[13]-p.y-.085)/S+.068:B.pelvis.pos.y+RAISE+(e[13]-p.y-stand)/S*.45+breath;
+  this.high=this.high===null?want:this.high+(want-this.high)*ease(back?9:7);
+  const po=B.pelvis.o.position.set(e[12]-p.x,0,e[14]-p.z).applyQuaternion(this.yawI).divideScalar(S);if(!back)po.multiplyScalar(0);po.y=this.high;if(!back)po.z+=B.pelvis.pos.z;
+  this.goal('pelvis',pel);for(const[n,k]of[['spine_01',.35],['spine_02',.7],['spine_03',1]])this.goal(n,q.slerpQuaternions(pel,chest,k));
+  // His head already leans forward and hangs with feelers, so he nods less than the others.
+  const nod=this.level3.slerpQuaternions(chest,head,.7);this.goal('neck',q.slerpQuaternions(chest,nod,.5));this.goal('head',nod);
+  // ---- Legs
+  const spread=bed?.62:flat?1.12:seated?.74:.94;this.spread+=(spread-this.spread)*ease(5);
+  const floor=seated||out||!ground?()=>p.y:bed?()=>p.y+up:(x,z)=>{const h=ground(x,z);return Math.abs(h-p.y)<.3?h:p.y};
+  this.gait.update(dt||1e-4,p,{size:S,spread:this.spread*S,ground:floor,wall:seated||out||bed?null:wall});
+  this.legs.forEach((L,i)=>{const f=this.gait.feet[i],n=L.names,foot=this.at.set(f.x,f.y,f.z);if(flat||bed)foot.y=p.y+up;this.inside(foot,p);
+   const hip=this.joint(B[n[0]],this.pole.clone()),turn=Math.atan2(foot.x-hip.x,foot.z-hip.z)-L.way,way=Math.atan2(Math.sin(turn),Math.cos(turn)),b=B[n[2]],toe=(b.goal||=new THREE.Quaternion()).setFromAxisAngle(Y,clamp(way,-1.1,1.1));
+   if(f.lift>0)toe.multiply(q.setFromAxisAngle(this.w.set(Math.cos(L.way),0,-Math.sin(L.way)),Math.min(.6,f.lift/S*7)));
+   foot.add(this.w.copy(L.up).applyQuaternion(toe));this.pole.set(L.k*.55*Math.abs(Math.sin(L.way+way))+0,1.25,.35*Math.cos(L.way+way));if(!L.i&&this.sit>.01)this.pole.lerp(this.w.set(L.k*1.2,-.12,-.25),this.sit); // the front knees go under the table
+   if(this.curl>.01){const c=this.curl,twitch=Math.sin(t*9+i*2)*.012*Math.max(0,p.until-this.clock-11);foot.lerp(this.w.set(L.k*(.075+.02*L.i),.215+twitch-.035*L.i,.225-.05*L.i).sub(B.pelvis.pos).applyQuaternion(pel).add(po),c);this.pole.lerp(this.w.set(L.k*1.2,.35-.55*L.i,.5).applyQuaternion(pel),c)}
+   this.limb(L,n,hip,foot);if(this.curl>.01)toe.slerp(B[n[1]].goal,this.curl)});
+  // ---- Arms
+  this.grip+=((grip?1:0)-this.grip)*ease(9);
+  for(const[i,A]of this.arms.entries()){const s=A.s,k=A.k,P=cur[i?J.RP:J.LP],E=cur[i?J.RE:J.LE],use=out||bed?0:moving&&!(umbrella&&i)?0:smooth(.42,.85,Math.abs(P)+E*.75);this.busy[i]+=(use-this.busy[i])*ease(6);const w=this.busy[i];
+   const from=this.joint(B['upperarm'+s],new THREE.Vector3()),to=this.at.copy(A.hang);to.z+=Math.sin(clamp(P,-1,1))*.20;to.y+=Math.abs(P)*.02;to.x+=k*(out?.06:0)+Math.sin(t*.9+p.seed+k)*.003;if(back)to.applyQuaternion(pel);else if(bed||flat){to.set(k*.17,-.30,.20)}to.add(from);if(!back)to.y=Math.max(to.y,up/S+(flat||bed?.03:.150));
+   if(w>.001){ // Towards the head, what is held follows his own head, which is lower and further forward than the simple one.
+    const h=this.palms[i],near=smooth(-.50,-.12,h.y-this.headAt.y),aim=h.clone();if(near>0){const own=this.joint(B.head,new THREE.Vector3()).add(this.w.set(0,-.045,.165).applyQuaternion(nod)).multiplyScalar(S).applyQuaternion(g.quaternion).add(g.position);aim.addScaledVector(own.sub(this.headAt),near)}
+    aim.sub(this.w.set(0,-.07*S,0).applyQuaternion(this.q.copy(g.quaternion).multiply(D.get('hand'+s)))); // his fingers are longer
+    to.lerp(this.inside(aim,p),w)}
+   this.pole.set(k*.9,.15,-.75).applyQuaternion(chest);this.limb(A,['upperarm'+s,'lowerarm'+s],from,to);
+   const hb=B['hand'+s];(hb.goal||=new THREE.Quaternion()).copy(chest);if(w>.001)hb.goal.slerp(q.copy(D.get('hand'+s)).multiply(hb.down),w);
+   (B['fingers'+s].goal||=new THREE.Quaternion()).copy(hb.goal).multiply(q.setFromAxisAngle(Z,-k*(i?this.grip:0)*.9)).multiply(q.setFromAxisAngle(X,-.10-.06*Math.sin(t*1.1+k)-(out?.5:0)))}
+  // ---- What never quite keeps still: the small forearms, the fins, the feelers and the plumes on his back
+  const w=this.sway,talk=p.talk>0?1:.25,set=(n,b,x,y,z)=>{const o=B[n];(o.goal||=new THREE.Quaternion()).copy(b).multiply(q.setFromAxisAngle(X,x));if(y)o.goal.multiply(q.setFromAxisAngle(Y,y));if(z)o.goal.multiply(q.setFromAxisAngle(Z,z))};
+  for(const[s,k]of[['_l',1],['_r',-1]]){const a=out?0:1;
+   set('claw'+s,B.spine_01.goal,a*(Math.sin(t*1.7+k)*.10-.10*talk),a*k*Math.sin(t*1.1+k*2)*.10);set('nip'+s,B['claw'+s].goal,a*(Math.sin(t*2.9+k*1.5)*.16*(1+talk)),0,a*k*Math.sin(t*2.1+k)*.10);
+   set('antenna'+s,nod,w.a*.8+Math.sin(t*1.6+k)*.04,0,w.b*.8+k*Math.sin(t*.9+p.seed)*.06);set('tendril'+s,nod,w.a*1.1+Math.sin(t*1.9+k*.7)*.10,0,w.b+Math.sin(t*1.3+k*2)*.08);
+   set('plume'+s,chest,-w.a*.9+Math.sin(t*1.2+k*.6)*.07,k*Math.sin(t*.8+k)*.08,w.b*.5)}
+  g.visible=true;this.pose();this.whip(dt);
+  for(const[k,n]of[['L','hand_l'],['R','hand_r']]){this.v.set(0,-.055*S,0).applyQuaternion(this.q.copy(g.quaternion).multiply(D.get(n))).add(this.w.setFromMatrixPosition(B[n].o.matrixWorld));this.G[k].setPosition(this.v)}
  }
 }
 
@@ -225,11 +344,12 @@ export class Crowd{
  // A design that fails to load leaves a gap in `models`; its wearers keep the simple body.
  async load(){for(const[i,t]of DESIGNS.entries())try{const m=await new Model(t).load(this.renderer);m.free=[];this.models[i]=m}catch(e){this.failed=true;console.warn('Modelled residents unavailable; using the simple bodies instead.',e)}this.loaded=this.models.some(m=>m)}
  castShadows(on){this.casts=on}
+ // The simple body has two legs, so anybody with six (p.six) is always lent one, right after the wardens.
  // `list` holds {p,d} for everybody in view. The nearest get a body; the rest are drawn simply.
  lend(list){
-  if(!this.ready)return;const near=list.filter(o=>o.p.plain&&this.models[o.p.look]&&o.d<this.near).sort((a,b)=>(b.p.warden-a.p.warden)||a.d-b.d).slice(0,this.max),keep=new Set(near.map(o=>o.p));
+  if(!this.ready)return;const near=list.filter(o=>o.p.plain&&this.models[o.p.look]&&(o.d<this.near||o.p.six)).sort((a,b)=>(b.p.warden-a.p.warden)||(!!b.p.six-!!a.p.six)||a.d-b.d).slice(0,this.max),keep=new Set(near.map(o=>o.p));
   for(const[p,r]of this.used)if(!keep.has(p)){r.group.visible=false;this.used.delete(p);r.model.free.push(r)}
-  near.forEach(({p,d},i)=>{let r=this.used.get(p);if(!r){const m=this.models[p.look];r=m.free.pop();if(!r){r=new Resident(this.scene,m)}r.wear(p);this.used.set(p,r)}r.detail(d,i<4);for(const q of r.bodies)q.castShadow=this.casts})
+  near.forEach(({p,d},i)=>{let r=this.used.get(p);if(!r){const m=this.models[p.look];r=m.free.pop();if(!r){r=new(m.table.six?Hexapod:Resident)(this.scene,m)}r.wear(p);this.used.set(p,r)}r.detail(d,i<4);for(const q of r.bodies)q.castShadow=this.casts})
  }
  of(p){return this.used.get(p)||null}
 }

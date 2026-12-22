@@ -5,7 +5,7 @@
   "scripts": {
     "start": "node server.mjs",
     "test": "node --test tests/*.test.mjs",
-    "check": "for f in game gfx models purposes nav poses life culture infiltration resident embassy weapons glass audio heist; do node --check dist/$f.js || exit 1; done && node --check server.mjs"
+    "check": "for f in game gfx models purposes nav poses life culture infiltration legs resident embassy weapons glass audio heist; do node --check dist/$f.js || exit 1; done && node --check server.mjs"
   },
   "keywords": [],
   "author": "",

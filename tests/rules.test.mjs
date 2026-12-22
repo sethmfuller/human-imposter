@@ -6,6 +6,7 @@ import {CUSTOMS,MISSIONS,missionAt,alienName,LINES} from '../dist/culture.js';
 import {USES,assignUse} from '../dist/purposes.js';
 import {Supply,MAX_CHARGES} from '../dist/weapons.js';
 import {Wallet} from '../dist/heist.js';
+import {Gait,bend} from '../dist/legs.js';
 import {aroundCar,toCar} from '../dist/nav.js';
 import {onGrounds,gatePost,around,BLOCK,buildEmbassy,embassyLayout,embassySpawn} from '../dist/embassy.js';
 
@@ -55,3 +56,11 @@ test('being caught costs the money on the player, never the money in the safe',(
 test('damaged money saves start empty',()=>{for(const bad of[undefined,null,{},{cash:'9',safe:NaN},{cash:-5,safe:1.5}]){const w=new Wallet(bad);assert.deepEqual([w.cash,w.safe],[0,0])}assert.equal(new Wallet({cash:5,safe:7}).safe,7)});
 test('the embassy has a safe',()=>assert.equal(embassy().safe?.p.id,BLOCK.key+':embassy/operations.vault#0'));
 test('wardens go round a car, never through it',()=>{const c={x:3,z:-2,yaw:.7,W:1.9,L:4.6};for(let a=0;a<6.28;a+=.3)for(let b=0;b<6.28;b+=.7){let x=3+Math.cos(a)*6,z=-2+Math.sin(a)*6,n=0;const gx=3+Math.cos(b)*5,gz=-2+Math.sin(b)*5;while(Math.hypot(gx-x,gz-z)>.15){const[tx,tz]=aroundCar(c,x,z,gx,gz),d=Math.hypot(tx-x,tz-z);x+=(tx-x)/d*.1;z+=(tz-z)/d*.1;const[u,v]=toCar(c,x,z);assert.ok(Math.abs(u)>1.2||Math.abs(v)>2.55,'inside the car');assert.ok(n++<400,'never arrived')}}});
+
+// Bob's six legs.
+const HOMES=[1,-1].flatMap(k=>[[.30,.285,0],[.40,-.06,1],[.29,-.37,0]].map(([x,z,g])=>({x:x*k,z,group:k>0?g:1-g}))),STEP={size:2.1,spread:2.1*.94,ground:()=>0};
+function stroll(speed,turn,o=STEP,each=()=>{}){const g=new Gait(HOMES),b={x:0,z:0,yaw:0};g.update(0,b,o);let steps=0;for(let t=0;t<6;t+=1/60){b.yaw+=turn/60;b.x+=Math.sin(b.yaw)*speed/60;b.z+=Math.cos(b.yaw)*speed/60;const was=g.feet.map(f=>({...f}));g.update(1/60,b,o);g.feet.forEach((f,i)=>{if(was[i].k>=1&&f.k<1)steps++});each(g,b,was)}return steps}
+test('six legs: three feet always stand, and planted feet do not slide',()=>{for(const[v,w]of[[1.3,0],[1.6,.8],[4.6,0],[0,2]])assert.ok(stroll(v,w,STEP,(g,b,was)=>{assert.ok(g.standing>=3,`${g.standing} feet at ${v} m/s`);g.feet.forEach((f,i)=>{if(was[i].k>=1&&f.k>=1){assert.equal(f.x,was[i].x);assert.equal(f.z,was[i].z);assert.equal(f.y,0)}})})>12,`no steps at ${v} m/s`)});
+test('six legs: no foot is left behind, and nobody steps on the spot',()=>{for(const v of[1.3,1.65,4.6])stroll(v,0,STEP,(g,b)=>g.feet.forEach((f,i)=>{const h=g.home(i,b,STEP.spread,{});assert.ok(Math.hypot(f.x-h.x,f.z-h.z)<.30+v*.16,`${Math.hypot(f.x-h.x,f.z-h.z)} m at ${v} m/s`)}));assert.equal(stroll(0,0),0)});
+test('six legs: feet are pulled in between walls',()=>{const g=new Gait(HOMES),b={x:0,z:0,yaw:0},wall=x=>Math.abs(x)>.5;g.update(0,b,{...STEP,wall});for(const f of g.feet)assert.ok(Math.abs(f.x)<=.5)});
+test('a bent limb keeps the length of its bones and never overstretches',()=>{const d=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);for(const q of[[.3,.1,.2],[.1,-.1,0],[2,0,0],[0,.02,0]]){const p=[0,.2,0],k=bend(p,q,.28,.24,[0,1,0],[0,0,0]);assert.ok(Math.abs(d(p,k)-.28)<1e-6);assert.ok(Math.abs(d(k,q)-.24)<1e-6)}});

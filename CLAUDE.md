@@ -17,7 +17,9 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/embassy.js`: the player's hub, a hand-made building that is the same in every world. Tables for walls, rooms, furniture and grounds.
 - `dist/nav.js`: walkable grid and A* pathfinding. `dist/poses.js`: activity poses and walk/run cycles.
 - `dist/life.js`: the `Life` class: people, jobs, routines, dialogue, dogs, traffic and signals.
-- `dist/resident.js`: modelled residents, from unrigged meshes in `dist/assets/`. `Model` is one shared design: it builds skin weights at load from a table in `DESIGNS` (`TOURIST`, `SARA`, `WARDEN`). `Resident` is one body in the scene (bones, colours, eyelids, jaw, antenna springs). `Crowd` lends bodies to the nearest people.
+- `dist/legs.js`: walking on six legs. `Gait` (pure: where feet stand, which may step) and `bend()` (two-bone IK).
+- `dist/resident.js`: modelled residents, from unrigged meshes in `dist/assets/`. `Model` is one shared design: it builds skin weights at load from a table in `DESIGNS` (`TOURIST`, `SARA`, `WARDEN`, `BOB`). `Resident` is one body in the scene (bones, colours, eyelids, jaw, antenna springs). `Crowd` lends bodies to the nearest people.
+- `tools/repair_bob.py`: run before packing Bob. The generated mesh had no rear thighs; this rebuilds the rear legs from the front ones. Then pack with `--colours`.
 - `tools/pack_resident.py`: turns a generated GLB into the three files the game loads (`name.glb`, `name-mid.glb`, `name-far.glb`).
 - `dist/culture.js`: story data only: names, skin tones, dialogue, `CUSTOMS`, `MISSIONS` and `missionAt()`.
 - `dist/infiltration.js`: `Cover` (pure suspicion rules) and `Infiltration` (perception, missions, wardens, notebook, HUD).
@@ -59,6 +61,9 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - Only people with `p.plain` can be modelled. Anyone whose job has a uniform in `DRESS` (police, doctors…) keeps the simple body, except wardens, who have their own design, so uniforms stay readable. `person()` dresses the simple body of `plain` people to match the model.
 - The mid and far meshes have no texture. `photograph()` takes front and back pictures of the full model at load, and the shader projects them by rest position.
 - Everything specific to one design is in its table: joints, `fit` (where body regions blend), `eye`/`lid`/`jaw`, `paint` (GLSL that recolours by hue and rest-pose height) and optional `shape` (GLSL that moves the surface before skinning; Sara's skirt uses it when she sits). `loose` makes separate pieces of mesh move as one (the warden's baton and radio); `glow` lights the eyes. To add a design, write a table, add it to `DESIGNS`, and set `p.look` (its index) in `person()`.
+- Bob (`p.six`) is a businessman with six legs, two long hanging arms and two small forearms, drawn by `Hexapod`, a `Resident`. The trunk follows the usual poses, but feet are planted in the world and step in two groups of three (`Gait`), and hands reach for wherever the simple body's hands are. Feet are pulled in next to walls. `Life.footing()` tells him about ground and walls.
+- `Life.six()` turns a person into a Bob. `populate()` prefers offices (`business()`): most office rooms have one, other places few. The simple body has two legs, so `Crowd.lend()` always gives a Bob a modelled one.
+- Bob's lighter meshes carry vertex colours (`colours` in the table; square roots of linear light) instead of `photograph()`, because his parts hide each other. His table has its own `skin()` weights; `loose` keeps the rear legs, which are separate pieces, apart from the coat.
 - Source models and concept art are in `assets/characters/<name>/`; the game never loads those.
 - `Crowd.lend()` serves wardens first, so a chase is never drawn with simple bodies.
 - One resident per civilian design (`p.star`, on block 0,0) keeps the model's original colours. `starCheck()` and `starThink()` in `life.js` place them and keep them on their block.
