@@ -5,16 +5,17 @@ import {VEHICLES,peopleGeometry} from './models.js';
 import {buildNav,findPath,isFree} from './nav.js';
 import {pose,walk,run,PROP,SEATED,J,N} from './poses.js';
 import {U} from './gfx.js';
+import {Crowd} from './resident.js';
 import {alienName,SKIN,ACCENT,EYE,LINES} from './culture.js';
 
 const TAU=Math.PI*2,pick=a=>a[Math.floor(Math.random()*a.length)],rnd=(a,b)=>a+Math.random()*(b-a),angle=a=>Math.atan2(Math.sin(a),Math.cos(a));
-const TOP=[0x2f3d52,0x8c3b32,0xe8e4da,0x4f6a52,0xc9a24a,0x5d7f95,0x222629,0xb5654a,0x7a6a8c,0xd9c7a8,0x3f5e58,0x9c4a5e],BOTTOM=[0x26303f,0x34465e,0x1f2224,0x5a4c3c,0x6b6f72,0x8a7a5e,0x3a3f36];
+const TOP=[0x2f3d52,0x8c3b32,0xe8e4da,0x4f6a52,0xc9a24a,0x5d7f95,0x222629,0xb5654a,0x7a6a8c,0xd9c7a8,0x3f5e58,0x9c4a5e],BOTTOM=[0x26303f,0x34465e,0x1f2224,0x5a4c3c,0x6b6f72,0x8a7a5e,0x3a3f36],DRESSES=[0xd9a02c,0xd8553f,0x2f8f8a,0xe08aa0,0x6a5bb0,0x4f8fc4,0x7fa84a,0xe9dcc0];
 const SUIT={chef:{top:0xf4f3ef,bottom:0x2a2d30,hat:0xf8f8f5},med:{top:0x3f8f94,bottom:0x3f8f94},doctor:{top:0xf6f7f7,bottom:0x34465e,coat:0xf6f7f7},police:{top:0x1c2a4a,bottom:0x161c2a,hat:0x141b2c},fire:{top:0x8c1f1a,bottom:0x26282a},apron:{apron:0x2f4a40},hivis:{vest:0xe8791c,bottom:0x34404a,hat:0xf0c020},mech:{top:0x2c4a6a,bottom:0x2c4a6a},suit:{top:0x23282f,bottom:0x1f242b},patient:{top:0xbfd6dc,bottom:0xbfd6dc},red:{top:0x8c1f2a,bottom:0x17191b},warden:{top:0x15181f,bottom:0x101218,vest:0x2a2f3a},sport:{top:0x2aa39a,bottom:0x17191b}};
 const DRESS={Warden:'warden',Barista:'apron',Bartender:'suit',Baker:'chef',Chef:'chef',Nurse:'med','Ward nurse':'med',Doctor:'doctor',Pharmacist:'doctor','Police officer':'police','Desk sergeant':'police',Detective:'suit','Security guard':'police',Security:'police','Museum guard':'suit','Fire captain':'fire','Warehouse worker':'hivis',Machinist:'hivis',Assembler:'hivis','Shift manager':'suit',Mechanic:'mech',Florist:'apron',Cashier:'apron','Hotel concierge':'red',Usher:'red',Concierge:'suit',Patient:'patient','Street food vendor':'apron',Trainer:'sport','Yoga instructor':'sport','Bank teller':'suit','Loan officer':'suit',Host:'suit'};
 const CYCLE=27;
 export class Life{
  constructor(E){
-  this.E=E;this.people=[];this.cars=[];this.hour=12;this.t=0;this.rain=false;this.queue=[];this.slow=0;this.speech=null;this.max=270;
+  this.E=E;this.people=[];this.cars=[];this.hour=12;this.t=0;this.rain=false;this.queue=[];this.slow=0;this.speech=null;this.max=270;this.crowd=new Crowd(E.scene,E.renderer);this.crowd.load();
   const S=E.scene,G=peopleGeometry(),std=(o={})=>new THREE.MeshStandardMaterial({roughness:.82,...o}),cloth=std(),skin=std({roughness:.42,vertexColors:true}),face=std({vertexColors:true,roughness:.10}),hair=std({roughness:.62}),hard=std({roughness:.4,metalness:.2});
   const mk=(g,m,n,shadow=true)=>{const q=new THREE.InstancedMesh(g,m,n);q.instanceMatrix.setUsage(THREE.DynamicDrawUsage);q.setColorAt(0,new THREE.Color(1,1,1));q.instanceColor.setUsage(THREE.DynamicDrawUsage);q.count=0;q.frustumCulled=false;q.userData.casts=shadow;q.castShadow=false;q.receiveShadow=true;S.add(q);return q};
   const n=this.max;this.M={torso:mk(G.torso,cloth,n*2),torsoF:mk(G.torsoF,cloth,n*2),pelvis:mk(G.pelvis,cloth,n),skirt:mk(G.skirt,cloth,n),head0:mk(G.head0,skin,n),head1:mk(G.head1,skin,n),head2:mk(G.head2,skin,n),face0:mk(G.face0,face,n,false),face1:mk(G.face1,face,n,false),face2:mk(G.face2,face,n,false),antennae:mk(G.antennae,hair,n),crest:mk(G.crest,hair,n),tendrils:mk(G.tendrils,hair,n),frill:mk(G.frill,hair,n),tail:mk(G.tail,hair,n),hat:mk(G.hat,cloth,n),uarm:mk(G.uarm,cloth,n*2),farm:mk(G.farm,cloth,n*2),hand:mk(G.hand,skin,n*2,false),thigh:mk(G.thigh,cloth,n*2),shin:mk(G.shin,cloth,n*2),shoe:mk(G.shoe,hard,n*2),box:mk(G.box,hard,900),cyl:mk(G.cyl,hard,500),ball:mk(G.ball,hard,120),umbrella:mk(new THREE.ConeGeometry(.56,.26,10,1,true).translate(0,.13,0),std({side:THREE.DoubleSide}),80),dog:mk(G.dog,hair,24),dogleg:mk(G.dogleg,hair,144)};
@@ -29,13 +30,16 @@ export class Life{
   this.m=Array.from({length:14},()=>new THREE.Matrix4());this.l=new THREE.Matrix4();this.eu=new THREE.Euler();this.col=new THREE.Color();this.view=new THREE.Matrix4();this.fr=new THREE.Frustum();this.sph=new THREE.Sphere(new THREE.Vector3(),1.6)
  }
  // Moving bodies may only enter the shadow map when it is refreshed continuously; otherwise they would leave ghosts.
- castShadows(on){for(const q of[...Object.values(this.M),...Object.values(this.V).flat()])q.castShadow=on&&q.userData.casts}
+ castShadows(on){this.crowd.castShadows(on);for(const q of[...Object.values(this.M),...Object.values(this.V).flat()])q.castShadow=on&&q.userData.casts}
  // ---------- People ----------
  person(o){
   const kid=o.kid||false,f=Math.random()<.5,style=pick(['antennae','antennae','crest','tendrils','frill',null]),suit=SUIT[DRESS[o.role]]||(o.formal?SUIT.suit:null),warm=Math.random()<.45,skin=pick(SKIN),top=suit?.top??pick(TOP),bottom=suit?.bottom??pick(BOTTOM),skirt=f&&!suit&&Math.random()<.3,shorts=!suit&&!skirt&&!warm&&Math.random()<.22,C=h=>new THREE.Color(h);
   const p={x:0,y:.16,z:0,yaw:rnd(0,TAU),state:'think',path:null,i:0,spot:null,room:null,ch:null,act:'idle',until:0,speed:rnd(1.15,1.65),ph:rnd(0,TAU),seed:rnd(0,100),cur:new Float32Array(N),to:new Float32Array(N),scale:kid?rnd(.60,.76):rnd(.88,1.13),wide:rnd(.84,1.14),kind:Math.floor(Math.random()*3),eye:C(pick(EYE)),tail:Math.random()<.4,warden:o.role==='Warden',female:f,kid,role:o.role||null,staff:!!o.staff,name:alienName(),
    skin:C(skin),hair:C(pick(ACCENT)),style,top:C(top),sleeve:C(warm||suit?top:skin),bottom:C(bottom),shin:C(skirt||shorts?skin:bottom),skirt:skirt?C(pick(TOP)):null,shoe:C(pick([0x1d1a18,0xe8e6e0,0x5a3a26,0x2a3550])),hat:suit?.hat?C(suit.hat):!suit&&Math.random()<.10?C(pick(TOP)):null,over:suit?.vest?C(suit.vest):suit?.apron?C(suit.apron):!suit&&warm&&Math.random()<.4?C(pick(TOP)):null,coat:suit?.coat?C(suit.coat):null,bag:!o.staff&&!kid&&Math.random()<.34?pick(['tote','back','brief']):null,bagC:C(pick(TOP)),umb:C(pick([0x1d2024,0xa83a30,0x2f5a8c,0xd9a83a,0x3f7a5a])),dog:null,fear:0,talk:0,dx:0,dz:0};
   if(o.dog)p.dog={x:0,z:0,yaw:0,ph:0,col:C(pick(SKIN)),s:rnd(.7,1.1)};
+  // Anybody without a uniform wears the modelled outfit. Dress the simple body to match, since it stands in for it far away.
+  if(!SUIT[DRESS[o.role]]&&!this.crowd.failed){p.plain=true;p.look=f?1:0;p.sleeve=p.skin;p.hat=p.over=null;p.style='antennae';p.tail=false;if(f){if(!suit&&Math.random()<.6)p.top=C(pick(DRESSES));p.skirt=p.top;p.shin=p.skin;p.shoe=p.bottom}else{p.skirt=null;p.shin=C(0xe8e2d6);p.shoe=C(0x5a3a26)}}
+  if(p.warden&&!this.crowd.failed)Object.assign(p,{plain:true,look:2,original:true,wide:1});
   this.people.push(p);return p
  }
  remove(p){if(p.spot)p.spot.used=null;if(p.next?.spot)p.next.spot.used=null;p.dead=true;const i=this.people.indexOf(p);if(i>=0)this.people.splice(i,1)}
@@ -63,6 +67,7 @@ export class Life{
  go(p,x,z,then){p.path=null;p.state='plan';p.goal=[x,z];p.then=then;this.queue.push(p)}
  toSpot(p,s){if(p.spot)p.spot.used=null;p.spot=s;s.used=p;this.go(p,s.ax,s.az,'spot')}
  think(p){
+  if(p.star&&!(p.fear>0))return this.starThink(p);
   p.act='idle';const r=p.room;
   if(p.fear>0){p.fear=0}
   if(r&&!r.gone){
@@ -112,6 +117,18 @@ export class Life{
  near(p){return this.hash.get(Math.floor(p.x/3)+','+Math.floor(p.z/3))||[]}
  scare(x,z,r){for(const p of this.people){if(p.act==='sleep'||p.warden||Math.hypot(p.x-x,p.z-z)>r)continue;if(p.spot){p.spot.used=null;p.spot=null}if(p.next){p.next.spot.used=null;p.next=null}if(p.state==='crossing')continue;p.cross=null;p.fear=rnd(4,7);const n=this.navOf(p);let b=null,bd=0;for(let i=0;i<9;i++){const a=n.x0+Math.random()*n.W*n.c,c=n.z0+Math.random()*n.H*n.c;if(!isFree(n,a,c))continue;const d=Math.hypot(a-x,c-z);if(d>bd){bd=d;b=[a,c]}}if(b){this.go(p,b[0],b[1],'think');if(p.room&&p.room.f===0)p.room=null}}}
  dirty(ch){ch.nav=null;for(const r of ch.sub)r.nav=null}
+ // ---------- The modelled resident ----------
+ // One of each design, in its original colours. They live on the first block, so they are always easy to find.
+ starCheck(){
+  if(!this.crowd.ready||this.people.filter(p=>p.star).length===2)return;const look=this.people.some(p=>p.star&&p.look===0)?1:0,ch=this.E.chunks.get('0,0');if(!ch?.detail)return;const n=ch.nav||=buildNav(ch,null,this.E.activePart);
+  for(const[x,z]of[[18.4,12.6],[19.6,12],[19.6,8],[19.6,0],[-19.6,0],[0,19.6]]){if(!isFree(n,x,z)||this.people.some(p=>p.star&&Math.hypot(x-p.x,z-p.z)<.9)||Math.hypot(x-this.E.player.x,z-this.E.player.z)<1.2)continue;
+   const p=this.person({}),C=h=>new THREE.Color(h);Object.assign(p,{star:true,original:true,x,z,ch,y:.16,yaw:.6,state:'pause',act:'idle',until:this.t+7,turn:0,scale:1,wide:1,kind:0,female:false,tail:false,speed:1.3,style:'antennae',skin:C(0x3fb8a4),eye:C(0xffd24a),hair:C(0xf08020),top:C(0xc8402c),sleeve:C(0x3fb8a4),bottom:C(0xcdb592),shin:C(0xe8e2d6),shoe:C(0x5a3a26),hat:null,over:null,coat:null,skirt:null,bag:null,look});if(look)Object.assign(p,{female:true,scale:.98,skin:C(0x4aa3c4),sleeve:C(0x4aa3c4),shin:C(0x4aa3c4),top:C(0xd9a02c),skirt:C(0xd9a02c),bottom:C(0x24406e),shoe:C(0x24406e)});return}
+ }
+ // Stroll, sit, stroll, stand about. Never leaves the block.
+ starThink(p){
+  p.fear=0;p.room=null;p.act='idle';const ch=p.ch,L=ch.l;if(p.turn++%2){const s=ch.spots.filter(s=>!s.staff&&!s.used&&SEATED.has(s.act)&&s.act!=='swing'&&(!s.p||s.p.alive)).sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z))[0];if(s)return this.toSpot(p,s)}
+  const s=rnd(-16,16),k=p.x>L.x?19.6:-19.6;this.go(p,L.x+k,L.z+s,'think')
+ }
  // ---------- Wardens ----------
  // They run straight at the player where they can, and use the block's walking grid where walls are in the way.
  // They arrive behind the player, so there is always a way to run.
@@ -171,7 +188,7 @@ export class Life{
    for(const ch of det){for(const s of ch.spots)if(s.staff&&!s.used&&hour>7.5&&hour<21&&!rain&&this.people.length<this.max-6){const p=this.person({role:s.role,staff:true});p.ch=ch;this.occupy(p,s);p.until=1e9}else if(s.staff&&s.used&&(rain||hour>21||hour<7.5)){const p=s.used;s.used=null;p.spot=null;p.staff=false;p.role=null;p.state='think'}
     // Off-screen shift changes keep rooms in step with the clock.
     for(const r of ch.sub){r.check=(r.check??rnd(0,20))-.5;if(r.check<=0){r.check=rnd(14,26);const inside=Math.abs(pl.x-r.b.x)<r.b.w/2+3&&Math.abs(pl.z-r.b.z)<r.b.d/2+3;if(!inside||r.short){r.short=false;this.populate(r)}const Q=this.quota(r);if(!Q.staff)for(const p of this.people)if(p.room===r&&p.staff&&r.f>0&&!inside)p.until=0}}}
-   this.lenses(det)}
+   this.starCheck();this.lenses(det)}
   for(let i=0;i<3&&this.queue.length;i++){const p=this.queue.shift();if(p.dead||p.state!=='plan')continue;const path=findPath(this.navOf(p),p.x,p.z,p.goal[0],p.goal[1]);if(path){p.path=path;p.i=0;p.state='walk'}else{if(p.spot){p.spot.used=null;if((p.spot.miss=(p.spot.miss||0)+1)>2)p.spot.used='unreachable';p.spot=null}if(p.next){p.next.spot.used=null;p.next=null}p.cross=null;p.state='pause';p.until=this.t+rnd(1,4)}}
   this.hash=new Map();for(const p of this.people){const a=Math.floor(p.x/3),b=Math.floor(p.z/3);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const k=(a+i)+','+(b+j);let l=this.hash.get(k);if(!l)this.hash.set(k,l=[]);l.push(p)}}
   const veh=E.getVehicle(),obst=[];for(const p of this.people.slice()){this.step(p,dt);if(p.state==='crossing')obst.push({x:p.x,z:p.z,r:.45});
@@ -187,8 +204,11 @@ export class Life{
  prim(name,par,x,y,z,sx,sy,sz,hex,rx=0,ry=0,rz=0){const m=this.m[13];this.local(m,par,x,y,z,rx,ry,rz);this.l.makeScale(sx,sy,sz);m.multiply(this.l);this.put(name,m,hex.isColor?hex:this.col.set(hex))}
  draw(dt){
   const E=this.E,cam=E.camera;for(const k in this.M)this.M[k].count=0;for(const t in this.V)for(const q of this.V[t])q.count=0;this.view.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);this.fr.setFromProjectionMatrix(this.view);
-  for(const p of this.people){
-   const camd=Math.hypot(p.x-cam.position.x,p.z-cam.position.z);if(camd>92)continue;if(p.room&&p.room.f>0&&Math.abs(cam.position.y-p.y-1.5)>4&&(p.room.b.n>3||camd>40))continue;if(p.room?.group&&!p.room.group.visible)continue;this.sph.center.set(p.x,p.y+.9,p.z);if(!this.fr.intersectsSphere(this.sph))continue;
+  const seen=[];for(const p of this.people){
+   const camd=Math.hypot(p.x-cam.position.x,p.z-cam.position.z);if(camd>92)continue;if(p.room&&p.room.f>0&&Math.abs(cam.position.y-p.y-1.5)>4&&(p.room.b.n>3||camd>40))continue;if(p.room?.group&&!p.room.group.visible)continue;this.sph.center.set(p.x,p.y+.9,p.z);if(!this.fr.intersectsSphere(this.sph))continue;seen.push({p,d:camd})
+  }
+  this.crowd.lend(seen);
+  for(const{p,d:camd}of seen){
    const moving=p.state==='walk'||p.state==='crossing'||p.state==='hunt',o=p.to;if(moving){o.fill(0);p.warden||p.fear>0||p.jog&&!p.room?run(o,p.ph,1):walk(o,p.ph,(p.speed-1.1)*1.2)}else pose(o,p.talk>0&&!SEATED.has(p.act)?'chat':p.act,this.t+p.seed,p.seed);
    const umb=this.rain&&!p.room&&p.y<.3&&!p.kid&&!p.fear&&!SEATED.has(p.act);if(umb){o[J.RP]=.75;o[J.RE]=1.65;o[J.RY]=.2;o[J.RR]=.08}
    const k=Math.min(1,dt*(moving?16:9)),c=p.cur;for(let i=0;i<N;i++)c[i]+=(o[i]-c[i])*k;this.body(p,c,camd,umb)
@@ -199,19 +219,23 @@ export class Life{
   for(const k in this.M){const q=this.M[k];q.visible=q.count>0;q.instanceMatrix.needsUpdate=true;q.instanceColor.needsUpdate=true}for(const t in this.V)for(const q of this.V[t]){q.visible=q.count>0;q.instanceMatrix.needsUpdate=true;q.instanceColor.needsUpdate=true}
  }
  body(p,c,camd,umb){
+  // The modelled resident uses the same joints; only what is drawn differs. Far away it falls back to the simple body.
+  const own=this.crowd.of(p),put=own?()=>{}:(n,m,c)=>this.put(n,m,c);if(own)own.begin(p);
   const M=this.m,s=p.scale,sit=SEATED.has(p.act)&&p.state==='act'&&p.spot?.h||(SEATED.has(p.act)&&p.spot?.h?p.spot.h*Math.min(1,(p.k??1)*1.6):0),lie=c[J.lie],root=M[0];
   // Hips: standing height, or on the seat, or level with the mattress.
   const stand=.922*s,hip=sit?Math.max(.12,(sit+.085)):stand+c[J.drop]*s;this.eu.set(-lie*Math.PI/2,0,0);
   if(lie>.02){const T=M[1];T.makeRotationY(p.yaw);T.setPosition(p.x,p.y,p.z);this.local(root,T,0,(1-lie)*hip+lie*((p.spot?.h||.5)+.13),lie*.02,-lie*Math.PI/2)}
   else{root.makeRotationY(p.yaw);root.setPosition(p.x,p.y+hip,p.z)}
-  this.l.makeScale(s*p.wide,s,s*p.wide);root.multiply(this.l);
+  const wide=own?1:p.wide;this.l.makeScale(s*wide,s,s*wide);root.multiply(this.l);
   if(lie<.5)this.blob(p,sit);
-  this.put('pelvis',root,p.bottom);const T=this.local(M[1],root,0,.03,0,c[J.lean],c[J.twist],c[J.side]);const torso=p.female&&!p.kid?'torsoF':'torso';this.put(torso,T,p.top);
-  const far=camd>42;if(p.over&&!far){M[12].copy(T);this.l.makeScale(1.07,.86,1.09);this.l.elements[13]=.012;M[12].multiply(this.l);this.put(torso,M[12],p.over)}if(p.coat)this.put('skirt',root,p.coat);if(p.skirt)this.put('skirt',root,p.skirt);
-  const H=this.local(M[2],T,0,.525,-.002,c[J.nod],c[J.look],0,'YXZ');if(p.kid){this.l.makeScale(1.22,1.18,1.22);H.multiply(this.l)}this.put('head'+p.kind,H,p.skin);if(camd<40)this.put('face'+p.kind,H,p.eye);if(p.style&&!(p.hat&&p.style==='crest'))this.put(p.style,H,p.hair);if(p.hat){const h=M[12].copy(H);if(p.kind===1){this.l.makeTranslation(0,-.035,0);h.multiply(this.l)}this.put('hat',h,p.hat)}if(p.warden)this.prim('brake',H,0,p.kind===1?.262:.205,.098,.19,.030,.06,0xff2a18);if(p.tail&&!sit&&lie<.3&&!p.coat&&!p.skirt)this.put('tail',root,p.skin)
+  put('pelvis',root,p.bottom);const T=this.local(M[1],root,0,.03,0,c[J.lean],c[J.twist],c[J.side]);const torso=p.female&&!p.kid?'torsoF':'torso';put(torso,T,p.top);
+  const far=camd>42;if(p.over&&!far){M[12].copy(T);this.l.makeScale(1.07,.86,1.09);this.l.elements[13]=.012;M[12].multiply(this.l);put(torso,M[12],p.over)}if(p.coat)put('skirt',root,p.coat);if(p.skirt)put('skirt',root,p.skirt);
+  const H=this.local(M[2],T,0,.525,-.002,c[J.nod],c[J.look],0,'YXZ');if(p.kid){this.l.makeScale(1.22,1.18,1.22);H.multiply(this.l)}put('head'+p.kind,H,p.skin);if(camd<40)put('face'+p.kind,H,p.eye);if(p.style&&!(p.hat&&p.style==='crest'))put(p.style,H,p.hair);if(p.hat){const h=M[12].copy(H);if(p.kind===1){this.l.makeTranslation(0,-.035,0);h.multiply(this.l)}put('hat',h,p.hat)}if(p.warden&&!own)this.prim('brake',H,0,p.kind===1?.262:.205,.098,.19,.030,.06,0xff2a18);if(p.tail&&!sit&&lie<.3&&!p.coat&&!p.skirt)put('tail',root,p.skin)
+  if(own)own.trunk(root,T,H);
   let RH=null,LH=null;const sw=p.female?.162:.186;
-  for(const k of[1,-1]){const a=k>0?J.LP:J.RP,A=this.local(M[3],T,k*sw,.435,0,-c[a],0,k*c[a+1]);this.put('uarm',A,p.top);const F=this.local(M[4],A,0,-.275,0,-c[a+2],-k*c[a+3],0,'YXZ');this.put('farm',F,p.sleeve);const Q=k>0?M[5]:M[6];this.local(Q,F,0,-.24,0,0,0,0);if(!far)this.put('hand',Q,p.skin);if(k>0)LH=Q;else RH=Q;
-   const b=k>0?J.lP:J.rP,h=this.local(M[7],root,k*.086,-.02,0,-c[b],0,k*c[b+1]);this.put('thigh',h,p.skirt?p.shin:p.bottom);const n=this.local(M[8],h,0,-.44,0,c[b+2]);this.put('shin',n,p.shin);const foot=lie>.5?-.35:(c[b]-c[b+2])*(p.state==='walk'||p.state==='crossing'?.55:1);this.put('shoe',this.local(M[9],n,0,-.42,0,foot),p.shoe)}
+  for(const k of[1,-1]){const a=k>0?J.LP:J.RP,A=this.local(M[3],T,k*sw,.435,0,-c[a],0,k*c[a+1]);put('uarm',A,p.top);const F=this.local(M[4],A,0,-.275,0,-c[a+2],-k*c[a+3],0,'YXZ');put('farm',F,p.sleeve);const Q=k>0?M[5]:M[6];this.local(Q,F,0,-.24,0,0,0,0);if(!far)put('hand',Q,p.skin);if(k>0)LH=Q;else RH=Q;
+   const b=k>0?J.lP:J.rP,h=this.local(M[7],root,k*.086,-.02,0,-c[b],0,k*c[b+1]);put('thigh',h,p.skirt?p.shin:p.bottom);const n=this.local(M[8],h,0,-.44,0,c[b+2]);put('shin',n,p.shin);const foot=lie>.5?-.35:(c[b]-c[b+2])*(p.state==='walk'||p.state==='crossing'?.55:1);put('shoe',this.local(M[9],n,0,-.42,0,foot),p.shoe);if(own)own.limbs(k,A,F,Q,h,n,M[9])}
+  if(own){own.finish(p,this.t,{grip:umb||p.state==='act'&&p.talk<=0&&!!PROP[p.act],seated:!!sit,lying:lie>.05,airborne:c[J.drop]>.01||p.fear>0});RH=own.G.R;LH=own.G.L}
   if(camd<38)this.props(p,RH,LH,T,umb);if(p.dog)this.dog(p,LH)
  }
  blob(p,sit){const m=this.m[11];m.makeRotationY(p.yaw);m.setPosition(p.x,p.y+.02,p.z);this.prim('blob',m,0,0,0,.85,1,.75,0xffffff)}

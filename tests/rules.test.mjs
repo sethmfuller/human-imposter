@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {Cover,OFFENCES,shuffled} from '../dist/infiltration.js';
 import {CUSTOMS,MISSIONS,missionAt,alienName,LINES} from '../dist/culture.js';
 import {USES,assignUse} from '../dist/purposes.js';
+import {BLOCK,buildEmbassy,embassyLayout,embassySpawn} from '../dist/embassy.js';
 
 const run=(c,s,...a)=>{let r=null;for(let t=0;t<s;t+=.1)r=c.tick(.1,...a)||r;return r};
 test('offences only count when somebody is watching',()=>{const c=new Cover();run(c,20,0,['run']);assert.equal(c.value,0);run(c,3,2,['run']);assert.ok(c.value>10)});
@@ -18,3 +19,15 @@ test('every mission can be finished',()=>{
  for(let i=0;i<MISSIONS.length+48;i++){const m=missionAt(i);assert.ok(m.title&&m.brief,'mission '+i);if(m.kind==='intel'){assert.ok(USES[m.use],m.use);assert.ok(placed.has(m.use),m.use+' is never built')}else if(m.kind!=='choice')assert.ok(m.n>0)}});
 test('assignments are repeatable',()=>assert.deepEqual(missionAt(40),missionAt(40)));
 test('residents have alien names and something to say',()=>{assert.match(alienName(),/^\w+ \w+$/);for(const k in LINES)assert.ok(LINES[k].length&&LINES[k].every(Boolean),k)});
+
+// The embassy, built with a stand-in for the engine that only records parts and colliders.
+function embassy(){
+ const l=embassyLayout(54,{name:'Market Quarter'}),ch={key:BLOCK.key,detail:true,l,parts:[],colliders:[],buildings:[],ns:'',nsCount:0},none=()=>{};
+ const box=(x,y,z,w,h,d)=>({minX:x-w/2,maxX:x+w/2,minY:y-h/2,maxY:y+h/2,minZ:z-d/2,maxZ:z+d/2}),collider=(ch,...a)=>ch.colliders.push(box(...a));
+ const part=(ch,name,x,y,z,w,h,d,c,o={})=>{const p={id:ch.key+':'+(ch.ns?ch.ns+ch.nsCount++:ch.parts.length),name,kind:o.kind,solid:o.solid!==false,...box(x,y,z,w,h,d)};if(p.solid)ch.colliders.push(p);ch.parts.push(p);o.b?.parts.push(p);return p};
+ const prop=ch=>part(ch,'Prop',0,-9,0,0,0,0);
+ buildEmbassy({part,collider,box:none,shape:none,floor:none,sign:none,addLight:none,hangDoor:none,tree:prop,lamp:prop,traffic:prop,car:prop,rand:()=>()=>.5},ch,l);return ch
+}
+test('every embassy piece has its own name, so saved damage survives changes to the building',()=>{const c=embassy(),ids=c.parts.map(p=>p.id);assert.equal(new Set(ids).size,ids.length);assert.ok(ids.every(i=>i.startsWith(BLOCK.key+':embassy/')))});
+test('the player starts inside the embassy with room to stand',()=>{const c=embassy(),s=embassySpawn(54),b=c.buildings[0];assert.ok(Math.abs(s.x-b.x)<b.w/2&&Math.abs(s.z-b.z)<b.d/2);assert.deepEqual(c.colliders.filter(q=>s.x+.6>q.minX&&s.x-.6<q.maxX&&s.z+.6>q.minZ&&s.z-.6<q.maxZ&&q.minY<s.y+1.8&&q.maxY>s.y+.1),[])});
+test('embassy furniture does not overlap walls or other furniture',()=>{const s=embassy().buildings[0].parts.filter(p=>p.solid),e=.02;for(const[i,a]of s.entries())for(const b of s.slice(i+1))if([a,b].some(p=>p.id.match(/embassy\/(hall|office|quarters|bath|briefing|lounge|operations)\./)))assert.ok(a.maxX<=b.minX+e||b.maxX<=a.minX+e||a.maxZ<=b.minZ+e||b.maxZ<=a.minZ+e||a.maxY<=b.minY+e||b.maxY<=a.minY+e,a.id+' overlaps '+b.id)});

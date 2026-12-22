@@ -31,7 +31,9 @@ export const USES={
  fire:{label:'Fire station',open:[0,24],sign:['#a3201b','#ffffff'],ground:'fire',upper:'rooms',names:['FIRE STATION 7','FIRE STATION 12']},
  factory:{label:'Factory',open:[6,22],sign:['#33413f','#ffd27a'],ground:'factory',upper:'office',names:['FOUNDRY WORKS','MESA MANUFACTURING']},
  warehouse:{label:'Warehouse',open:[5,22],sign:['#3c4a55','#ffffff'],ground:'warehouse',upper:'office',names:['FOUNDRY SUPPLY','DOCKLINE LOGISTICS']},
- garage:{label:'Auto repair',open:[7,20],sign:['#1d2c3f','#ffb02e'],ground:'garage',upper:'office',names:['PISTON BROS. AUTO','WRENCH & WHEEL']}
+ garage:{label:'Auto repair',open:[7,20],sign:['#1d2c3f','#ffb02e'],ground:'garage',upper:'office',names:['PISTON BROS. AUTO','WRENCH & WHEEL']},
+ // The player's own building. It is never in MIX; embassy.js builds it.
+ embassy:{label:'Your headquarters',open:[0,24],names:['THE EMBASSY']}
 };
 const MIX={
  loft:['cafe','apartments','bookshop','bar','bakery','barber','apartments','restaurant','records','hotel','laundromat','theatre'],
@@ -137,6 +139,16 @@ export const ITEMS={
  easel:['Easel',.9,1.8,.8,(I,r)=>{for(const k of[-1,1])I.b(k*.28,.85,0,.05,1.75,.05,0x9b7550,'wood',-.12,0,k*-.10);I.b(0,1.22,.10,.8,.62,.04,0xf6f3ea,'plain',-.10);for(let i=0;i<5;i++)I.b((r()-.5)*.5,1.22+(r()-.5)*.36,.135,.2,.14,.006,pk(r,BOOK),'plain',-.10);I.spot('paint',0,.85,2,{front:0})},{fc:.8}]
 };
 
+// Builds one piece of furniture at (u,v) from the middle of the building, turned k quarter turns. Activity spots are added to `spots`.
+export function placeItem(E,ch,b,kind,u,v,k,{y,level:f,r,spots,o={}}){
+ const D=ITEMS[kind],opt=D[5]||{},w=o.w??D[1],hgt=D[2],d=D[3],odd=k%2,ww=odd?d:w,dd=odd?w:d,a=k*Math.PI/2,co=Math.round(Math.cos(a)),si=Math.round(Math.sin(a));
+ const P=E.part(ch,D[0],b.x+u,y+hgt/2,b.z+v,ww,hgt,dd,0xb5a084,{b,level:f,kind:'furniture',solid:!opt.ghost&&!opt.hang&&!opt.thin});if(opt.thin)for(const s of[-1,1])E.collider(ch,b.x+u+(odd?0:s*(w/2-.1)),y+hgt/2,b.z+v+(odd?s*(w/2-.1):0),.3,hgt,.4,P);
+ const I={w,b:(x,yy,z,sx,sy,sz,c,m='paint',rx=0,ry=0,rz=0)=>{const px=b.x+u+x*co+z*si,pz=b.z+v-x*si+z*co;if(rx||ry||rz)E.shape(ch,px,y+yy,pz,sx,sy,sz,c,'box',m,P,rx,ry+a,rz);else E.shape(ch,px,y+yy,pz,odd?sz:sx,sy,odd?sx:sz,c,'box',m,P)},
+  g:(g,x,yy,z,sx,sy,sz,c,m='paint',rx=0,ry=0,rz=0)=>E.shape(ch,b.x+u+x*co+z*si,y+yy,b.z+v-x*si+z*co,sx,sy,sz,c,g==='leaf'?'leaf':g,m,P,rx,ry+a,rz,1),
+  spot:(act,x,z,face,q={})=>{const fa=a+face*Math.PI/2,px=b.x+u+x*co+z*si,pz=b.z+v-x*si+z*co,fr=q.front||0,sd=q.side||0;const ax=px+Math.sin(fa)*fr+(sd?co*sd*Math.sign(x||1):0),az=pz+Math.cos(fa)*fr-(sd?si*sd*Math.sign(x||1):0);spots.push({x:px,y:y+(q.y||0),z:pz,ax,az,yaw:fa,act,h:q.h||0,staff:!!q.staff,role:q.role,kid:!!q.kid,b,f,p:P,used:null})}};
+ D[4](I,r,o);return P
+}
+
 // ---------- Floor plans ----------
 export function furnish(E,ch,b,f,y,h,slab){
  const r=E.rand(b.seed+f*7919),iw=b.w-.55,id=b.d-.55,rects=[],spots=[],lu=b.liftX-b.x,lv=b.liftZ-b.z,hw=iw/2,hd=id/2,U=USES[b.use];
@@ -156,11 +168,7 @@ export function furnish(E,ch,b,f,y,h,slab){
   if(u-ww/2<X[0]-.03||u+ww/2>X[1]+.03||v-dd/2<X[2]-.03||v+dd/2>X[3]+.03)return null;const me=rect(u,v,ww-.02,dd-.02,opt.ghost?1:0);if(hits(me))return null;
   const extra=[];for(const[q,s]of[[opt.fc,1],[opt.bc,-1]])if(q){const e=(d/2+q/2)*s,R=rect(u+e*si,v+e*co,odd?q:w*.7,odd?w*.7:q,1);if(hits(R))return null;extra.push(R)}
   if(!opt.ghost||opt.fc)rects.push(me);rects.push(...extra);
-  const P=E.part(ch,D[0],b.x+u,y+hgt/2,b.z+v,ww,hgt,dd,0xb5a084,{b,level:f,kind:'furniture',solid:!opt.ghost&&!opt.hang&&!opt.thin});if(opt.thin)for(const s of[-1,1])E.collider(ch,b.x+u+(odd?0:s*(w/2-.1)),y+hgt/2,b.z+v+(odd?s*(w/2-.1):0),.3,hgt,.4,P);
-  const I={w,b:(x,yy,z,sx,sy,sz,c,m='paint',rx=0,ry=0,rz=0)=>{const px=b.x+u+x*co+z*si,pz=b.z+v-x*si+z*co;if(rx||ry||rz)E.shape(ch,px,y+yy,pz,sx,sy,sz,c,'box',m,P,rx,ry+a,rz);else E.shape(ch,px,y+yy,pz,odd?sz:sx,sy,odd?sx:sz,c,'box',m,P)},
-   g:(g,x,yy,z,sx,sy,sz,c,m='paint',rx=0,ry=0,rz=0)=>E.shape(ch,b.x+u+x*co+z*si,y+yy,b.z+v-x*si+z*co,sx,sy,sz,c,g==='leaf'?'leaf':g,m,P,rx,ry+a,rz,1),
-   spot:(act,x,z,face,q={})=>{const fa=a+face*Math.PI/2,px=b.x+u+x*co+z*si,pz=b.z+v-x*si+z*co,fr=q.front||0,sd=q.side||0;const ax=px+Math.sin(fa)*fr+(sd?co*sd*Math.sign(x||1):0),az=pz+Math.cos(fa)*fr-(sd?si*sd*Math.sign(x||1):0);spots.push({x:px,y:y+(q.y||0),z:pz,ax,az,yaw:fa,act,h:q.h||0,staff:!!q.staff,role:q.role,kid:!!q.kid,b,f,p:P,used:null})}};
-  D[4](I,r,o);return P};
+  return placeItem(E,ch,b,kind,u,v,k,{y,level:f,r,spots,o})};
  // Slide along a wall until the item fits. Sides: n(back) s(front) w e, relative to the room.
  const hug=(side,kind,room,t=.5,o={})=>{const D=ITEMS[kind],w=o.w??D[1],d=D[3],[x0,x1,z0,z1]=room,hz=side==='n'||side==='s',lo=(hz?x0:z0)+w/2,hi=(hz?x1:z1)-w/2,k={n:0,w:1,s:2,e:3}[side],off=o.off||0;if(hi<lo)return null;const c0=lo+(hi-lo)*t;
   for(let q=0;q<26;q++){const c=c0+(q%2?1:-1)*Math.ceil(q/2)*.4;if(c<lo-.01||c>hi+.01)continue;const u=hz?c:side==='w'?x0+d/2+off:x1-d/2-off,v=hz?(side==='n'?z0+d/2+off:z1-d/2-off):c,p=put(kind,u,v,k,{...o,room});if(p)return p}return null};

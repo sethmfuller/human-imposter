@@ -10,12 +10,16 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/gfx.js`: procedural materials, `Atmosphere` (sun, sky and environment by hour) and `Post` (ambient occlusion, bloom, tone mapping; quality `auto`/`low`/`high`).
 - `dist/models.js`: vehicle, foliage and people geometry. Vehicles face -z, people face +z.
 - `dist/purposes.js`: building uses (`USES`), the mix per district (`MIX`), opening hours, furniture (`ITEMS`) and `furnish()`.
+- `dist/embassy.js`: the player's hub, a hand-made building that is the same in every world. Tables for walls, rooms, furniture and grounds.
 - `dist/nav.js`: walkable grid and A* pathfinding. `dist/poses.js`: activity poses and walk/run cycles.
 - `dist/life.js`: the `Life` class: people, jobs, routines, dialogue, dogs, traffic and signals.
+- `dist/resident.js`: modelled residents, from unrigged meshes in `dist/assets/`. `Model` is one shared design: it builds skin weights at load from a table in `DESIGNS` (`TOURIST`, `SARA`, `WARDEN`). `Resident` is one body in the scene (bones, colours, eyelids, jaw, antenna springs). `Crowd` lends bodies to the nearest people.
+- `tools/pack_resident.py`: turns a generated GLB into the three files the game loads (`name.glb`, `name-mid.glb`, `name-far.glb`).
 - `dist/culture.js`: story data only: names, skin tones, dialogue, `CUSTOMS`, `MISSIONS` and `missionAt()`.
 - `dist/infiltration.js`: `Cover` (pure suspicion rules) and `Infiltration` (perception, missions, wardens, notebook, HUD).
 - `dist/index.html`: HUD, welcome screen and menu DOM. `dist/style.css`: styles, including the responsive and touch layouts.
 - `dist/three.module.min.js` and `dist/three.core.min.js`: Three.js v0.179.1, vendored. `game.js` imports `./three.module.min.js` directly. Don't switch to the npm `three` package (listed in package.json) unless asked.
+- `dist/addons/`: unmodified Three.js v0.179.1 add-ons (`GLTFLoader`). They import `three` by name, which the import map in `index.html` points at the bundled copy.
 - `server.mjs`: a local-only static server for `dist/`. It binds to 127.0.0.1 and guards against path traversal; keep that behavior.
 
 ## Commands
@@ -47,8 +51,23 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `setAlive()` calls `life.dirty(ch)` so paths are rebuilt after damage or repair.
 - One game minute passes per real second. The clock (`hour`) drives lighting, opening hours and routines.
 - People and vehicles are instanced and are not `part`s: they cannot be damaged. They only cast shadows on High quality.
+- `body()` computes joint matrices once and either draws the simple instanced body or passes them to a `Resident`, so every pose works on both. `Crowd.lend()` gives modelled bodies to the nearest `max` people within `near` metres. Everybody else, and everybody if the files fail to load, gets the simple body.
+- Only people with `p.plain` can be modelled. Anyone whose job has a uniform in `DRESS` (police, doctors…) keeps the simple body, except wardens, who have their own design, so uniforms stay readable. `person()` dresses the simple body of `plain` people to match the model.
+- The mid and far meshes have no texture. `photograph()` takes front and back pictures of the full model at load, and the shader projects them by rest position.
+- Everything specific to one design is in its table: joints, `fit` (where body regions blend), `eye`/`lid`/`jaw`, `paint` (GLSL that recolours by hue and rest-pose height) and optional `shape` (GLSL that moves the surface before skinning; Sara's skirt uses it when she sits). `loose` makes separate pieces of mesh move as one (the warden's baton and radio); `glow` lights the eyes. To add a design, write a table, add it to `DESIGNS`, and set `p.look` (its index) in `person()`.
+- Source models and concept art are in `assets/characters/<name>/`; the game never loads those.
+- `Crowd.lend()` serves wardens first, so a chase is never drawn with simple bodies.
+- One resident per civilian design (`p.star`, on block 0,0) keeps the model's original colours. `starCheck()` and `starThink()` in `life.js` place them and keep them on their block.
 - Doors: `hangDoor()` and `hangShutter()` add moving entries to the `Doorway` and shutter bay parts, in their own `door|…` batches; `poseDoor()` moves them. The player opens them with E (`doorInReach()`); only uses in `AUTOMATIC` open by themselves. Residents open a door when their path leads through it (`headsThrough()`), and never use shutters. Shut doors stop the player in `blocked()` but are left out of `ch.colliders`, so paths go through them. Shut wooden doors and shutters also block `clearLine()`.
 - `lampPool` is a fixed set of point lights that is shown or hidden as a whole. Changing the number of visible lights recompiles every shader.
+
+### The embassy
+- The embassy fills block 0,1, south of the plaza. `makeLayout()` returns `embassyLayout()` for that block and `createChunk()` calls `buildEmbassy()`; nothing in it uses the world seed.
+- It is the only spawn point: first load, Return to embassy, being caught and a new world all use `embassySpawn()`.
+- To change the building, edit the tables at the top of `embassy.js`. Part IDs come from entry names (`0,1:embassy/office.desk#0`), so entries can be added and reordered freely, but not renamed or reused.
+- It has one storey. More would need floors, and lifts or stairs, in `buildEmbassy()`.
+- Its furniture uses `placeItem()` from `purposes.js`, but the activity spots are dropped, so residents never go there on purpose.
+- Saves without `embassy: 1` are older than the building; `load()` drops their removed parts for that block.
 
 ### Undercover mode
 - The premise: the world looks human, every resident is an alien, and the player is the only human. Keep new residents, pets and dialogue consistent with that.

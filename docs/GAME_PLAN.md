@@ -6,6 +6,7 @@
 
 ## What exists now
 
+- The embassy: a hand-made hub beside the plaza, where the player always starts
 - Endless city: six districts, 29 building uses, furnished floors, traffic, weather, day and night
 - Alien residents: three head shapes, growths, tails, six-legged pets, jobs and daily routines
 - Disguise: suspicion depends on what residents can actually see; wardens chase you when you are exposed
@@ -51,7 +52,7 @@ Each milestone ends with something playable. Do them in order: later ones depend
 
 ## Libraries
 
-Reviewed from [GEXP's list of Three.js libraries](https://gexpsoftware.com/resources/best-libraries-for-threejs). Nothing has been added yet.
+Reviewed from [GEXP's list of Three.js libraries](https://gexpsoftware.com/resources/best-libraries-for-threejs). So far only Three.js's own `GLTFLoader` has been added, for the modelled residents (`dist/resident.js`); their files are packed with gltfpack through `tools/pack_resident.py`.
 
 | Library | Decision | Why |
 |---|---|---|
@@ -67,4 +68,4 @@ Reviewed from [GEXP's list of Three.js libraries](https://gexpsoftware.com/resou
 
 **Version note (checked December 2026).** We ship Three.js 0.179. postprocessing 6.39 supports 0.168 up to, but not including, 0.188, and 0.188 is the current Three.js release. Do not upgrade Three.js past 0.187 until postprocessing supports it.
 
-**Loading packages.** They import `three` by name, which a plain page cannot resolve. An import map pointing at our bundled copy is the smallest fix. Move to a build tool such as Vite when art files arrive.
+**Loading packages.** They import `three` by name, which a plain page cannot resolve. An import map in `index.html` points that name at our bundled copy. Move to a build tool such as Vite when art files arrive.
