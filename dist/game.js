@@ -5,7 +5,7 @@ import {VEHICLES,buildVehicle,foliage,pineLayer,pane,prism,pistolGeometry,machin
 import {USES,assignUse,furnish,dressExterior,isOpen} from './purposes.js';
 import {Life} from './life.js';
 import {Crew} from './crew.js';
-import {Rides} from './ride.js';import {Bikes} from './bike.js';
+import {Rides} from './ride.js';import {Bikes} from './bike.js';import {Physics} from './physics.js';
 import {BLOCK as EMBASSY,buildEmbassy,embassyLayout,embassySpawn} from './embassy.js';
 import {onGrounds,inEstate,heightAt,gatePost,EDGE,DRIVE} from './estate.js';
 import {groundAt,walled,hitGround,seeThrough,inTunnel,below,valleyOf,valleyRow,stationBlock,bridge,along,roadV,roadY,riverV,subwayLine,LINE_COLOR,PORTAL,WATER,inShaft} from './ground.js';
@@ -32,7 +32,7 @@ Object.assign(sun.shadow.camera,{left:-58,right:58,top:58,bottom:-58,near:1,far:
 const lampPool=Array.from({length:4},()=>{const l=new THREE.PointLight(0xffd9a4,0,13,1.7);scene.add(l);return l});
 const CELL=54, HALF=CELL/2, STREET=12, LOT=CELL-STREET, EYE=1.73, ZERO=new THREE.Matrix4().makeScale(0,0,0);
 const dummy=new THREE.Object3D(), tmp=new THREE.Vector3(), col=new THREE.Color();let worldSeed=79091;
-const chunks=new Map(), removed=new Map(), claimed=new Set(), layouts=new Map(), visited=new Set(), discovered=new Set(), debris=[], dust=[], collapseQueue=[], rings=[];
+const chunks=new Map(), removed=new Map(), claimed=new Set(), layouts=new Map(), visited=new Set(), discovered=new Set(), dust=[], collapseQueue=[], rings=[];
 let currentChunk=null, tool=FISTS, started=false,paused=false,fly=false,hour=15.2,raining=false,quality='auto',storedDamage=0,totalDriven=0,vehicle=null,parkedVehicle=null,saveTimer=0;
 // The player always starts, returns and is sent back to the embassy hall. The transmitter mission stays on the plaza.
 const spawn=embassySpawn(CELL),plaza={x:19.7,z:16.4};const player={...spawn,vy:0,grounded:true};
@@ -517,23 +517,13 @@ function stream(){let cx=coord(player.x),cz=coord(player.z),key=chunkKey(cx,cz);
 // Interaction and simulation. The city is generated around the player, not bounded by a fixed map.
 const outline=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1,1,1)),new THREE.LineBasicMaterial({color:0xffce85,transparent:true,opacity:.95,depthTest:true}));outline.visible=false;scene.add(outline);
 const dustTexture=texture(96,(c,n)=>{c.clearRect(0,0,n,n);let g=c.createRadialGradient(n/2,n/2,2,n/2,n/2,n*.48);g.addColorStop(0,'rgba(235,220,192,.75)');g.addColorStop(.5,'rgba(222,203,169,.36)');g.addColorStop(1,'rgba(211,196,174,0)');c.fillStyle=g;c.fillRect(0,0,n,n)});
-const debrisMats=new Map();
-function debrisMat(c){if(!debrisMats.has(c))debrisMats.set(c,new THREE.MeshStandardMaterial({color:c,roughness:.94,flatShading:true}));return debrisMats.get(c)}
 function puff(x,y,z,size=1.5,n=4){
  for(let i=0;i<n;i++){
   if(dust.length>=56){let a=dust.shift();scene.remove(a.m);a.m.material.dispose()}
   const m=new THREE.Sprite(new THREE.SpriteMaterial({map:dustTexture,color:0xe4d5c0,opacity:.65,transparent:true,depthWrite:false}));m.position.set(x+(Math.random()-.5)*size,y+(Math.random()-.5)*size*.6,z+(Math.random()-.5)*size);m.scale.setScalar(size*(.6+Math.random()*.7));scene.add(m);dust.push({m,age:0,life:.9+Math.random()*.9,v:new THREE.Vector3((Math.random()-.5)*1.7,.5+Math.random(),(Math.random()-.5)*1.7),size:m.scale.x})
  }
 }
-function fragment(p,count=6){
- for(let i=0;i<count;i++){
-  if(debris.length>=170){const d=debris.shift();scene.remove(d.m)}
-  const m=new THREE.Mesh(i%3===0?geo.sphere:geo.box,debrisMat(p.color));let s=.14+Math.random()*.48;
-  m.scale.set(s*(.85+Math.random()),s*(.9+Math.random()),s*(.6+Math.random()));
-  m.position.set(p.x+(Math.random()-.5)*Math.min(4,p.w*.85),p.y+(Math.random()-.5)*p.h*.75,p.z+(Math.random()-.5)*Math.min(4,p.d*.85));m.rotation.set(Math.random()*6,Math.random()*6,Math.random()*6);scene.add(m);m.receiveShadow=true;
-  let dx=m.position.x-camera.position.x,dz=m.position.z-camera.position.z,n=Math.max(.1,Math.hypot(dx,dz));debris.push({m,r:s*.6,age:0,rest:false,v:new THREE.Vector3(dx/n*(1.5+Math.random()*3)+(Math.random()-.5)*3,2+Math.random()*5,dz/n*(1.5+Math.random()*3)+(Math.random()-.5)*3),spin:new THREE.Vector3((Math.random()-.5)*8,(Math.random()-.5)*8,(Math.random()-.5)*8)})
- }
-}
+const fragment=(p,count)=>physics.fragment(p,count);
 // Draws one entry where its matrix says, or not at all: its part may be gone, its glass broken, or the entry switched off (money that was taken).
 function place(e){const p=e.p,mesh=e.batch.mesh;if(!mesh)return;mesh.setMatrixAt(e.index,activePart(p)&&!e.broken&&!e.off&&!(e.bar&&p.broken)?e.matrix:ZERO);mesh.instanceMatrix.needsUpdate=true}
 function visibility(p){
@@ -552,7 +542,7 @@ function mend(p){
 function setAlive(p,yes,particles=true,collapseCheck=true){
  if(p.alive===yes||p.occupied)return false;p.alive=yes;
  let set=removed.get(p.ch.key);if(!set){set=new Set();removed.set(p.ch.key,set)}
- if(yes){set.delete(p.id);storedDamage--;mend(p)}else{set.add(p.id);storedDamage++;E.crew?.damaged(p.ch.key);if(particles){fragment(p,p.kind==='landmark'?14:p.kind==='tree'?9:6);puff(p.x,p.y,p.z,Math.min(3.7,Math.max(.9,p.w*.68,p.h*.56,p.d*.68)),p.kind==='landmark'?9:4)}}
+ if(yes){set.delete(p.id);storedDamage--;mend(p);physics.sweep(p.bounds)}else{set.add(p.id);storedDamage++;E.crew?.damaged(p.ch.key);if(particles){fragment(p,p.kind==='landmark'?14:p.kind==='tree'?9:6);puff(p.x,p.y,p.z,Math.min(3.7,Math.max(.9,p.w*.68,p.h*.56,p.d*.68)),p.kind==='landmark'?9:4)}}
  if(!set.size)removed.delete(p.ch.key);visibility(p);life.dirty(p.ch);$('damage').textContent=storedDamage;save();
  if(!yes&&p.b&&p.support&&collapseCheck){const b=p.b,broken=b.support.filter(a=>!a.alive).length;if(!b.collapsing&&broken>=Math.ceil(b.support.length*.63)){b.collapsing=true;collapseQueue.push({b,level:b.n,clock:.16});sound('collapse',nearness(b.x,b.z));notify('Structure destabilized · upper floors collapsing!')}}
  return true
@@ -641,18 +631,20 @@ function useTool(){
  weapons.swing=1;const p=target();repair(p?new THREE.Vector3(p.x,p.y,p.z):camera.position,9)
 }
 function findLift(){let hit=null,d=2.3;for(const ch of localChunks())for(const l of ch.lifts){if(Math.abs(l.y-player.y)>.65)continue;let a=Math.hypot(l.x-player.x,l.z-player.z);if(a<d){d=a;hit=l}}return hit}
-function findCar(){let hit=null,d=3.6;if(parkedVehicle&&!vehicle&&Math.abs(player.y-parkedVehicle.y)<1.3){let a=Math.hypot(parkedVehicle.x-player.x,parkedVehicle.z-player.z);if(a<d){d=a;hit=parkedVehicle}}for(const ch of localChunks())for(const p of ch.cars){if(!p.alive||p.occupied||Math.abs(player.y-p.y+p.h/2)>.9)continue;let a=Math.hypot(p.x-player.x,p.z-player.z);if(a<d){d=a;hit=p}}return hit}
+function findCar(){let hit=null,d=3.6;if(parkedVehicle&&!vehicle&&Math.abs(player.y-parkedVehicle.y)<1.3){let a=Math.hypot(parkedVehicle.x-player.x,parkedVehicle.z-player.z);if(a<d){d=a;hit=parkedVehicle}}for(const ch of localChunks())for(const p of ch.cars){if(!p.alive||p.occupied||Math.abs(player.y-p.y+p.h/2)>.9)continue;let a=Math.hypot(p.x-player.x,p.z-player.z);if(a<d){d=a;hit=p}}for(const c of life.cars)if(c.empty&&!c.wreck&&Math.abs(player.y-c.y)<1.3){const a=Math.hypot(c.x-player.x,c.z-player.z);if(a<d){d=a;hit=c}}return hit}
 function makeCarModel(type,color){const g=new THREE.Group();for(const[k,m]of CARMATS){const mat=mats[m].clone();if(k==='light'){mat.onBeforeCompile=mats.vlight.onBeforeCompile;mat.customProgramCacheKey=mats.vlight.customProgramCacheKey}if(k==='paint')mat.color.set(color);const m2=new THREE.Mesh(geo['v_'+type+'_'+k],mat);m2.castShadow=k!=='light';m2.receiveShadow=true;g.add(m2)}
  const beam=new THREE.Mesh(geo.plane,mats.lightpool);beam.position.set(0,.06,-VEHICLES[type].L/2-6);beam.scale.set(7,1,15);beam.renderOrder=2;g.add(beam);scene.add(g);return g}
 const dropModel=m=>{scene.remove(m);m.traverse(o=>{if(o.isMesh&&o.material!==mats.lightpool)o.material.dispose()})};
 // Where a car's wheels are: on the road, or on the ground of the embassy's hill.
 const rideHeight=(x,z,y=1)=>groundAt(x,z,y)+.01;
+// A parked car that is no longer where it was parked: driven away, or knocked away.
+function claim(p,yes){p.occupied=yes;if(yes)claimed.add(p.id);else claimed.delete(p.id);visibility(p);life.dirty(p.ch)}
 function enterCar(p){
  sound('carClose');
- if(p===parkedVehicle){vehicle=p;parkedVehicle=null}else{p.occupied=true;claimed.add(p.id);visibility(p);vehicle={x:p.x,y:rideHeight(p.x,p.z,p.y),z:p.z,yaw:p.angle,pitch:0,speed:0,model:makeCarModel(p.carType,p.carColor),color:p.carColor,type:p.carType};if(parkedVehicle){dropModel(parkedVehicle.model);parkedVehicle=null}save()}
+ if(p===parkedVehicle){vehicle=p;parkedVehicle=null}else{const c=p.empty;if(c){life.cars.splice(life.cars.indexOf(p),1);p={x:p.x,y:p.y,z:p.z,angle:p.yaw,carType:p.type,carColor:c.carColor}}else claim(p,true);vehicle={x:p.x,y:rideHeight(p.x,p.z,p.y),z:p.z,yaw:p.angle,pitch:0,speed:0,model:makeCarModel(p.carType,p.carColor),color:p.carColor,type:p.carType};if(parkedVehicle){dropModel(parkedVehicle.model);parkedVehicle=null}save()}
  vehicle.model.position.set(vehicle.x,vehicle.y,vehicle.z);vehicle.model.rotation.set(vehicle.pitch,vehicle.yaw,0,'YXZ');fly=false;player.x=vehicle.x;player.z=vehicle.z;player.y=vehicle.y;player.yaw=vehicle.yaw;player.vy=0;$('vehicleHelp').textContent='E · EXIT VEHICLE';$('vehicleHud').classList.remove('hidden');$('hotbar').classList.add('hidden');document.body.classList.add('driving');notify('WASD to drive · Space to brake · E to exit')
 }
-function exitCar(){if(!vehicle)return;sound('carOpen');const v=vehicle;let co=Math.cos(v.yaw),si=Math.sin(v.yaw);let x=v.x+co*2.5,z=v.z-si*2.5;if(blocked(x,v.y,z)){x=v.x-co*2.5;z=v.z+si*2.5}if(blocked(x,v.y,z)){x=v.x;z=v.z+3.1}Object.assign(player,{x,z,y:Math.max(-20,groundAt(x,z,v.y)+.005),yaw:v.yaw,vy:0,pitch:0});v.speed=0;parkedVehicle=v;vehicle=null;$('vehicleHud').classList.add('hidden');$('hotbar').classList.remove('hidden');document.body.classList.remove('driving');notify('Exited vehicle')}
+function exitCar(){if(!vehicle)return;physics.free(vehicle);sound('carOpen');const v=vehicle;let co=Math.cos(v.yaw),si=Math.sin(v.yaw);let x=v.x+co*2.5,z=v.z-si*2.5;if(blocked(x,v.y,z)){x=v.x-co*2.5;z=v.z+si*2.5}if(blocked(x,v.y,z)){x=v.x;z=v.z+3.1}Object.assign(player,{x,z,y:Math.max(-20,groundAt(x,z,v.y)+.005),yaw:v.yaw,vy:0,pitch:0});v.speed=0;parkedVehicle=v;vehicle=null;$('vehicleHud').classList.add('hidden');$('hotbar').classList.remove('hidden');document.body.classList.remove('driving');notify('Exited vehicle')}
 let speechTimer=0;
 function hideSpeech(){clearTimeout(speechTimer);$('speech').classList.remove('show')}
 function speak(s,seconds=4.2){$('speechName').textContent=s.name;$('speechWhat').textContent=s.what;$('speechLine').textContent=s.line;$('speechChoices').replaceChildren(...(s.choices||[]).map((c,i)=>{const b=document.createElement('button'),k=document.createElement('kbd');k.textContent=i+1;b.append(k,c);b.onclick=()=>cover.choose(i);return b}));$('speech').classList.add('show');clearTimeout(speechTimer);if(seconds<1e5)speechTimer=setTimeout(hideSpeech,seconds*1000)}
@@ -670,11 +662,11 @@ function restockCars(){const ch=chunks.get(EMBASSY.key);for(const id of[...claim
 function home(){if(vehicle)exitCar();rides.drop();bikes.drop();restockCars();Object.assign(player,spawn,{vy:0,grounded:true});fly=false;lastCenter='';stream();notify('Returned to the embassy')}
 function resetWorld(){
  crew.reset(); collapseQueue.length=0;for(const ch of chunks.values())for(const p of ch.parts)if(!p.alive)setAlive(p,true,false,false);else mend(p);
- weapons.clear();removed.clear();storedDamage=0;$('damage').textContent='0';for(const d of debris)scene.remove(d.m);debris.length=0;for(const d of dust){scene.remove(d.m);d.m.material.dispose()}dust.length=0;for(const ch of chunks.values())for(const b of ch.buildings)b.collapsing=false;
+ weapons.clear();removed.clear();storedDamage=0;$('damage').textContent='0';physics.clear();for(const d of dust){scene.remove(d.m);d.m.material.dispose()}dust.length=0;for(const ch of chunks.values())for(const b of ch.buildings)b.collapsing=false;
  heist.relock();save();notify('World restored')
 }
 function newWorld(){
- if(vehicle)exitCar();if(parkedVehicle){dropModel(parkedVehicle.model);parkedVehicle=null}pursuit.reset();subway.reset();crew.reset();bikes.reset();life.reset();for(const ch of chunks.values())disposeChunk(ch);chunks.clear();layouts.clear();cover.restart();weapons.reset();heist.reset();removed.clear();claimed.clear();visited.clear();discovered.clear();collapseQueue.length=0;for(const d of debris)scene.remove(d.m);debris.length=0;let nextSeed=Number($('worldSeed').value);worldSeed=(Number.isFinite(nextSeed)&&nextSeed!==worldSeed?nextSeed:Math.floor(Math.random()*1e8))|0;$('worldSeed').value=worldSeed;storedDamage=0;home();damageCount();save();notify('Generated a new city with seed '+worldSeed)
+ if(vehicle)exitCar();if(parkedVehicle){dropModel(parkedVehicle.model);parkedVehicle=null}pursuit.reset();subway.reset();crew.reset();bikes.reset();life.reset();for(const ch of chunks.values())disposeChunk(ch);chunks.clear();layouts.clear();cover.restart();weapons.reset();heist.reset();removed.clear();claimed.clear();visited.clear();discovered.clear();collapseQueue.length=0;physics.clear();let nextSeed=Number($('worldSeed').value);worldSeed=(Number.isFinite(nextSeed)&&nextSeed!==worldSeed?nextSeed:Math.floor(Math.random()*1e8))|0;$('worldSeed').value=worldSeed;storedDamage=0;home();damageCount();save();notify('Generated a new city with seed '+worldSeed)
 }
 // The clock runs a minute per second; the sun, sky, shop hours and everybody's routine follow it.
 const clockText=()=>{const m=Math.floor(hour*60)%1440,h=Math.floor(m/60);return(h%12||12)+':'+String(m%60).padStart(2,'0')+(h<12?' AM':' PM')};
@@ -702,10 +694,13 @@ function move(dt){
  const forward=(keys.has('KeyW')?1:0)-(keys.has('KeyS')?1:0)-touch.z,strafe=(keys.has('KeyD')?1:0)-(keys.has('KeyA')?1:0)+touch.x;
  if(vehicle){
   let v=vehicle;let throttle=forward;
+  // After a hard crash the physics engine moves the car until it runs straight again.
+  if(v.wreck){physics.push(v,throttle);v.model.position.setFromMatrixPosition(v.wreck.m);v.model.quaternion.setFromRotationMatrix(v.wreck.m);Object.assign(player,{x:v.x,z:v.z,y:v.y,vy:0,yaw:v.yaw});$('speed').textContent=Math.round(Math.abs(v.speed)*3.6);return}
   if(throttle>0)v.speed=Math.min(31,v.speed+dt*12*throttle);else if(throttle<0)v.speed=Math.max(-10,v.speed+dt*12*throttle);else v.speed*=Math.pow(.38,dt);
   if(keys.has('Space'))v.speed*=Math.pow(.035,dt);
   v.yaw-=strafe*dt*(.9+Math.min(1.1,Math.abs(v.speed)*.055))*Math.sign(v.speed||1);
   let nx=v.x-Math.sin(v.yaw)*v.speed*dt,nz=v.z-Math.cos(v.yaw)*v.speed*dt;
+  if(physics.impact(v,nx,nz))return;
   const bump=life.hit(nx,nz,.95,v.y);if(bump&&Math.abs(v.speed)>1.5)bump.v*=.4;
   // One collision counts once, however long the cars stay in touch.
   v.crash=Math.max(0,(v.crash||0)-dt);if(bump&&Math.abs(v.speed)>6){if(!v.crash)cover.event('crash',v.x,v.z);v.crash=1.5}
@@ -713,7 +708,7 @@ function move(dt){
   const away=bump&&Math.hypot(nx-bump.x,nz-bump.z)>Math.hypot(v.x-bump.x,v.z-bump.z),pushed=bump&&!away&&pursuit.shove(bump,nx-v.x,nz-v.z);if(pushed)v.speed*=Math.pow(.25,dt);
   // On the embassy's hill cars follow the ground, and stop where it is too steep.
   const ny=rideHeight(nx,nz,v.y),run=Math.hypot(nx-v.x,nz-v.z),ax=nx-Math.sin(v.yaw)*Math.sign(v.speed),az=nz-Math.cos(v.yaw)*Math.sign(v.speed),low=valleyRow(coord(nz)),steep=onGrounds(nx,nz)?Math.abs(heightAt(ax,az)-heightAt(nx,nz))>.75:inShaft(ax,az)||low&&(groundAt(ax,az,v.y)-ny>.75||ny<WATER-.2);
-  if((!bump||away||pushed)&&!steep&&!blocked(nx,Math.max(v.y,ny),nz,.89,1.48)){totalDriven+=Math.hypot(nx-v.x,nz-v.z);v.x=nx;v.z=nz;v.y+=(ny-v.y)*Math.min(1,.12+run*1.5)}else v.speed*=-.22;
+  if((!bump||away||pushed)&&!steep&&!blocked(nx,Math.max(v.y,ny),nz,.89,1.48)){totalDriven+=Math.hypot(nx-v.x,nz-v.z);v.x=nx;v.z=nz;v.y+=(ny-v.y)*Math.min(1,.12+run*1.5)}else if(bump||steep||!physics.wall(v))v.speed*=-.22;
   {const s=Math.sin(v.yaw)*1.4,c=Math.cos(v.yaw)*1.4,t=Math.atan2(rideHeight(v.x-s,v.z-c,v.y)-rideHeight(v.x+s,v.z+c,v.y),2.8);v.pitch+=(t-v.pitch)*Math.min(1,dt*10)}
   v.model.position.set(v.x,v.y,v.z);v.model.rotation.set(v.pitch,v.yaw,0,'YXZ');Object.assign(player,{x:v.x,z:v.z,y:v.y,vy:0,yaw:v.yaw});$('speed').textContent=Math.round(Math.abs(v.speed)*3.6);return
  }
@@ -748,7 +743,6 @@ function updateCamera(dt){
 }
 function updateEffects(dt){
  collapseUpdate(dt);
- for(let i=debris.length-1;i>=0;i--){let d=debris[i];d.age+=dt;if(d.age>26||Math.hypot(d.m.position.x-player.x,d.m.position.z-player.z)>105){scene.remove(d.m);debris.splice(i,1);continue}if(d.rest)continue;let m=d.m,old=m.position.y;d.v.y-=15.5*dt;m.position.addScaledVector(d.v,dt);m.rotation.x+=d.spin.x*dt;m.rotation.y+=d.spin.y*dt;m.rotation.z+=d.spin.z*dt;let f=floorAt(m.position.x,m.position.z,m.position.y,old)+d.r;if(m.position.y<f&&d.v.y<0){m.position.y=f;d.v.y*=-.23;d.v.x*=.60;d.v.z*=.60;d.spin.multiplyScalar(.57);if(Math.abs(d.v.y)<.4&&Math.hypot(d.v.x,d.v.z)<.38)d.rest=true}}
  for(let i=dust.length-1;i>=0;i--){let p=dust[i];p.age+=dt;if(p.age>p.life){scene.remove(p.m);p.m.material.dispose();dust.splice(i,1);continue}p.m.position.addScaledVector(p.v,dt);p.m.scale.setScalar(p.size*(1+p.age*1.3));p.m.material.opacity=.66*(1-p.age/p.life)}
  for(let i=rings.length-1;i>=0;i--){let p=rings[i];p.age+=dt;p.m.scale.setScalar(.5+p.age*12);p.m.material.opacity=Math.max(0,.82-p.age*1.28);if(p.age>.7){scene.remove(p.m);p.m.geometry.dispose();p.m.material.dispose();rings.splice(i,1)}}
 }
@@ -857,7 +851,7 @@ let frame=0,last=performance.now(),smoothed=.02,lastLight='';
 function animate(now){
  requestAnimationFrame(animate);let elapsed=(now-last)/1000,dt=Math.min(.35,elapsed);last=now;smoothed=smoothed*.94+elapsed*.06;
  if(quality==='auto'&&frame>30&&frame%40===0&&smoothed>.024&&renderer.getPixelRatio()>.73){renderer.setPixelRatio(Math.max(.70,renderer.getPixelRatio()*.83));renderer.setSize(innerWidth,innerHeight)}
- if(!paused&&started)subway.update(dt);let steps=Math.max(1,Math.ceil(dt/.036));for(let i=0;i<steps;i++)move(dt/steps);stream();updateCamera(dt);updateEffects(dt);updateRain(dt);
+ if(!paused&&started){subway.update(dt);physics.update(Math.min(dt,.1))}let steps=Math.max(1,Math.ceil(dt/.036));for(let i=0;i<steps;i++)move(dt/steps);stream();updateCamera(dt);updateEffects(dt);updateRain(dt);
  if(tool===MACHINEGUN&&!paused&&(keys.has('Fire')||keys.has('KeyF')))useTool();
  weapons.update(paused?0:Math.min(dt,.1),tool,started&&!paused&&!vehicle&&!bikes.on);
  if(frame%7===0){mapUpdate();hintUpdate()}
@@ -874,13 +868,13 @@ function animate(now){
  atmosphere.sky.position.copy(camera.position);U.time.value=(now/1000)%3600;mats.water.normalMap.offset.set((now/9000)%1,(now/13000)%1);post.render(scene,camera,exposure,now/1000);frame++
 }
 // Everything the feature modules need from the engine.
-const E={groundAt,planter,bench,
+const E={groundAt,claim:(p,yes)=>claim(p,yes),planter,bench,floorAt:(...a)=>floorAt(...a),nearness:(x,z)=>nearness(x,z),jolt(k){if(!weapons.calm)weapons.shake=Math.max(weapons.shake,k)},
  // Blocks that are not part of the city: the subway's stations, tunnels and trains.
  newSet:key=>({key,detail:false,l:null,r:rand(7),group:new THREE.Group(),batches:new Map(),sub:[],parts:[],colliders:[],floors:[],buildings:[],cars:[],lifts:[],signs:[],spots:[],lights:[],signals:[],smoke:[],doors:[],ns:'',nsCount:0,nav:null}),finishSet:s=>buildMeshes(s,s.batches,s.group,false),dropSet(s){scene.remove(s.group);for(const b of s.batches.values())b.mesh.dispose();for(const m of s.signs){m.geometry.dispose();m.material.dispose()}},renderer,slabAbove:(b,f)=>b.parts.find(p=>p.kind==='slab'&&p.level===f+1)||null,scene,camera,mats,geo,CARMATS,CELL,chunks,player,hash,rand,shape,box,part,floor,collider,sign,addLight,hangDoor,tree,lamp,traffic,car,bollard:(...a)=>bollard(E,...a),hitGround,activePart,dustTexture,sound,getVehicle:()=>vehicle,getParked:()=>parkedVehicle,lowQuality:()=>quality==='low',insideBuilding,chunkAt:(x,z)=>chunks.get(chunkKey(coord(x),coord(z))),blocked:(x,y,z,r)=>blocked(x,y,z,r,EYE,false),clear:clearLine,localChunks,rayAABB,doorShut,floorAt,setAlive,mend,forget,removed,overlap,breakPane,nearness,puff,fragment,ring:pulseRingAt,notify,save,place,openAir,showSafe,showStore,selectTool};
 // Straight line of sight between two points. Colliders and shut wooden doors stop it; panes of glass have none of their own.
 const sightO=new THREE.Vector3(),sightD=new THREE.Vector3();
 function clearLine(ax,ay,az,bx,by,bz){sightO.set(ax,ay,az);sightD.set(bx-ax,by-ay,bz-az);const l=sightD.length();if(l<.4)return true;if(!seeThrough(ax,ay,az,bx,by,bz))return false;sightD.divideScalar(l);for(const ch of localChunks((ax+bx)/2,(az+bz)/2)){for(const c of ch.colliders)if(activePart(c.p)&&!(c.door&&!doorShut(c.door))){const t=rayAABB(c,sightO,sightD,l-.25);if(t!==null&&t>.12)return false}for(const o of ch.doors)if(o.house&&o.t<.25&&activePart(o.p)&&rayAABB(o.p.bounds,sightO,sightD,l-.25)!==null)return false}return true}
-const rides=E.rides=new Rides(E),bikes=E.bikes=new Bikes(E),estate=new Estate(E),life=new Life(E),valley=E.valley=new Valley(E);
+const physics=E.physics=new Physics(E),rides=E.rides=new Rides(E),bikes=E.bikes=new Bikes(E),estate=new Estate(E),life=new Life(E),valley=E.valley=new Valley(E);
 const cover=new Infiltration({player,home:plaza,notify,speak,hideSpeech,sound,isOpen:u=>isOpen(u,hour),people:()=>life.people,protected:()=>onGrounds(player.x,player.z,CELL),describe:p=>life.describe(p),land(){fly=false},
  cameras:()=>heist.watching(),patrols:()=>pursuit.watching()+(rides.searched?1:0),money:()=>heist.wallet,
  state:()=>({vehicle,riding:!!rides.on,guilty:heist.guilty,building:insideBuilding(),tool:tool!==FISTS&&!vehicle&&!bikes.on,moving:['KeyW','KeyA','KeyS','KeyD'].some(k=>keys.has(k))||Math.abs(touch.x)+Math.abs(touch.z)>.1,running:!vehicle&&!rides.on&&!bikes.on&&(keys.has('ShiftLeft')||keys.has('ShiftRight'))&&['KeyW','KeyA','KeyS','KeyD'].some(k=>keys.has(k))}),
@@ -903,4 +897,4 @@ try{lastCenter=chunkKey(coord(player.x),coord(player.z));currentChunk=layout(coo
 window.imposter={get seed(){return worldSeed},get position(){return {...player}},get loadedBlocks(){return chunks.size},get explored(){return visited.size},get removed(){return storedDamage},get pending(){return pendingChunks.length},get people(){return life.people.length},get traffic(){return life.cars.length},get time(){return clockText()}};
 document.body.classList.toggle('story',cover.story);cover.render();
 // Testing hooks: only with #dev in the address.
-if(location.hash==='#dev')window.dev={bikes,rides,crew,subway,valley,groundAt,floorAt,blocked,estate,heightAt,home,store,pursuit,heist,openAir,cover,weapons,recorded,sound,createChunk,disposeChunk,furnishFloor,setAlive,useTool,selectTool,interact,post,sun,lampPool,life,chunks,player,renderer,mats,layout,scene,camera,E,roomsUpdate,go(x,z,yaw=0,y=.16,pitch=0){Object.assign(player,{x,z,y,yaw,pitch,vy:0});lastCenter='';stream();while(pendingChunks.length&&pendingChunks[0].d<=1.5){const n=pendingChunks.shift(),o=chunks.get(n.k);if(o)disposeChunk(o);chunks.set(n.k,createChunk(n.ix,n.iz,n.detail))}roomsUpdate(0,true)},time(h){hour=h;setTime();for(const ch of chunks.values())for(const r of ch.sub)r.check=0},rain:setWeather,fly(v){fly=v},enter:()=>{const c=findCar();if(c)enterCar(c);return !!c},keys};
+if(location.hash==='#dev')window.dev={physics,bikes,rides,crew,subway,valley,groundAt,floorAt,blocked,estate,heightAt,home,store,pursuit,heist,openAir,cover,weapons,recorded,sound,createChunk,disposeChunk,furnishFloor,setAlive,useTool,selectTool,interact,post,sun,lampPool,life,chunks,player,renderer,mats,layout,scene,camera,E,roomsUpdate,go(x,z,yaw=0,y=.16,pitch=0){Object.assign(player,{x,z,y,yaw,pitch,vy:0});lastCenter='';stream();while(pendingChunks.length&&pendingChunks[0].d<=1.5){const n=pendingChunks.shift(),o=chunks.get(n.k);if(o)disposeChunk(o);chunks.set(n.k,createChunk(n.ix,n.iz,n.detail))}roomsUpdate(0,true)},time(h){hour=h;setTime();for(const ch of chunks.values())for(const r of ch.sub)r.check=0},rain:setWeather,fly(v){fly=v},enter:()=>{const c=findCar();if(c)enterCar(c);return !!c},keys};

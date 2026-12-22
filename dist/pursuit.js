@@ -4,6 +4,7 @@ import { VEHICLES } from './models.js';
 import { toCar, fromCar } from './nav.js';
 import { onGrounds, gatePost, around } from './estate.js';
 import { street, valleyRow } from './ground.js';
+import { CRASH } from './physics.js';
 import * as THREE from './three.module.min.js';
 
 export const MAX_HEALTH = 100, REST = 5, HEAL = 8; // seconds without harm before health returns, and how much returns per second
@@ -104,7 +105,7 @@ export class Pursuit {
         const fx = -Math.sin(c.yaw), fz = -Math.cos(c.yaw), x = c.x + fx * c.v * dt, z = c.z + fz * c.v * dt, nose = [-.8, 0, .8].map(u => fromCar({ x, z, yaw: c.yaw }, u, (c.v < 0 ? 1 : -1) * c.L / 2)), into = o => nose.some(([a, b]) => { const [u, v] = toCar(o, a, b); return Math.abs(u) < o.W / 2 + .05 && Math.abs(v) < o.L / 2 + .05 });
         c.bump = Math.max(0, c.bump - dt); let wall = false;
         if (own && into(own)) { // the player's car, with or without the player in it
-            const along = veh ? -(Math.sin(veh.yaw) * fx + Math.cos(veh.yaw) * fz) * veh.speed : 0, hit = c.v - along; if (veh && hit > 2 && c.bump <= 0) { c.bump = 1; veh.speed += hit * .35 * Math.sign(-(Math.sin(veh.yaw) * fx + Math.cos(veh.yaw) * fz)); E.sound('punch', 1.4); this.hurt(Math.min(14, 2 + hit * .8), 'ram') } c.v = Math.min(c.v, Math.max(0, along - 1)); if (!veh) c.stuck += dt
+            const along = veh ? -(Math.sin(veh.yaw) * fx + Math.cos(veh.yaw) * fz) * veh.speed : 0, hit = c.v - along; if (veh && hit > 2 && c.bump <= 0) { c.bump = 1; veh.speed += hit * .35 * Math.sign(-(Math.sin(veh.yaw) * fx + Math.cos(veh.yaw) * fz)); E.sound('punch', 1.4); this.hurt(Math.min(14, 2 + hit * .8), 'ram'); if (hit > CRASH && E.physics.ready) { E.physics.crash(c, veh, null, hit); return } } c.v = Math.min(c.v, Math.max(0, along - 1)); if (!veh) c.stuck += dt
         } else if (wall = E.blocked(x, (c.y || 0) + .045, z, .9)) { c.v = 0; c.stuck += dt }
         // Other cars stop them for a moment; after that they squeeze past.
         else if (c.stuck < 1.2 && E.life.cars.some(o => o !== c && Math.hypot(o.x - x, o.z - z) < 9 && into(o))) { c.v *= .4; c.stuck += dt }
@@ -163,7 +164,7 @@ export class Pursuit {
         const chasing = this.chasing, claims = chasing ? this.mount() : () => 0;
         for (const c of this.units.slice()) {
             const d = Math.hypot(c.x - pl.x, c.z - pl.z); if (!chasing) { c.siren = false; if (c.crew.length) c.leaving = true }
-            if (c.crew.length) { c.hold += dt; if (c.hold < 4 && claims(c)) continue; this.drive(c, Math.min(dt, .05)) } else c.v = 0;
+            if (c.wreck) continue; if (c.crew.length) { c.hold += dt; if (c.hold < 4 && claims(c)) continue; this.drive(c, Math.min(dt, .05)) } else c.v = 0;
             if ((c.leaving || c.siren && !c.crew.length && !claims(c)) && d > 45 && !E.life.inView({ x: c.x, y: 0, z: c.z })) this.remove(c)
         }
         if (chasing) this.guns(dt);

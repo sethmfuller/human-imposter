@@ -197,7 +197,7 @@ export class Weapons {
         let n = 0; for (const p of E.life.people.slice()) if (p.state !== 'down' && Math.hypot(p.x - q.x, p.y + .9 - q.y, p.z - q.z) < r) { E.life.down(p, q.x, q.z, 4); n++ }
         for (const v of E.life.cars.slice()) if (Math.hypot(v.x - q.x, v.z - q.z) < r * .75 && q.y - (v.y || 0) < 4 && q.y - (v.y || 0) > -2) { E.life.cars.splice(E.life.cars.indexOf(v), 1); E.fragment({ x: v.x, y: (v.y || 0) + .8, z: v.z, w: v.W, h: 1.3, d: v.L, color: v.color.getHex() }, 12); E.puff(v.x, (v.y || 0) + 1, v.z, 3, 5) }
         // The player may have driven far enough for the block to unload. Its damage waits until it is loaded again.
-        const cut = E.chunkAt(q.x, q.z)?.detail ? this.wreck(q, r) : (this.late.push({ q, r }), 0);
+        const cut = E.chunkAt(q.x, q.z)?.detail ? this.wreck(q, r) : (this.late.push({ q, r }), 0); E.physics.blast(q, r);
         E.cover.event('destroy', q.x, q.z); E.life.scare(q.x, q.z, 34); E.notify(cut || n ? [cut && cut + ' pieces destroyed', n && n + (n === 1 ? ' resident' : ' residents') + ' out cold'].filter(Boolean).join(' · ') : what)
     }
     // Money survives a blast, so a vault can be blown open. In the subway the ground keeps a blast from the city above.
