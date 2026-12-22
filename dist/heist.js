@@ -20,7 +20,10 @@ export class Wallet{
  // Takes up to n out of the safe; returns how much that was.
  withdraw(n){const k=Math.min(n,this.safe);this.safe-=k;this.cash+=k;return k}
  // Being caught costs what the player carries, never what is in the safe.
- lose(){const n=this.cash;this.cash=0;return n}
+ // keep: the part a good lawyer gets back.
+ lose(keep=0){const n=Math.ceil(this.cash*(1-keep));this.cash-=n;return n}
+ // Bills of the embassy are paid from the safe first.
+ settle(n){if(n>this.cash+this.safe)return false;const k=Math.min(n,this.safe);this.safe-=k;this.cash-=n-k;return true}
 }
 
 // ---------- Hinged steel doors ----------
@@ -159,7 +162,7 @@ export class Heist{
  get guilty(){if(this.crack)return true;for(const V of this.banks())if(this.at(V)?.inside)return true;return false}
  ring(V){if(this.alarm)return;this.alarm={x:V.b.x,z:V.b.z,t:0,next:0,called:false};this.E.notify(this.E.cover.story?'BANK ALARM! Wardens arrive in '+WARNING+' seconds.':'The bank alarm is ringing')}
  // Caught: returns what was lost.
- caught(){this.crack=null;this.alarm=null;const n=this.wallet.lose();this.saveMoney();return n}
+ caught(){this.crack=null;this.alarm=null;const n=this.wallet.lose(this.E.cover.me.up.includes('lawyer')?.5:0);this.saveMoney();return n}
  // Restore world locks the vaults again but does not refill them. A new city has new banks. The safe keeps its money either way.
  relock(){this.crack=this.alarm=null;for(const r of this.vaults.values())r.open=false;for(const V of this.banks()){V.leaf.open=false;V.leaf.t=V.leaf.w=0;swing(this.E,V.leaf);V.hole=this.holed(V)}}
  reset(){this.crack=this.alarm=null;this.vaults.clear()}

@@ -26,6 +26,8 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/audio.js`: `Sounds`, the recorded effects and background loops, with their volumes, and `Motor`, the recorded engine and tires of the player's car, whose pitch follows the speed. `sound()` in `game.js` plays these and falls back to its generated cues. Files are cut from the raw library (`assets/sounds/`, not in git) by `tools/pack_sounds.py`; the safe, bullets on metal and the bursting tire are computed by `tools/make_sounds.py`, which needs no library.
 - `dist/music.js`: the score, computed and synthesised here, so there are no recordings to license. `mix()`, `chordAt()` and `score()` (pure: which parts are heard at a suspicion, and what starts at each sixteenth) and `Music`. It falls silent in a chase, which has its own loop in `ambient()`.
 - `dist/photo.js`: photo mode (P). `review()` and `keep()` (pure) and `Photos` (who is in the picture, taking it, the notebook's pages). Pictures are saved under `human-imposter-photos-v1`. While it is open, `body.photo` hides the interface and tools do nothing; anything a picture shows counts as recorded (`Infiltration.noted()`).
+- `dist/disguise.js`: what the player pretends to be (pure): `OUTFITS`, `excused()`, `Disguise` (clothes, forged papers, envelopes, improvements of the embassy) and `gossip()`.
+- `dist/hide.js`: hiding places. `rounds()` (pure) and `Hide` (climbing in, wardens looking inside).
 - `dist/embassy.js`: the player's hub, a hand-made building that is the same in every world. Tables for walls, rooms, furniture, shells and pavilions.
 - `dist/cityhall.js`: City Hall on block 0,1, hand-made and the same in every world. Tables for walls, rooms, furniture, places to be, council sessions and the mayor's places; `Clock` turns the hands on the tower.
 - `dist/address.js`: the mayor's daily speech. `SPEECHES`, `moment()` and `assembling()` (pure) and `Address` (lectern, crowd, applause, subtitles, bell).
@@ -147,6 +149,14 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - A chase starts with `SQUAD` wardens on foot and one car; more come every `WAVE` seconds, up to `MAX_HUNTERS`.
 - Story progress is saved under `human-imposter-story-v1`, separately from the world.
 - Free roam (`mode: 'free'`) turns all of this off and allows flight.
+
+### Disguises, gossip and hiding
+- An outfit in `OUTFITS` excuses offences (`excuses`), if need be only in some buildings (`uses`). `Infiltration.update()` passes its list through `excused()`. A gun in the hands is never excused.
+- Uniforms come off people who lie down (`from`: their roles) or from a clothing store. Colleagues (`asks`) come up with a question from `quiz`; the first option is right. A wrong answer blows the uniform for a while (`me.blown`; use `me.as`, not `me.worn`, to ask what people believe).
+- What witnesses saw is in `p.knows`, with the clothes the player wore; `gossip()` spreads it. Whoever knows and sees the same clothes causes the offence `known`. Changing clothes unseen shakes it off. A new kind of deed needs a line in `DEEDS`.
+- Clothes are saved under `human-imposter-disguise-v1`, separately from the world. Being caught costs the uniform, unless the embassy has a tailor.
+- Goods in `store.js` have a `shop` (`clothes`, `embassy` for the improvements at the safe; none is the weapons store). Improvements are paid from the safe first (`Wallet.settle()`).
+- `hide.on` is the part the player is in. `rides.hidden()` and `rides.target` ask `Hide`, so everything that asks them works for hiding too. Anything that moves the player elsewhere must call `hide.leave()`.
 
 ### Health, police cars and gunfire
 - `Pursuit.hurt(n, why)` is the only way the player loses health. At zero it calls `die()` in `game.js`, whose texts are in `DEATHS`; being caught and dying both end in `wakeUp()`. Health is not saved. It works in free roam too, where dying costs no money.
