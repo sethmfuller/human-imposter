@@ -1,0 +1,109 @@
+// Bicycles: the ones in the racks, the one the player rides, and the residents who ride theirs round the block.
+// pedal(), steer(), lap() and legs() are pure and tested in tests/. Bikes connects them to the running game through E, the engine helpers from game.js.
+import * as THREE from './three.module.min.js';
+import {bikeGeometry} from './models.js';
+import {valleyRow} from './ground.js';
+import {onGrounds} from './estate.js';
+
+export const TOP=9.5,SPRINT=13;       // m/s; wardens run at 7 and police cars do 26, but only on roads
+export const WHEEL=.34,CRANK=.165,GEAR=2.6; // metres; wheel turns for one turn of the pedals
+const SADDLE=.86,BACK=.24;            // height the rider sits at, and how far behind the middle of the bike
+const LANE=23.75,BEND=3,SIDE=2*(LANE-BEND),ARC=BEND*Math.PI/2; // cyclists keep between the parked cars and the traffic
+const REACH=1.9,MAX=6,PAUSE=2.6,LOOSE=10;
+const angle=a=>Math.atan2(Math.sin(a),Math.cos(a)),rnd=(a,b)=>a+Math.random()*(b-a),$=id=>document.getElementById(id);
+
+// Speed after dt seconds. forward: 1 pedals, -1 brakes and then rolls slowly back.
+export function pedal(v,forward,sprint,dt){
+ const top=sprint?SPRINT:TOP;if(forward>0)return v<top?Math.min(top,v+(v<0?9:5.2*(1-v/(top*1.25)))*forward*dt):Math.max(top,v-3*dt);
+ if(forward<0)return v>0?Math.max(0,v+11*forward*dt):Math.max(-1.6,v+3*forward*dt);
+ return v>0?Math.max(0,v-(.5+v*.12)*dt):Math.min(0,v+4*dt)
+}
+// How fast the bike turns, in radians a second: sharply when slow, in wide curves when fast. Standing still, the rider puts a foot down and turns it on the spot.
+export const steer=v=>Math.abs(v)<.8?1.3:Math.sign(v)*Math.min(2.3,Math.abs(v)*1.1)/(1+Math.max(0,Math.abs(v)-3)*.09);
+export const LAP=4*(SIDE+ARC);
+// A place s metres along the way round a block, from its middle, and the direction there (as a car's yaw).
+// Clockwise on the map, on the side of the road next to the block, so nobody ever has to cross traffic.
+export function lap(s){
+ s=((s%LAP)+LAP)%LAP;const k=Math.floor(s/(SIDE+ARC)),t=s-k*(SIDE+ARC),h=LANE-BEND;let x,z,a;
+ if(t<SIDE){x=LANE;z=-h+t;a=0}else{a=(t-SIDE)/BEND;x=h+Math.cos(a)*BEND;z=h+Math.sin(a)*BEND}
+ for(let i=0;i<k;i++)[x,z]=[-z,x];return{x,z,yaw:Math.PI-a-k*Math.PI/2}
+}
+// Hip and knee angles that put a foot on its pedal. a: angle of the crank. The hip is .68 above the axle of the pedals and .18 behind it.
+export function legs(a){const f=.18+Math.sin(a)*CRANK,h=.60-Math.cos(a)*CRANK,A=.44,B=.42,d=Math.min(A+B-.005,Math.hypot(f,h)),c=v=>Math.acos(Math.max(-1,Math.min(1,v)));return{hip:Math.atan2(f,h)+c((A*A+d*d-B*B)/(2*A*d)),knee:Math.PI-c((A*A+B*B-d*d)/(2*A*B))}}
+
+export class Bikes{
+ constructor(E){
+  this.E=E;this.on=null;this.loose=[];this.taken=new Set();this.riders=[];this.slow=0;this.stop=rnd(20,40);this.halt=0;this.count=0;this.crash=0;
+  const G=bikeGeometry(),mk=(g,m,n=48)=>{const q=new THREE.InstancedMesh(g,m,n);q.instanceMatrix.setUsage(THREE.DynamicDrawUsage);q.setColorAt(0,new THREE.Color(1,1,1));q.count=0;q.frustumCulled=false;q.castShadow=false;q.receiveShadow=true;E.scene.add(q);return q};
+  const trim=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.45,metalness:.35});
+  this.paint=mk(G.paint,new THREE.MeshStandardMaterial({roughness:.35,metalness:.25}));this.trim=mk(G.trim,trim);this.front=mk(G.front,trim);this.wheel=mk(G.wheel,trim,96);this.crank=mk(G.crank,trim);
+  this.a=new THREE.Matrix4();this.b=new THREE.Matrix4();this.l=new THREE.Matrix4();this.e=new THREE.Euler();this.o=new THREE.Object3D()
+ }
+ // ---------- The player ----------
+ near(){
+  const E=this.E,pl=E.player;if(this.on||E.getVehicle()||E.rides.on)return null;let best=null,min=REACH;const offer=(x,y,z,o)=>{const d=Math.hypot(x-pl.x,z-pl.z);if(d<min&&Math.abs(y-pl.y)<1){min=d;best=o}};
+  for(const b of this.loose)offer(b.x,b.y,b.z,{loose:b});for(const ch of E.localChunks())for(const b of ch.bikes||[])if(!b.gone&&E.activePart(b.p))offer(b.x,.16,b.z,{rack:b});return best
+ }
+ hint(){const n=this.near();return n?n.rack?'E · Take this bike':'E · Ride this bike':null}
+ interact(){
+  if(this.on){this.leave();return true}const n=this.near();if(!n)return false;const E=this.E,pl=E.player;let b;
+  if(n.rack){const r=n.rack;this.take(r);b={x:pl.x,z:pl.z,yaw:pl.yaw,color:r.color};E.cover.event('bike',pl.x,pl.z)}else{b=n.loose;this.loose.splice(this.loose.indexOf(b),1)}
+  // Never start facing a wall or the rack.
+  const room=a=>[.7,1.4].every(d=>!E.blocked(b.x-Math.sin(a)*d,pl.y,b.z-Math.cos(a)*d,.28));b.yaw=[0,Math.PI,Math.PI/2,-Math.PI/2].map(a=>b.yaw+a).find(room)??b.yaw;
+  this.on={yaw:b.yaw,v:0,turn:0,lean:0,spin:0,crank:0,color:b.color};Object.assign(pl,{x:b.x,z:b.z,yaw:b.yaw,pitch:0,kx:0,kz:0});this.rider||=this.figure();
+  E.sound('step');$('vehicleHelp').textContent='E · GET OFF   F · RING THE BELL';$('vehicleHud').classList.remove('hidden');$('hotbar').classList.add('hidden');document.body.classList.add('driving','cycling');E.notify('W to pedal · S to brake · Shift to go faster');return true
+ }
+ take(r){r.gone=true;this.taken.add(r.id);for(const e of r.e){e.off=true;this.E.place(e)}}
+ // The player, seen from outside for once: a long coat, a hat, and the mask.
+ figure(){const L=this.E.life,p=L.person({role:'Concierge',staff:true}),C=h=>new THREE.Color(h);L.people.splice(L.people.indexOf(p),1);return Object.assign(p,{plain:false,six:false,kid:false,kind:0,scale:1,wide:1,female:false,skirt:null,tail:false,bag:null,style:null,hat:C(0x2b2622),coat:C(0x4a4438),top:C(0x4a4438),sleeve:C(0x4a4438),bottom:C(0x23282f),shin:C(0x23282f),shoe:C(0x1d1a18),over:null,state:'act',act:'cycle',spot:{h:SADDLE},talk:0,crank:0,name:'You'})}
+ leave(){const b=this.on;if(!b)return;const E=this.E,pl=E.player;this.drop();const s=Math.sin(b.yaw),c=Math.cos(b.yaw);for(const k of[-.75,.75]){const x=pl.x+c*k,z=pl.z-s*k;if(!E.blocked(x,pl.y,z,.3)){pl.x=x;pl.z=z;break}}pl.yaw=b.yaw;pl.pitch=0}
+ // Leaves the bike where the player is, without moving them.
+ drop(){const b=this.on;if(!b)return;const pl=this.E.player;this.on=null;this.lay(pl.x,this.E.floorAt(pl.x,pl.z,pl.y,pl.y),pl.z,b.yaw,b.color);$('vehicleHud').classList.add('hidden');$('hotbar').classList.remove('hidden');document.body.classList.remove('driving','cycling')}
+ lay(x,y,z,yaw,color,fallen=false){this.loose.push({x,y,z,yaw,color,fallen});if(this.loose.length>LOOSE)this.loose.shift()}
+ bell(p=null){const E=this.E,k=p?E.nearness(p.x,p.z):1;if(!p&&this.rung>0)return;if(!p)this.rung=.35;E.sound('bell',k);if(!p)for(const q of E.life.people)if(q.dist<7&&q.state==='act'&&q.talk<=0&&!q.warden)q.yaw=Math.atan2(E.player.x-q.x,E.player.z-q.z)}
+ // How far the bike wants to move in this step. game.js then moves it like somebody on foot, so walls, kerbs and stairs work.
+ push(dt,forward,strafe,sprint){
+  const b=this.on,pl=this.E.player,was=b.yaw;b.v=pedal(b.v,Math.max(-1,Math.min(1,forward)),sprint,dt);const w=-strafe*steer(b.v);b.yaw+=w*dt;b.turn+=(-strafe*.5/(1+Math.abs(b.v)*.18)-b.turn)*Math.min(1,dt*8);b.lean+=(Math.max(-.32,Math.min(.32,w*b.v*.036))-b.lean)*Math.min(1,dt*6);
+  pl.yaw+=b.yaw-was;if(Math.abs(b.v)>1.2)pl.yaw+=angle(b.yaw-pl.yaw)*Math.min(1,dt*1.6);return[-Math.sin(b.yaw)*b.v*dt,-Math.cos(b.yaw)*b.v*dt]
+ }
+ // After the step: x and z are where it started. Running into something takes the speed away.
+ moved(x,z,dt){
+  const b=this.on,E=this.E,pl=E.player,l=((pl.x-x)*-Math.sin(b.yaw)+(pl.z-z)*-Math.cos(b.yaw))/Math.max(dt,1e-4);if(Math.abs(l)<Math.abs(b.v)*.6-.2){if(b.v>5){E.sound('punch',.7);b.v=-1.2}else b.v=l}
+  const d=b.v*dt;b.spin-=d/WHEEL;if(b.v>.3)b.crank+=d/WHEEL/GEAR;
+  if(b.v>3.5&&this.crash<=0)for(const p of E.life.people)if(p.dist<1.3&&p.state!=='down'&&Math.abs(p.y-pl.y)<1&&Math.hypot(p.x-pl.x+Math.sin(b.yaw)*.6,p.z-pl.z+Math.cos(b.yaw)*.6)<.75){this.crash=1.5;b.v*=.25;E.sound('punch');E.cover.event('crash',p.x,p.z);E.notify('You rode into '+p.name);break}
+ }
+ // ---------- Residents ----------
+ // They ride round and round one block. Every so often all of them stop at once and look up, because they have seen it done.
+ cycle(p,dt){
+  const B=p.bike,l=p.ch.l,E=this.E,pl=E.player;let v=B.cruise;if(B.hurry>0){B.hurry-=dt;v=9}if(p.talk>0||this.halt>0&&!(B.hurry>0))v=0;
+  const f=lap(B.s+3.4),fx=l.x+f.x,fz=l.z+f.z,near=(x,z,r)=>Math.hypot(x-fx,z-fz)<r;B.held=0;
+  if(near(pl.x,pl.z,2)&&pl.y<1||E.life.cars.some(c=>!c.y&&near(c.x,c.z,c.L*.5+.3)&&Math.abs(angle(c.yaw-f.yaw))>.3)||E.life.people.some(q=>q!==p&&q.y<.5&&q.state!=='down'&&near(q.x,q.z,1.3))){v=0;B.held=1;if((B.ring-=dt)<=0){B.ring=rnd(1.5,3);this.bell(p)}}
+  B.v+=Math.max(-6*dt,Math.min(2.4*dt,v-B.v));B.s+=B.v*dt;B.spin-=B.v*dt/WHEEL;p.crank+=B.v*dt/WHEEL/GEAR;const q=lap(B.s),was=B.yaw;B.yaw=q.yaw;B.lean+=((dt>0?angle(q.yaw-was)/dt:0)*B.v*.04-B.lean)*Math.min(1,dt*6);
+  p.x=l.x+q.x+Math.sin(q.yaw)*BACK;p.z=l.z+q.z+Math.cos(q.yaw)*BACK;p.y=.035;p.yaw=q.yaw+Math.PI;p.roll=-B.lean;if((B.bird-=dt)<=0){B.bird=rnd(6,14);this.bell(p)}
+ }
+ spawn(){
+  const E=this.E,pl=E.player,L=[...E.chunks.values()].filter(c=>c.detail&&!c.l.estate&&!c.l.valley&&!valleyRow(c.iz-1)&&!valleyRow(c.iz+1)&&!onGrounds(c.l.x,c.l.z,E.CELL,30)&&!this.riders.some(p=>p.ch===c&&!p.dead));if(!L.length)return;const ch=L[Math.floor(Math.random()*L.length)],s=Math.random()*LAP,q=lap(s),x=ch.l.x+q.x,z=ch.l.z+q.z;
+  if(Math.hypot(x-pl.x,z-pl.z)<24||E.life.inView({x,y:0,z})||E.life.hit(x,z,1.5))return;const p=E.life.person({six:0});Object.assign(p,{ch,x,y:.035,z,yaw:q.yaw+Math.PI,state:'act',act:'cycle',until:1e9,spot:{h:SADDLE,used:p},scale:1,bag:null,crank:rnd(0,6),dist:99,bike:{s,v:4,cruise:rnd(4.2,5.8),yaw:q.yaw,lean:0,spin:0,ring:0,bird:rnd(2,9),color:new THREE.Color([0xb0302a,0x2a6aa0,0xe0a81e,0x5a8a4a,0xe8e4da][Math.floor(Math.random()*5)])}});this.riders.push(p)
+ }
+ update(dt){
+  const E=this.E,pl=E.player;this.rung=Math.max(0,(this.rung||0)-dt);this.crash=Math.max(0,this.crash-dt);
+  if(this.halt>0)this.halt-=dt;else if((this.stop-=dt)<=0){this.stop=rnd(25,45);this.halt=PAUSE}
+  for(const p of this.riders)if(p.state==='down'&&p.bike){const B=p.bike,q=lap(B.s);p.roll=0;this.lay(p.ch.l.x+q.x,.035,p.ch.l.z+q.z,B.yaw,B.color,true);p.bike=null}
+  if((this.slow-=dt)<=0){this.slow=.6;this.riders=this.riders.filter(p=>!p.dead&&p.bike);const h=E.life.hour,n=h>7&&h<20&&!E.life.rain?MAX:h>6&&h<23?2:0;if(this.riders.length<n)this.spawn();this.loose=this.loose.filter(b=>Math.hypot(b.x-pl.x,b.z-pl.z)<130)}
+  const b=this.on,r=this.rider;if(b){$('speed').textContent=Math.round(Math.abs(b.v)*3.6);Object.assign(r,{x:pl.x+Math.sin(b.yaw)*BACK,y:pl.y,z:pl.z+Math.cos(b.yaw)*BACK,yaw:b.yaw+Math.PI,crank:b.crank,roll:-b.lean})}
+ }
+ reset(){this.on&&this.drop();this.loose=[];this.riders=[];this.taken.clear()}
+ // ---------- Drawing ----------
+ one(x,y,z,yaw,{lean=0,turn=0,spin=0,crank=0,color}){
+  const i=this.count;if(i>=48)return;this.count++;const put=(q,n,m)=>m.toArray(q.instanceMatrix.array,n*16),A=this.a.makeRotationFromEuler(this.e.set(0,yaw,lean,'YXZ')).setPosition(x,y,z),B=this.b,l=this.l,o=this.o;
+  put(this.paint,i,A);this.paint.setColorAt(i,color);put(this.trim,i,A);o.position.set(0,.28,.06);o.rotation.set(-crank,0,0);o.updateMatrix();put(this.crank,i,B.multiplyMatrices(A,o.matrix));
+  o.position.set(0,WHEEL,.5);o.rotation.set(spin,0,0);o.updateMatrix();put(this.wheel,i*2,B.multiplyMatrices(A,o.matrix));
+  o.position.set(0,0,-.40);o.rotation.set(0,turn,0);o.updateMatrix();A.multiply(o.matrix);put(this.front,i,A);o.position.set(0,WHEEL,-.15);o.rotation.set(spin,0,0);o.updateMatrix();put(this.wheel,i*2+1,B.multiplyMatrices(A,o.matrix))
+ }
+ draw(){
+  this.count=0;const E=this.E,b=this.on,pl=E.player,cam=E.camera.position,far=(x,z)=>Math.hypot(x-cam.x,z-cam.z)>92;if(b)this.one(pl.x,pl.y,pl.z,b.yaw,b);
+  for(const p of this.riders)if(p.bike&&!p.dead&&!far(p.x,p.z))this.one(p.x-Math.sin(p.bike.yaw)*BACK,p.y,p.z-Math.cos(p.bike.yaw)*BACK,p.bike.yaw,{...p.bike,crank:p.crank});
+  for(const q of this.loose)if(!far(q.x,q.z))this.one(q.x,q.y+(q.fallen?.09:0),q.z,q.yaw,{color:q.color,lean:q.fallen?1.36:.12,turn:q.fallen?.5:.25});
+  for(const q of[this.paint,this.trim,this.front,this.wheel,this.crank]){q.count=q===this.wheel?this.count*2:this.count;q.visible=q.count>0;q.instanceMatrix.needsUpdate=true}this.paint.instanceColor.needsUpdate=true
+ }
+}

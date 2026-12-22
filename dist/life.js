@@ -105,6 +105,7 @@ export class Life{
  step(p,dt){
   const pl=this.E.player;p.dist=Math.hypot(p.x-pl.x,p.z-pl.z);
   if(p.state==='down'){this.fallen(p,dt);return}
+  if(p.bike){if(p.talk>0)p.talk-=dt;this.E.bikes.cycle(p,dt);return}
   if(p.talk>0){p.talk-=dt;if(!SEATED.has(p.act)&&p.act!=='sleep')p.yaw+=angle(Math.atan2(pl.x-p.x,pl.z-p.z)-p.yaw)*Math.min(1,dt*6);if(p.state!=='act')return}
   switch(p.state){
    case'hunt':this.hunt(p,dt);break;
@@ -146,7 +147,7 @@ export class Life{
   if(this.t>p.until){this.E.puff(p.x,p.y+.3,p.z,.8,4);this.remove(p)}
  }
  near(p){return this.hash.get(Math.floor(p.x/3)+','+Math.floor(p.z/3))||[]}
- scare(x,z,r){for(const p of this.people){if(p.still||p.act==='sleep'||p.warden&&!p.guard||p.state==='down'||Math.hypot(p.x-x,p.z-z)>r)continue;if(p.guard){if(p.state==='act')p.yaw=Math.atan2(x-p.x,z-p.z);continue}if(p.spot){p.spot.used=null;p.spot=null}if(p.next){p.next.spot.used=null;p.next=null}if(p.state==='crossing')continue;p.cross=null;p.fear=rnd(4,7);const n=this.navOf(p);let b=null,bd=0;for(let i=0;i<9;i++){const a=n.x0+Math.random()*n.W*n.c,c=n.z0+Math.random()*n.H*n.c;if(!isFree(n,a,c))continue;const d=Math.hypot(a-x,c-z);if(d>bd){bd=d;b=[a,c]}}if(b){this.go(p,b[0],b[1],'think');if(p.room&&p.room.f===0)p.room=null}}}
+ scare(x,z,r){for(const p of this.people){if(p.bike&&Math.hypot(p.x-x,p.z-z)<r)p.bike.hurry=6;if(p.bike||p.still||p.act==='sleep'||p.warden&&!p.guard||p.state==='down'||Math.hypot(p.x-x,p.z-z)>r)continue;if(p.guard){if(p.state==='act')p.yaw=Math.atan2(x-p.x,z-p.z);continue}if(p.spot){p.spot.used=null;p.spot=null}if(p.next){p.next.spot.used=null;p.next=null}if(p.state==='crossing')continue;p.cross=null;p.fear=rnd(4,7);const n=this.navOf(p);let b=null,bd=0;for(let i=0;i<9;i++){const a=n.x0+Math.random()*n.W*n.c,c=n.z0+Math.random()*n.H*n.c;if(!isFree(n,a,c))continue;const d=Math.hypot(a-x,c-z);if(d>bd){bd=d;b=[a,c]}}if(b){this.go(p,b[0],b[1],'think');if(p.room&&p.room.f===0)p.room=null}}}
  dirty(ch){ch.nav=null;for(const r of ch.sub)r.nav=null}
  // ---------- The modelled resident ----------
  // One of each design, in its original colours. They live on the first block, so they are always easy to find.
@@ -206,7 +207,7 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
  }
  // ---------- Talking ----------
  talkTarget(){const pl=this.E.player,fx=-Math.sin(pl.yaw),fz=-Math.cos(pl.yaw);let b=null,s=1.2;for(const p of this.people){if(p.dist>3||p.state==='down'||Math.abs(p.y-pl.y)>1.2)continue;const dx=p.x-pl.x,dz=p.z-pl.z,d=Math.hypot(dx,dz)||.01,c=(dx*fx+dz*fz)/d;if(c<.72)continue;const v=c+(3-d)*.25;if(v>s-.2&&v>=(b?.v??0)){b={p,v}}}return b?.p||null}
- describe(p){if(p.state==='down')return p.killed?'Dead':'Out cold';if(p.role)return p.role;const V={cook:'Cooking',eat:'Having a meal',tv:'Watching TV',sleep:'Asleep',read:'Reading',type:'Working',shelf:'Browsing',run:'Working out',dance:'Dancing',yoga:'Practising yoga',look:'Admiring the art',drink:'Having a drink',wash:'Washing up',phone:'On the phone',phoneSit:'On the phone',play:'Gaming',chat:'Chatting',chatSit:'Chatting',wait:'Waiting',photo:'Sightseeing',order:'Ordering',swing:'Playing',play2:'Playing',kneel:'Playing',pool:'Playing pool',paint:'Painting',write:'Studying',curl:'Working out',lift:'Working out',piano:'Playing piano',browse:'Browsing',watch:'Watching the show'};if(p.state==='act'&&V[p.act])return V[p.act];return p.dog?'Walking the dog':p.state==='walk'&&p.spot?.b?'Heading to '+USES[p.spot.b.use].label.toLowerCase():'Out for a walk'}
+ describe(p){if(p.state==='down')return p.killed?'Dead':'Out cold';if(p.role)return p.role;const V={cook:'Cooking',eat:'Having a meal',tv:'Watching TV',sleep:'Asleep',read:'Reading',type:'Working',shelf:'Browsing',run:'Working out',dance:'Dancing',yoga:'Practising yoga',look:'Admiring the art',drink:'Having a drink',wash:'Washing up',phone:'On the phone',phoneSit:'On the phone',play:'Gaming',chat:'Chatting',chatSit:'Chatting',wait:'Waiting',photo:'Sightseeing',order:'Ordering',swing:'Playing',play2:'Playing',kneel:'Playing',pool:'Playing pool',paint:'Painting',write:'Studying',curl:'Working out',lift:'Working out',piano:'Playing piano',cycle:'Riding a bicycle',browse:'Browsing',watch:'Watching the show'};if(p.state==='act'&&V[p.act])return V[p.act];return p.dog?'Walking the dog':p.state==='walk'&&p.spot?.b?'Heading to '+USES[p.spot.b.use].label.toLowerCase():'Out for a walk'}
  talk(p){const L=p.fear>0?LINES.flee:p.patrol?LINES.patrol:p.guard?LINES.bankWarden:LINES[p.role]||(p.state==='act'&&LINES[p.act])||(p.room&&this.homely(p.room.b.use)&&LINES.home)||(p.dog&&LINES.walkDog)||(this.rain&&LINES.rain)||(this.hour>21||this.hour<5?LINES.night:LINES.any);if(p.act!=='sleep')p.talk=3.2;return{name:p.name,what:this.describe(p),line:pick(L)}}
  // ---------- Traffic ----------
  // c.pull: how far they have moved over for a siren.
@@ -287,10 +288,11 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
   }
   this.crowd.lend(seen);
   for(const{p,d:camd}of seen){
-   const moving=p.state==='walk'||p.state==='crossing'||p.state==='hunt'&&p.v>.1,o=p.to;if(moving){o.fill(0);p.state==='hunt'||p.fear>0||p.jog&&!p.room?run(o,p.ph,1):walk(o,p.ph,(p.speed-1.1)*1.2)}else pose(o,p.talk>0&&!SEATED.has(p.act)?'chat':p.act,this.t+p.seed,p.seed);
-   const umb=this.rain&&!p.works&&p.state!=='down'&&!p.room&&p.y<.3&&!p.kid&&!p.fear&&!SEATED.has(p.act);if(umb){o[J.RP]=.75;o[J.RE]=1.65;o[J.RY]=.2;o[J.RR]=.08}
-   const k=Math.min(1,dt*(moving?16:9)),c=p.cur;for(let i=0;i<N;i++)c[i]+=(o[i]-c[i])*k;this.body(p,c,camd,umb)
+   const moving=p.state==='walk'||p.state==='crossing'||p.state==='hunt'&&p.v>.1,o=p.to;if(moving){o.fill(0);p.state==='hunt'||p.fear>0||p.jog&&!p.room?run(o,p.ph,1):walk(o,p.ph,(p.speed-1.1)*1.2)}else if(p.act==='cycle'){pose(o,'cycle',p.crank,0);if(E.bikes.halt>0)o[J.nod]=-.95}else pose(o,p.talk>0&&!SEATED.has(p.act)?'chat':p.act,this.t+p.seed,p.seed);
+   const umb=this.rain&&!p.works&&p.state!=='down'&&!p.room&&!p.bike&&p.y<.3&&!p.kid&&!p.fear&&!SEATED.has(p.act);if(umb){o[J.RP]=.75;o[J.RE]=1.65;o[J.RY]=.2;o[J.RR]=.08}
+   const k=p.act==='cycle'?1:Math.min(1,dt*(moving?16:9)),c=p.cur;for(let i=0;i<N;i++)c[i]+=(o[i]-c[i])*k;this.body(p,c,camd,umb)
   }
+  {const r=E.bikes.on&&E.bikes.rider;if(r){pose(r.cur,'cycle',r.crank,0);this.body(r,r.cur,Math.hypot(r.x-cam.position.x,r.z-cam.position.z),false)}}
   const Y=.045;for(const c of this.cars){const cy=c.y||0;if(cy>-1&&E.player.y<-9)continue;this.sph.center.set(c.x,cy+1,c.z);this.sph.radius=5.5;const vis=this.fr.intersectsSphere(this.sph);this.sph.radius=1.6;if(!vis&&Math.hypot(c.x-cam.position.x,c.z-cam.position.z)>45)continue;const m=this.m[0];this.eu.set(c.pitch+(c.slope||0),c.yaw,0,'YXZ');m.makeRotationFromEuler(this.eu);m.setPosition(c.x,cy+.02,c.z);
    const V=this.V[c.type];for(let i=0;i<4;i++){const q=V[i],n=q.count;if(n>=16)continue;m.toArray(q.instanceMatrix.array,n*16);if(i===0)c.color.toArray(q.instanceColor.array,n*3);else q.instanceColor.array.fill(1,n*3,n*3+3);q.count=n+1}
    if(c.type==='truck')this.doors(m,c.door||0);
@@ -308,6 +310,7 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
   // Hips: standing height, or on the seat, or level with the mattress.
   const stand=.922*s,hip=sit?Math.max(.12,(sit+.085)):stand+c[J.drop]*s;this.eu.set(-lie*Math.PI/2,0,0);
   if(lie>.02){const T=M[1];T.makeRotationY(p.yaw);T.setPosition(p.x,p.y,p.z);this.local(root,T,0,(1-lie)*hip+lie*(bed+.13),lie*.02,-lie*flip*Math.PI/2)}
+  else if(p.roll){const T=M[1];T.makeRotationY(p.yaw);T.setPosition(p.x,p.y,p.z);T.multiply(this.l.makeRotationZ(p.roll));this.local(root,T,0,hip,0)}
   else{root.makeRotationY(p.yaw);root.setPosition(p.x,p.y+hip,p.z)}
   const wide=own?1:p.wide;this.l.makeScale(s*wide,s,s*wide);root.multiply(this.l);
   if(lie<.5)this.blob(p,sit);

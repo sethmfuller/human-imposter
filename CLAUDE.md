@@ -16,6 +16,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/pursuit.js`: what can hurt the player. `Health`, `route()`, `impact()` and `aimChance()` (pure) and `Pursuit` (wardens' gunfire, police cars, patrols, traffic hitting the player).
 - `dist/crew.js`: the Housekeepers' repair crew. `Schedule`, `order()` and `directions()` (pure) and `Crew` (truck, workers, flying pieces).
 - `dist/ride.js`: riding along with traffic. `reach()`, `inBed()`, `overSide()`, `atDoors()` and `intoHold()` (pure) and `Rides` (climbing on, being carried, hopping off, being out of sight).
+- `dist/bike.js`: bicycles. `pedal()`, `steer()`, `lap()` and `legs()` (pure) and `Bikes` (taking one, riding it, residents who ride round their block).
 - `dist/glass.js`: `paneHit()` (which pane a bullet meets) and `Shards` (the pieces falling out of the frame).
 - `dist/audio.js`: `Sounds`, the recorded effects and background loops, with their volumes. `sound()` in `game.js` plays these and falls back to its generated cues. Files are cut from the raw library (`assets/sounds/`, not in git) by `tools/pack_sounds.py`.
 - `dist/embassy.js`: the player's hub, a hand-made building that is the same in every world. Tables for walls, rooms, furniture, shells and pavilions.
@@ -149,6 +150,14 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `rides.hidden(x, y, z)` says whether the player is out of sight from there. Everything that looks for the player must ask it besides `clear()`.
 - Wardens go to `rides.target`: once the player lies low and nobody sees them, that is the place where they were last seen, not where they are.
 - A car the player rides on does not pull over for sirens.
+
+### Bicycles
+- Bikes in the racks are entries of the `Bike rack` part (`ch.bikes`); a taken one has `off` set and stays gone until the next visit. Loose ones are in `bikes.loose`. None of it is saved.
+- `move()` asks `bikes.push()` how far to go and then moves the player like somebody on foot, so walls, kerbs, stairs and gaps just work. `bikes.moved()` takes away the speed that a wall stopped.
+- The player is seen from behind while riding; `bikes.rider` is a person outside `life.people` who is only drawn.
+- Cyclists have `p.bike` and the activity `cycle`; `Bikes.cycle()` moves them along `lap()`, between parked cars and traffic, always round the same block. `Life.step()` does nothing else with them until they are knocked out.
+- In the pose `cycle`, `t` is the angle of the pedals (`p.crank`), not time. `p.roll` leans a whole body to the side.
+- Moving the player elsewhere must call `bikes.drop()` first, as with `rides.drop()`.
 
 ### Weapons
 - Fists affect people only. Bullets also break window glass, one pane at a time. Explosions (charges and rockets, both through `detonate()`) are the only thing that damages anything else, through `setAlive()`; keep it that way.

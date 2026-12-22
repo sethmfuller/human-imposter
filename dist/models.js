@@ -94,6 +94,25 @@ export function buildVehicle(type,open=false){
  return{paint:merge(P),glass:merge(G.length?G:[{g:BOX,m:M(0,-9,0,.01,.01,.01)}]),trim:merge(T),light:merge(Lt)}
 }
 
+// ---------- Bicycles ----------
+// Faces -z like a car, with its wheels on the ground. Moving pieces are apart: front turns about the head tube (z -.40), wheel and crank about their own axles.
+export function bikeGeometry(){
+ const tube=(a,b,r,c)=>{const u=new THREE.Vector3(...a),v=new THREE.Vector3(...b),q=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),v.clone().sub(u).normalize());return{g:TUBE,m:new THREE.Matrix4().compose(u.clone().add(v).multiplyScalar(.5),q,new THREE.Vector3(r*2,u.distanceTo(v),r*2)),c}},TUBE=new THREE.CylinderGeometry(.5,.5,1,8);
+ const box=(x,y,z,a,b,d,c,rx=0)=>({g:BOX,m:M(x,y,z,a,b,d,rx),c}),D=0x17191b,S=0xb9bdc0,BB=[0,.28,.06],seat=[0,.76,.19],head=[0,.80,-.385],low=[0,.62,-.405];
+ const paint=[tube(seat,head,.019),tube(low,BB,.022),tube(seat,BB,.019),tube([0,.84,-.38],[0,.58,-.41],.024)];for(const k of[-.055,.055])paint.push(tube([k*.4,.28,.08],[k,.34,.5],.011),tube([0,.75,.2],[k,.34,.5],.010));
+ const trim=[tube(seat,[0,.88,.225],.014,S),box(0,.905,.25,.13,.05,.24,D),box(0,.905,.12,.05,.04,.12,D),box(0,.30,.28,.012,.04,.46,D),box(0,.74,.52,.13,.015,.34,S),tube([.05,.34,.5],[.05,.73,.6],.006,S),tube([-.05,.34,.5],[-.05,.73,.6],.006,S),box(0,.66,.70,.05,.05,.02,0xd02018)];
+ const front=[tube([0,.90,.015],[0,.60,-.01],.013,S),box(0,.60,-.02,.12,.03,.05,S),tube([-.29,1.02,.10],[-.13,1.03,.02],.013,S),tube([.29,1.02,.10],[.13,1.03,.02],.013,S),tube([-.14,1.03,.02],[.14,1.03,.02],.013,S),tube([0,1.03,.02],[0,.88,.015],.014,S),tube([-.31,1.02,.14],[-.27,1.02,.05],.019,D),tube([.31,1.02,.14],[.27,1.02,.05],.019,D),{g:SPH,m:M(-.17,1.055,.02,.055,.045,.055),c:0xe0c060}];
+ for(const k of[-.05,.05])front.push(tube([k,.60,-.02],[k,.34,-.15],.012,S));
+ // A basket, with a loaf in it. Everybody here has one.
+ for(const[x,z,a,d]of[[0,-.30,.34,.012],[0,-.06,.34,.012],[-.17,-.18,.012,.25],[.17,-.18,.012,.25]])for(let i=0;i<4;i++)front.push(box(x,.84+i*.055,z,a,.022,d,0x9a7038));front.push(box(0,.82,-.18,.33,.015,.24,0x7d5a2c),box(.03,.93,-.18,.09,.09,.30,0xc98d45,.25),box(0,.84,-.315,.09,.07,.03,0xfff4dc));
+ const wheel=[{g:new THREE.TorusGeometry(.315,.024,8,28),m:M(0,0,0,1,1,1,0,Math.PI/2),c:D},{g:new THREE.TorusGeometry(.292,.009,6,28),m:M(0,0,0,1,1,1,0,Math.PI/2),c:S},{g:CYL,m:M(0,0,0,.05,.11,.05,0,0,Math.PI/2),c:S}];for(let i=0;i<8;i++)wheel.push({g:BOX,m:M(0,0,0,.004,.58,.004,i*Math.PI/8),c:S});
+ const crank=[{g:CYL,m:M(.05,0,0,.17,.012,.17,0,0,Math.PI/2),c:S}];for(const k of[-1,1])crank.push(box(k*.075,-k*.0825,0,.018,.17,.026,S),box(k*.13,-k*.165,0,.10,.022,.07,D));
+ return{paint:merge(paint),trim:merge(trim),front:merge(front),wheel:merge(wheel),crank:merge(crank)}
+}
+// The whole bike in one piece, for the racks: paint, and everything else.
+export function rackBike(){const G=bikeGeometry(),at=(x,y,z)=>M(x,y,z);const one=list=>{const L=list.map(({g,m})=>{const q=g.clone();q.applyMatrix4(m);return q}),n=L.reduce((s,g)=>s+g.attributes.position.count,0),out=new THREE.BufferGeometry();for(const[k,w]of[['position',3],['normal',3],['uv',2],['color',3]]){const a=new Float32Array(n*w);let o=0;for(const g of L){a.set(g.attributes[k].array,o);o+=g.attributes[k].array.length}out.setAttribute(k,new THREE.BufferAttribute(a,w))}return out};
+ return{paint:G.paint,trim:one([{g:G.trim,m:at(0,0,0)},{g:G.front,m:at(0,0,-.4)},{g:G.wheel,m:at(0,.34,.5)},{g:G.wheel,m:at(0,.34,-.55)},{g:G.crank,m:at(0,.28,.06)}])}}
+
 // ---------- Foliage ----------
 export function foliage(cards,size,seed,flat=1){ // leaf cards on a sphere, shaded like a volume
  let a=seed;const r=()=>{a=(a*16807)%2147483647;return a/2147483647},L=[];
