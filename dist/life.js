@@ -205,7 +205,7 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
  // Where they stand around a car with the player in it: at the doors, in front, behind, then by the wheels.
  post(p,c){const S=c.W/2+.6,E=c.L/2+.6,posts=[[-S,-.4],[S,-.4],[0,-E],[0,E],[-S,1],[S,1]].map(q=>fromCar(c,...q)).filter(([x,z])=>!this.E.blocked(x,.2,z,.24)),k=this.people.filter(q=>q.state==='hunt').indexOf(p);return posts.length?posts[k%posts.length]:fromCar(c,-S,0)}
  hunt(p,dt){
-  const E=this.E,pl=E.rides.target,safe=onGrounds(pl.x,pl.z,E.CELL);p.ch=E.chunkAt(p.x,p.z)||p.ch;
+  const E=this.E,pl=E.hide.target(p)||E.rides.target,safe=onGrounds(pl.x,pl.z,E.CELL);p.ch=E.chunkAt(p.x,p.z)||p.ch;
   const car=this.ownCar(),driving=!!E.getVehicle(),inCar=(x,z,r)=>{const[u,v]=toCar(car,x,z);return Math.abs(u)<car.W/2+r&&Math.abs(v)<car.L/2+r};
   if(car&&p.y<1.2&&inCar(p.x,p.z,.3)){const[u,v]=toCar(car,p.x,p.z),X=car.W/2+.31,Z=car.L/2+.31,side=X-Math.abs(u)<Z-Math.abs(v),[x,z]=fromCar(car,side?(u<0?-X:X):u,side?v:v<0?-Z:Z);if(!E.blocked(x,p.y+.02,z,.2)){p.x=x;p.z=z}}
   if(p.stun>0){p.stun-=dt;p.v=0;p.act='flinch';return}p.act='idle';

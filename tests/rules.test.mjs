@@ -21,6 +21,8 @@ import {estateLayout,buildGrounds} from '../dist/scenery.js';
 import {SPEECHES,moment,lasts,assembling,GATHER,START,LATEST} from '../dist/address.js';
 import {mix,chordAt,score,STEPS} from '../dist/music.js';
 import {review,keep,MAX} from '../dist/photo.js';
+import {OUTFITS,excused,Disguise,gossip,MAX_PAPERS} from '../dist/disguise.js';
+import {rounds} from '../dist/hide.js';
 import {PODIUM,AUDIENCE,HALL,ROOMS,MAYOR_SPOTS,hallLayout,buildHall,levelAt,isPrivate,inSession,handsAt} from '../dist/cityhall.js';
 
 const run=(c,s,...a)=>{let r=null;for(let t=0;t<s;t+=.1)r=c.tick(.1,...a)||r;return r};
@@ -91,7 +93,7 @@ test('a bent limb keeps the length of its bones and never overstretches',()=>{co
 // ---------- Weapons stores ----------
 const shop=(cash,arms={},charges=0)=>({w:new Wallet({cash}),a:new Arsenal(arms),s:new Supply(charges)}),good=id=>GOODS.find(g=>g.id===id);
 test('a gun is bought once, for cash, and comes with ammunition',()=>{for(const id of['mg','bazooka']){const{w,a,s}=shop(20000),g=good(id);assert.equal(buy(g,a,s,w),true);assert.equal(w.cash,20000-g.price);assert.ok(a[id]);assert.ok(a.rounds+a.rockets>0);assert.equal(buy(g,a,s,w),false);assert.equal(w.cash,20000-g.price)}});
-test('nothing is sold to somebody who cannot pay, and the safe does not count',()=>{const w=new Wallet({cash:100,safe:99999}),a=new Arsenal(),s=new Supply(0);for(const g of GOODS)assert.equal(buy(g,a,s,w),false);assert.deepEqual([w.cash,w.safe],[100,99999]);assert.equal(w.withdraw(5000),5000);assert.equal(w.cash,5100);assert.equal(w.withdraw(1e9),94999);assert.equal(w.withdraw(5),0)});
+test('nothing is sold to somebody who cannot pay, and the safe does not count',()=>{const w=new Wallet({cash:100,safe:99999}),a=new Arsenal(),s=new Supply(0);for(const g of GOODS)if(g.shop!=='embassy')assert.equal(buy(g,a,s,w,new Disguise()),false);assert.deepEqual([w.cash,w.safe],[100,99999]);assert.equal(w.withdraw(5000),5000);assert.equal(w.cash,5100);assert.equal(w.withdraw(1e9),94999);assert.equal(w.withdraw(5),0)});
 test('ammunition needs its gun, and stops at what the player can carry',()=>{const{w,a,s}=shop(1e7);assert.equal(buy(good('rounds'),a,s,w),false);assert.equal(buy(good('rockets'),a,s,w),false);buy(good('mg'),a,s,w);buy(good('bazooka'),a,s,w);for(const[id,left,max]of[['rounds',()=>a.rounds,MAX_ROUNDS],['rockets',()=>a.rockets,MAX_ROCKETS],['charge',()=>s.left,MAX_CHARGES]]){let n=0;while(buy(good(id),a,s,w))assert.ok(n++<50);assert.equal(left(),max)}});
 test('bought guns are saved, and damaged saves give nothing away',()=>{const a=new Arsenal({mg:true,rounds:40,bazooka:true,rockets:2});assert.deepEqual(new Arsenal(JSON.parse(JSON.stringify(a.pack()))),a);assert.ok(a.take('rockets')&&a.take('rockets')&&!a.take('rockets'));for(const bad of[undefined,null,{},{mg:'yes',rounds:50},{rounds:9,rockets:9}]){const b=new Arsenal(bad);assert.deepEqual([b.mg,b.rounds,b.bazooka,b.rockets],[false,0,false,0]);assert.ok(b.owns(1)&&!b.owns(5)&&!b.owns(6))}assert.equal(new Arsenal({mg:true,rounds:1e9}).rounds,MAX_ROUNDS)});
 
@@ -217,3 +219,14 @@ test('photographs: odd behaviour earns stars, and the best and newest pictures a
  assert.equal(review([]).stars,0);assert.equal(review(['Out for a walk','Heading to café']).stars,0);const r=review(['Out for a walk','Applauding','Applauding','Cheering']);assert.equal(r.stars,2);assert.ok(r.caption.startsWith('Applauding ×2 · Cheering'));assert.deepEqual(r.kinds.length,3);assert.equal(review(['a','b','c','d','e']).stars,3);
  let l=[];for(let i=0;i<30;i++)l=keep([{n:i,stars:i===4?3:i%3},...l]);assert.equal(l.length,MAX);assert.equal(l[0].n,29);assert.ok(l.some(p=>p.n===4),'a great old picture stays');
 });
+test('a uniform excuses what its owners do, where they do it, but never a gun',()=>{
+ assert.deepEqual(excused(['tool','closed','run'],'vest','office'),['run']);assert.deepEqual(excused(['tool'],'vest','office',true),['tool']);assert.deepEqual(excused(['closed'],'coat','hospital'),[]);assert.deepEqual(excused(['closed'],'coat','bank'),['closed']);assert.deepEqual(excused(['records'],'suit','cityhall'),[]);assert.deepEqual(excused(['tool'],null,'office'),['tool']);
+ for(const[k,o]of Object.entries(OUTFITS)){for(const e of o.excuses)assert.ok(OFFENCES[e]?.rate,k+' '+e);for(const q of o.quiz||[])assert.equal(new Set(q.options).size,3);assert.ok(!o.asks.length||o.quiz.length)}
+});
+test('clothes: put on in turn, kept by the wardens, sewn again by the tailor',()=>{
+ const d=new Disguise({own:['vest','nonsense'],worn:'coat',papers:99,envelopes:-1});assert.deepEqual([d.own,d.worn,d.papers,d.envelopes],[['vest'],null,MAX_PAPERS,0]);d.gain('tourist');assert.equal(d.next(),'vest');d.blown=5;assert.equal(d.as,null);d.blown=0;assert.equal(d.as,'vest');
+ assert.equal(d.caught(),'vest');assert.ok(!d.has('vest'));d.next();assert.equal(d.worn,'tourist');assert.equal(d.caught(),null);assert.ok(d.has('tourist'));const t=new Disguise({own:['suit'],worn:'suit',up:['tailor']});assert.equal(t.caught(),null);assert.ok(t.has('suit')&&!t.worn);
+});
+test('the embassy pays its bills from the safe, and a lawyer gets half of the money back',()=>{const w=new Wallet({cash:1000,safe:4500}),d=new Disguise(),a=new Arsenal(),s=new Supply(0);assert.equal(buy(good('scanner'),a,s,w,d),false);assert.equal(buy(good('tailor'),a,s,w,d),true);assert.deepEqual([w.cash,w.safe],[500,0]);assert.ok(d.up.includes('tailor'));assert.equal(buy(good('tailor'),a,s,w,d),false);assert.equal(w.lose(.5),250);assert.equal(w.cash,250)});
+test('rumours spread to whoever stands close, and are forgotten',()=>{const P=(x,o)=>({x,y:0,z:0,act:'idle',state:'act',...o}),a=P(0,{knows:{what:'shot',worn:null,until:10}}),b=P(1),c=P(9),w=P(.5,{warden:true});assert.equal(gossip([a,w,b,c],1,1,()=>0),1);assert.ok(b.knows&&!c.knows&&!w.knows);gossip([a,b],11,0);assert.ok(!a.knows&&!b.knows)});
+test('wardens search the nearest hiding places first, one each, and not twice',()=>{const p=[5,2,30,9].map(x=>({x,z:0})),at={x:0,z:0},w=[1,2,3,4];assert.deepEqual(rounds(p,w,at).map(q=>q?.x),[2,5,9,undefined]);assert.deepEqual(rounds(p,w.slice(0,1),at,new Set([p[1]])).map(q=>q.x),[5])});
