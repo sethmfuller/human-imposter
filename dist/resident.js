@@ -79,6 +79,24 @@ const WARDEN={file:'warden',
      float up=smoothstep(-.05,.05,h-(.36+.62*k)),down=smoothstep(-.05,.05,(.56-.60*k2)-h);
      vec3 ivory=vec3(.62,.53,.33);c=mix(c,mix(vec3(.022,.005,.006),ivory*(.55+.45*smoothstep(0.,.35,min(h,1.-h)+.12)),max(up,down)),mouth); }
    { float r=length(e)/.0196,slit=length(vec2((ax-.0400)/.0032,(y-.8660)/.0115));vec3 ball=mix(vec3(1.,.62,.05),vec3(.62,.13,.01),smoothstep(.35,1.,r))*(1.+.15*sin(atan(y-.866,ax-.040)*30.));c=mix(c,mix(vec3(.004),ball,smoothstep(.85,1.1,slit)),gEye); }`};
+// The trooper: hard plates with dark cloth at every joint. Each plate goes with one bone, and only the cloth between them bends, so it has its own weights.
+// The mesh is 1.903 units tall (`unit`). There is no face: `antenna` only exists because every skeleton has one, and nothing hangs on it.
+const FLANK=[[.38,.140],[.45,.137],[.50,.142],[.54,.135],[.60,.122],[.66,.107],[.70,.093],[.74,.090],[.78,.084],[.82,.080]],GROIN=[[.455,0],[.48,.025],[.50,.036],[.54,.045]];
+const TROOPER={file:'trooper',unit:1/1.90306,lift:.50003,
+ centre:{pelvis:[0,.500,-.020],spine_01:[0,.602,-.015],spine_02:[0,.630,-.015],spine_03:[0,.655,-.015],neck:[0,.800,-.018],head:[0,.834,-.015]},
+ side:{clavicle:[.040,.760,-.020],sleeve:[.108,.765,-.022],upperarm:[.108,.765,-.022],lowerarm:[.152,.630,-.026],hand:[.196,.490,.008],fingers:[.206,.430,.014],thumb:[.176,.456,.022],thigh:[.062,.478,-.024],calf:[.080,.325,-.020],foot:[.100,.102,-.044],antenna:[.090,.900,0]},
+ heel:[.105,0,-.074],toe:[.125,0,.094],spread:0,eye:'vec2(1.)',lid:0,glow:1.1,
+ skin:(p,add)=>{const s=p.x<0?'_r':'_l',ax=Math.abs(p.x),y=p.y,z=p.z,r=Math.hypot(ax,z+.018);
+  if(y>.776&&ax<.115&&(r<.056||y>.822)){const h=smooth(.824,.836,y+(z>.025?.014:0)),n=(1-h)*(r<.046?smooth(.798,.818,y):0);add('head',h);add('neck',n);add('spine_03',1-h-n);return}
+  const arm=y>.37?smooth(-.007,.007+.012*smooth(.68,.74,y),ax-line(FLANK,y)):0,body=1-arm;
+  if(arm>0){const e=1-smooth(.614,.646,y-(ax-.152)*.35),w=1-smooth(.484,.496,y-(ax-.196)*.30),t=w*(1-smooth(.176,.186,ax))*(1-smooth(.462,.476,y)),f=(w-t)*(1-smooth(.422,.440,y)),pad=smooth(.712,.734,y);
+   add('sleeve'+s,arm*(1-e)*pad);add('upperarm'+s,arm*(1-e)*(1-pad));add('lowerarm'+s,arm*e*(1-w));add('thumb'+s,arm*e*t);add('fingers'+s,arm*e*f);add('hand'+s,arm*e*(w-t-f))}
+  if(body<=0)return;
+  const pouch=ax>.108&&y<.535,leg=y<.455?1:pouch?1:(1-smooth(.500,.542,y))*smooth(0,.018,ax-line(GROIN,y));
+  if(leg>0){const cap=y>.258&&y<.352&&z>.008,k=cap?.5:1-smooth(.302,.344,y),a=1-smooth(.094,.110,y),l=body*leg;add('thigh'+s,l*(1-k));add('calf'+s,l*k*(1-a));add('foot'+s,l*k*a)}
+  const t=body*(1-leg),a=smooth(.590,.606,y),c=smooth(.640,.658,y+.03*smooth(.05,.10,ax)),b=smooth(.075,.100,ax)*smooth(.70,.74,y)*.6;add('pelvis',t*(1-a));add('spine_01',t*a*(1-c));add('spine_03',t*a*c*(1-b));add('clavicle'+s,t*a*c*b)},
+ paint:`
+   gEye=step(.05,vRest.z)*step(ax,.062)*smoothstep(.872,.878,y)*smoothstep(.918,.912,y)*smoothstep(1.25,1.7,c.b/max(c.r,.004))*smoothstep(.10,.22,c.b);skin=c;`};
 // Bob: a businessman with six legs and two long arms that hang almost to the ground, plus two small forearms at the waistcoat.
 // His legs are numbered from front to back. tools/repair_bob.py gave the rear pair its own thighs, as separate pieces of mesh.
 const LEGS=[{hip:[.060,.170,0],knee:[.203,.312,.195],foot:[.325,.155,.305],sole:[.352,0,.340],home:[.300,.285],group:0},
@@ -151,7 +169,7 @@ const OFFICIAL={file:'mayor',mayor:true,colours:true,lift:.5002,aside:-.032,size
    // The lighter meshes have too few points for the eyes, so they are painted here.
    { float r=length(e*vec2(1.,1.25))/.0215,k=(1.-smoothstep(.9,1.05,r))*face*step(.10,vRest.z);c=mix(c,mix(vec3(.006),mix(vec3(.80,.36,.03),vec3(.34,.30,.22),smoothstep(.62,.74,r)),smoothstep(.26,.34,r)),k);gEye=k; }
 #endif`};
-export const DESIGNS=[TOURIST,SARA,WARDEN,BOB,OFFICIAL],MAYOR=4;
+export const DESIGNS=[TOURIST,SARA,WARDEN,BOB,OFFICIAL,TROOPER],MAYOR=4,SOLDIER=5;
 const V=a=>new THREE.Vector3(...a);
 // Which bones move a point of the surface, as {bone:weight}. Regions blend across each joint so that it bends softly.
 function influence(M,p,out){
@@ -228,7 +246,7 @@ export class Model{
  name(n){this.index[n]=this.names.length;this.names.push(n)}
  async load(renderer){
   const{GLTFLoader}=await import('./addons/loaders/GLTFLoader.js'),L=new GLTFLoader(),files=await Promise.all(['','-mid','-far'].map(v=>L.loadAsync(new URL('./assets/'+this.table.file+v+'.glb',import.meta.url).href)));
-  this.levels=[];for(const[i,f]of files.entries()){let mesh;f.scene.updateMatrixWorld(true);f.scene.traverse(o=>{if(o.isMesh)mesh=o});const g=mesh.geometry;g.applyMatrix4(mesh.matrixWorld);g.translate(this.table.aside||0,this.table.lift??LIFT,0);skinWeights(g,this.table,this.index,[5,2,1][i]);this.levels.push(g);if(!i){this.source=mesh.material;if(this.source.map)this.source.map.anisotropy=8}await new Promise(r=>setTimeout(r))}
+  this.levels=[];for(const[i,f]of files.entries()){let mesh;f.scene.updateMatrixWorld(true);f.scene.traverse(o=>{if(o.isMesh)mesh=o});const g=mesh.geometry;g.applyMatrix4(mesh.matrixWorld);if(this.table.unit)g.scale(this.table.unit,this.table.unit,this.table.unit);g.translate(this.table.aside||0,this.table.lift??LIFT,0);skinWeights(g,this.table,this.index,[5,2,1][i]);this.levels.push(g);if(!i){this.source=mesh.material;if(this.source.map)this.source.map.anisotropy=8}await new Promise(r=>setTimeout(r))}
   if(!this.table.colours)this.photo=photograph(renderer,this.levels[0],this.source.map);return this
  }
 }
@@ -268,7 +286,7 @@ export class Resident{
  begin(p){this.yawI.setFromAxisAngle(Y,-p.yaw)}
  trunk(root,T,H){this.take('pelvis',root);this.take('chest',T);this.take('head',H);this.root.copy(root)}
  // Big hands and a loose shirt need arms that hang a little wider than the simple body's.
- limbs(k,A,F,Q,h,n,foot){const wide=this.model.table.spread;const s=k>0?'_l':'_r';this.take('upperarm'+s,A,this.q2.setFromAxisAngle(Z,k*wide));this.take('lowerarm'+s,F,this.q2.setFromAxisAngle(Z,k*.10));this.take('hand'+s,Q);this.take('thigh'+s,h,this.q2.setFromAxisAngle(Z,k*.06));this.take('calf'+s,n,this.q2.setFromAxisAngle(Z,k*.03));this.take('foot'+s,foot,this.q2.setFromAxisAngle(Y,k*.12));(k>0?this.G.L:this.G.R).copy(Q)}
+ limbs(k,A,F,Q,h,n,foot){const wide=this.model.table.spread;const s=k>0?'_l':'_r';this.take('upperarm'+s,A,this.q2.setFromAxisAngle(Z,k*wide));this.take('lowerarm'+s,F,this.q2.setFromAxisAngle(Z,k*(wide?.10:0)));this.take('hand'+s,Q);this.take('thigh'+s,h,this.q2.setFromAxisAngle(Z,k*.06));this.take('calf'+s,n,this.q2.setFromAxisAngle(Z,k*.03));this.take('foot'+s,foot,this.q2.setFromAxisAngle(Y,k*.12));(k>0?this.G.L:this.G.R).copy(Q)}
  goal(n,q){const b=this.B[n];b.goal||=new THREE.Quaternion();b.goal.copy(q);if(b.down)b.goal.multiply(b.down)}
  pose(){for(const b of this.bones){const par=b.parent;b.now.copy(b.goal||(par?par.now:this.id));b.o.quaternion.copy(par?this.q.copy(par.now).invert():this.id).multiply(b.now)}this.group.updateMatrixWorld(true)}
  lowest(f){let y=1e9;for(const v of f.pts)y=Math.min(y,this.v.copy(v).applyMatrix4(this.B['foot'+f.s].o.matrixWorld).y);return y}
@@ -288,7 +306,7 @@ export class Resident{
    this.goal('clavicle'+s,q.setFromAxisAngle(Z,k*lift*.40).premultiply(chest));for(const n of['upperarm','lowerarm','hand','thigh','calf','foot'])this.goal(n+s,D.get(n+s));
    // Halfway between chest and arm, so that a raised arm does not crumple the shirt.
    const half=B['sleeve'+s];(half.goal||=new THREE.Quaternion()).slerpQuaternions(B['clavicle'+s].goal,B['upperarm'+s].goal,.5);
-   const c=k<0?this.grip:0,h=B['hand'+s].goal;B['fingers'+s].goal=(B['fingers'+s].goal||new THREE.Quaternion()).copy(h).multiply(q.setFromAxisAngle(Z,-k*c*.75));B['thumb'+s].goal=(B['thumb'+s].goal||new THREE.Quaternion()).copy(h).multiply(q.setFromAxisAngle(Z,k*c*.35))}
+   const c=k<0||p.soldier?this.grip:0,h=B['hand'+s].goal;B['fingers'+s].goal=(B['fingers'+s].goal||new THREE.Quaternion()).copy(h).multiply(q.setFromAxisAngle(Z,-k*c*.75));B['thumb'+s].goal=(B['thumb'+s].goal||new THREE.Quaternion()).copy(h).multiply(q.setFromAxisAngle(Z,k*c*.35))}
   // Antennae are springs: they lag behind when the head moves, and never quite stop.
   const w=this.sway,B2=1.6;for(const[s,k]of[['_l',1],['_r',-1]])B['antenna'+s].goal=(B['antenna'+s].goal||new THREE.Quaternion()).copy(head).multiply(q.setFromAxisAngle(X,w.a+Math.sin(t*B2+k)*.035)).multiply(q.setFromAxisAngle(Z,w.b+Math.sin(t*1.1+k*2)*.03));
   for(const[s,c]of[['_l','x'],['_r','y']])u.uLap.value[c]=smooth(.45,1.35,Math.acos(clamp(this.v.copy(DOWN).applyQuaternion(D.get('thigh'+s)).dot(this.w.copy(DOWN).applyQuaternion(pel)),-1,1)));
@@ -302,6 +320,34 @@ export class Resident{
   this.whip(dt);
   // Things are held in the palm, which is further from the wrist than on the simple body.
   for(const[k,n,i]of[['L','hand_l',-1],['R','hand_r',1]]){this.v.set(i*.035,-.075,-.025).applyQuaternion(this.q.copy(g.quaternion).multiply(D.get(n))).add(this.w.setFromMatrixPosition(B[n].o.matrixWorld));this.G[k].setPosition(this.v)}
+ }
+}
+
+// ---------- The trooper ----------
+// The poses say roughly where the hands are. The rifle is laid from the right hand, level and at the shoulder when it is raised, and both arms are then bent to it.
+const FORE=.27,ELBOW={_l:[.35,-1,0],_r:[-.75,-.75,-.15]};
+export class Trooper extends Resident{
+ constructor(...a){super(...a);this.raised=0;this.gun=new THREE.Vector3();this.barrel=new THREE.Vector3();this.fore=new THREE.Vector3();this.yawQ=new THREE.Quaternion();this.p1=new THREE.Vector3();this.p2=new THREE.Vector3();this.d1=new THREE.Vector3();this.d2=new THREE.Vector3();this.turn=new THREE.Quaternion();this.now=new THREE.Quaternion()}
+ wear(p){super.wear(p);this.raised=0}
+ // From the wrist to what the hand holds, for a hand turned by q (as in the poses), in the wearer's own directions.
+ palm(s,q,out){return out.set(s==='_l'?-.035:.035,-.150,-.015).applyQuaternion(q)}
+ // Bends one arm so that its hand holds `at` (in the world). The hand keeps its place on the forearm.
+ bendTo(s,at){
+  const B=this.B,S=this.S,up=B['upperarm'+s],lo=B['lowerarm'+s],ha=B['hand'+s],from=this.p1.setFromMatrixPosition(up.o.matrixWorld).sub(this.group.position).applyQuaternion(this.yawI),to=this.p2,hand=this.now.copy(this.D.get('hand'+s)),a=up.pos.distanceTo(lo.pos)*S,b=lo.pos.distanceTo(ha.pos)*S;
+  for(let i=0;i<3;i++){to.copy(at).sub(this.group.position).applyQuaternion(this.yawI).sub(this.palm(s,hand,this.w));const P=from.toArray(),Q=to.toArray(),K=bend(P,Q,a,b,ELBOW[s],[0,0,0]);
+   this.d1.set(K[0]-P[0],K[1]-P[1],K[2]-P[2]).normalize();this.d2.set(Q[0]-K[0],Q[1]-K[1],Q[2]-K[2]).normalize();
+   for(const[n,d]of[['upperarm',this.d1],['lowerarm',this.d2]]){const q=this.D.get(n+s);this.turn.setFromUnitVectors(this.v.copy(DOWN).applyQuaternion(q),d);this.goal(n+s,this.q.copy(q).premultiply(this.turn))}
+   hand.copy(this.D.get('hand'+s)).premultiply(this.turn)}
+  this.goal('hand'+s,hand);for(const n of['fingers','thumb'])B[n+s].goal.copy(B['hand'+s].goal).multiply(this.q.setFromAxisAngle(Z,(s==='_l'?1:-1)*(n==='thumb'?.35:-.75)*this.grip));
+  B['sleeve'+s].goal.slerpQuaternions(B['clavicle'+s].goal,up.goal,.5)
+ }
+ finish(p,t,o){
+  const dt=clamp(t-this.clock,0,.05);super.finish(p,t,o);if(p.state==='down')return;
+  const S=this.S=this.size*p.scale,B=this.B,f=this.barrel,g=this.gun,w=this.raised+=((p.act==='ready'?1:0)-this.raised)*Math.min(1,dt*9),wrist=(s,out)=>out.setFromMatrixPosition(B['hand'+s].o.matrixWorld).add(this.palm(s,this.D.get('hand'+s),this.w).applyQuaternion(this.group.quaternion));
+  wrist('_r',g);wrist('_l',f);f.sub(g).normalize();
+  const ahead=this.v.set(0,0,1).applyQuaternion(this.group.quaternion);f.lerp(ahead,w).normalize();
+  this.d1.set(.05,.045,.30).applyQuaternion(this.group.quaternion).add(this.d2.setFromMatrixPosition(B.upperarm_r.o.matrixWorld));g.lerp(this.d1,w);
+  if(w>.01)this.bendTo('_r',g);this.bendTo('_l',this.fore.copy(g).addScaledVector(f,FORE));this.pose()
  }
 }
 
@@ -417,18 +463,19 @@ export class Mayor extends Hexapod{
 }
 
 // ---------- The crowd ----------
+const kind=t=>t.six?Hexapod:t.mayor?Mayor:t===TROOPER?Trooper:Resident;
 export class Crowd{
  constructor(scene,renderer){this.scene=scene;this.renderer=renderer;this.models=[];this.loaded=false;this.used=new Map();this.failed=false;this.near=60;this.max=36;this.full=4;this.casts=false}
  get ready(){return this.loaded}
  // A design that fails to load leaves a gap in `models`; its wearers keep the simple body.
- async load(){for(const[i,t]of DESIGNS.entries())try{const m=await new Model(t).load(this.renderer);m.free=[];if(this.prepare){const r=new(t.six?Hexapod:t.mayor?Mayor:Resident)(this.scene,m);await this.prepare(r.group);m.free.push(r)}this.models[i]=m}catch(e){this.failed=true;console.warn('Modelled residents unavailable; using the simple bodies instead.',e)}this.loaded=this.models.some(m=>m)}
+ async load(){for(const[i,t]of DESIGNS.entries())try{const m=await new Model(t).load(this.renderer);m.free=[];if(this.prepare){const r=new(kind(t))(this.scene,m);await this.prepare(r.group);m.free.push(r)}this.models[i]=m}catch(e){this.failed=true;console.warn('Modelled residents unavailable; using the simple bodies instead.',e)}this.loaded=this.models.some(m=>m)}
  castShadows(on){this.casts=on}
  // The simple body has two legs, so anybody with six (p.six) is always lent one, right after the wardens.
  // `list` holds {p,d} for everybody in view. The nearest get a body; the rest are drawn simply.
  lend(list){
-  if(!this.ready)return;const near=list.filter(o=>o.p.plain&&this.models[o.p.look]&&(o.d<this.near||o.p.six)).sort((a,b)=>(b.p.warden-a.p.warden)||(!!(b.p.six||b.p.mayor)-!!(a.p.six||a.p.mayor))||a.d-b.d).slice(0,this.max),keep=new Set(near.map(o=>o.p));
+  if(!this.ready)return;const near=list.filter(o=>o.p.plain&&this.models[o.p.look]&&(o.d<this.near||o.p.six)).sort((a,b)=>(!!b.p.soldier-!!a.p.soldier)||(!!b.p.warden-!!a.p.warden)||(!!(b.p.six||b.p.mayor)-!!(a.p.six||a.p.mayor))||a.d-b.d).slice(0,this.max),keep=new Set(near.map(o=>o.p));
   for(const[p,r]of this.used)if(!keep.has(p)){r.group.visible=false;this.used.delete(p);r.model.free.push(r)}
-  near.forEach(({p,d},i)=>{let r=this.used.get(p);if(!r){const m=this.models[p.look];r=m.free.pop();if(!r){r=new(m.table.six?Hexapod:m.table.mayor?Mayor:Resident)(this.scene,m)}r.wear(p);this.used.set(p,r)}r.detail(d,i<this.full);for(const q of r.bodies)q.castShadow=this.casts;if(r.worn)for(const q of r.worn){q.castShadow=this.casts;q.visible=d<34}})
+  near.forEach(({p,d},i)=>{let r=this.used.get(p);if(!r){const m=this.models[p.look];r=m.free.pop();if(!r){r=new(kind(m.table))(this.scene,m)}r.wear(p);this.used.set(p,r)}r.detail(d,i<this.full);for(const q of r.bodies)q.castShadow=this.casts;if(r.worn)for(const q of r.worn){q.castShadow=this.casts;q.visible=d<34}})
  }
  of(p){return this.used.get(p)||null}
 }

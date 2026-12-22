@@ -3,6 +3,7 @@
 import * as THREE from './three.module.min.js';
 import {buildNav,findPath,toCar} from './nav.js';
 import {onGrounds} from './estate.js';
+import {SOLDIER} from './resident.js';
 import {aimChance} from './pursuit.js';
 import {MARKS,BOARD} from './basement.js';
 import {LIFT,CHAMBER,CELL} from './ground.js';
@@ -69,7 +70,7 @@ export class Squad{
  }
  make(i,x,y,z,hp=HP[i]){
   const L=this.E.life,p=L.person({role:i?'Trooper':'Sergeant',staff:true,six:0});
-  Object.assign(p,{soldier:true,no:i,hp,name:NAMES[i],plain:false,look:null,kit:null,print:null,extra:null,six:false,style:null,hat:null,over:null,coat:null,skirt:null,bag:null,dog:null,tail:false,female:false,kid:false,kind:0,wide:1,scale:i?1.02+i*.012:1.03,x,y,z,ch:null,room:null,state:'squad',act:'rifle',yaw:Math.PI*1.5,v:0,vy:0,reload:rnd(.3,1),burst:0,gap:0,target:null,seen:false,re:0,path:null,crumb:-1,stuck:0,lost:0,calm:9,stun:0,muzzle:new THREE.Vector3(),dist:0});
+  Object.assign(p,{soldier:true,no:i,hp,name:NAMES[i],plain:i>0,look:i?SOLDIER:null,original:true,kit:null,print:null,extra:null,six:false,style:null,hat:null,over:null,coat:null,skirt:null,bag:null,dog:null,tail:false,female:false,kid:false,kind:0,wide:1,scale:i?1.02+i*.012:1.03,x,y,z,ch:null,room:null,state:'squad',act:'rifle',yaw:Math.PI*1.5,v:0,vy:0,reload:rnd(.3,1),burst:0,gap:0,target:null,seen:false,re:0,path:null,crumb:-1,stuck:0,lost:0,calm:9,stun:0,muzzle:new THREE.Vector3(),dist:0});
   this.members.push(p);this.members.sort((a,b)=>a.no-b.no);return p
  }
  drop(p){const i=this.members.indexOf(p);if(i>=0)this.members.splice(i,1);this.E.life.remove(p)}

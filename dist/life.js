@@ -382,21 +382,21 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
   put('pelvis',root,p.bottom);const T=this.local(M[1],root,0,.03,0,c[J.lean],c[J.twist],c[J.side]);const torso=p.female&&!p.kid?'torsoF':'torso';put(torso,T,p.top);
   const far=camd>42;if(p.over&&!far){M[12].copy(T);this.l.makeScale(1.07,.86,1.09);this.l.elements[13]=.012;M[12].multiply(this.l);put(torso,M[12],p.over)}if(p.coat)put('skirt',root,p.coat);if(p.skirt)put('skirt',root,p.skirt);
   const H=this.local(M[2],T,0,.525,-.002,c[J.nod],c[J.look],0,'YXZ');if(p.kid){this.l.makeScale(1.22,1.18,1.22);H.multiply(this.l)}put('head'+p.kind,H,p.skin);if(camd<40)put('face'+p.kind,H,p.eye);if(p.style&&!(p.hat&&p.style==='crest'))put(p.style,H,p.hair);if(p.hat){const h=M[12].copy(H);if(p.kind===1){this.l.makeTranslation(0,-.035,0);h.multiply(this.l)}put('hat',h,p.hat)}if(p.warden&&!own)this.prim('brake',H,0,p.kind===1?.262:.205,.098,.19,.030,.06,0xff2a18);if(p.tail&&!sit&&lie<.3&&!p.coat&&!p.skirt)put('tail',root,p.skin)
-  if(p.soldier){this.put(p.no?'s_helmet':'s_leader',H,WHITE);if(p.no&&p.hp>0)this.put('s_visor',H,GLOW)}
+  if(p.soldier&&!own){this.put(p.no?'s_helmet':'s_leader',H,WHITE);if(p.no&&p.hp>0)this.put('s_visor',H,GLOW)}
   if(own)own.trunk(root,T,H);
   let RH=null,LH=null;const sw=p.female?.162:.186;
   for(const k of[1,-1]){const a=k>0?J.LP:J.RP,A=this.local(M[3],T,k*sw,.435,0,-c[a],0,k*c[a+1]);put('uarm',A,p.top);const F=this.local(M[4],A,0,-.275,0,-c[a+2],-k*c[a+3],0,'YXZ');put('farm',F,p.sleeve);const Q=k>0?M[5]:M[6];this.local(Q,F,0,-.24,0,0,0,0);if(!far)put('hand',Q,p.skin);if(k>0)LH=Q;else RH=Q;
    const b=k>0?J.lP:J.rP,h=this.local(M[7],root,k*.086,-.02,0,-c[b],0,k*c[b+1]);put('thigh',h,p.skirt?p.shin:p.bottom);const n=this.local(M[8],h,0,-.44,0,c[b+2]);put('shin',n,p.shin);const foot=lie>.5?-.35:(c[b]-c[b+2])*(p.state==='walk'||p.state==='crossing'?.55:1);put('shoe',this.local(M[9],n,0,-.42,0,foot),p.shoe);if(own)own.limbs(k,A,F,Q,h,n,M[9])}
-  if(own){own.finish(p,this.t,{grip:umb||p.act==='aim'&&2||p.state==='act'&&p.talk<=0&&!!PROP[p.act],seated:!!sit,lying:lie>.05,airborne:c[J.drop]>.01||p.fear>0,...(p.six?this.footing(p,c,umb):null)});RH=own.G.R;LH=own.G.L}
-  if(p.soldier){this.rifle(p,RH,LH,T);return}
+  if(own){own.finish(p,this.t,{grip:umb||p.act==='aim'&&2||p.soldier&&p.state!=='down'&&1.6||p.state==='act'&&p.talk<=0&&!!PROP[p.act],seated:!!sit,lying:lie>.05,airborne:c[J.drop]>.01||p.fear>0,...(p.six?this.footing(p,c,umb):null)});RH=own.G.R;LH=own.G.L}
+  if(p.soldier){this.rifle(p,RH,LH,T,own);return}
   if(camd<38)this.props(p,RH,LH,T,umb);if(p.dog)this.dog(p,LH)
  }
  // What six legs need to know about the world: the ground under each foot, and what is in its way.
  footing(p,cur,umbrella){return{cur,umbrella,moving:p.state==='walk'||p.state==='crossing',ground:(x,z)=>this.groundAt({x,z,ch:p.ch,room:p.room}),wall:(x,z)=>this.E.blocked(x,p.y+.02,z,.07)}}
  // A soldier's rifle lies between the two hands. The fallen have dropped theirs beside them.
- rifle(p,R,L,T){
+ rifle(p,R,L,T,own){
   const V=this.v||=[0,0,0,0].map(()=>new THREE.Vector3()),[g,f,u,s]=V,m=this.m[10];if(p.state==='down'){m.makeRotationFromEuler(this.eu.set(0,p.yaw+1.1,Math.PI/2));m.setPosition(p.x+Math.cos(p.yaw)*.7,p.y+.04,p.z-Math.sin(p.yaw)*.7);this.put('s_rifle',m,WHITE);return}
-  g.set(0,-.075,.01).applyMatrix4(R);f.set(0,-.075,.01).applyMatrix4(L).sub(g).normalize();u.setFromMatrixColumn(T,1);s.crossVectors(f,u).normalize();u.crossVectors(s,f);m.makeBasis(s,u,f.negate());m.setPosition(g);this.put('s_rifle',m,WHITE);p.muzzle.set(...RIFLE_MUZZLE).applyMatrix4(m)
+  g.set(0,-.075,.01).applyMatrix4(R);f.set(0,-.075,.01).applyMatrix4(L).sub(g).normalize();if(own){g.copy(own.gun);f.copy(own.barrel)}u.setFromMatrixColumn(T,1);s.crossVectors(f,u).normalize();u.crossVectors(s,f);m.makeBasis(s,u,f.negate());m.setPosition(g);this.put('s_rifle',m,WHITE);p.muzzle.set(...RIFLE_MUZZLE).applyMatrix4(m)
  }
  blob(p,sit){const m=this.m[11];m.makeRotationY(p.yaw);m.setPosition(p.x,p.y+.02,p.z);const k=p.six?1.9:1;this.prim('blob',m,0,0,0,.85*k,1,.75*k,0xffffff)}
  props(p,R,L,T,umb){
