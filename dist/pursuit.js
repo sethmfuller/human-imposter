@@ -169,7 +169,7 @@ export class Pursuit {
             if (c.wreck) continue; if (c.crew.length) { c.hold += dt; if (c.hold < 4 && claims(c)) continue; this.drive(c, Math.min(dt, .05)) } else c.v = 0;
             if ((c.leaving || c.siren && !c.crew.length && !claims(c)) && d > 45 && !E.life.inView({ x: c.x, y: 0, z: c.z })) this.remove(c)
         }
-        if (chasing) this.guns(dt);
+        if (chasing && E.cover.ease.armed) this.guns(dt);
         if ((this.slow -= dt) <= 0) { this.slow = .7; if (!chasing) { for (const c of this.units.slice()) if (!c.crew.length && !E.life.people.some(p => p.unit === c && p.guard) && Math.hypot(c.x - pl.x, c.z - pl.z) > 25 && !E.life.inView({ x: c.x, y: 0, z: c.z })) this.remove(c); this.patrol() } }
         this.struck(); this.render()
     }

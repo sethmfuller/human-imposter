@@ -1,0 +1,28 @@
+// The first minutes: one idea at a time, when it is needed, and wardens who are not at their best yet.
+// Pure: LESSONS, pick(), ease(). Lessons shows them, one after the other.
+// when: whether this is the moment for it. done: the player has got it. s: {mission, progress, walked, person, watch, suspicion, exposed, chasing}.
+export const LESSONS=[
+ {id:'chase',urgent:true,text:'They know! Run round a corner or into a building, or press E at a dumpster to hide. Out of everybody\'s sight for a few seconds, you are forgotten.',touch:'They know! Run round a corner or into a building, or tap Interact at a dumpster to hide. Out of everybody\'s sight for a few seconds, you are forgotten.',when:s=>s.exposed,done:s=>!s.exposed},
+ {id:'walk',text:'W A S D to walk, the mouse to look around. Follow the marker down to the city.',touch:'Walk with the left circle, drag to look around. Follow the marker down to the city.',when:s=>s.mission==='words',done:s=>s.walked>15},
+ {id:'talk',text:'Go up to somebody and press E to talk. They will think you are one of them.',touch:'Go up to somebody and tap Interact to talk. They will think you are one of them.',when:s=>s.mission==='words'&&s.person,done:s=>s.progress>0||s.mission!=='words'},
+ {id:'eyes',text:'That bar is how suspicious they are. Walk, keep your hands empty and do not stand too close. It sinks by itself.',when:s=>s.suspicion>14&&s.watch>0&&!s.exposed,done:s=>s.suspicion<4},
+ {id:'gaze',text:'Stop a few steps away and keep somebody in the middle of the view until you have noted what they do.',when:s=>s.mission==='watching',done:s=>s.progress>0||s.mission!=='watching'},
+ {id:'customs',text:'Residents mention their customs when you talk to them. J opens your notebook, where they are written down.',touch:'Residents mention their customs when you talk to them. They are written down in your notebook.',when:s=>s.mission==='manners',done:s=>s.mission!=='manners'},
+ {id:'mimic',text:'Stand near somebody who is busy, let go of the other keys and hold Q.',touch:'Stand near somebody who is busy and hold the Mimic button.',when:s=>s.mission==='mimic',done:s=>s.progress>1||s.mission!=='mimic'},
+ {id:'search',text:'The marker shows where to search. Press E there and stay close, while nobody looks. If they do, wait or mimic.',touch:'The marker shows where to search. Tap Interact there and stay close, while nobody looks. If they do, wait or mimic.',when:s=>s.mission==='shelf',done:s=>s.mission!=='shelf'}
+];
+// What to teach now: danger first, then in order.
+export const pick=(taught,s)=>LESSONS.find(l=>!taught.includes(l.id)&&l.when(s)&&!l.done(s))||null;
+// How much easier the first missions are. rate: of suspicion gained; squad: wardens in a chase; wave: seconds between more; hide: seconds out of sight to lose them; armed: whether they shoot and come by car.
+const START=[{rate:.45,squad:2,wave:45,hide:4,armed:false},{rate:.55,squad:2,wave:40,hide:5,armed:false},{rate:.65,squad:3,wave:32,hide:6,armed:false},{rate:.8,squad:3,wave:26,hide:7,armed:true},{rate:.9,squad:4,wave:22,hide:7,armed:true}],FULL={rate:1,squad:5,wave:18,hide:8,armed:true};
+export const ease=mission=>START[mission]||FULL;
+export const SHOWN=14,READ=5,PAUSE=2.5; // seconds a lesson stays at most, before it counts as read, and between two
+export class Lessons{
+ // taught: the list in the story save. show(text or null).
+ constructor(taught,show){this.taught=taught;this.show=show;this.now=null;this.t=0;this.rest=1}
+ update(dt,s){
+  const l=this.now;this.t+=dt;
+  if(l){const danger=!l.urgent&&s.exposed;if(!l.done(s)&&this.t<SHOWN&&!danger)return false;this.now=null;this.rest=danger?0:PAUSE;this.show(null);if(l.done(s)||this.t>=READ){this.taught.push(l.id);return true}return false}
+  const n=pick(this.taught,s);if((this.rest-=dt)>0&&!n?.urgent||!n)return false;this.now=n;this.t=0;this.show(n);return false
+ }
+}
