@@ -150,7 +150,7 @@ export class Life{
   if(this.t>p.until){this.E.puff(p.x,p.y+.3,p.z,.8,4);this.remove(p)}
  }
  near(p){return this.hash.get(Math.floor(p.x/3)+','+Math.floor(p.z/3))||[]}
- scare(x,z,r){for(const p of this.people){if(p.bike&&Math.hypot(p.x-x,p.z-z)<r)p.bike.hurry=6;if(p.bike||p.still||p.act==='sleep'||p.warden&&!p.guard||p.state==='down'||Math.hypot(p.x-x,p.z-z)>r)continue;if(p.guard||p.mayor){if(p.state==='act')p.yaw=Math.atan2(x-p.x,z-p.z);continue}this.flee(p,x,z)}}
+ scare(x,z,r){this.E.address?.fright(x,z,r);for(const p of this.people){if(p.bike&&Math.hypot(p.x-x,p.z-z)<r)p.bike.hurry=6;if(p.bike||p.still||p.act==='sleep'||p.warden&&!p.guard||p.state==='down'||Math.hypot(p.x-x,p.z-z)>r)continue;if(p.guard||p.mayor){if(p.state==='act')p.yaw=Math.atan2(x-p.x,z-p.z);continue}this.flee(p,x,z)}}
  // Runs for the far end of the block, away from x, z.
  flee(p,x,z){if(p.spot){p.spot.used=null;p.spot=null}if(p.next){p.next.spot.used=null;p.next=null}if(p.state==='crossing')return;p.cross=null;p.fear=rnd(4,7);const n=this.navOf(p);let b=null,bd=0;for(let i=0;i<9;i++){const a=n.x0+Math.random()*n.W*n.c,c=n.z0+Math.random()*n.H*n.c;if(!isFree(n,a,c))continue;const d=Math.hypot(a-x,c-z);if(d>bd){bd=d;b=[a,c]}}if(b){this.go(p,b[0],b[1],'think');if(p.room&&p.room.f===0)p.room=null}}
  dirty(ch){ch.nav=null;for(const r of ch.sub)r.nav=null}
@@ -167,13 +167,16 @@ export class Life{
   const s=rnd(-16,16),k=p.x>L.x?19.6:-19.6;this.go(p,L.x+k,L.z+s,'think')
  }
  // ---------- The mayor ----------
- // There is one, who lives in the office at City Hall: standing at one place, then walking slowly to the next. Never runs, sits down or leaves.
+ // There is one, who lives in the office at City Hall: standing at one place, then walking slowly to the next. Never runs or sits down, and only leaves for the daily address (address.js).
  mayorCheck(){
   if(!this.crowd.models[MAYOR]||this.mayorRest>this.t||this.people.some(p=>p.mayor))return;const ch=this.E.chunks.get('0,1'),b=ch?.detail?ch.buildings[0]:null,r=b?.rooms[0];if(!r?.spots||!b.mayor)return;
   const C=h=>new THREE.Color(h),p=this.person({role:'Mayor'}),[x,z,yaw]=b.mayor[0];Object.assign(p,{mayor:true,plain:true,original:true,look:MAYOR,six:false,name:'Mayor '+p.name.split(' ').pop(),x,z,yaw,y:b.base+.015,ch,room:r,state:'act',act:'idle',until:this.t+rnd(8,20),turn:0,scale:1.12,wide:1,speed:.62,female:false,kid:false,tail:false,bag:null,skirt:null,style:'antennae',skin:C(0x6f8f3a),hair:C(0xb08a5a),eye:C(0xffb52e),top:C(0x6a1c22),sleeve:C(0x6a1c22),bottom:C(0x26262c),shin:C(0x26262c),shoe:C(0x4a2c1c),hat:C(0x17171a),coat:C(0x6a1c22),over:null})
  }
  mayorThink(p){
-  p.fear=0;const L=p.ch.buildings[0]?.mayor;if(!L)return this.remove(p);const at=L[p.turn];if(at&&Math.hypot(at[0]-p.x,at[1]-p.z)<.4&&p.moved){p.moved=false;p.yaw=angle(p.yaw);p.want=at[2];p.state='act';p.act='idle';p.until=this.t+rnd(16,40);return}
+  p.fear=0;const L=p.ch.buildings[0]?.mayor,to=this.E.address?.stand();if(!L)return this.remove(p);
+  if(to){p.act='idle';p.moved=false;p.room=null;p.speed=.95;if(Math.hypot(to[0]-p.x,to[1]-p.z)<.45){p.podium=true;p.want=to[2];p.state='act';p.until=1e9}else{p.podium=false;p.want=undefined;this.go(p,to[0],to[1],'think')}return}
+  if(p.podium!==undefined){p.podium=undefined;p.speed=.62;p.room=p.ch.buildings[0].rooms[0]}
+const at=L[p.turn];if(at&&Math.hypot(at[0]-p.x,at[1]-p.z)<.4&&p.moved){p.moved=false;p.yaw=angle(p.yaw);p.want=at[2];p.state='act';p.act='idle';p.until=this.t+rnd(16,40);return}
   p.turn=(p.turn+1+Math.floor(Math.random()*(L.length-1)))%L.length;p.moved=true;p.want=undefined;p.act='idle';this.go(p,L[p.turn][0],L[p.turn][1],'think')
  }
  // ---------- Wardens ----------
@@ -222,8 +225,8 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
  }
  // ---------- Talking ----------
  talkTarget(){const pl=this.E.player,fx=-Math.sin(pl.yaw),fz=-Math.cos(pl.yaw);let b=null,s=1.2;for(const p of this.people){if(p.dist>3||p.state==='down'||Math.abs(p.y-pl.y)>1.2)continue;const dx=p.x-pl.x,dz=p.z-pl.z,d=Math.hypot(dx,dz)||.01,c=(dx*fx+dz*fz)/d;if(c<.72)continue;const v=c+(3-d)*.25;if(v>s-.2&&v>=(b?.v??0)){b={p,v}}}return b?.p||null}
- describe(p){if(p.state==='down')return p.killed?'Dead':'Out cold';if(p.role)return p.role;const V={cook:'Cooking',eat:'Having a meal',tv:'Watching TV',sleep:'Asleep',read:'Reading',type:'Working',shelf:'Browsing',run:'Working out',dance:'Dancing',yoga:'Practising yoga',look:'Admiring the art',drink:'Having a drink',wash:'Washing up',phone:'On the phone',phoneSit:'On the phone',play:'Gaming',chat:'Chatting',chatSit:'Chatting',wait:'Waiting',photo:'Sightseeing',order:'Ordering',swing:'Playing',play2:'Playing',kneel:'Playing',pool:'Playing pool',paint:'Painting',write:'Studying',curl:'Working out',lift:'Working out',piano:'Playing piano',cycle:'Riding a bicycle',browse:'Browsing',watch:'Watching the show'};if(p.state==='act'&&V[p.act])return V[p.act];return p.dog?'Walking the dog':p.state==='walk'&&p.spot?.b?'Heading to '+USES[p.spot.b.use].label.toLowerCase():'Out for a walk'}
- talk(p){const L=p.fear>0?LINES.flee:p.patrol?LINES.patrol:p.guard?p.room?.b.use==='cityhall'?LINES.hallWarden:LINES.bankWarden:LINES[p.role]||(p.state==='act'&&LINES[p.act])||(p.room&&this.homely(p.room.b.use)&&LINES.home)||(p.dog&&LINES.walkDog)||(this.rain&&LINES.rain)||(this.hour>21||this.hour<5?LINES.night:LINES.any);if(p.act!=='sleep')p.talk=p.mayor?6:3.2;return{name:p.name,what:this.describe(p),line:p.mayor?L[(p.said=(p.said??-1)+1)%L.length]:pick(L)}}
+ describe(p){if(p.state==='down')return p.killed?'Dead':'Out cold';if(p.role)return p.role;const V={cook:'Cooking',eat:'Having a meal',tv:'Watching TV',sleep:'Asleep',read:'Reading',type:'Working',shelf:'Browsing',run:'Working out',dance:'Dancing',yoga:'Practising yoga',look:'Admiring the art',drink:'Having a drink',wash:'Washing up',phone:'On the phone',phoneSit:'On the phone',play:'Gaming',chat:'Chatting',chatSit:'Chatting',wait:'Waiting',photo:'Sightseeing',order:'Ordering',swing:'Playing',play2:'Playing',kneel:'Playing',pool:'Playing pool',paint:'Painting',write:'Studying',curl:'Working out',lift:'Working out',piano:'Playing piano',cycle:'Riding a bicycle',browse:'Browsing',listen:'Listening to the mayor',clap:'Applauding',cheer:'Cheering',watch:'Watching the show'};if(p.state==='act'&&V[p.act])return V[p.act];return p.dog?'Walking the dog':p.state==='walk'&&p.spot?.b?'Heading to '+USES[p.spot.b.use].label.toLowerCase():'Out for a walk'}
+ talk(p){const L=p.fear>0?LINES.flee:p.podium?LINES.podium:p.patrol?LINES.patrol:p.guard?p.room?.b.use==='cityhall'?LINES.hallWarden:LINES.bankWarden:LINES[p.role]||(p.state==='act'&&LINES[p.act])||(p.room&&this.homely(p.room.b.use)&&LINES.home)||(p.dog&&LINES.walkDog)||(this.rain&&LINES.rain)||(this.hour>21||this.hour<5?LINES.night:LINES.any);if(p.act!=='sleep')p.talk=p.mayor?6:3.2;return{name:p.name,what:this.describe(p),line:p.mayor?L[(p.said=(p.said??-1)+1)%L.length]:pick(L)}}
  // ---------- Traffic ----------
  // c.pull: how far they have moved over for a siren.
  lane(c){const C=this.E.CELL,r=(c.line+.5)*C,o=1.75+(c.pull||0);if(c.axis==='z'){c.x=r-c.dir*o;c.z=c.s;c.yaw=c.dir<0?0:Math.PI}else{c.x=c.s;c.z=r+c.dir*o;c.yaw=c.dir>0?-Math.PI/2:Math.PI/2}this.climb(c)}

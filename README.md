@@ -23,6 +23,7 @@ Alternatively, run `python3 -m http.server 8000 --directory dist`.
 - `dist/store.js` — weapons stores: goods, prices and the counter
 - `dist/embassy.js`, `dist/estate.js`, `dist/scenery.js`, `dist/forms.js` — the embassy, the hill it stands on, and their shapes
 - `dist/cityhall.js` — City Hall, where the mayor works
+- `dist/address.js` — the mayor's daily speech at noon
 - `dist/heist.js` — money, bank vaults and the safe in the embassy
 - `dist/crew.js` — the alien repair crew that puts damaged blocks back together
 - `dist/bodywork.js` — what bullets do to cars: broken windows, flat tires, holes
@@ -66,7 +67,7 @@ Cars have weight: each type accelerates, grips and turns differently, and slides
 
 Bicycles stand in racks around the city. E takes one, W pedals, Shift goes faster than any warden can run, and F rings the bell. They fit through parks and gaps where cars cannot follow. The residents ride them too, mostly round and round the same block.
 
-E talks, searches, drives, uses lifts, and opens and closes doors and shutters. Hospital, grocery and hotel doors open by themselves. Hold Q to mimic a resident. J opens your notebook.
+E talks, searches, drives, uses lifts, and opens and closes doors and shutters. Hospital, grocery and hotel doors open by themselves. Hold Q to mimic a resident. The mayor speaks in front of City Hall every day at noon; whoever stands in the crowd is expected to clap (Q). J opens your notebook.
 
 Saves from Sunbreak City are carried over; the oldest ones lose their list of removed pieces.
 

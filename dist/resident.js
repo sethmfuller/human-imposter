@@ -387,7 +387,7 @@ export class Mayor extends Hexapod{
  finish(p,t,{lying=false}={}){
   const B=this.B,D=this.D,u=this.u,g=this.group,S=this.S=this.size*p.scale,dt=clamp(t-this.clock,0,.05),q=this.q2,E=this.turn||=new THREE.Euler();this.clock=t;
   this.q2x||=new THREE.Vector3();this.la||=new THREE.Vector3();this.lb||=new THREE.Vector3();this.ln||=new THREE.Vector3();
-  const out=p.state==='down',talking=p.talk>0&&!out,blink=(t+p.seed)%4.3,ease=k=>Math.min(1,dt*k),set=(n,x,y=0,z=0,base)=>{const b=B[n];(b.goal||=new THREE.Quaternion()).setFromEuler(E.set(x,y,z));if(base)b.goal.premultiply(base)};
+  const out=p.state==='down',talking=(p.talk>0||p.speaking)&&!out,blink=(t+p.seed)%4.3,ease=k=>Math.min(1,dt*k),set=(n,x,y=0,z=0,base)=>{const b=B[n];(b.goal||=new THREE.Quaternion()).setFromEuler(E.set(x,y,z));if(base)b.goal.premultiply(base)};
   u.uLid.value=out?1:blink<.2?Math.sin(blink/.2*Math.PI):0;u.uTalk.value=talking?Math.max(0,Math.sin(t*12)*.6+Math.sin(t*6.7)*.5):0;
   g.position.set(p.x,p.y,p.z);g.quaternion.setFromAxisAngle(Y,p.yaw);g.scale.setScalar(S);
   const far=Math.hypot(p.x-this.px,p.z-this.pz);this.px=p.x;this.pz=p.z;const v=dt>0&&far<.5?far/dt:0;this.pace+=(clamp(v/.5)-this.pace)*ease(6);this.speech+=((talking?1:0)-this.speech)*ease(4);

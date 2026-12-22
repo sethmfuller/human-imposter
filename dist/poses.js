@@ -54,6 +54,9 @@ const ACT={
  sweep(o,t){const s=sin(t*2.4);arms(o,.75+s*.15,.7,.45,.55+s*.2,1.0,.55);set(o,{lean:.2,nod:.42,twist:s*.35})},
  wave(o,t){arms(o,.03,.18,.1,2.55,.5+sin(t*9)*.35,-.2,.1,.35);set(o,{nod:-.03})},
  cheer(o,t){arms(o,2.8,.3+sin(t*8)*.2,0,2.8,.3-sin(t*8)*.2,0,.25,.25)},
+ // They have seen applause in films. The hands do not always meet in the same place.
+ clap(o,t,p){const k=abs(sin(t*(8+p%3)+p)),h=(p%5)*.12;arms(o,.95+h,.95,.62-k*.42,.95+h,.95,.62-k*.42);set(o,{nod:-.05+sin(t*2+p)*.05,side:sin(t*1.6+p)*.03})},
+ listen(o,t,p){const q=p%4;q<1?arms(o,.30,.9,1.1,.30,.9,1.1):q<2?arms(o,-.42,.55,.75,-.42,.55,.75,.02,.02):arms(o,.05,.25,.1,.05,.25,.1);set(o,{nod:-.14+max(0,sin(t*.5+p)-.8)*.9,look:sin(t*.27+p)*.10,side:sin(t*.45+p)*.03})},
  // t is the angle of the pedals here, not time.
  cycle(o,a){arms(o,1.30,.20,.05,1.30,.20,.05,.02,.02);const l=legs(a),r=legs(a+Math.PI);set(o,{lean:.55,nod:-.38,lP:l.hip,lK:l.knee,rP:r.hip,rK:r.knee,lR:.02,rR:.02})},
  // seated

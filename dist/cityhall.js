@@ -113,6 +113,10 @@ const SPOTS=[
 // Where the mayor spends the day: behind the desk, at the window, at the mirror, at the model, before the desk, and at the door of the office.
 export const MAYOR_SPOTS=[[0,13.5,N],[4,13.9,0],[-5.2,7.3,W90],[3.4,11.2,E90],[-3.6,10,E90],[0,7.1,N]];
 
+// The daily address (address.js): where the mayor stands, and where the listeners do, in rows on the pavement before the stairs.
+export const PODIUM=[0,-12.35,N];
+export const AUDIENCE=[[-16.0,7],[-17.35,8],[-18.7,7],[-19.95,6]].flatMap(([z,n],r)=>Array.from({length:n},(_,i)=>[(i-(n-1)/2)*1.75+Math.sin(i*5+r*3)*.16,z+Math.sin(i*3+r*7)*.12]));
+
 // ---------- Layout ----------
 export function hallLayout(cell,theme){
  const x=HALL.ix*cell,z=HALL.iz*cell,b={x:x+PLAN.x,z:z+PLAN.z,w:PLAN.w,d:PLAN.d,n:1,style:'stone',color:STONE,trim:PALE,reserved:0,variant:0,lotZ:PLAN.z,i:0,use:'cityhall',purpose:'Seat of the mayor',name:'CITY HALL',seed:41201};
@@ -143,8 +147,8 @@ export function buildHall(E,ch,l){
    for(const[x0,x1,y0,y1,z0,z1]of tops)ch.floors.push({minX:o.x+x0,maxX:o.x+x1,minY:BASE+y0,maxY:BASE+y1,minZ:o.z+z0,maxZ:o.z+z1,p});
    build(p);return p},'hall')},
   put:(p,g,x,y,z,w,h,d,c,m='ashlar',rx=0,ry=0,rz=0)=>E.shape(ch,o.x+x,BASE+y,o.z+z,w,h,d,c,g,m,p,rx,ry,rz)};
- base(K);walls(K);roofs(K);portico(K);tower(K);flags(K);if(!K.full)return b;
- inside(K);b.isPrivate=(x,z)=>isPrivate(x-o.x,z-o.z);b.fit=()=>furnishHall(K);b.mayor=MAYOR_SPOTS.map(([x,z,yaw])=>[o.x+x,o.z+z,yaw]);return b
+ base(K);walls(K);roofs(K);portico(K);lectern(K);tower(K);flags(K);if(!K.full)return b;
+ inside(K);ch.podium.at=[o.x+PODIUM[0],o.z+PODIUM[1],PODIUM[2]];ch.crowd=AUDIENCE.map(([x,z])=>({x:o.x+x,y:.16,z:o.z+z,ax:o.x+x,az:o.z+z,yaw:Math.atan2(PODIUM[0]-x,PODIUM[1]-z),act:'listen',h:0,staff:false,crowd:true,b:null,f:0,p:null,used:null}));b.isPrivate=(x,z)=>isPrivate(x-o.x,z-o.z);b.fit=()=>furnishHall(K);b.mayor=MAYOR_SPOTS.map(([x,z,yaw])=>[o.x+x,o.z+z,yaw]);return b
 }
 function base({E,ch,o,put}){
  const slab=(x0,x1,z0,z1,y=0,c=STONE)=>{const h=y+BASE-.10;E.floor(ch,o.x+(x0+x1)/2,BASE+y-h/2,o.z+(z0+z1)/2,x1-x0,h,z1-z0,c,'ashlar')},{x,z0,z1,stairs}=PORCH;
@@ -215,6 +219,11 @@ function portico({E,ch,o,piece,put}){
   piece('rail.'+(k<0?'west':'east'),'Balustrade',[k*(X-.15),.5,z+.2,.3,1,3.4],p=>{put(p,'box',k*(X-.15),.95,z+.2,.34,.14,3.4,PALE);put(p,'box',k*(X-.15),.07,z+.2,.34,.14,3.4,PALE);for(let i=0;i<8;i++)put(p,'cyl',k*(X-.15),.5,z-1.25+i*.42,.17,.76,.17,PALE,'slabs')},{solid:true,level:0,kind:'piece'})
  }
  E.addLight(ch,o.x,BASE+3.9,o.z+z);put(null,'plane',0,.03,z,18,1,6,0xffbc70,'lightpool')
+}
+// Only there while the mayor speaks (address.js).
+function lectern({ch,piece,put}){
+ const z=-13.05,p=piece('address.lectern','Lectern',[0,.65,z,.8,1.3,.6],p=>{put(p,'box',0,.55,z,.62,1.1,.42,WOOD,'wood');put(p,'box',0,.04,z,.78,.08,.56,DARK,'wood');put(p,'box',0,1.13,z+.02,.80,.05,.56,0x7a5236,'wood',-.22);put(p,'box',0,1.17,z+.02,.34,.01,.26,0xfaf6ea,'plain',-.22);put(p,'cyl',0,.62,z-.215,.40,.02,.40,GOLD,'chrome',Math.PI/2);for(const k of[-1,1]){put(p,'cyl',k*.27,1.27,z-.12,.018,.30,.018,DARK,'metal',.25);put(p,'ball',k*.27,1.42,z-.08,.06,.08,.06,DARK,'rubber')}},{level:0,kind:'furniture'});
+ p.occupied=true;ch.podium={p} // neither drawn nor solid; put out by Address.lectern()
 }
 function tower({E,ch,piece,put}){
  const{x,z,w,clock,r}=TOWER,b=6.4,y0=TOP+.03,y1=13.2,y2=18.6,y3=22;

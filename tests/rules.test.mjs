@@ -18,7 +18,8 @@ import {BLOCK,buildEmbassy,embassyLayout,embassySpawn} from '../dist/embassy.js'
 import {onGrounds,gatePost,around,inEstate,street,heightAt,hitGround,DRIVE,HEART,HILL,AREA,EDGE} from '../dist/estate.js';
 import {valleyOf,valleyRow,subwayLine,stationBlock,roadV,roadTurn,roadY,bridge,groundAt,solidAt,walled,seeThrough,street as anyStreet,trainAt,trainNear,SPACING,PLATFORM,hitGround as groundHit} from '../dist/ground.js';
 import {estateLayout,buildGrounds} from '../dist/scenery.js';
-import {HALL,ROOMS,MAYOR_SPOTS,hallLayout,buildHall,levelAt,isPrivate,inSession,handsAt} from '../dist/cityhall.js';
+import {SPEECHES,moment,lasts,assembling,GATHER,START,LATEST} from '../dist/address.js';
+import {PODIUM,AUDIENCE,HALL,ROOMS,MAYOR_SPOTS,hallLayout,buildHall,levelAt,isPrivate,inSession,handsAt} from '../dist/cityhall.js';
 
 const run=(c,s,...a)=>{let r=null;for(let t=0;t<s;t+=.1)r=c.tick(.1,...a)||r;return r};
 test('offences only count when somebody is watching',()=>{const c=new Cover();run(c,20,0,['run']);assert.equal(c.value,0);run(c,3,2,['run']);assert.ok(c.value>10)});
@@ -187,3 +188,13 @@ test('the way from the pavement up the stairs and through City Hall is free, wit
 test('only the records room is private, and the council meets twice a day',()=>{assert.ok(isPrivate(12,10)&&!isPrivate(0,0)&&!isPrivate(11,4)&&!isPrivate(0,10));assert.ok(inSession(10.5)&&inSession(15)&&!inSession(13)&&!inSession(3));const s=cityHall().spots.filter(s=>s.when);assert.ok(s.length>20&&s.every(q=>q.when(11)&&!q.when(12.5)))});
 test('the tower clock shows the time',()=>{const q=Math.PI/2;assert.deepEqual(handsAt(3),[q,0]);assert.deepEqual(handsAt(18),[Math.PI,0]);assert.ok(Math.abs(handsAt(9.25)[1]-q)<1e-9)});
 test('talking works with everybody: residents may teach a custom, the mayor only chats',()=>{globalThis.localStorage={getItem:()=>null,setItem(){}};globalThis.document={getElementById:()=>({style:{},dataset:{},set textContent(v){}})};try{const said=[],G=new Proxy({},{get:(_,k)=>k==='speak'?s=>said.push(s):()=>''}),f=new Infiltration(G),ask=o=>f.talk({name:'Karris',state:'act',act:'idle',fear:0,talk:0,...o});for(let i=0;i<60;i++)assert.equal(typeof ask({}),'boolean');assert.ok(said.length>0&&f.s.learned.length>0);for(let i=0;i<40;i++)assert.equal(ask({mayor:true}),false)}finally{delete globalThis.localStorage;delete globalThis.document}});
+test('the daily address: one line after the other, applause after every second, done before the council sits again',()=>{
+ for(const S of SPEECHES){const T=lasts(S);let line=-1,claps=0,was=false;for(let t=0;t<T-.01;t+=.05){const m=moment(S,t);assert.ok(m,'over too early');assert.ok(m.line===line||m.line===line+1);line=m.line;if(m.clap&&!was){claps++;assert.equal(line%2,1)}was=m.clap}
+  assert.equal(line,S.length-1);assert.equal(claps,S.length/2);assert.ok(was,'ends with applause');assert.equal(moment(S,T+.01),null);assert.ok(LATEST+T/60<14)}
+ assert.ok(!assembling(GATHER-.1)&&assembling(GATHER)&&assembling(START)&&!assembling(LATEST));
+});
+test('the mayor stands at the top of the stairs, the listeners in the open before them, with room for each',()=>{
+ assert.equal(levelAt(PODIUM[0],PODIUM[1]),levelAt(0,-10));const ch=cityHall();
+ assert.equal(ch.crowd.length,AUDIENCE.length);AUDIENCE.forEach(([x,z],i)=>{assert.ok(Math.abs(z)<20.8,'on the pavement');assert.deepEqual(hits(ch,x,z+54,.25,.16),[],x+','+z);AUDIENCE.slice(0,i).forEach(([a,b])=>assert.ok(Math.hypot(a-x,b-z)>.95));const s=ch.crowd[i],a=[0-s.x,PODIUM[1]+54-s.z],l=Math.hypot(...a);assert.ok((Math.sin(s.yaw)*a[0]+Math.cos(s.yaw)*a[1])/l>.99,'faces the mayor')});
+ assert.ok(ch.podium.p.entries.length&&ch.podium.p.occupied,'the lectern is put away until noon');
+});

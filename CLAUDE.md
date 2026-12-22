@@ -26,6 +26,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/audio.js`: `Sounds`, the recorded effects and background loops, with their volumes, and `Motor`, the recorded engine and tires of the player's car, whose pitch follows the speed. `sound()` in `game.js` plays these and falls back to its generated cues. Files are cut from the raw library (`assets/sounds/`, not in git) by `tools/pack_sounds.py`; the safe, bullets on metal and the bursting tire are computed by `tools/make_sounds.py`, which needs no library.
 - `dist/embassy.js`: the player's hub, a hand-made building that is the same in every world. Tables for walls, rooms, furniture, shells and pavilions.
 - `dist/cityhall.js`: City Hall on block 0,1, hand-made and the same in every world. Tables for walls, rooms, furniture, places to be, council sessions and the mayor's places; `Clock` turns the hands on the tower.
+- `dist/address.js`: the mayor's daily speech. `SPEECHES`, `moment()` and `assembling()` (pure) and `Address` (lectern, crowd, applause, subtitles, bell).
 - `dist/estate.js`: the hill the embassy stands on (pure, no Three.js): where it is, the height of the ground, the driveway, and which streets it interrupts.
 - `dist/ground.js`: what is solid, everywhere (pure, no Three.js): streets, the hill, river valleys with their winding road, tunnel and bridges, and the subway with its timetable. `street()` here says which streets exist.
 - `dist/valley.js`: what the valleys look like (`buildValley()`) and `Valley` (boats, traffic on the winding road).
@@ -111,9 +112,17 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - A spot may have `when(hour)`: it is only used, and its user only stays, while that is true. The council uses it (`SESSIONS`).
 - `levelAt()` is the height of the stairs and the landing for residents (`l.level` in `Life.groundAt()`); the slabs in `base()` are the same for the player. Change both together; a test compares them.
 - The records room is private: `b.isPrivate()` gives the offence `records`.
-- The mayor (`p.mayor`) is one person. `mayorCheck()` puts them in the office, `mayorThink()` walks them between `MAYOR_SPOTS`. They never flee, sit, leave, test the player or count as a witness. If the model is missing there is no mayor.
+- The mayor (`p.mayor`) is one person. `mayorCheck()` puts them in the office, `mayorThink()` walks them between `MAYOR_SPOTS`. They never flee, sit, test the player or count as a witness, and only leave the building for the daily speech. If the model is missing there is no mayor.
 - `Mayor` in `resident.js` keeps the sculpted bearing instead of following the poses: only the legs, the cane arm, the scroll arm and the head move. The lower arms belong to the trunk. The upper arms differ, so their bones are in `centre`; `aside` moves the off-centre sculpture to the middle. Pack with `--colours`.
 - `hall: 1` in the world save means it knows City Hall; `load()` drops older damage on block 0,1.
+
+### The mayor's speech
+- `Address` runs it: `gather` from `GATHER` (11.6), `speak` once the mayor stands at `PODIUM` and it is `START`, then `off`, with `done` until the next day. All speeches must end before 14:00, when the council sits; a test checks it.
+- While it is open, `address.stand()` tells `mayorThink()` where to go; `p.podium` is set while the mayor stands there, `p.speaking` while a line is spoken.
+- Listeners are ordinary people on spots with `crowd: true` (`ch.crowd`, places in `AUDIENCE`). `fill()` calls people from the block, and adds new ones only where the player is not looking.
+- The lectern is a part with `occupied` set while it is put away, so it is neither drawn nor solid. Do not use `claim()` for it.
+- Lines appear through `E.caption()`, which never replaces a conversation. In story mode, a player in the crowd (`among()`) who does not hold Q during applause commits the offence `silent`.
+- A shot, an explosion (`Life.scare()`) or knocking out the mayor ends it.
 
 ### River valleys and the subway
 - Both are the same in every world. A valley replaces two rows of blocks (`valleyRow()`: -3 and -2, then every ten rows, and from 13 southwards). Subway lines run under the streets at `subwayLine(k)`; every fourth block north of a line is a square with stairs (`stationBlock()`).
