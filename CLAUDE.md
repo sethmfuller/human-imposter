@@ -46,14 +46,14 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/valley.js`: what the valleys look like (`buildValley()`) and `Valley` (boats, traffic on the winding road).
 - `dist/subway.js`: `buildEntrance()` (the square with the stairs) and `Subway` (stations, tunnels, trains, passengers).
 - `dist/basement.js`: what is under the embassy. `call()` (pure: when the lift goes) and `Basement` (the odd book, the lift in the office floor, the chamber, the console, the columns of light).
-- `dist/soldier.js`: `soldierGeometry()`: the simple armour, worn by Okafor and by troopers without a model, and the rifle.
+- `dist/soldier.js`: `soldierGeometry()`: the simple armour, worn only while the models are missing, and the rifle.
 - `dist/squad.js`: what soldiers do. `slot()`, `inLine()`, `stepAside()`, `choose()` and `rival()` (pure) and `Squad` (orders, following, fighting, radio, the panel).
 - `dist/scenery.js`: what the hill looks like: `Estate` (land, driveway, water, rocks, mist) and `buildGrounds()` (outer wall, gate, trees, lamps).
 - `dist/forms.js`: curved shapes for both (shells, discs, the great tree, the ship, pinnacles).
 - `dist/nav.js`: walkable grid and A* pathfinding. `dist/poses.js`: activity poses and walk/run cycles.
 - `dist/life.js`: the `Life` class: people, jobs, routines, dialogue, dogs, traffic and signals.
 - `dist/legs.js`: walking on six legs. `Gait` (pure: where feet stand, which may step) and `bend()` (two-bone IK).
-- `dist/resident.js`: modelled residents, from unrigged meshes in `dist/assets/`. `Model` is one shared design: it builds skin weights at load from a table in `DESIGNS` (`TOURIST`, `SARA`, `WARDEN`, `BOB`, `OFFICIAL`, `TROOPER`). `Resident` is one body in the scene (bones, colours, eyelids, jaw, antenna springs). `Crowd` lends bodies to the nearest people.
+- `dist/resident.js`: modelled residents, from unrigged meshes in `dist/assets/`. `Model` is one shared design: it builds skin weights at load from a table in `DESIGNS` (`TOURIST`, `SARA`, `WARDEN`, `BOB`, `OFFICIAL`, `TROOPER`, `OKAFOR`). `Resident` is one body in the scene (bones, colours, eyelids, jaw, antenna springs). `Crowd` lends bodies to the nearest people.
 - `tools/repair_bob.py`: run before packing Bob. The generated mesh had no rear thighs; this rebuilds the rear legs from the front ones. Then pack with `--colours`.
 - `tools/pack_resident.py`: turns a generated GLB into the three files the game loads (`name.glb`, `name-mid.glb`, `name-far.glb`).
 - `dist/culture.js`: story data only: names, skin tones, dialogue, `CUSTOMS`, `MISSIONS` and `missionAt()`.
@@ -133,8 +133,9 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - The podium, the office floor and the land have a hole above the lift; the moving `deck` fills it. `Basement.update()` runs before `move()`, so the lift carries the player.
 - Whatever only asks for x and z finds the embassy above. Ask `basement.inside()` too, as `insideBuilding()` does (there it is no building).
 - Soldiers are people in `life.people` with `soldier: true` and state `squad`; `Life.step()` hands them to `Squad.step()`. They have no chunk, are never witnesses (`G.people()` leaves them out), and the player's bullets, punches and car do not hurt them; explosions do.
-- Troopers wear the model `TROOPER` (`Trooper` in `resident.js`). Its plates each follow one bone and only the cloth between them bends, so the table has its own `skin()`. `Trooper` lays the rifle and then bends both arms to it.
-- Okafor has no model yet: `body()` draws them, and troopers whose model is missing, with the pieces of `ARMOUR`. There the rifle is laid from the right hand to the left (`Life.rifle()`), so a pose only has to bring both hands to it.
+- They wear the models `TROOPER` and `OKAFOR` (class `Trooper` in `resident.js`). Each plate follows one bone and only the cloth between them bends: `plates()` has the weights for both, measured on the trooper; Okafor's heights go through `onTrooper()`, and the coat has its own rule. `Trooper` lays the rifle and then bends both arms to it.
+- Designs with `later` are loaded by `Crowd.fetch()`, once the player pulls the odd book. The beam waits for them.
+- If a model is missing, `body()` draws the pieces of `ARMOUR`. There the rifle is laid from the right hand to the left (`Life.rifle()`), so a pose only has to bring both hands to it.
 - Following: straight if the way is free, else in the player's own steps (`trail`), else over the block's grid. Whoever is far behind or stuck turns up again out of the player's sight (`rejoin()`).
 - They never shoot through a friend, and step out of the way when the player holds a gun and they stand in front of it.
 - `p.foe` on a warden is the soldier they fight. `Life.hunt()` then ignores the player, and `Squad.duel()` fires instead of `Pursuit.guns()`.

@@ -82,21 +82,38 @@ const WARDEN={file:'warden',
 // The trooper: hard plates with dark cloth at every joint. Each plate goes with one bone, and only the cloth between them bends, so it has its own weights.
 // The mesh is 1.903 units tall (`unit`). There is no face: `antenna` only exists because every skeleton has one, and nothing hangs on it.
 const FLANK=[[.38,.140],[.45,.137],[.50,.142],[.54,.135],[.60,.122],[.66,.107],[.70,.093],[.74,.090],[.78,.084],[.82,.080]],GROIN=[[.455,0],[.48,.025],[.50,.036],[.54,.045]];
-const TROOPER={file:'trooper',unit:1/1.90306,lift:.50003,
- centre:{pelvis:[0,.500,-.020],spine_01:[0,.602,-.015],spine_02:[0,.630,-.015],spine_03:[0,.655,-.015],neck:[0,.800,-.018],head:[0,.834,-.015]},
- side:{clavicle:[.040,.760,-.020],sleeve:[.108,.765,-.022],upperarm:[.108,.765,-.022],lowerarm:[.152,.630,-.026],hand:[.196,.490,.008],fingers:[.206,.430,.014],thumb:[.176,.456,.022],thigh:[.062,.478,-.024],calf:[.080,.325,-.020],foot:[.100,.102,-.044],antenna:[.090,.900,0]},
- heel:[.105,0,-.074],toe:[.125,0,.094],spread:0,eye:'vec2(1.)',lid:0,glow:1.1,
- skin:(p,add)=>{const s=p.x<0?'_r':'_l',ax=Math.abs(p.x),y=p.y,z=p.z,r=Math.hypot(ax,z+.018);
-  if(y>.776&&ax<.115&&(r<.056||y>.822)){const h=smooth(.824,.836,y+(z>.025?.014:0)),n=(1-h)*(r<.046?smooth(.798,.818,y):0);add('head',h);add('neck',n);add('spine_03',1-h-n);return}
+// Weights of everything below the collar. y is the height on the trooper's figure, which Okafor's is measured against.
+function plates(p,y,add){
+  const s=p.x<0?'_r':'_l',ax=Math.abs(p.x),z=p.z;
   const arm=y>.37?smooth(-.007,.007+.012*smooth(.68,.74,y),ax-line(FLANK,y)):0,body=1-arm;
   if(arm>0){const e=1-smooth(.614,.646,y-(ax-.152)*.35),w=1-smooth(.484,.496,y-(ax-.196)*.30),t=w*(1-smooth(.176,.186,ax))*(1-smooth(.462,.476,y)),f=(w-t)*(1-smooth(.422,.440,y)),pad=smooth(.712,.734,y);
    add('sleeve'+s,arm*(1-e)*pad);add('upperarm'+s,arm*(1-e)*(1-pad));add('lowerarm'+s,arm*e*(1-w));add('thumb'+s,arm*e*t);add('fingers'+s,arm*e*f);add('hand'+s,arm*e*(w-t-f))}
   if(body<=0)return;
   const pouch=ax>.108&&y<.535,leg=y<.455?1:pouch?1:(1-smooth(.500,.542,y))*smooth(0,.018,ax-line(GROIN,y));
   if(leg>0){const cap=y>.258&&y<.352&&z>.008,k=cap?.5:1-smooth(.302,.344,y),a=1-smooth(.094,.110,y),l=body*leg;add('thigh'+s,l*(1-k));add('calf'+s,l*k*(1-a));add('foot'+s,l*k*a)}
-  const t=body*(1-leg),a=smooth(.590,.606,y),c=smooth(.640,.658,y+.03*smooth(.05,.10,ax)),b=smooth(.075,.100,ax)*smooth(.70,.74,y)*.6;add('pelvis',t*(1-a));add('spine_01',t*a*(1-c));add('spine_03',t*a*c*(1-b));add('clavicle'+s,t*a*c*b)},
+  const t=body*(1-leg),a=smooth(.590,.606,y),c=smooth(.640,.658,y+.03*smooth(.05,.10,ax)),b=smooth(.075,.100,ax)*smooth(.70,.74,y)*.6;add('pelvis',t*(1-a));add('spine_01',t*a*(1-c));add('spine_03',t*a*c*(1-b));add('clavicle'+s,t*a*c*b)}
+const TROOPER={file:'trooper',later:true,rifle:true,unit:1/1.90306,lift:.50003,
+ centre:{pelvis:[0,.500,-.020],spine_01:[0,.602,-.015],spine_02:[0,.630,-.015],spine_03:[0,.655,-.015],neck:[0,.800,-.018],head:[0,.834,-.015]},
+ side:{clavicle:[.040,.760,-.020],sleeve:[.108,.765,-.022],upperarm:[.108,.765,-.022],lowerarm:[.152,.630,-.026],hand:[.196,.490,.008],fingers:[.206,.430,.014],thumb:[.176,.456,.022],thigh:[.062,.478,-.024],calf:[.080,.325,-.020],foot:[.100,.102,-.044],antenna:[.090,.900,0]},
+ heel:[.105,0,-.074],toe:[.125,0,.094],spread:0,eye:'vec2(1.)',lid:0,glow:1.1,
+ skin:(p,add)=>{const ax=Math.abs(p.x),y=p.y,z=p.z,r=Math.hypot(ax,z+.018);
+  if(y>.776&&ax<.115&&(r<.056||y>.822)){const h=smooth(.824,.836,y+(z>.025?.014:0)),n=(1-h)*(r<.046?smooth(.798,.818,y):0);add('head',h);add('neck',n);add('spine_03',1-h-n);return}plates(p,y,add)},
  paint:`
    gEye=step(.05,vRest.z)*step(ax,.062)*smoothstep(.872,.878,y)*smoothstep(.918,.912,y)*smoothstep(1.25,1.7,c.b/max(c.r,.004))*smoothstep(.10,.22,c.b);skin=c;`};
+// Sergeant Okafor: the same armour, a little higher above the hips because the head is smaller, with a face and a coat that is open in front and split behind.
+const onTrooper=y=>y-.021*smooth(.42,.48,y)-.008*smooth(.70,.76,y);
+const OKAFOR={file:'okafor',later:true,rifle:true,colours:true,unit:1/1.90064,lift:.50062,
+ centre:{pelvis:[0,.510,-.020],spine_01:[0,.622,-.015],spine_02:[0,.650,-.015],spine_03:[0,.676,-.015],neck:[0,.835,-.020],head:[0,.868,-.012]},
+ side:{clavicle:[.040,.790,-.020],sleeve:[.108,.794,-.022],upperarm:[.108,.794,-.022],lowerarm:[.152,.651,-.030],hand:[.196,.511,.004],fingers:[.206,.451,.012],thumb:[.176,.477,.020],thigh:[.062,.486,-.024],calf:[.080,.327,-.020],foot:[.100,.102,-.044],antenna:[.050,.960,0]},
+ heel:[.105,0,-.078],toe:[.125,0,.104],spread:0,
+ skin:(p,add)=>{const s=p.x<0?'_r':'_l',ax=Math.abs(p.x),y=p.y,z=p.z,r=Math.hypot(ax,z+.018);
+  if(y>.805&&ax<.075){const h=smooth(-.006,.006,y-.874+z*.2),n=(1-h)*(r<.045?smooth(.828,.848,y):0);add('head',h);add('neck',n);add('spine_03',1-h-n);return}
+  // The coat hangs from the belt around the legs. Each half goes with its own leg, and its hem gives way to the calf.
+  const out=Math.hypot((ax-.062)/.045,(z+.010)/.047);
+  if(y>.27&&y<.545&&ax<(y>.385?line(FLANK,onTrooper(y)):.17)&&out>1.14&&!(z>.012&&ax<.106)&&!(y>.47&&ax<.045&&z>0)){const l=.94*smooth(.545,.43,y),k=l*.45*smooth(.36,.29,y)*smooth(-.03,-.07,z);add('pelvis',1-l);add('thigh'+s,l-k);add('calf'+s,k);return}
+  plates(p,onTrooper(y),add)},
+ eye:'vec2(ax-.0275,(y-.9265)*1.7)',lid:.0105,jaw:[.8835,.8875,.858,.868],paint:`
+   gSkin=step(.862,y)*smoothstep(1.35,1.8,c.r/max(c.b,.004))*smoothstep(.10,.20,c.r);gEye=0.;skin=vec3(.42,.21,.13);`};
 // Bob: a businessman with six legs and two long arms that hang almost to the ground, plus two small forearms at the waistcoat.
 // His legs are numbered from front to back. tools/repair_bob.py gave the rear pair its own thighs, as separate pieces of mesh.
 const LEGS=[{hip:[.060,.170,0],knee:[.203,.312,.195],foot:[.325,.155,.305],sole:[.352,0,.340],home:[.300,.285],group:0},
@@ -169,7 +186,7 @@ const OFFICIAL={file:'mayor',mayor:true,colours:true,lift:.5002,aside:-.032,size
    // The lighter meshes have too few points for the eyes, so they are painted here.
    { float r=length(e*vec2(1.,1.25))/.0215,k=(1.-smoothstep(.9,1.05,r))*face*step(.10,vRest.z);c=mix(c,mix(vec3(.006),mix(vec3(.80,.36,.03),vec3(.34,.30,.22),smoothstep(.62,.74,r)),smoothstep(.26,.34,r)),k);gEye=k; }
 #endif`};
-export const DESIGNS=[TOURIST,SARA,WARDEN,BOB,OFFICIAL,TROOPER],MAYOR=4,SOLDIER=5;
+export const DESIGNS=[TOURIST,SARA,WARDEN,BOB,OFFICIAL,TROOPER,OKAFOR],MAYOR=4,SOLDIER=5,SERGEANT=6;
 const V=a=>new THREE.Vector3(...a);
 // Which bones move a point of the surface, as {bone:weight}. Regions blend across each joint so that it bends softly.
 function influence(M,p,out){
@@ -196,14 +213,16 @@ function pieces(pts,links,rule){
 }
 
 // Texture seams split the surface; weights are worked out on the joined-up surface and relaxed along it, so seams never open.
-function skinWeights(g,M,index,passes){
+// budget: milliseconds of work before the game gets a turn. Whatever loads while somebody plays needs one.
+async function skinWeights(g,M,index,passes,budget=Infinity){
+ let since=performance.now();const rest=async()=>{if(performance.now()-since>budget){await new Promise(r=>setTimeout(r,4));since=performance.now()}},each=async(L,f)=>{for(let i=0;i<L.length;i++){f(L[i],i);if(!(i&63))await rest()}};
  const p=g.attributes.position,by=new Map(),id=new Uint32Array(p.count),pts=[];for(let i=0;i<p.count;i++){const k=Math.round(p.getX(i)*2e4)+','+Math.round(p.getY(i)*2e4)+','+Math.round(p.getZ(i)*2e4);let j=by.get(k);if(j===undefined){j=pts.length;by.set(k,j);pts.push(new THREE.Vector3().fromBufferAttribute(p,i))}id[i]=j}
- const N=Object.keys(index).length,links=pts.map(()=>new Set()),t=g.index.array;for(let i=0;i<t.length;i+=3)for(let k=0;k<3;k++){links[id[t[i+k]]].add(id[t[i+(k+1)%3]]);links[id[t[i+k]]].add(id[t[i+(k+2)%3]])}
+ const N=Object.keys(index).length,links=pts.map(()=>new Set()),t=g.index.array;for(let i=0;i<t.length;i+=3)for(let k=0;k<3;k++){links[id[t[i+k]]].add(id[t[i+(k+1)%3]]);links[id[t[i+k]]].add(id[t[i+(k+2)%3]]);if(i%768===0)await rest()}
  const loose=M.loose&&pieces(pts,links,M.loose);
- let W=new Float32Array(pts.length*N);pts.forEach((v,i)=>{const l=loose?.[i],o=l&&typeof l!=='function'?{...l}:{},add=(n,w)=>{if(w>0)o[n]=(o[n]||0)+w};if(typeof l==='function')l(v,add);else if(!l)M.skin?M.skin(v,add):influence(M,v,o);for(const n in o)W[i*N+index[n]]=o[n]});
- for(let r=0;r<passes;r++){const B=W.slice();links.forEach((L,i)=>{if(L.size)for(let b=0;b<N;b++){let s=0;for(const j of L)s+=W[j*N+b];B[i*N+b]=W[i*N+b]*.5+s/L.size*.5}});W=B}
+ let W=new Float32Array(pts.length*N);await each(pts,(v,i)=>{const l=loose?.[i],o=l&&typeof l!=='function'?{...l}:{},add=(n,w)=>{if(w>0)o[n]=(o[n]||0)+w};if(typeof l==='function')l(v,add);else if(!l)M.skin?M.skin(v,add):influence(M,v,o);for(const n in o)W[i*N+index[n]]=o[n]});
+ for(let r=0;r<passes;r++){const B=W.slice();await each(links,(L,i)=>{if(L.size)for(let b=0;b<N;b++){let s=0;for(const j of L)s+=W[j*N+b];B[i*N+b]=W[i*N+b]*.5+s/L.size*.5}});W=B}
  const si=new Uint16Array(p.count*4),sw=new Float32Array(p.count*4),ord=Array.from({length:N},(_,b)=>b);
- const best=pts.map((_,i)=>{const L=ord.map(b=>[W[i*N+b],b]).sort((a,b)=>b[0]-a[0]).slice(0,4),s=L.reduce((a,l)=>a+l[0],0)||1;return L.map(([w,b])=>[w/s,b])});
+ const best=[];await each(pts,(_,i)=>{const L=ord.map(b=>[W[i*N+b],b]).sort((a,b)=>b[0]-a[0]).slice(0,4),s=L.reduce((a,l)=>a+l[0],0)||1;best.push(L.map(([w,b])=>[w/s,b]))});
  for(let i=0;i<p.count;i++)best[id[i]].forEach(([w,b],k)=>{si[i*4+k]=b;sw[i*4+k]=w});g.setAttribute('skinIndex',new THREE.BufferAttribute(si,4));g.setAttribute('skinWeight',new THREE.BufferAttribute(sw,4))
 }
 
@@ -246,7 +265,7 @@ export class Model{
  name(n){this.index[n]=this.names.length;this.names.push(n)}
  async load(renderer){
   const{GLTFLoader}=await import('./addons/loaders/GLTFLoader.js'),L=new GLTFLoader(),files=await Promise.all(['','-mid','-far'].map(v=>L.loadAsync(new URL('./assets/'+this.table.file+v+'.glb',import.meta.url).href)));
-  this.levels=[];for(const[i,f]of files.entries()){let mesh;f.scene.updateMatrixWorld(true);f.scene.traverse(o=>{if(o.isMesh)mesh=o});const g=mesh.geometry;g.applyMatrix4(mesh.matrixWorld);if(this.table.unit)g.scale(this.table.unit,this.table.unit,this.table.unit);g.translate(this.table.aside||0,this.table.lift??LIFT,0);skinWeights(g,this.table,this.index,[5,2,1][i]);this.levels.push(g);if(!i){this.source=mesh.material;if(this.source.map)this.source.map.anisotropy=8}await new Promise(r=>setTimeout(r))}
+  this.levels=[];for(const[i,f]of files.entries()){let mesh;f.scene.updateMatrixWorld(true);f.scene.traverse(o=>{if(o.isMesh)mesh=o});const g=mesh.geometry;g.applyMatrix4(mesh.matrixWorld);if(this.table.unit)g.scale(this.table.unit,this.table.unit,this.table.unit);g.translate(this.table.aside||0,this.table.lift??LIFT,0);await skinWeights(g,this.table,this.index,[5,2,1][i],this.table.later?6:Infinity);this.levels.push(g);if(!i){this.source=mesh.material;if(this.source.map)this.source.map.anisotropy=8}await new Promise(r=>setTimeout(r))}
   if(!this.table.colours)this.photo=photograph(renderer,this.levels[0],this.source.map);return this
  }
 }
@@ -346,7 +365,7 @@ export class Trooper extends Resident{
   const S=this.S=this.size*p.scale,B=this.B,f=this.barrel,g=this.gun,w=this.raised+=((p.act==='ready'?1:0)-this.raised)*Math.min(1,dt*9),wrist=(s,out)=>out.setFromMatrixPosition(B['hand'+s].o.matrixWorld).add(this.palm(s,this.D.get('hand'+s),this.w).applyQuaternion(this.group.quaternion));
   wrist('_r',g);wrist('_l',f);f.sub(g).normalize();
   const ahead=this.v.set(0,0,1).applyQuaternion(this.group.quaternion);f.lerp(ahead,w).normalize();
-  this.d1.set(.05,.045,.30).applyQuaternion(this.group.quaternion).add(this.d2.setFromMatrixPosition(B.upperarm_r.o.matrixWorld));g.lerp(this.d1,w);
+  this.d1.set(.05,.015,.30).applyQuaternion(this.group.quaternion).add(this.d2.setFromMatrixPosition(B.upperarm_r.o.matrixWorld));g.lerp(this.d1,w);
   if(w>.01)this.bendTo('_r',g);this.bendTo('_l',this.fore.copy(g).addScaledVector(f,FORE));this.pose()
  }
 }
@@ -463,12 +482,15 @@ export class Mayor extends Hexapod{
 }
 
 // ---------- The crowd ----------
-const kind=t=>t.six?Hexapod:t.mayor?Mayor:t===TROOPER?Trooper:Resident;
+const kind=t=>t.six?Hexapod:t.mayor?Mayor:t.rifle?Trooper:Resident;
 export class Crowd{
  constructor(scene,renderer){this.scene=scene;this.renderer=renderer;this.models=[];this.loaded=false;this.used=new Map();this.failed=false;this.near=60;this.max=36;this.full=4;this.casts=false}
  get ready(){return this.loaded}
  // A design that fails to load leaves a gap in `models`; its wearers keep the simple body.
- async load(){for(const[i,t]of DESIGNS.entries())try{const m=await new Model(t).load(this.renderer);m.free=[];if(this.prepare){const r=new(kind(t))(this.scene,m);await this.prepare(r.group);m.free.push(r)}this.models[i]=m}catch(e){this.failed=true;console.warn('Modelled residents unavailable; using the simple bodies instead.',e)}this.loaded=this.models.some(m=>m)}
+ load(){return this.first=this.bring(false)}
+ async bring(later){for(const[i,t]of DESIGNS.entries())if(!!t.later===later)try{const m=await new Model(t).load(this.renderer);m.free=[];if(this.prepare){const r=new(kind(t))(this.scene,m);await this.prepare(r.group);m.free.push(r)}this.models[i]=m}catch(e){this.failed=true;console.warn('Modelled residents unavailable; using the simple bodies instead.',e)}this.loaded=this.models.some(m=>m)}
+ // The soldiers' models only come once the player has found the basement. `waiting` is true until they are here, or have failed.
+ fetch(){if(this.waiting===undefined){this.waiting=true;(this.first||Promise.resolve()).then(()=>this.bring(true)).finally(()=>this.waiting=false)}}
  castShadows(on){this.casts=on}
  // The simple body has two legs, so anybody with six (p.six) is always lent one, right after the wardens.
  // `list` holds {p,d} for everybody in view. The nearest get a body; the rest are drawn simply.

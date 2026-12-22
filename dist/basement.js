@@ -96,7 +96,7 @@ export class Basement{
  interact(){
   const E=this.E,p=E.player;if(this.console()){E.squad.call();return true}
   if(this.riding(p)&&this.at&&(this.used||this.at==='bottom')){this.arm();return true}
-  if(!this.book()||!this.at&&this.y<LIFT.top)return false;this.arm();if(!this.riding(p))E.notify('Something hums under the rug. Stand on it.');return true
+  if(!this.book()||!this.at&&this.y<LIFT.top)return false;E.life.crowd.fetch();this.arm();if(!this.riding(p))E.notify('Something hums under the rug. Stand on it.');return true
  }
  arm(){if(this.armed)return;this.armed=14;this.used=true;this.patience=3.5;this.E.sound('safeBolt',.8)}
  // ---------- The beam ----------

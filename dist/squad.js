@@ -3,7 +3,7 @@
 import * as THREE from './three.module.min.js';
 import {buildNav,findPath,toCar} from './nav.js';
 import {onGrounds} from './estate.js';
-import {SOLDIER} from './resident.js';
+import {SOLDIER,SERGEANT} from './resident.js';
 import {aimChance} from './pursuit.js';
 import {MARKS,BOARD} from './basement.js';
 import {LIFT,CHAMBER,CELL} from './ground.js';
@@ -55,7 +55,7 @@ export class Squad{
  get up(){return this.members.filter(p=>p.state!=='down')}
  get chief(){return this.up[0]||null}
  followers(){return this.order.kind==='follow'?this.up:[]}
- say(kind,urgent=true){const p=this.chief;if(!p||!urgent&&this.hush>0)return;this.hush=6;this.E.sound('radio');this.E.caption({name:p.name,what:'Radio',line:pick(SAY[kind])},3.6)}
+ say(kind,urgent=true){const p=this.chief;if(!p||!urgent&&this.hush>0)return;this.hush=6;p.talk=2.6;this.E.sound('radio');this.E.caption({name:p.name,what:'Radio',line:pick(SAY[kind])},3.6)}
  // ---------- Arriving ----------
  missing(){return NAMES.map((_,i)=>i).filter(i=>!this.members.some(p=>p.no===i))}
  away(){return this.up.filter(p=>!this.E.basement.inside(p)&&!this.E.basement.riding(p))}
@@ -66,11 +66,13 @@ export class Squad{
   if(!all.length){E.notify('Everybody is here.');return}this.bring(all,n.length===4?'hello':n.length?'more':'back');E.sound('set')
  }
  bring(all,word){
+  this.E.life.crowd.fetch();
   const E=this.E;this.order={kind:'follow'};this.due=all.length;this.line=word;this.queue=all.map((o,k)=>({...o,at:.5+k*.6}))
  }
  make(i,x,y,z,hp=HP[i]){
+  this.E.life.crowd.fetch();
   const L=this.E.life,p=L.person({role:i?'Trooper':'Sergeant',staff:true,six:0});
-  Object.assign(p,{soldier:true,no:i,hp,name:NAMES[i],plain:i>0,look:i?SOLDIER:null,original:true,kit:null,print:null,extra:null,six:false,style:null,hat:null,over:null,coat:null,skirt:null,bag:null,dog:null,tail:false,female:false,kid:false,kind:0,wide:1,scale:i?1.02+i*.012:1.03,x,y,z,ch:null,room:null,state:'squad',act:'rifle',yaw:Math.PI*1.5,v:0,vy:0,reload:rnd(.3,1),burst:0,gap:0,target:null,seen:false,re:0,path:null,crumb:-1,stuck:0,lost:0,calm:9,stun:0,muzzle:new THREE.Vector3(),dist:0});
+  Object.assign(p,{soldier:true,no:i,hp,name:NAMES[i],plain:true,look:i?SOLDIER:SERGEANT,original:true,kit:null,print:null,extra:null,six:false,style:null,hat:null,over:null,coat:null,skirt:null,bag:null,dog:null,tail:false,female:false,kid:false,kind:0,wide:1,scale:i?1.02+i*.012:1.03,x,y,z,ch:null,room:null,state:'squad',act:'rifle',yaw:Math.PI*1.5,v:0,vy:0,reload:rnd(.3,1),burst:0,gap:0,target:null,seen:false,re:0,path:null,crumb:-1,stuck:0,lost:0,calm:9,stun:0,muzzle:new THREE.Vector3(),dist:0});
   this.members.push(p);this.members.sort((a,b)=>a.no-b.no);return p
  }
  drop(p){const i=this.members.indexOf(p);if(i>=0)this.members.splice(i,1);this.E.life.remove(p)}
@@ -229,7 +231,7 @@ export class Squad{
  }
  update(dt){
   const E=this.E;this.hush=Math.max(0,(this.hush||0)-dt);this.loudT-=dt;
-  if(this.queue?.length)for(const o of this.queue.slice())if((o.at-=dt)<=0){this.queue.splice(this.queue.indexOf(o),1);const[x,z]=MARKS[o.i],y=CHAMBER.floor+.15;E.basement.column(x,y,z,()=>{this.make(o.i,x,y,z,o.hp);if(--this.due===0){this.render();setTimeout(()=>this.say(this.line),900)}})}
+  if(this.queue?.length&&!E.life.crowd.waiting)for(const o of this.queue.slice())if((o.at-=dt)<=0){this.queue.splice(this.queue.indexOf(o),1);const[x,z]=MARKS[o.i],y=CHAMBER.floor+.15;E.basement.column(x,y,z,()=>{this.make(o.i,x,y,z,o.hp);if(--this.due===0){this.render();setTimeout(()=>this.say(this.line),900)}})}
   if(!this.members.length){if(this.shown)this.render();this.ring.visible=false;return}
   this.track();this.quiet+=dt;if((this.scan-=dt)<=0){this.scan=.4;this.look()}this.duel(dt);
   if(this.met&&this.quiet>5){this.met=false;this.fought=false;if(this.order.kind!=='attack')this.say('quiet',false)}
