@@ -19,6 +19,8 @@ import {onGrounds,gatePost,around,inEstate,street,heightAt,hitGround,DRIVE,HEART
 import {valleyOf,valleyRow,subwayLine,stationBlock,roadV,roadTurn,roadY,bridge,groundAt,solidAt,walled,seeThrough,street as anyStreet,trainAt,trainNear,SPACING,PLATFORM,hitGround as groundHit} from '../dist/ground.js';
 import {estateLayout,buildGrounds} from '../dist/scenery.js';
 import {SPEECHES,moment,lasts,assembling,GATHER,START,LATEST} from '../dist/address.js';
+import {mix,chordAt,score,STEPS} from '../dist/music.js';
+import {review,keep,MAX} from '../dist/photo.js';
 import {PODIUM,AUDIENCE,HALL,ROOMS,MAYOR_SPOTS,hallLayout,buildHall,levelAt,isPrivate,inSession,handsAt} from '../dist/cityhall.js';
 
 const run=(c,s,...a)=>{let r=null;for(let t=0;t<s;t+=.1)r=c.tick(.1,...a)||r;return r};
@@ -204,3 +206,14 @@ test('story saves find their mission again, also those from before missions had 
  assert.equal(resume(11),MISSIONS.length);assert.equal(resume(14,''),MISSIONS.length+3);
 });
 test('errands lead to places in City Hall where the player can stand',()=>{const ch=cityHall();for(const m of MISSIONS)for(const s of m.steps||[])if(s.at!=='mayor'){const[x,z]=s.at,a=Object.values(ROOMS).some(r=>x>r.area[0]&&x<r.area[1]&&z>r.area[2]&&z<r.area[3]);assert.ok(a,s.goal);assert.deepEqual(hits(ch,x,z+54,.3),[],s.goal)}assert.ok(isPrivate(...MISSIONS.find(m=>m.id==='form').steps[0].at))});
+test('music: calm at first, more parts as suspicion rises, changing smoothly, silent in a chase',()=>{
+ const a=mix(0),b=mix(60),c=mix(100);assert.ok(a.tune===1&&a.bass===0&&a.tick===0&&a.sour===0);assert.ok(b.bass===1&&b.tick>0&&b.tune<.5&&b.sour===0);assert.ok(c.sour===1&&c.tick===1);
+ for(let v=0;v<100;v++){const p=mix(v),q=mix(v+1);for(const k in p)assert.ok(Math.abs(p[k]-q[k])<.07,k+' jumps at '+v)}
+ assert.ok(Object.values(mix(100,true)).every(x=>x===0));assert.notDeepEqual(chordAt(0,0),chordAt(0,80));
+ for(let i=0;i<STEPS*16;i++){assert.deepEqual(score(i,20),score(i,20));for(const[part,n,len,vol]of score(i,90))assert.ok(part in a&&n>=-30&&n<=30&&len>0&&vol>0&&vol<=1)}
+ const tune=o=>{const l=[];for(let i=0;i<STEPS*8;i++)l.push(score(i+o,0).some(n=>n[0]==='tune'));return l};assert.deepEqual(tune(0),tune(STEPS*8));assert.ok(tune(0).filter(Boolean).length>12);
+});
+test('photographs: odd behaviour earns stars, and the best and newest pictures are kept',()=>{
+ assert.equal(review([]).stars,0);assert.equal(review(['Out for a walk','Heading to café']).stars,0);const r=review(['Out for a walk','Applauding','Applauding','Cheering']);assert.equal(r.stars,2);assert.ok(r.caption.startsWith('Applauding ×2 · Cheering'));assert.deepEqual(r.kinds.length,3);assert.equal(review(['a','b','c','d','e']).stars,3);
+ let l=[];for(let i=0;i<30;i++)l=keep([{n:i,stars:i===4?3:i%3},...l]);assert.equal(l.length,MAX);assert.equal(l[0].n,29);assert.ok(l.some(p=>p.n===4),'a great old picture stays');
+});

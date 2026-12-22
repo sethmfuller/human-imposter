@@ -103,7 +103,7 @@ export class Infiltration{
   // Mimic
   this.mimicking=null;if(mimicKey&&!st.moving&&!st.vehicle&&!c.exposed){let bd=4.6;for(const p of G.people())if(p.state==='act'&&!p.warden&&p.act!=='sleep'&&p.dist<bd&&Math.abs(p.y-pl.y)<1.3){bd=p.dist;this.mimicking=p}if(this.mimicking)this.advance('mimic',dt)}
   // Observe: keep a resident near the crosshair
-  const L=this.look;if(L&&!L.dead&&L.state!=='down'&&L.dist<13&&this.facing(L)>.985&&!this.question){this.gaze+=dt;if(this.gaze>1.8){this.gaze=-1;const k=G.describe(L);if(this.unseen(k)){if(!this.s.seen.includes(k))this.s.seen.push(k);this.s.recent.push(k);this.save();G.notify('Noted: '+k);G.sound('note');this.advance('observe')}this.look=null}}else{this.gaze=0;this.look=null}
+  const L=this.look;if(L&&!L.dead&&L.state!=='down'&&L.dist<13&&this.facing(L)>.985&&!this.question){this.gaze+=dt;if(this.gaze>1.8){this.gaze=-1;this.noted(G.describe(L));this.look=null}}else{this.gaze=0;this.look=null}
   if(this.question?.p){const q=this.question;q.left-=dt;if(q.p.dead||q.p.state==='down')this.closeQuestion();else if(q.p.dist>5){this.closeQuestion();c.hit('dodge')}else if(q.left<=0){this.closeQuestion();c.hit('wrong')}}
   const was=c.exposed,r=c.tick(dt,this.watch,off,!!this.mimicking);
   if(c.exposed&&!was||c.exposed&&!this.wardens.length&&!this.raised)this.raise();
@@ -116,6 +116,8 @@ export class Infiltration{
   if(this.mission.kind==='learn'&&!this.brief){this.s.progress=Math.min(this.need(),this.s.learned.length);if(this.s.progress>=this.need())this.complete()}
   if((this.panel-=dt)<=0){this.panel=.1;this.render()}
  }
+ // Something residents do that was not yet recorded, by looking at them or in a photograph.
+ noted(k){if(!this.story||!this.unseen(k))return false;if(!this.s.seen.includes(k))this.s.seen.push(k);this.s.recent.push(k);this.save();this.G.notify('Noted: '+k);this.G.sound('note');this.advance('observe');return true}
  facing(p){const pl=this.G.player,dx=p.x-pl.x,dy=(p.y+1.25)-(pl.y+1.73),dz=p.z-pl.z,d=Math.hypot(dx,dy,dz)||1,cp=Math.cos(pl.pitch);return(-Math.sin(pl.yaw)*cp*dx+Math.sin(pl.pitch)*dy-Math.cos(pl.yaw)*cp*dz)/d}
  // During a chase, wardens see far; residents only give the player away when close.
  perceive(){
@@ -150,7 +152,7 @@ export class Infiltration{
   const s=this.s,el=(t,x,c)=>{const e=document.createElement(t);e.textContent=x;if(c)e.className=c;return e},J=$('journalBody');J.replaceChildren();
   J.append(el('h3','Current mission'),el('p',this.mission.title+'. '+this.mission.brief),el('h3','Customs '+s.learned.length+' / '+CUSTOMS.length));
   const u=el('ul','');for(const c of CUSTOMS)u.append(el('li',s.learned.includes(c.id)?c.note:'Not learned yet',s.learned.includes(c.id)?'':'unknown'));J.append(u);
-  J.append(el('h3','Behaviours recorded '+s.seen.length),el('p',s.seen.join(' · ')||'Nothing yet. Watch residents from a few steps away.'));
+  J.append(el('h3','Behaviours recorded '+s.seen.length),el('p',s.seen.join(' · ')||'Nothing yet. Watch residents from a few steps away.'));this.G.photos(J);
   {const w=this.G.money(),t=this.G.nearest('bank'),pl=this.G.player;J.append(el('h3','Money'),el('p','On you '+dollars(w.cash)+' · In your safe '+dollars(w.safe)+'. Wardens take what you carry if they catch you.'));if(t)J.append(el('p','Nearest bank: '+t.name+', '+Math.round(t.d)+' m '+['north','north-east','east','south-east','south','south-west','west','north-west'][(Math.round(Math.atan2(t.x-pl.x,pl.z-t.z)/(Math.PI/4))+8)%8]+'. Banks are marked $ on the map, weapons stores W.'))}
   const done=MISSIONS.slice(0,s.mission).filter(m=>m.kind!=='choice');J.append(el('h3','What you have found'));const f=el('ul','');for(const m of done)f.append(el('li',m.title+': '+m.done));if(s.ending)f.append(el('li','The signal: '+MISSIONS.at(-1).choices.find(c=>c.id===s.ending)?.end));if(!f.children.length)f.append(el('li','Nothing yet.','unknown'));J.append(f);
   J.append(el('p','Checks passed: '+s.passed+' · Times caught: '+s.caught,'journal-foot'))
