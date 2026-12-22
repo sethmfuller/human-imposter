@@ -8,6 +8,9 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 
 - `dist/game.js`: the core (world generation, chunk streaming, collision, controls, player driving, lifts, destruction/repair, clock and weather, UI wiring, animation loop). Lines are dense and long, so find code with `grep -n "function name(" dist/game.js` instead of paging through it.
 - `dist/gfx.js`: procedural materials, `Atmosphere` (sun, sky and environment by hour) and `Post` (ambient occlusion, bloom, tone mapping; quality `auto`/`low`/`high`).
+- `dist/scans.js`: photographed surfaces, loaded before the city is built. `SURFACES` (names, and the metres one picture covers), `files()` (pure) and `loadScans()`. The pictures in `dist/assets/surfaces/` are made by `tools/pack_surfaces.py` from Poly Haven's (CC0).
+- `dist/probe.js`: `Probe`, pictures of the surroundings that cars, glass and polished stone reflect.
+- `dist/grass.js`: blades of grass near the camera. `patches()` and `minus()` (pure) and `Grass`.
 - `dist/models.js`: vehicle, foliage and people geometry, and what is held in the hands: the pistol (`pistolGeometry()`, shared by the player and the wardens), `machineGunGeometry()`, `bazookaGeometry()`, and the hands themselves (`gripGeometry()`, `foreGeometry()`, `fistGeometry()`, `packHandGeometry()`). All guns share the pistol's grip and the same fore-end, so the same two hands fit them. Vehicles face -z, people face +z.
 - `dist/purposes.js`: building uses (`USES`), the mix per district (`MIX`), opening hours, furniture (`ITEMS`) and `furnish()`.
 - `dist/weapons.js`: what the player carries. `Supply` (pure charge count), `Arsenal` (pure: bought guns and their ammunition) and `Weapons` (fists, pistol, machine gun, bazooka, charges, explosions, what is drawn in the hands).
@@ -238,6 +241,16 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `wetness` (game.js) rises within seconds of rain and dries slowly; it is `U.wet` in the shaders. `raining` only says whether drops fall.
 - `soaked()` in `gfx.js` puts puddles on `road` and `pave` and writes how much a spot mirrors into the picture's alpha, as a negative number. `Post` follows rays from there (`mirror`). Other opaque materials must leave alpha alone.
 - `Post.render()` also draws sun shafts (`shafts`) and speed blur (`rush`). All three are off on Low quality.
+
+### Photographed surfaces, reflections and grass
+- `game.js` waits for `loadScans()`; the bar on the loading screen shows it. `makeMaterials(renderer, scans)` uses a scan where there is one and paints the surface otherwise, so the game also works without the pictures.
+- Colours are packed with the same average as the painted surfaces, because entries tint them. To swap a photograph, change its line in `tools/pack_surfaces.py` and run it; keep the average.
+- Scanned materials have the define `SCAN`. Their `roughnessMap` holds cavities in red and roughness around one half in green; the changed shader chunks at the top of `gfx.js` read both from one lookup. Do not add an `aoMap`. `tune()` drops this map on Low.
+- A material reflects the surroundings if it has `userData.probe` (how strongly). `userData` is copied as JSON when a material is cloned, so never put textures in it.
+- `clouds.webp` holds how much cloud there is (red) and how bright (green); the sky's shader lights it for the hour.
+- Lawns are found from the grass boxes and tiles of detailed blocks; blades are never parts and are not saved.
+- On Auto, a machine that stays too slow loses first the renewed reflections, then the blades (`spare`).
+- `Post` maps colours with AgX and sharpens slightly. A new bright colour looks paler than its hex value; that is on purpose.
 
 ### Damage to cars
 - A car's damage is `c.harm` (`gone`: a bit for each broken window, `flat`: a bit for each tire, `holes`), in the car's own metres. It moves along when a parked car becomes traffic (`loosen()`), when the player gets in (`enterCar()`) and when they leave it. It is not saved.
