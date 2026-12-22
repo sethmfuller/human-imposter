@@ -29,6 +29,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/disguise.js`: what the player pretends to be (pure): `OUTFITS`, `excused()`, `Disguise` (clothes, forged papers, envelopes, improvements of the embassy) and `gossip()`.
 - `dist/hide.js`: hiding places. `rounds()` (pure) and `Hide` (climbing in, wardens looking inside).
 - `dist/jobs.js`: undercover jobs. `pour()`, `punctual()`, `due()` and `WAGES` (pure) and `Jobs` (a café shift, the bus route, their panel).
+- `dist/climb.js`: fire escapes. `fits()`, `sites()`, `climbTo()` and `thud()` (pure), `buildEscape()` and `Climb`.
 - `dist/embassy.js`: the player's hub, a hand-made building that is the same in every world. Tables for walls, rooms, furniture, shells and pavilions.
 - `dist/cityhall.js`: City Hall on block 0,1, hand-made and the same in every world. Tables for walls, rooms, furniture, places to be, council sessions and the mayor's places; `Clock` turns the hands on the tower.
 - `dist/address.js`: the mayor's daily speech. `SPEECHES`, `moment()` and `assembling()` (pure) and `Address` (lectern, crowd, applause, subtitles, bell).
@@ -158,6 +159,12 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - Clothes are saved under `human-imposter-disguise-v1`, separately from the world. Being caught costs the uniform, unless the embassy has a tailor.
 - Goods in `store.js` have a `shop` (`clothes`, `embassy` for the improvements at the safe; none is the weapons store). Improvements are paid from the safe first (`Wallet.settle()`).
 - `hide.on` is the part the player is in. `rides.hidden()` and `rides.target` ask `Hide`, so everything that asks them works for hiding too. Anything that moves the player elsewhere must call `hide.leave()`.
+
+### Roofs
+- `buildEscape()` runs last in `createChunk()` and names its own parts (`key:escape{building}.{storey}`), so no other ID moves. `sites()` lists places along the back wall; the first free one is used. A building without room has none.
+- While `climb.on` is set, `move()` only calls `climb.move()`. A blown-up storey ends the climb there. In a chase, E prefers the ladder and hiding places to a chat.
+- Falls hurt in story mode (`thud()`): one storey is free, eight are deadly.
+- Wardens take the lift to the player's roof (`p.up`, `p.top` is the building). They never jump and stop at the edge; to follow to another roof they need the lift down and up again.
 
 ### Undercover jobs
 - A job is as good as the others do it: `good` calms suspicion, `perfect` pays more and raises it, `poor` hardly pays. Money goes into the wallet's cash at once.

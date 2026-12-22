@@ -23,6 +23,7 @@ import {mix,chordAt,score,STEPS} from '../dist/music.js';
 import {review,keep,MAX} from '../dist/photo.js';
 import {OUTFITS,excused,Disguise,gossip,MAX_PAPERS} from '../dist/disguise.js';
 import {rounds} from '../dist/hide.js';
+import {fits,sites,climbTo,thud,buildEscape} from '../dist/climb.js';
 import {pour,punctual,due,WAGES,LINE,ZONE,LATE as OVERDUE} from '../dist/jobs.js';
 import {PODIUM,AUDIENCE,HALL,ROOMS,MAYOR_SPOTS,hallLayout,buildHall,levelAt,isPrivate,inSession,handsAt} from '../dist/cityhall.js';
 
@@ -235,3 +236,10 @@ test('working like an alien calms people, working like a human does not',()=>{
  assert.equal(pour(LINE),'perfect');assert.equal(pour(ZONE[0]),'good');assert.equal(pour(.9),'good');assert.equal(pour(.3),'poor');assert.equal(pour(1.1),'poor');assert.equal(punctual(-20),'perfect');assert.equal(punctual(0),'perfect');assert.equal(punctual(OVERDUE[0]+1),'good');assert.equal(punctual(OVERDUE[1]+1),'poor');
  for(const w of Object.values(WAGES)){assert.ok(w.perfect[0]>w.good[0]&&w.good[0]>w.poor[0]);assert.ok(w.good[1]<0&&w.perfect[1]>w.poor[1]&&w.poor[1]>0)}assert.ok(due({x:0,z:0},{x:54,z:54})>10);
 });
+test('fire escapes: only on flat roofs, beside whatever is in the way, and without shifting other pieces',()=>{
+ const b=(o={})=>({style:'loft',n:3,i:1,x:0,z:0,w:16,d:24,floors:[.23,4.58,7.98],...o});assert.ok(fits(b()));assert.ok(!fits(b({style:'garden'}))&&!fits(b({n:9}))&&!fits(b({style:'glass',n:7})));
+ const E={part:(ch,name)=>{const p={name,id:ch.key+':'+(ch.ns?ch.ns+ch.nsCount++:ch.parts.length),alive:true};ch.parts.push(p);return p},box(){}},make=colliders=>{const ch={key:'1,1',ns:'',nsCount:4,parts:[],colliders},q=b();buildEscape(E,ch,q,4.35,3.4);return{ch,e:q.escape}};
+ const a=make([]);assert.equal(a.e.x,sites(b())[0].x);assert.deepEqual(a.ch.parts.map(p=>p.id),['1,1:escape1.0','1,1:escape1.1','1,1:escape1.2']);assert.deepEqual([a.ch.ns,a.ch.nsCount],['',4]);assert.ok(Math.abs(a.e.top-11.38)<.01);
+ const c=make([{minX:-6,maxX:-3,minY:0,maxY:1.2,minZ:-14,maxZ:-12.5}]);assert.notEqual(c.e.x,a.e.x);assert.equal(make([{minX:-20,maxX:20,minY:0,maxY:2,minZ:-14,maxZ:-12.5}]).e,undefined);
+});
+test('climbing stops at both ends, and falling one storey is free',()=>{assert.equal(climbTo(5,1,10,0,9),9);assert.equal(climbTo(5,-1,10,.2,9),.2);assert.equal(climbTo(5,0,1,0,9),5);const v=h=>Math.sqrt(2*17.5*h);assert.equal(thud(v(3.4+1.14)),0);assert.ok(thud(v(7.8))>0&&thud(v(7.8))<40);assert.equal(thud(v(30)),100)});
