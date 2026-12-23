@@ -364,7 +364,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `mats.river`, `mats.creek` and `mats.lagoon` come from `waterMaterial()`; fountains still use the plain `mats.water`. Their meshes need `aDepth` (metres of water, below zero under land) and `aFroth`, which `sheetGeometry()` makes from the height of the land. Let the sheet reach under the bank, so that the land draws the shoreline.
 - The three share one shader, compiled at the start because the hill's water is in the scene from the beginning. Give a new one the same function, or the first look at it stutters.
 - Water writes alpha below -6 and `Post`'s mirror follows rays from it as from puddles (`sea`); the sky comes from `Probe`. How strongly it mirrors from above stands in `water.js` and in the mirror: change both.
-- `fx.water` turns the mirror on while a river or the hill is near, also when it is dry.
+- `fx.water` turns the mirror on while a river or the hill is near, also when it is dry. `indoors` eases towards 0 and may stop just short of it, so compare it with .5, never with `!indoors`.
 
 ### The city after dark
 - Lamps, headlights, tail lights, sirens, signals and shop signs are not Three.js lights. `cityLights()` in `game.js` lists them each frame, `choose()` keeps the nearest `MAX`, and `NightLights` draws a rectangle for each over the finished picture, at half its size: once for what falls on things (`tL`, which multiplies the picture, so things keep their colours) and once for the glow in the air (`tH`).
