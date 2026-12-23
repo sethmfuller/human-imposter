@@ -23,6 +23,7 @@ import {puff,tiny} from '../dist/upholstery.js';
 import {tongue} from '../dist/hearth.js';
 import {HOMES as LIVED,HOME_ITEMS,wallsOf,covers} from '../dist/homes.js';
 import {treat,REST_AID,CLINIC_ITEMS} from '../dist/clinic.js';
+import {HOTEL_ITEMS,chambers} from '../dist/hotel.js';
 import {OFFICE_ITEMS,working} from '../dist/offices.js';
 import {FILMS,show,shown,beat} from '../dist/film.js';
 import {PICTURES,hue,which,crop} from '../dist/art.js';
@@ -559,4 +560,10 @@ test('a first aid point helps whoever is hurt, but not twice in a row',()=>{
 test('every computer shows something that offices look at',()=>{
  const seen=new Set();for(let n=-9;n<40;n+=.7){assert.ok(FILMS.includes(working(n)));seen.add(working(n))}assert.equal(seen.size,4);
  for(const[n,w,h,d]of Object.values(OFFICE_ITEMS))assert.ok(n&&w>0&&h>0&&d>0);for(const k of Object.keys(OFFICE_ITEMS))assert.equal(ITEMS[k],OFFICE_ITEMS[k]);
+});
+test('hotel rooms lie on both sides of the corridor, inside the house and apart from each other',()=>{
+ for(const[hw,hd,lv]of[[10,11,-6],[7,8,-4],[12,14,-9]]){const C=chambers(hw,hd,lv);assert.ok(C.length>=2&&C.length%2===0);
+  for(const{room:[a,b,c,d],side}of C){assert.ok(a<b&&c<d&&a>=-hw&&b<=hw&&d<=hd&&c>lv);assert.ok(side==='w'?b<-.7:a>.7)}
+  for(const p of C)for(const q of C)if(p!==q&&p.side===q.side)assert.ok(p.room[3]<=q.room[2]||q.room[3]<=p.room[2])}
+ for(const k of Object.keys(HOTEL_ITEMS))assert.equal(ITEMS[k],HOTEL_ITEMS[k]);
 });

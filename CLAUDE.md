@@ -33,6 +33,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/museum.js`: the museum's exhibition. `RELICS`, `spine()` and `reading()` (pure), `MUSEUM_ITEMS`, `canvas()` (a framed picture on any wall), `curate()` (hangs and places everything) and `Labels` (reading with E).
 - `dist/film.js`: screens, X-rays, posters and boards of notes. `beat()`, `show()` and `shown()` (pure) and `filmMaterial()`.
 - `dist/offices.js`: lobbies and office floors. `working()` (pure: what is on a computer), `officeChair()`, `clutter()`, `OFFICE_ITEMS` and `workplace()`.
+- `dist/hotel.js`: hotels. `chambers()` (pure: where the guest rooms are), `HOTEL_ITEMS` and `furnishHotel()`.
 - `dist/clinic.js`: hospitals. `treat()` (pure), `hospitalBed()`, `CLINIC_ITEMS`, `equip()` (operating theatre, scanner, beds) and `FirstAid` (cabinets that heal the player).
 - `dist/aquarium.js`: the sea behind the glass of aquariums. `pane()` (pure: what a pane shows, packed in its colour) and `aquaMaterial()`.
 - `dist/weapons.js`: what the player carries. `Supply` (pure charge count), `Arsenal` (pure: bought guns and their ammunition) and `Weapons` (fists, pistol, machine gun, bazooka, charges, explosions, what is drawn in the hands).
@@ -425,6 +426,10 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 ### Furniture of one kind of building
 - Museum, hospital and offices follow one pattern: a module with its items (`…_ITEMS`, merged into `ITEMS` in `purposes.js`, where a name used twice is an error) and one function that runs after the floor plan. It has its own random numbers and finds room with `placer()`.
 - `monitor()` shows what `working()` picks, so every computer in the city has something on its screen.
+
+### Hotels
+- `chambers()` repeats the plan `rooms` in `purposes.js`: change both together, or furniture ends up in the walls.
+- Clocks are panes of the kind `clock`: with 0 they show the game's hour (`U.hour`), otherwise the time somewhere else.
 
 ### Hospitals
 - A screen or poster is a `pane` with the material `film`; its colour is what it shows: use `show()`. A new kind goes at the end of `FILMS`, with a branch in the shader. `beat()` is repeated there: change both together. The line wanders slowly and nothing blinks, for the same reason as with lightning.

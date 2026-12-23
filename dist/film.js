@@ -7,11 +7,11 @@ import * as THREE from './three.module.min.js';
 const bump=(t,c,w,h)=>h*Math.exp(-(((t-c)/w)**2));
 export const beat=t=>{t-=Math.floor(t);return bump(t,.10,.025,.10)+bump(t,.17,.012,-.14)+bump(t,.20,.012,1)+bump(t,.235,.012,-.25)+bump(t,.36,.040,.18)+bump(t,.55,.012,-.08)+bump(t,.575,.012,.60)+bump(t,.605,.012,-.15)+bump(t,.72,.040,.12)};
 // What a film can show, by name, packed with a number (0 to 1) that varies it into the colour of its pane.
-export const FILMS=['heart','skull','hand','chest','slices','letters','body','charts','sheet','code','mail','servers','notes'];
+export const FILMS=['heart','skull','hand','chest','slices','letters','body','charts','sheet','code','mail','servers','notes','clock'];
 export const show=(name,vary=0)=>Math.round((FILMS.indexOf(name)+.5)/FILMS.length*255)<<16|Math.round(Math.min(1,Math.max(0,vary))*255)<<8;
 export const shown=c=>FILMS[Math.floor((c>>16&255)/255*FILMS.length)];
 
-const FILM=`
+const FILM=`uniform float fH0;
 float fH(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float fN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(fH(i),fH(i+vec2(1.,0.)),f.x),mix(fH(i+vec2(0.,1.)),fH(i+1.),f.x),f.y);}
 float fB(float t,float c,float w,float h){t=(t-c)/w;return h*exp(-t*t);}
@@ -38,6 +38,9 @@ vec3 office(float k,vec2 p,vec2 s,float w,float t){
  if(k<11.5){ // machines in a rack; their lamps breathe
   vec2 q=vec2((p.x+a*.5)*s.y,(p.y+.5)*s.y);float r=floor(q.y/.055),n=fH(vec2(r,floor(w*30.)));vec2 f=vec2(q.x,fract(q.y/.055)*.055);vec3 c=vec3(.020,.022,.026)*(n>.7?1.8:1.);c*=.4+.6*smoothstep(.002,.005,min(f.y,.055-f.y));c*=1.-.6*step(.5,fract(q.x/.012))*step(.30,u.x)*step(u.x,.86)*step(.014,f.y)*step(f.y,.041);
   for(int j=0;j<4;j++){float g=float(j),l=length(f-vec2(.045+g*.026,.0275)),v=fH(vec2(r*3.+g,w*9.));c+=(v<.60?vec3(.1,1.2,.5):v<.85?vec3(.2,.6,1.5):vec3(1.3,.7,.1))*(.45+.45*sin(t*(.35+v)+v*40.))*exp(-l*l/.00003);}return c;}
+ if(k>12.5){ // a clock that is right (w 0), or somewhere else
+  vec3 c=vec3(.90,.87,.78);float r=length(p),an=atan(p.x,p.y)/6.28318;if(r>.47)return vec3(.05,.04,.03);c*=1.-.25*smoothstep(.40,.47,r);float m=abs(fract(an*60.+.5)-.5)/60.*6.28318*r,h=abs(fract(an*12.+.5)-.5)/12.*6.28318*r;c=mix(c,vec3(.06),max(step(h,.010)*step(.34,r)*step(r,.43),step(m,.003)*step(.41,r)*step(r,.43)));float e=mod(fH0+floor(w*24.)+w*.7,12.);
+  vec2 a1=vec2(sin(e*.5235988),cos(e*.5235988)),a2=vec2(sin(e*6.2831853),cos(e*6.2831853));c=mix(c,vec3(.05),1.-smoothstep(.014,.020,fD(p,-a1*.05,a1*.24)));c=mix(c,vec3(.05),1.-smoothstep(.008,.014,fD(p,-a2*.06,a2*.37)));c=mix(c,vec3(.5,.32,.1),1.-smoothstep(.022,.028,r));return c*.5;}
  // Coloured papers with ideas.
  vec3 c=vec3(.84,.83,.80);for(int j=0;j<2;j++){float g=float(j);vec2 q=vec2(u.x*a,u.y)*(4.2-g*.6)+g*.43,i=floor(q);float n=fH(i+floor(w*20.)+g*7.);if(n>.34){float r=(n-.6)*.5;vec2 f=fract(q)-.5+(vec2(fH(i+3.),fH(i+5.))-.5)*.22;f=mat2(cos(r),-sin(r),sin(r),cos(r))*f;float m=max(abs(f.x),abs(f.y));if(m<.36){vec3 o=fP(fract(n*7.));c=mix(vec3(1.),o,.55)*(.92+.08*f.y);c=mix(c,vec3(.12),fT(vec2((f.x+.28)*14.,(f.y+.26)*8.),n,7.)*step(-.26,f.y)*step(f.y,.26)*.75);}else if(m<.40)c*=.80;}}
  return c*.46;
@@ -87,7 +90,7 @@ vec3 film(float k,vec2 p,vec2 s,float w,float t){
 // Goes on the geometry `pane` (faces +z). It writes no alpha of its own.
 export function filmMaterial(U){
  const m=new THREE.MeshStandardMaterial({roughness:.35,metalness:0,envMapIntensity:.35});
- m.onBeforeCompile=s=>{s.uniforms.fT0=U.time;
+ m.onBeforeCompile=s=>{s.uniforms.fT0=U.time;s.uniforms.fH0=U.hour;
   s.vertexShader='varying vec4 fV;varying vec2 fW;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
  fV=vec4(0.,0.,1.,1.);fW=vec2(0.);
  #if defined(USE_INSTANCING)&&defined(USE_INSTANCING_COLOR)
