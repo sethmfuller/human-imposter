@@ -31,7 +31,9 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/upholstery.js`: soft and turned shapes for furniture (`f_cushion`, `f_pillow`, `f_shade`, `f_tub`…), one unit in size. `puff()` and `tiny()` are pure (`tiny()`: a stream of numbers for looks only).
 - `dist/art.js`: paintings. `PICTURES` (title and label, in the order of the sheet), `hue()`, `which()` and `crop()` (pure: which picture a canvas shows, packed in its colour) and `artMaterial()`. The sheet in `dist/assets/art/` is painted by `tools/paint_pictures.py` (numpy and Pillow).
 - `dist/museum.js`: the museum's exhibition. `RELICS`, `spine()` and `reading()` (pure), `MUSEUM_ITEMS`, `canvas()` (a framed picture on any wall), `curate()` (hangs and places everything) and `Labels` (reading with E).
-- `dist/clinic.js`: hospitals. `beat()`, `show()`, `shown()` and `treat()` (pure), `filmMaterial()` (heart monitors, X-rays, scans, posters), `hospitalBed()`, `CLINIC_ITEMS`, `equip()` (operating theatre, scanner, beds) and `FirstAid` (cabinets that heal the player).
+- `dist/film.js`: screens, X-rays, posters and boards of notes. `beat()`, `show()` and `shown()` (pure) and `filmMaterial()`.
+- `dist/offices.js`: lobbies and office floors. `working()` (pure: what is on a computer), `officeChair()`, `clutter()`, `OFFICE_ITEMS` and `workplace()`.
+- `dist/clinic.js`: hospitals. `treat()` (pure), `hospitalBed()`, `CLINIC_ITEMS`, `equip()` (operating theatre, scanner, beds) and `FirstAid` (cabinets that heal the player).
 - `dist/aquarium.js`: the sea behind the glass of aquariums. `pane()` (pure: what a pane shows, packed in its colour) and `aquaMaterial()`.
 - `dist/weapons.js`: what the player carries. `Supply` (pure charge count), `Arsenal` (pure: bought guns and their ammunition) and `Weapons` (fists, pistol, machine gun, bazooka, charges, explosions, what is drawn in the hands).
 - `dist/store.js`: weapons stores. `GOODS`, `refusal()` and `buy()` (pure: what is sold, and when it cannot be bought) and `Store` (the counter and its panel).
@@ -419,6 +421,10 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - A picture is a `pane` with the material `art`; its colour is not a colour but which picture it shows: use `hue()`. Hang one with `canvas()`. A new picture goes into `PICTURES` in `tools/paint_pictures.py` and in `art.js`, in the same order; the sheet holds 16.
 - `curate()` runs after the floor plan with its own numbers, like `livedIn()`, so that saved damage keeps its place.
 - Any item can have a label: `I.tag([title, text])`, or several with `I.mark(x, z, [title, text])`. E reads it when nothing else is in reach (`reading()`); keep texts in the voice of residents who misunderstand humans.
+
+### Furniture of one kind of building
+- Museum, hospital and offices follow one pattern: a module with its items (`…_ITEMS`, merged into `ITEMS` in `purposes.js`, where a name used twice is an error) and one function that runs after the floor plan. It has its own random numbers and finds room with `placer()`.
+- `monitor()` shows what `working()` picks, so every computer in the city has something on its screen.
 
 ### Hospitals
 - A screen or poster is a `pane` with the material `film`; its colour is what it shows: use `show()`. A new kind goes at the end of `FILMS`, with a branch in the shader. `beat()` is repeated there: change both together. The line wanders slowly and nothing blinks, for the same reason as with lightning.

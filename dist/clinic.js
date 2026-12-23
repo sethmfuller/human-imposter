@@ -1,82 +1,10 @@
 // The hospital: beds with curtains and monitors, an operating theatre, a body scanner, X-rays of people with feelers, and first aid for the player.
 // equip() runs after the floor plan, like curate() in museum.js: its pieces come last on their floor and have random numbers of their own.
-// What screens and posters show is worked out per pixel (`film`). beat(), show() and shown() are pure and tested in tests/; the shader repeats beat().
+// treat() is pure and tested in tests/.
 import * as THREE from './three.module.min.js';
 import {tiny} from './upholstery.js';
+import {show} from './film.js';
 import {placer} from './museum.js';
-
-// ---------- Pictures ----------
-// The line on a heart monitor over one round of two hearts, which beat one after the other. t from 0 to 1.
-const bump=(t,c,w,h)=>h*Math.exp(-(((t-c)/w)**2));
-export const beat=t=>{t-=Math.floor(t);return bump(t,.10,.025,.10)+bump(t,.17,.012,-.14)+bump(t,.20,.012,1)+bump(t,.235,.012,-.25)+bump(t,.36,.040,.18)+bump(t,.55,.012,-.08)+bump(t,.575,.012,.60)+bump(t,.605,.012,-.15)+bump(t,.72,.040,.12)};
-// What a film can show, by name, packed with a number (0 to 1) that varies it into the colour of its pane.
-export const FILMS=['heart','skull','hand','chest','slices','letters','body'];
-export const show=(name,vary=0)=>Math.round((FILMS.indexOf(name)+.5)/FILMS.length*255)<<16|Math.round(Math.min(1,Math.max(0,vary))*255)<<8;
-export const shown=c=>FILMS[Math.floor((c>>16&255)/255*FILMS.length)];
-
-const FILM=`
-float fH(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-float fN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(fH(i),fH(i+vec2(1.,0.)),f.x),mix(fH(i+vec2(0.,1.)),fH(i+1.),f.x),f.y);}
-float fB(float t,float c,float w,float h){t=(t-c)/w;return h*exp(-t*t);}
-float fE(float t){t=fract(t);return fB(t,.10,.025,.10)+fB(t,.17,.012,-.14)+fB(t,.20,.012,1.)+fB(t,.235,.012,-.25)+fB(t,.36,.040,.18)+fB(t,.55,.012,-.08)+fB(t,.575,.012,.60)+fB(t,.605,.012,-.15)+fB(t,.72,.040,.12);}
-float fD(vec2 p,vec2 a,vec2 b){vec2 q=p-a,d=b-a;return length(q-d*clamp(dot(q,d)/dot(d,d),0.,1.));}
-// Bones are brighter along their edges, and thicker at both ends.
-float fO(vec2 p,vec2 a,vec2 b,float r){vec2 d=b-a;float h=clamp(dot(p-a,d)/dot(d,d),0.,1.);r*=.72+.55*pow(abs(h*2.-1.),3.);float e=fD(p,a,b)/r;return (1.-smoothstep(.86,1.06,e))*(.50+.45*e*e);}
-float fR(vec2 p,vec2 c,vec2 r){return length((p-c)/r)-1.;}
-vec3 xray(float i,vec2 p){i+=fN(p*60.)*.012;return mix(vec3(.012,.022,.035),vec3(.80,.93,1.),clamp(i,0.,1.));}
-// p from -.5 to .5 upwards and as far as the pane is wide to both sides; s its size in metres, w varies it, t in seconds.
-vec3 film(float k,vec2 p,vec2 s,float w,float t){
- float a=s.x/s.y*.5;
- if(k<.5){ // heart monitor: a gap wanders across, and the lines are drawn anew behind it
-  vec3 c=vec3(.004,.012,.014);vec2 g=abs(fract(p*10.)-.5);c+=vec3(.0,.035,.03)*smoothstep(.46,.5,max(g.x,g.y));float x=p.x+a,W=a*1.42,run=t*.16+w*3.,now=mod(run,W),age=mod(now-x,W),px=fwidth(p.y)*1.2;
-  if(x<W){float fade=smoothstep(W,W*.80,age)*(.35+.65*exp(-age*2.)),u=(run-age)/.62;
-   float y0=fE(u)*.22+.20,y1=sin((run-age)*21.)*.05-.12,y2=(abs(fract((run-age)*1.6)-.5)-.25)*.18-.34;
-   #define TR(l) (1.-smoothstep(.002,.010+px+abs(dFdx(l))*.8,abs(p.y-l)))
-   c+=fade*(vec3(.15,1.3,.45)*TR(y0)+vec3(.2,.8,1.4)*TR(y1)+vec3(1.3,1.05,.2)*TR(y2));}
-  else{vec2 q=vec2((x-W-.03)/(a*2.-W-.06),p.y+.5)*vec2(1.,3.);float r=floor(q.y);q.y=fract(q.y);vec3 col=r>1.5?vec3(.15,1.1,.4):r>.5?vec3(.2,.7,1.2):vec3(1.1,.9,.2);vec2 d=vec2(fract(q.x*2.),q.y);float n=floor(fH(vec2(floor(q.x*2.)+r*3.,floor(w*31.)+floor(t*.12+r*.3)))*10.),on=0.;
-   if(q.x>0.&&q.x<1.){vec2 e=(d-vec2(.5,.45))/vec2(.32,.27);bool A=n!=1.&&n!=4.,B=n!=5.&&n!=6.,C=n!=2.,D=A&&n!=7.,E=n==0.||n==2.||n==6.||n==8.,F=n!=1.&&n!=2.&&n!=3.&&n!=7.,G=n!=0.&&n!=1.&&n!=7.;float th=.17;
-    #define SG(o,u,v) if(o&&fD(e,u,v)<th)on=1.
-    SG(A,vec2(-.6,1.),vec2(.6,1.));SG(B,vec2(.8,.85),vec2(.8,.12));SG(C,vec2(.8,-.12),vec2(.8,-.85));SG(D,vec2(-.6,-1.),vec2(.6,-1.));SG(E,vec2(-.8,-.12),vec2(-.8,-.85));SG(F,vec2(-.8,.85),vec2(-.8,.12));SG(G,vec2(-.6,0.),vec2(.6,0.));}c+=col*on*.8;}
-  return c*1.3;}
- if(k<1.5){vec2 q=vec2(abs(p.x),p.y);float h=fR(p,vec2(0.,.02),vec2(.23,.25)),i=.10*(1.-smoothstep(.0,.30,h));i+=(1.-smoothstep(-.02,.02,h))*(.28+.42*smoothstep(-.35,-.02,h)+.10*fN(p*14.+w*9.));
-  i+=(1.-smoothstep(-.02,.03,fR(q,vec2(0.,-.17),vec2(.15,.17))))*.24;i-=(1.-smoothstep(-.25,.08,fR(q,vec2(.105,.03),vec2(.075,.090))))*.42;i-=(1.-smoothstep(-.2,.1,fR(q,vec2(0.,-.10),vec2(.022,.035))))*.3;
-  if(abs(p.y+.225)<.030&&q.x<.095)i+=.30*smoothstep(.5,.30,abs(fract(p.x*38.)-.5))*step(.004,abs(p.y+.225));for(int j=0;j<4;j++){float f=float(j);i=max(i,fO(p,vec2(0.,-.345-f*.045),vec2(0.,-.370-f*.045),.036));}
-  for(int j=0;j<5;j++){float f=float(j)/5.,g=f+.17;i=max(i,fO(q,vec2(.075+.13*f*f,.245+.20*f),vec2(.075+.13*g*g,.245+.20*g),.011));}i=max(i,1.-smoothstep(.85,1.1,length(q-vec2(.215,.455))/.024));return xray(i,p);}
- if(k<2.5){float i=0.;p.x*=w>.5?-1.:1.;for(int j=0;j<4;j++){float f=float(j),an=(f-1.35)*.24+(j==0?-.42:0.),l=j==0?.70:1.-abs(f-2.)*.10;vec2 d=vec2(sin(an),cos(an)),b=vec2((f-1.5)*.060,-.20);if(j==0)b.y-=.05;
-   i=max(i,.13*(1.-smoothstep(.030,.052,fD(p,b,b+d*.60*l))));float z=.02;for(int m=0;m<4;m++){float L=(m==0?.215:m==1?.150:m==2?.105:.065)*l;i=max(i,fO(p,b+d*z,b+d*(z+L-.014),.024-float(m)*.0035));z+=L;}}
-  i=max(i,.13*(1.-smoothstep(-.1,.3,fR(p,vec2(0.,-.17),vec2(.125,.13)))));for(int j=0;j<6;j++){float f=float(j);i=max(i,(1.-smoothstep(.8,1.05,length(p-vec2((mod(f,3.)-1.)*.047,-.235-.045*floor(f/3.)))/.026))*.62);}
-  i=max(i,fO(p,vec2(-.035,-.315),vec2(-.045,-.56),.036));i=max(i,fO(p,vec2(.040,-.315),vec2(.045,-.56),.028));return xray(i,p);}
- if(k<3.5){vec2 q=vec2(abs(p.x),p.y);float i=.09*(1.-smoothstep(.30,.42,q.x));for(int j=0;j<13;j++){float f=float(j)/13.;i=max(i,.80*(1.-smoothstep(.8,1.05,length((p-vec2(0.,.46-f))/vec2(.034,.027)))));}
-  for(int j=0;j<8;j++){float f=float(j),y=.36-f*.082,wd=.21+.085*sin((f+1.)*.42),e=q.x/wd,cy=y+.030*sqrt(max(0.,1.-e*e))-.085*e*e;float d=abs(p.y-cy)/.0125;i=max(i,(1.-smoothstep(.8,1.1,d))*step(e,1.)*(.42+.25*d*d)*smoothstep(1.02,.94,e));}
-  i=max(i,fO(q,vec2(.03,.37),vec2(.27,.42),.015));i=max(i,fO(q,vec2(.29,.40),vec2(.37,.12),.026));i+=.20*(1.-smoothstep(-.4,.15,fR(p,vec2(-.075,.10),vec2(.085,.10))))+.20*(1.-smoothstep(-.4,.15,fR(p,vec2(.085,-.02),vec2(.075,.09))));i=max(i,.42*(1.-smoothstep(-.1,.15,fR(q,vec2(.13,-.44),vec2(.13,.075)))));return xray(i,p);}
- if(k<4.5){ // slices through a head, one after the other
-  vec2 g=vec2(4.,max(1.,floor(4.*s.y/s.x+.5))),u=vec2(p.x/a*.5+.5,p.y+.5)*g,c=floor(u);u=fract(u)-.5;float n=(c.x+(g.y-1.-c.y)*g.x+.5)/(g.x*g.y),R=.20+.22*sin(n*3.14159);vec2 e=u/vec2(R*.86,R);float r=length(e),br=fN(e*5.+n*19.)*.6+fN(e*11.-n*7.)*.4;
-  float i=(1.-smoothstep(.97,1.03,r))*(.75*smoothstep(.86,.93,r)+(1.-smoothstep(.82,.88,r))*(.22+.55*smoothstep(.42,.60,br)));i-=(1.-smoothstep(.02,.07,abs(abs(e.x)-.10)-.03*sin(n*6.)))*step(r,.5)*.35;float pick=step(abs(n*g.x*g.y-.5-floor(mod(t*.5,g.x*g.y))),.1);
-  vec3 col=mix(vec3(.004,.008,.012),vec3(.85,.92,1.),max(i,0.));return col*(.8+.5*pick)+vec3(.1,.7,.8)*pick*step(.47,max(abs(u.x),abs(u.y)));}
- if(k<5.5){ // only one letter, turned about; the residents copied half of the chart
-  vec3 c=vec3(.93,.92,.88);float y=.40-p.y,z=.20,n=1.;for(int j=0;j<6;j++){if(y<z*1.0)break;y-=z*1.28;z*=.70;n+=1.;}if(y>0.&&y<z&&n<6.5){float x=p.x/(z*1.45)+(mod(n,2.)<.5?.5:0.),i=floor(x+.5);x=(fract(x+.5)-.5)*1.45+.5;if(abs(i-(mod(n,2.)<.5?.5:0.))<=(n-1.)*.5+.01&&x>0.&&x<1.){vec2 e=vec2(x,y/z);float o=floor(fH(vec2(i+9.,n+w*17.))*4.);if(n<1.5)o=0.;if(o>.5)e=e.yx;if(o>1.5)e.x=1.-e.x;if(o>2.5)e.y=1.-e.y;e*=5.;if(e.x<1.||mod(floor(e.y),2.)<.5)c=vec3(.05);}}
-  return c*.42;}
- // The inside of a resident, as they like to imagine it.
- vec3 c=vec3(.90,.86,.74);vec2 q=vec2(abs(p.x),p.y);float px=.004,b=min(min(fR(p,vec2(0.,.30),vec2(.105,.12))*.11,fD(q,vec2(.0,.08),vec2(.06,-.10))-.085),min(fD(q,vec2(.12,.13),vec2(.21,-.12))-.026,fD(q,vec2(.065,-.12),vec2(.085,-.44))-.036));b=min(b,fD(q,vec2(0.,.16),vec2(0.,.24))-.030);b=min(b,min(fD(q,vec2(.05,.39),vec2(.09,.46))-.006,length(q-vec2(.092,.465))-.013));
- c=mix(c,vec3(.55,.70,.50),1.-smoothstep(-px,px,b));c=mix(c,vec3(.20,.30,.22),1.-smoothstep(.002,.002+px,abs(b)));
- #define OR(ctr,rr,cl) {float d=fR(p,ctr,rr)*min((rr).x,(rr).y);c=mix(c,cl,1.-smoothstep(-px,px,d));c=mix(c,cl*.45,1.-smoothstep(.001,.001+px,abs(d)));}
- OR(vec2(0.,.335),vec2(.070,.055),vec3(.86,.62,.66)) OR(vec2(-.045,.10),vec2(.030,.034),vec3(.76,.16,.16)) OR(vec2(.050,.06),vec2(.028,.032),vec3(.76,.16,.16)) OR(vec2(0.,.0),vec2(.055,.026),vec3(.88,.70,.30)) OR(vec2(0.,-.06),vec2(.062,.028),vec3(.46,.40,.66)) OR(vec2(0.,-.115),vec2(.045,.020),vec3(.90,.55,.35))
- for(int j=0;j<6;j++){float f=float(j),sd=mod(f,2.)<.5?1.:-1.,y=.33-f*.09;vec2 o=vec2(p.x*sd,p.y);c=mix(c,vec3(.25),(1.-smoothstep(.0008,.0032,abs(o.y-y)))*step(.05,o.x)*step(o.x,.25));if(o.x>.26&&o.x<.26+.07+.03*fH(vec2(f,2.))&&abs(fract((o.y-y)*70.+.5)-.5)<.26&&abs(o.y-y)<.018)c=vec3(.35);}
- return c*.42;
-}
-`;
-// Goes on the geometry `pane` (faces +z). It writes no alpha of its own.
-export function filmMaterial(U){
- const m=new THREE.MeshStandardMaterial({roughness:.35,metalness:0,envMapIntensity:.35});
- m.onBeforeCompile=s=>{s.uniforms.fT0=U.time;
-  s.vertexShader='varying vec4 fV;varying vec2 fW;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
- fV=vec4(0.,0.,1.,1.);fW=vec2(0.);
- #if defined(USE_INSTANCING)&&defined(USE_INSTANCING_COLOR)
- {vec2 z=vec2(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz)),k=pow(clamp(instanceColor.rg,0.,1.),vec2(1./2.2));fV=vec4(position.x*z.x/z.y,position.y,z);fW=vec2(floor(k.r*${FILMS.length}.),k.g);}
- #endif`);
-  s.fragmentShader='varying vec4 fV;varying vec2 fW;uniform float fT0;\n'+FILM+s.fragmentShader.replace('#include <emissivemap_fragment>','{totalEmissiveRadiance+=film(fW.x+.01,fV.xy,fV.zw,fW.y,mod(fT0,5000.));diffuseColor.rgb=vec3(.03);}')};
- m.customProgramCacheKey=()=>'film';return m
-}
 
 // ---------- Furniture ----------
 const WHITE=0xeef2f2,STEEL=0xb9c1c4,DARK=0x2a2f33,GREEN=0x4f9088,BLUE=0x9cc6cf;

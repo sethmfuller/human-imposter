@@ -22,7 +22,9 @@ import {pane as tankPane} from '../dist/aquarium.js';
 import {puff,tiny} from '../dist/upholstery.js';
 import {tongue} from '../dist/hearth.js';
 import {HOMES as LIVED,HOME_ITEMS,wallsOf,covers} from '../dist/homes.js';
-import {FILMS,show,shown,beat,treat,REST_AID,CLINIC_ITEMS} from '../dist/clinic.js';
+import {treat,REST_AID,CLINIC_ITEMS} from '../dist/clinic.js';
+import {OFFICE_ITEMS,working} from '../dist/offices.js';
+import {FILMS,show,shown,beat} from '../dist/film.js';
 import {PICTURES,hue,which,crop} from '../dist/art.js';
 import {RELICS,spine,reading,MUSEUM_ITEMS} from '../dist/museum.js';
 import {cabin,panels,SEAT} from '../dist/coach.js';import {panes,paneOf,wheels,wheelAt,lean,limp} from '../dist/bodywork.js';import {beside} from '../dist/ride.js';import {work} from '../dist/heist.js';import {sway} from '../dist/weapons.js';
@@ -553,4 +555,8 @@ test('a screen shows what it was given, and residents have two hearts',()=>{
 });
 test('a first aid point helps whoever is hurt, but not twice in a row',()=>{
  assert.equal(treat(40,100,1e9),'help');assert.equal(treat(100,100,1e9),'well');assert.equal(treat(40,100,REST_AID-1),'empty');assert.equal(treat(40,100,REST_AID+1),'help');
+});
+test('every computer shows something that offices look at',()=>{
+ const seen=new Set();for(let n=-9;n<40;n+=.7){assert.ok(FILMS.includes(working(n)));seen.add(working(n))}assert.equal(seen.size,4);
+ for(const[n,w,h,d]of Object.values(OFFICE_ITEMS))assert.ok(n&&w>0&&h>0&&d>0);for(const k of Object.keys(OFFICE_ITEMS))assert.equal(ITEMS[k],OFFICE_ITEMS[k]);
 });

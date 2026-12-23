@@ -1,6 +1,6 @@
 // Rendering layer: procedural PBR surfaces, windows with rooms behind them, sky/day cycle, reflections and post-processing.
 import {waterMaterial} from './water.js';
-import {aquaMaterial} from './aquarium.js';import {hearthMaterial} from './hearth.js';import {artMaterial} from './art.js';import {filmMaterial} from './clinic.js';
+import {aquaMaterial} from './aquarium.js';import {hearthMaterial} from './hearth.js';import {artMaterial} from './art.js';import {filmMaterial} from './film.js';
 import {ROAD,PAVE,worn} from './wear.js';
 import {bendShaders,bendOwn} from './fold.js';
 import {HAZE} from './haze.js';
