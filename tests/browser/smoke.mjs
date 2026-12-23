@@ -35,6 +35,10 @@ try{
  await step('a thunderstorm comes, stays out of houses and goes',async()=>{
   await page.evaluate(()=>{dev.wet(true,'storm');dev.storm.from.x=1e9;dev.storm.hit(100)});await page.waitForFunction(()=>dev.storm.power===1&&dev.storm.group.visible&&dev.storm.curtains.every(c=>c.geometry.instanceCount>100)&&dev.storm.from.x<1e8&&!dev.storm.late.length);
   await page.evaluate(()=>dev.wet(false));await page.waitForFunction(()=>!dev.storm.group.visible&&dev.post.final.uniforms.wet.value===0)});
+ await step('cars have drivers behind the glass, also once the player gets in and loses a window',async()=>{
+  const r=await page.evaluate(()=>{const L=dev.life,c=L.cars.find(c=>!c.empty&&!c.unit),v={type:'sedan',color:0x9a2430,x:dev.player.x,y:.02,z:dev.player.z-7,yaw:1,pitch:0,harm:{gone:4,flat:0,holes:[]}},m=v.model=dev.E.makeCarModel('sedan',v.color);dev.bodywork.dress(v);dev.bodywork.seat(v);for(const q of m.children)q.frustumCulled=false;window.testCar=m;
+   return{ok:!!c&&!!m.children[0].geometry.attributes.aSeam&&!!m.children[1].geometry.attributes.aCabA&&m.children[1].geometry.attributes.aGone.array[0]===4,sit:L.V.sedan[1].geometry.attributes.aSit.count}});assert.ok(r.ok);assert.equal(r.sit,16);
+  await page.waitForFunction(()=>{const f=dev.renderer.info.render.frame;window.carFrame??=f;return f>carFrame+30});assert.ok(await page.evaluate(()=>{const seen=dev.renderer.properties.get(testCar.children[1].material).uniforms?.uSit===testCar.userData.sit;testCar.removeFromParent();return seen}))});
  await step('pauses, looks through the menu and resumes',async()=>{
   const view=()=>page.evaluate(()=>document.querySelector('#menu [data-view]:not(.hidden)').dataset.view),open=()=>page.evaluate(()=>!document.querySelector('#menu').classList.contains('hidden')),mission=()=>page.evaluate(()=>dev.cover.mission.id);
   await page.evaluate(()=>document.querySelector('#menuBtn').click());assert.equal(await view(),'main');

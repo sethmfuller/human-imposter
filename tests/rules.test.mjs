@@ -16,8 +16,8 @@ import {Health,MAX_HEALTH,REST,impact,aimChance,route} from '../dist/pursuit.js'
 import {Gait,bend} from '../dist/legs.js';
 import {aroundCar,toCar} from '../dist/nav.js';
 import {Schedule,order,directions,follow,kerbs} from '../dist/crew.js';
-import {reach,inBed,overSide,REACH,SLOW,atDoors,intoHold} from '../dist/ride.js';import {VEHICLES} from '../dist/models.js';import {pedal,steer,lap,legs,LAP,TOP,SPRINT,CRANK} from '../dist/bike.js';
-import {panes,paneOf,wheels,wheelAt,lean,limp} from '../dist/bodywork.js';import {beside} from '../dist/ride.js';import {work} from '../dist/heist.js';import {sway} from '../dist/weapons.js';
+import {reach,inBed,overSide,REACH,SLOW,atDoors,intoHold} from '../dist/ride.js';import {VEHICLES,buildVehicle} from '../dist/models.js';import {pedal,steer,lap,legs,LAP,TOP,SPRINT,CRANK} from '../dist/bike.js';
+import {cabin,panels,SEAT} from '../dist/coach.js';import {panes,paneOf,wheels,wheelAt,lean,limp} from '../dist/bodywork.js';import {beside} from '../dist/ride.js';import {work} from '../dist/heist.js';import {sway} from '../dist/weapons.js';
 import {contact,closing,ease,lanePose,CRASH} from '../dist/physics.js';
 import {BLOCK,buildEmbassy,embassyLayout,embassySpawn} from '../dist/embassy.js';
 import {onGrounds,gatePost,around,inEstate,street,heightAt,hitGround,DRIVE,HEART,HILL,AREA,EDGE} from '../dist/estate.js';
@@ -441,3 +441,13 @@ test('the weather changes by itself, and lasts as long when the player changes i
 test('lightning flashes twice at most, and thunder comes later',()=>{
  let peaks=0;for(let i=1;i<400;i++){const a=flash((i-1)/200),b=flash(i/200),c=flash((i+1)/200);assert.ok(b<=1);if(b>a&&b>=c)peaks++}assert.ok(peaks<=2);assert.equal(flash(-1),0);assert.equal(flash(2),0);assert.ok(Math.abs(thunderAfter(686)-2)<1e-9);
  let s=7;const L=bolt(()=>(s=s*16807%2147483647)/2147483647);assert.ok(L.length>=26);assert.equal(L[0][1],150);assert.ok(Math.min(...L.map(p=>p[3]))<1e-6&&Math.min(...L.map(p=>p[3]))>-1e-6)});
+
+test('the cabin behind the glass fits into every car, and its seams lie on the body',()=>{
+ for(const[type,V]of Object.entries(VEHICLES)){const c=cabin(type),p=panels(type);assert.equal(!!c,!!V.roof,type);
+  if(c){assert.ok(c.z0<c.z1&&c.z1<c.z2&&c.z2<c.z3,type);assert.ok(c.belt>.8&&c.roof>c.belt+.35,type);assert.ok(c.high<c.low&&c.low<V.W/2,type);assert.ok(c.z1+SEAT<c.z2+.25,type+' has room for its seats')}
+  if(p){assert.ok(p.hood>-V.L/2&&p.hood<0,type);assert.ok(p.half<=V.W/2);if(!V.bed)assert.ok(p.boot<V.L/2&&p.door>0&&p.door<V.wb[1]-V.wr,type)}}
+});
+test('the lamps of cars lie on the body, on both sides alike',()=>{
+ for(const type of['sedan','hatch','suv','pickup','van']){const V=VEHICLES[type],a=buildVehicle(type).light.attributes.position.array;let left=0,right=0;
+  for(let i=0;i<a.length;i+=3){assert.ok(Number.isFinite(a[i]+a[i+1]+a[i+2]),type);assert.ok(Math.abs(a[i+2])<V.L/2+.1&&Math.abs(a[i])<=V.W/2+.02,type);a[i]<0?left++:right++}assert.equal(left,right,type)}
+});

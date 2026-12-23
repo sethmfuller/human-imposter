@@ -32,6 +32,7 @@
 - A lit city at night: every street lamp, headlight, siren, signal and shop sign lights the street and glows in the air
 - A horizon: the city goes on beyond the loaded blocks, down to hazy towers whose windows light up at night
 - Weather that changes by itself: showers and thunderstorms with splashes, drops lit by street lamps, lightning and thunder; roofs and awnings keep you dry
+- Cars worth a close look: seats, steering wheel and drivers behind the glass, seams, metal flakes and road dirt on the paint, and lamps set into the body
 - Streets with a past: wheel tracks, patches, tarred cracks, oil, skid marks, dirty gutters and chipped paint
 - Living water: rivers and pools with waves, reflections, foam along the banks and wakes behind the boats
 - Detailed people and buildings: every job has a tailored uniform with its gear, everybody else their own clothes, hats and glasses; carved cornices, window surrounds and doorways, and roofs with fans, ducts, skylights and dishes
