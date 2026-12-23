@@ -33,6 +33,7 @@
 - A horizon: the city goes on beyond the loaded blocks, down to hazy towers whose windows light up at night
 - Weather that changes by itself: showers and thunderstorms with splashes, drops lit by street lamps, lightning and thunder; roofs and awnings keep you dry
 - Cars worth a close look: seats, steering wheel and drivers behind the glass, seams, metal flakes and road dirt on the paint, and lamps set into the body
+- Neon signs over the pavement and in shop windows, lit by opening hours
 - Mist that lies in the streets and river valleys at dawn, and haze that glows towards a low sun
 - Moving air: steam from the manholes that catches the street lamps, and leaves that drift down and gather under the trees
 - Pigeons that peck about in parks and on corners, clatter off when somebody runs at them, circle and land again

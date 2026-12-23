@@ -17,7 +17,7 @@ import {Gait,bend} from '../dist/legs.js';
 import {aroundCar,toCar} from '../dist/nav.js';
 import {Schedule,order,directions,follow,kerbs} from '../dist/crew.js';
 import {reach,inBed,overSide,REACH,SLOW,atDoors,intoHold} from '../dist/ride.js';import {VEHICLES,buildVehicle} from '../dist/models.js';import {pedal,steer,lap,legs,LAP,TOP,SPRINT,CRANK} from '../dist/bike.js';
-import {steaming,pressure,shed} from '../dist/air.js';import {flocks,startle,steer as veer,pigeonGeometry} from '../dist/pigeons.js';import {mist,glow} from '../dist/haze.js';import {cabin,panels,SEAT} from '../dist/coach.js';import {panes,paneOf,wheels,wheelAt,lean,limp} from '../dist/bodywork.js';import {beside} from '../dist/ride.js';import {work} from '../dist/heist.js';import {sway} from '../dist/weapons.js';
+import {steaming,pressure,shed} from '../dist/air.js';import {flocks,startle,steer as veer,pigeonGeometry} from '../dist/pigeons.js';import {mist,glow} from '../dist/haze.js';import {NEON,strokes,design,burning,hang} from '../dist/neon.js';import {cabin,panels,SEAT} from '../dist/coach.js';import {panes,paneOf,wheels,wheelAt,lean,limp} from '../dist/bodywork.js';import {beside} from '../dist/ride.js';import {work} from '../dist/heist.js';import {sway} from '../dist/weapons.js';
 import {contact,closing,ease,lanePose,CRASH} from '../dist/physics.js';
 import {BLOCK,buildEmbassy,embassyLayout,embassySpawn} from '../dist/embassy.js';
 import {onGrounds,gatePost,around,inEstate,street,heightAt,hitGround,DRIVE,HEART,HILL,AREA,EDGE} from '../dist/estate.js';
@@ -471,4 +471,12 @@ test('mist gathers before sunrise, burns off, and gives way to rain',()=>{
  assert.ok(mist(6)>.95);assert.equal(mist(12),0);assert.equal(mist(17),0);assert.ok(mist(23.9)>.2&&mist(23.9)<.4);assert.ok(Math.abs(mist(23.999)-mist(0))<.01,'no jump at midnight');
  for(let h=0;h<24;h+=.05){assert.ok(Math.abs(mist(h+.05)-mist(h%24))<.06||h>23.9,'no jumps at '+h);assert.ok(mist(h,1)<=1&&mist(h,1)>=mist(h));assert.equal(mist(h,1,1),0)}
  assert.ok(glow(.05)>.95&&glow(.9)<.2);assert.equal(glow(.05,1),0);assert.equal(glow(.05,0,1),0)
+});
+
+test('neon signs can be written, keep the hours of their shop and hang free',()=>{
+ for(const use in NEON){assert.ok(USES[use]?.sign,use);const d=design(use,'blade');assert.equal(strokes(NEON[use][1],1,0).filter(s=>s[1].some(p=>p.some(Number.isNaN))).length,0);for(const c of NEON[use][1])assert.ok(strokes(c,1,0).length,use+' '+c);
+  for(const k of['blade','window','open']){const q=design(use,k);for(const[,pts]of q.tubes){assert.ok(pts.length>1);for(const[x,y]of pts)assert.ok(Math.abs(x)<=q.w/2+.02&&Math.abs(y)<=q.h/2+.02,use+' '+k)}}assert.ok(d.h>d.w)}
+ assert.equal(burning('cafe','open',22,false),0);assert.equal(burning('cafe','open',10,true),1);assert.equal(burning('cafe','blade',22,false),1);assert.equal(burning('cafe','blade',3,false),0);assert.equal(burning('hotel','blade',3,true),1);assert.ok(burning('cafe','blade',12,true)<1);
+ const b={use:'cafe',x:44,z:1,w:18,d:26,n:3,style:'loft',variant:0},seg=(l,s)=>Math.max(3,Math.round(l/3.5)),all=hang(b,seg);assert.deepEqual(all.map(s=>s.kind),['open','window','blade','blade']);assert.equal(hang(b,seg,()=>false).length,3);assert.equal(hang({...b,n:1},seg).length,2);assert.equal(hang({...b,use:'bank'},seg).length,0);
+ for(const s of all)if(s.kind==='blade'){const h=design('cafe','blade').h*s.k/2;assert.ok(s.y-h>4&&s.y+h<4.35+2*3.4,'above the awning, below the roof')}
 });

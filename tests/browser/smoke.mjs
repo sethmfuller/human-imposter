@@ -28,6 +28,11 @@ try{
  await step('cars plan their way at every crossing',async()=>{const ok=await page.evaluate(()=>{const L=dev.life;for(let i=0;i<20*40;i++)L.update(.05,10,false);const c=L.cars.filter(c=>!c.way&&!c.unit&&!c.empty&&!c.turn);return[c.length,c.filter(c=>c.next!==undefined&&'SRL'.includes(c.move)).length]});assert.ok(ok[0]>3);assert.equal(ok[0],ok[1])});
  await step('shows the city beyond the loaded blocks',async()=>{await page.waitForFunction(()=>{const g=dev.scene.getObjectByName('Skyline');return g?.visible&&g.children.reduce((n,m)=>n+m.count,0)>200})});
  await step('lights the city after dark',async()=>{await page.evaluate(()=>{dev.time(22);const q=document.querySelector('#quality');q.value='high';q.onchange()});await page.waitForFunction(()=>dev.post.lights.geo.instanceCount>10&&dev.post.final.uniforms.lit.value===1);await page.evaluate(()=>{dev.time(10);const q=document.querySelector('#quality');q.value='low';q.onchange()})});
+ await step('neon signs burn at night and go out with their window',async()=>{
+  await page.evaluate(()=>{dev.time(19.5);dev.go(35,23,-.35,.16,.1)});await page.evaluate(()=>dev.settle());
+  await page.waitForFunction(()=>{const n=dev.neon;return n.signs.some(s=>s.use==='cafe'&&s.kind==='open'&&s.on)&&n.signs.some(s=>s.kind==='blade'&&s.on)&&n.lights.length});
+  await page.evaluate(()=>{const s=dev.neon.signs.find(s=>s.use==='cafe'&&s.kind==='open');s.pane.broken=true;window.neonPane=s.pane});
+  await page.waitForFunction(()=>!dev.neon.signs.some(s=>s.pane===neonPane));await page.evaluate(()=>{neonPane.broken=false;dev.time(10)})});
  await step('mist lies in the streets at dawn and is gone at noon',async()=>{
   const at=async h=>{await page.evaluate(h=>{dev.time(h);window.hazeFrame=dev.renderer.info.render.frame},h);await page.waitForFunction(()=>dev.renderer.info.render.frame>hazeFrame+30);return page.evaluate(()=>dev.post.final.uniforms.haze_.value.toArray())};
   const dawn=await at(6.4),noon=await at(12);assert.ok(dawn[0]>.8&&dawn[1]>.5,dawn.join());assert.ok(noon[0]<.05&&noon[1]<.3,noon.join());await page.evaluate(()=>dev.time(10))});
