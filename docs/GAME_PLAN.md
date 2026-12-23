@@ -38,6 +38,8 @@
 - Moving air: steam from the manholes that catches the street lamps, and leaves that drift down and gather under the trees
 - Pigeons that peck about in parks and on corners, clatter off when somebody runs at them, circle and land again
 - Streets with a past: wheel tracks, patches, tarred cracks, oil, skid marks, dirty gutters and chipped paint
+- Rooms with character: coffered and beamed ceilings, mouldings, panelling, chandeliers, curtains and patterned floors, different for every kind of building
+- Aquariums with a tunnel to walk through, reefs behind the glass, columns of jellyfish and a touch pool, where the bars used to be
 - Living water: rivers and pools with waves, reflections, foam along the banks and wakes behind the boats
 - Detailed people and buildings: every job has a tailored uniform with its gear, everybody else their own clothes, hats and glasses; carved cornices, window surrounds and doorways, and roofs with fans, ducts, skylights and dishes
 - Free roam mode: no suspicion, with flight

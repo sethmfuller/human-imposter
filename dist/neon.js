@@ -17,7 +17,7 @@ const ICONS={
  cup:[[AMBER,path('-.34 .12 -.28 -.32 -.16 -.42 .12 -.42 .24 -.32 .30 .12 -.34 .12')],[AMBER,arc(.29,-.10,.14,80,-90)],[WHITE,wave(-.14,.20),1],[WHITE,wave(.10,.20),2]],
  loaf:[[GOLD,path('-.42 -.26 .42 -.26 .46 .04 .30 .24 -.30 .24 -.46 .04 -.42 -.26')],[AMBER,path('-.24 .16 -.14 -.10')],[AMBER,path('0 .16 .10 -.10')],[AMBER,path('.24 .16 .32 -.02')]],
  fork:[[RED,arc(0,0,.48)],[WHITE,path('-.16 -.30 -.16 .30')],[WHITE,path('-.27 .30 -.27 .10 -.16 .02 -.05 .10 -.05 .30')],[WHITE,path('.16 -.30 .16 .30 .27 .16 .27 -.02 .16 -.04')]],
- glass:[[CYAN,path('-.40 .38 .40 .38 0 -.06 -.40 .38')],[CYAN,path('0 -.06 0 -.44')],[CYAN,path('-.20 -.44 .20 -.44')],[GREEN,arc(-.02,.22,.07)],[PINK,path('.02 .26 .26 .54')]],
+ fish:[[AMBER,path('.44 .02 .30 .20 .06 .27 -.18 .14 -.32 0 -.18 -.14 .06 -.25 .30 -.16 .44 .02')],[AMBER,path('-.32 0 -.48 .20 -.48 -.20 -.32 0')],[WHITE,arc(.24,.06,.035)],[CYAN,path('.02 .16 -.04 0 .02 -.14')],[CYAN,arc(.40,.36,.04),1],[CYAN,arc(.30,.46,.05),2]],
  book:[[GREEN,path('0 -.26 -.18 -.18 -.46 -.24 -.46 .22 -.18 .28 0 .20 0 -.26')],[GREEN,path('0 .20 .18 .28 .46 .22 .46 -.24 .18 -.18 0 -.26')],[WHITE,path('-.36 .10 -.12 .12')],[WHITE,path('.12 .12 .36 .10')]],
  disc:[[VIOLET,arc(0,0,.46)],[PINK,arc(0,0,.33,20,160),1],[PINK,arc(0,0,.33,200,340),1],[PINK,arc(0,0,.33,110,250),2],[PINK,arc(0,0,.33,-70,70),2],[GOLD,arc(0,0,.14)]],
  apple:[[RED,path('0 .20 -.20 .28 -.38 .12 -.36 -.18 -.16 -.42 0 -.36 .16 -.42 .36 -.18 .38 .12 .20 .28 0 .20')],[GREEN,path('0 .22 .06 .42')],[GREEN,path('.06 .36 .22 .48 .30 .36 .06 .36')]],
@@ -34,7 +34,7 @@ const ICONS={
  tire:[[AMBER,arc(0,0,.46)],[WHITE,arc(0,0,.26)],...[0,1,2,3,4].map(i=>{const a=i*72*Math.PI/180;return[WHITE,[[Math.cos(a)*.08,Math.sin(a)*.08],[Math.cos(a)*.26,Math.sin(a)*.26]]]})]
 };
 // What each kind of shop shows: picture, word, colour of the word.
-export const NEON={cafe:['cup','CAFE',RED],bakery:['loaf','BREAD',AMBER],restaurant:['fork','DINER',GOLD],bar:['glass','BAR',PINK],bookshop:['book','BOOKS',CYAN],records:['disc','VINYL',CYAN],grocery:['apple','FRESH',GREEN],clothes:['hanger','STYLE',WHITE],weapons:['bang','BANG',RED],flowers:['flower','BLOOM',PINK],barber:['scissors','CUTS',RED],laundromat:['washer','WASH',CYAN],arcade:['pad','PLAY',PINK],clinic:['cross','PHARMA',GREEN],gym:['weights','GYM',CYAN],hotel:['moon','HOTEL',RED],theatre:['star','SHOW',PINK],garage:['tire','REPAIR',BLUE]};
+export const NEON={cafe:['cup','CAFE',RED],bakery:['loaf','BREAD',AMBER],restaurant:['fork','DINER',GOLD],aquarium:['fish','OCEAN',CYAN],bookshop:['book','BOOKS',CYAN],records:['disc','VINYL',CYAN],grocery:['apple','FRESH',GREEN],clothes:['hanger','STYLE',WHITE],weapons:['bang','BANG',RED],flowers:['flower','BLOOM',PINK],barber:['scissors','CUTS',RED],laundromat:['washer','WASH',CYAN],arcade:['pad','PLAY',PINK],clinic:['cross','PHARMA',GREEN],gym:['weights','GYM',CYAN],hotel:['moon','HOTEL',RED],theatre:['star','SHOW',PINK],garage:['tire','REPAIR',BLUE]};
 // The tubes of a word, h metres high: [colour, points, group]. Upright signs have one letter under the other.
 export function strokes(word,h,color,down=false){
  const k=h/6,out=[],step=5.7*k,w=(word.length-1)*step+4*k;
@@ -50,9 +50,9 @@ export function design(use,kind){
  else{const H=word.length*.65,h=H+1.35,w=1.16,a=w/2-.07,b=h/2-.07,c=.16;d={w,h,tubes:[...moved(ICONS[icon],0,h/2-.66,.86),...moved(strokes(word,.5,color,true),0,-h/2+H/2+.17),[color,[[-a+c,b],[a-c,b],[a,b-c],[a,-b+c],[a-c,-b],[-a+c,-b],[-a,-b+c],[-a,b-c],[-a+c,b]],0]]}}
  drawn.set(key,d);return d
 }
-// How strongly a sign burns, 0 to 1. Signs over the pavement stay on until one, hotels and bars all night; those in the window go out when the shop shuts.
+// How strongly a sign burns, 0 to 1. Signs over the pavement stay on until one, hotels all night; those in the window go out when the shop shuts.
 export function burning(use,kind,hour,open){
- if(kind==='open')return open?1:0;if(kind==='window')return open?1:0;const late=use==='hotel'||use==='bar';return hour>=17||hour<(late?6:1)?1:open?.55:0
+ if(kind==='open')return open?1:0;if(kind==='window')return open?1:0;const late=use==='hotel';return hour>=17||hour<(late?6:1)?1:open?.55:0
 }
 // Where the signs of a building go: [{kind, x, y, z, nx, nz (which way it faces), k (size), level, both}]. segments: how many windows wide a wall is; free: whether something stands at a place.
 export function hang(b,segments,free=()=>true){
