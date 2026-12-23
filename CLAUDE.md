@@ -26,6 +26,9 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/models.js`: vehicle, foliage and people geometry, and what is held in the hands: the pistol (`pistolGeometry()`, shared by the player and the wardens), `machineGunGeometry()`, `bazookaGeometry()`, and the hands themselves (`gripGeometry()`, `foreGeometry()`, `fistGeometry()`, `packHandGeometry()`). All guns share the pistol's grip and the same fore-end, so the same two hands fit them. Vehicles face -z, people face +z.
 - `dist/purposes.js`: building uses (`USES`), the mix per district (`MIX`), opening hours, furniture (`ITEMS`) and `furnish()`.
 - `dist/rooms.js`: ceilings, mouldings, panelling, curtains, floors and lamps of rooms. `THEMES` (one per floor plan), `theme()`, `lines()` and `panel()` (pure) and `dressRoom()`.
+- `dist/homes.js`: what makes a home look lived in. `HOMES` (floor plans people live in), `HOME_ITEMS` (fireplace, island, shower, pictures, shelves…), `wallsOf()` and `covers()` (pure: which inner walls a room has, what hangs in a window) and `livedIn()`.
+- `dist/hearth.js`: fire behind a fireplace. `tongue()` (pure: how high the flames stand) and `hearthMaterial()`.
+- `dist/upholstery.js`: soft and turned shapes for furniture (`f_cushion`, `f_pillow`, `f_shade`, `f_tub`…), one unit in size. `puff()` and `tiny()` are pure (`tiny()`: a stream of numbers for looks only).
 - `dist/aquarium.js`: the sea behind the glass of aquariums. `pane()` (pure: what a pane shows, packed in its colour) and `aquaMaterial()`.
 - `dist/weapons.js`: what the player carries. `Supply` (pure charge count), `Arsenal` (pure: bought guns and their ammunition) and `Weapons` (fists, pistol, machine gun, bazooka, charges, explosions, what is drawn in the hands).
 - `dist/store.js`: weapons stores. `GOODS`, `refusal()` and `buy()` (pure: what is sold, and when it cannot be bought) and `Store` (the counter and its panel).
@@ -401,6 +404,13 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `furnish()` ends with `dressRoom()`, which only draws: no parts, no random numbers. What it adds hangs on the inner walls, the outer walls (`p.inside`, the opening as seen from the room, set in `facade()`) and the slab above, and goes with them.
 - A new floor plan needs an entry in `THEMES`; a test checks it. Lamps made with `light()` and `pendant()` are remembered, so that beams go beside them.
 - Relief on a wall may stick out about 2 cm above the panelling and 8 cm below it, or furniture and paintings sink into it. Pale wood is drawn as paint.
+
+### Homes and furniture
+- In `ITEMS`, a box of the material `fabric` is drawn as a cushion by itself. Use `f_block` with `carpet` for cloth that must stay flat (towels, mats).
+- How an item looks can change freely, but it must draw as many numbers from `r` as before, or everything after it on the floor moves. For small differences use `tiny()`, seeded with a colour or a number at hand.
+- `livedIn()` runs after the floor plan, so its parts come last on their floor and saved damage keeps its place; a test checks it. Anything new for homes goes there, with its own numbers (`o.r` of `put()`), never into the plans.
+- A painting in front of a window is `occupied`: it stays a part, but is neither drawn nor looked at.
+- Flames move slowly and never flicker, for the same reason as lightning.
 
 ### Aquariums
 - There are no bars, night clubs or alcohol in the city: the residents do not like them. Aquariums stand in their place in `MIX`; `tanks: 1` in the world save means it knows them.

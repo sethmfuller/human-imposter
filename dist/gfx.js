@@ -1,6 +1,6 @@
 // Rendering layer: procedural PBR surfaces, windows with rooms behind them, sky/day cycle, reflections and post-processing.
 import {waterMaterial} from './water.js';
-import {aquaMaterial} from './aquarium.js';
+import {aquaMaterial} from './aquarium.js';import {hearthMaterial} from './hearth.js';
 import {ROAD,PAVE,worn} from './wear.js';
 import {bendShaders,bendOwn} from './fold.js';
 import {HAZE} from './haze.js';
@@ -92,7 +92,7 @@ export function makeMaterials(renderer,scans={}){
  m.neon=std({color:0xffffff,emissive:0xffffff,emissiveIntensity:1.6,roughness:.4});tintEmissive(m.neon);
  m.water=new THREE.MeshStandardMaterial({roughness:.06,metalness:.1,normalMap:S(256,1.6,(c,h,n)=>{c.fillStyle='#fff';c.fillRect(0,0,n,n);blotch(h,n,120,8,44,['rgba(230,230,230,.35)','rgba(30,30,30,.35)'])}).normalMap,normalScale:new THREE.Vector2(.55,.55)});worldUV(m.water,2.2);
  m.river=waterMaterial(U,{deep:0x142a2a,shallow:0x5d5a40,flow:[.55,0]});m.creek=waterMaterial(U,{deep:0x123236,shallow:0x6d644a,flow:[0,.8],rough:1.25});m.lagoon=waterMaterial(U,{deep:0x0b484e,shallow:0x857a58,flow:[.10,-.16],rough:.75,clear:1.5});
- m.aqua=aquaMaterial(U);
+ m.aqua=aquaMaterial(U);m.hearth=hearthMaterial(U);
  m.lightpool=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{night:U.night},vertexShader:'varying vec2 v;varying vec3 c;void main(){v=uv-.5;c=vec3(1.);vec4 p=vec4(position,1.);\n#ifdef USE_INSTANCING\np=instanceMatrix*p;\n#endif\n#ifdef USE_INSTANCING_COLOR\nc=instanceColor;\n#endif\ngl_Position=projectionMatrix*modelViewMatrix*p;}',fragmentShader:'uniform float night;varying vec2 v;varying vec3 c;void main(){float d=max(0.,1.-length(v)*2.);gl_FragColor=vec4(c*d*d*night*.55,1.);}'});bendOwn(m.lightpool);
  m.leaf=leafMaterial(renderer,false,scans.leaves);m.glass=glassMaterial();m.window=windowMaterial();
  // The embassy and its hill. ashlar: warm stone blocks; slabs: the same on curved shapes, which bring their own coordinates; salon: windows whose lights are always on;

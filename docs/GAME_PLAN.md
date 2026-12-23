@@ -40,6 +40,7 @@
 - Streets with a past: wheel tracks, patches, tarred cracks, oil, skid marks, dirty gutters and chipped paint
 - Rooms with character: coffered and beamed ceilings, mouldings, panelling, chandeliers, curtains and patterned floors, different for every kind of building
 - Aquariums with a tunnel to walk through, reefs behind the glass, columns of jellyfish and a touch pool, where the bars used to be
+- Homes that look lived in: fireplaces that burn, kitchen islands, laid tables, family pictures, showers and coats by the door; soft sofas, chairs and beds everywhere
 - Living water: rivers and pools with waves, reflections, foam along the banks and wakes behind the boats
 - Detailed people and buildings: every job has a tailored uniform with its gear, everybody else their own clothes, hats and glasses; carved cornices, window surrounds and doorways, and roofs with fans, ducts, skylights and dishes
 - Free roam mode: no suspicion, with flight
