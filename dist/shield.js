@@ -11,7 +11,7 @@ export class Shield{
    // Distance to the edge of a hexagon, and which one it is.
    vec4 hex(vec2 p){vec2 r=vec2(1.,1.7320508),h=r*.5,a=mod(p,r)-h,b=mod(p-h,r)-h,g=dot(a,a)<dot(b,b)?a:b;vec2 q=abs(g);return vec4(.5-max(q.x,dot(q,normalize(r))),length(g),p-g);}
    void main(){vec3 d=normalize(vP);if(d.y<.015)discard;vec2 u=d.xz/(d.y+.42)*7.;vec4 H=hex(u);float id=h2(floor(H.zw*4.+.5)),line=smoothstep(.055,.0,H.x),wave=pow(.5+.5*sin(length(u-from.xz/(from.y+.42)*7.)*1.3-t*.7),10.),low=smoothstep(.015,.14,d.y)*(1.-.55*d.y);
-    vec3 c=mix(vec3(.42,.34,1.),vec3(.35,.85,1.),id);float a=line*(.07+.30*wave)+.012+.05*wave*id;a*=mix(.75,1.5,night);
+    vec3 c=mix(vec3(.42,.34,1.),vec3(.35,.85,1.),id);float a=line*(.07+.30*wave)+.012+.05*wave*id;a*=mix(.75,.6,night);
     if(fall>0.){float far=acos(clamp(dot(d,normalize(from)),-1.,1.))/3.14159,at=far*.8+id*.18,x=(fall-at)*6.;float crack=smoothstep(-.7,0.,x)*(1.-smoothstep(.0,.9,x));c=mix(c,vec3(1.,.92,.78),crack);a=mix(a,(line*1.4+.22*step(.5,id)+.05),crack)*(1.-smoothstep(.35,1.,x));}
     gl_FragColor=vec4(c*a*k*low,1.);}`});
   this.dome=new THREE.Mesh(new THREE.SphereGeometry(300,48,24,0,Math.PI*2,0,Math.PI/2+.05),this.mat);this.dome.frustumCulled=false;this.dome.renderOrder=-50;E.scene.add(this.dome);

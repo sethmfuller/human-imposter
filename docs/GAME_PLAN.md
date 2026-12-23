@@ -29,6 +29,7 @@
 - Wardens on patrol, on foot and by police car, who chase by car and shoot; the player has health
 - Damage has consequences: residents talk about the building that "fell down by itself", wardens guard big repairs, and one mission leaves in the repair truck
 - A realistic look: photographed surfaces and clouds (loaded while the game starts), live reflections in cars and glass, blades of grass, fuller trees, smoother cars and film-like colours
+- A lit city at night: every street lamp, headlight, siren, signal and shop sign lights the street and glows in the air
 - Detailed people and buildings: every job has a tailored uniform with its gear, everybody else their own clothes, hats and glasses; carved cornices, window surrounds and doorways, and roofs with fans, ducts, skylights and dishes
 - Free roam mode: no suspicion, with flight
 

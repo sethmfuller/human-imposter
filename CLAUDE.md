@@ -8,6 +8,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 
 - `dist/game.js`: the core (world generation, chunk streaming, collision, controls, player driving, lifts, destruction/repair, clock and weather, UI wiring, animation loop). Lines are dense and long, so find code with `grep -n "function name(" dist/game.js` instead of paging through it.
 - `dist/gfx.js`: procedural materials, `Atmosphere` (sun, sky and environment by hour) and `Post` (ambient occlusion, bloom, tone mapping; quality `auto`/`low`/`high`).
+- `dist/nightlights.js`: the city after dark. `light()`, `choose()` and `carLights()` (pure: what shines, and which lights are drawn) and `NightLights` (lights the finished picture from its depth).
 - `dist/scans.js`: photographed surfaces, loaded before the city is built. `SURFACES` (names, and the metres one picture covers), `files()` (pure) and `loadScans()`. The pictures in `dist/assets/surfaces/` are made by `tools/pack_surfaces.py` from Poly Haven's (CC0).
 - `dist/probe.js`: `Probe`, pictures of the surroundings that cars, glass and polished stone reflect.
 - `dist/grass.js`: blades of grass near the camera. `patches()` and `minus()` (pure) and `Grass`.
@@ -349,6 +350,12 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `wetness` (game.js) rises within seconds of rain and dries slowly; it is `U.wet` in the shaders. `raining` only says whether drops fall.
 - `soaked()` in `gfx.js` puts puddles on `road` and `pave` and writes how much a spot mirrors into the picture's alpha, as a negative number. `Post` follows rays from there (`mirror`). Other opaque materials must leave alpha alone.
 - `Post.render()` also draws sun shafts (`shafts`) and speed blur (`rush`). All three are off on Low quality.
+
+### The city after dark
+- Lamps, headlights, tail lights, sirens, signals and shop signs are not Three.js lights. `cityLights()` in `game.js` lists them each frame, `choose()` keeps the nearest `MAX`, and `NightLights` draws a rectangle for each over the finished picture, at half its size: once for what falls on things (`tL`, which multiplies the picture, so things keep their colours) and once for the glow in the air (`tH`).
+- They do not cast shadows and pass through walls, so keep a light's reach (`r`) short, and give it a direction where it hangs on a wall.
+- A new light outdoors goes through `addLight()` (set `.p` if it belongs to a part that can break), or `cityLights()` if it moves. Lights with `b` or `deep` are for rooms and the subway, and only use `lampPool`.
+- Off on Low quality, where the pool lights the street more strongly, in the folded city, underground and by day.
 
 ### Photographed surfaces, reflections and grass
 - `game.js` waits for `loadScans()`; the bar on the loading screen shows it. `makeMaterials(renderer, scans)` uses a scan where there is one and paints the surface otherwise, so the game also works without the pictures.
