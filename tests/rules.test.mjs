@@ -8,7 +8,7 @@ import {Campaign,PLANS,CROWDED} from '../dist/campaign.js';
 import {PLACES as FRONTS,guards,armour,chance,assault,standing,repel,wave,placeOf} from '../dist/war.js';
 import {Rule,DECREES,STYLES,rebels,TRUE,FALSE,RULED} from '../dist/reign.js';
 import {CAMPS,POINTS,campAt,zone} from '../dist/base.js';
-import {USES,ITEMS,assignUse} from '../dist/purposes.js';
+import {turned,USES,ITEMS,assignUse} from '../dist/purposes.js';
 import {Supply,MAX_CHARGES,Arsenal,MAX_ROUNDS,MAX_ROCKETS} from '../dist/weapons.js';
 import {GOODS,buy} from '../dist/store.js';
 import {Wallet} from '../dist/heist.js';
@@ -22,6 +22,8 @@ import {pane as tankPane} from '../dist/aquarium.js';
 import {puff,tiny} from '../dist/upholstery.js';
 import {tongue} from '../dist/hearth.js';
 import {HOMES as LIVED,HOME_ITEMS,wallsOf,covers} from '../dist/homes.js';
+import {PICTURES,hue,which,crop} from '../dist/art.js';
+import {RELICS,spine,reading,MUSEUM_ITEMS} from '../dist/museum.js';
 import {cabin,panels,SEAT} from '../dist/coach.js';import {panes,paneOf,wheels,wheelAt,lean,limp} from '../dist/bodywork.js';import {beside} from '../dist/ride.js';import {work} from '../dist/heist.js';import {sway} from '../dist/weapons.js';
 import {contact,closing,ease,lanePose,CRASH} from '../dist/physics.js';
 import {BLOCK,buildEmbassy,embassyLayout,embassySpawn} from '../dist/embassy.js';
@@ -522,4 +524,24 @@ test('homes add their things last, so that saved damage keeps its place',async()
   // Rugs and chairs of a home may follow, but nothing the floor plan itself puts down.
   assert.ok(parts.slice(first).every(p=>names.has(p.name)||['Rug','Armchair'].includes(p.name)),use)}}
  assert.ok(fires>homes*.4);
+});
+test('a canvas shows the picture it was given, without stretching it',()=>{
+ assert.equal(PICTURES.length,16);for(let k=0;k<16;k++)assert.equal(which(hue(k)),k);assert.equal(which(hue(17)),1);assert.equal(which(hue(-1)),15);
+ assert.deepEqual(crop(2,1),[1,.5]);assert.deepEqual(crop(1,2),[.5,1]);for(const[t,x]of PICTURES)assert.ok(t&&x.length<120,t);
+ assert.ok(existsSync(new URL('../dist/assets/art/paintings.webp',import.meta.url)));
+});
+test('the dinosaur has a spine and every exhibit a label',()=>{
+ let last=-9;for(let i=0;i<=40;i++){const[x,y,r]=spine(i/40);assert.ok(x>last&&y>1.4&&y<2.8&&r>0);last=x}
+ for(const[t,x,f]of RELICS)assert.ok(t&&x&&typeof f==='function');assert.equal(new Set(RELICS.map(r=>r[0])).size,RELICS.length);
+ for(const[n,w,h,d]of Object.values(MUSEUM_ITEMS))assert.ok(n&&w>0&&h>0&&d>0);
+});
+test('a label is read from in front of it, and only by who looks at it',()=>{
+ const p=(x,z,o={})=>({tag:['a','b'],alive:true,x,y:1,z,w:.6,h:2,d:.6,...o}),a=p(0,-1.5),b=p(0,-1.9);
+ assert.equal(reading([b,a],0,0,0,0),a);assert.equal(reading([a],0,0,0,Math.PI),null);assert.equal(reading([p(0,-4)],0,0,0,0),null);
+ const wall=p(0,-1,{tag:undefined,tags:[{x:-.9,z:-.85,tag:1},{x:.9,z:-.85,tag:2},{x:-.9,z:-1.15,tag:3}]});assert.equal(reading([wall],.9,0,0,0).tag,2);assert.equal(reading([wall],-.9,0,0,0).tag,1);assert.equal(reading([wall],-.9,0,-2,Math.PI).tag,3);
+ assert.equal(reading([p(0,-1.5,{alive:false}),p(0,-1.5,{tag:undefined})],0,0,0,0),null);assert.equal(reading([a],0,5,0,0),null);
+});
+test('a tilted piece leans the same way however its furniture stands',()=>{
+ const rot=([x,y,z],v)=>{let[a,b,c]=v;[a,b]=[a*Math.cos(z)-b*Math.sin(z),a*Math.sin(z)+b*Math.cos(z)];[a,c]=[a*Math.cos(y)+c*Math.sin(y),c*Math.cos(y)-a*Math.sin(y)];[b,c]=[b*Math.cos(x)-c*Math.sin(x),b*Math.sin(x)+c*Math.cos(x)];return[a,b,c]};
+ for(const r of[[.4,0,0],[Math.PI/2,0,0],[-.5,.3,.7],[0,1,.2],[.2,0,1.4]])for(let k=0;k<4;k++)for(const v of[[1,0,0],[0,1,0],[0,0,1]]){const a=k*Math.PI/2,p=rot(turned(...r,a),v),q=rot([0,a,0],rot(r,v));p.forEach((x,i)=>assert.ok(Math.abs(x-q[i])<1e-6,r+' '+k+' '+v+' '+p+' '+q))}
 });

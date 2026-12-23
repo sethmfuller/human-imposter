@@ -29,6 +29,8 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/homes.js`: what makes a home look lived in. `HOMES` (floor plans people live in), `HOME_ITEMS` (fireplace, island, shower, pictures, shelves…), `wallsOf()` and `covers()` (pure: which inner walls a room has, what hangs in a window) and `livedIn()`.
 - `dist/hearth.js`: fire behind a fireplace. `tongue()` (pure: how high the flames stand) and `hearthMaterial()`.
 - `dist/upholstery.js`: soft and turned shapes for furniture (`f_cushion`, `f_pillow`, `f_shade`, `f_tub`…), one unit in size. `puff()` and `tiny()` are pure (`tiny()`: a stream of numbers for looks only).
+- `dist/art.js`: paintings. `PICTURES` (title and label, in the order of the sheet), `hue()`, `which()` and `crop()` (pure: which picture a canvas shows, packed in its colour) and `artMaterial()`. The sheet in `dist/assets/art/` is painted by `tools/paint_pictures.py` (numpy and Pillow).
+- `dist/museum.js`: the museum's exhibition. `RELICS`, `spine()` and `reading()` (pure), `MUSEUM_ITEMS`, `canvas()` (a framed picture on any wall), `curate()` (hangs and places everything) and `Labels` (reading with E).
 - `dist/aquarium.js`: the sea behind the glass of aquariums. `pane()` (pure: what a pane shows, packed in its colour) and `aquaMaterial()`.
 - `dist/weapons.js`: what the player carries. `Supply` (pure charge count), `Arsenal` (pure: bought guns and their ammunition) and `Weapons` (fists, pistol, machine gun, bazooka, charges, explosions, what is drawn in the hands).
 - `dist/store.js`: weapons stores. `GOODS`, `refusal()` and `buy()` (pure: what is sold, and when it cannot be bought) and `Store` (the counter and its panel).
@@ -411,6 +413,11 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `livedIn()` runs after the floor plan, so its parts come last on their floor and saved damage keeps its place; a test checks it. Anything new for homes goes there, with its own numbers (`o.r` of `put()`), never into the plans.
 - A painting in front of a window is `occupied`: it stays a part, but is neither drawn nor looked at.
 - Flames move slowly and never flicker, for the same reason as lightning.
+
+### Paintings and the museum
+- A picture is a `pane` with the material `art`; its colour is not a colour but which picture it shows: use `hue()`. Hang one with `canvas()`. A new picture goes into `PICTURES` in `tools/paint_pictures.py` and in `art.js`, in the same order; the sheet holds 16.
+- `curate()` runs after the floor plan with its own numbers, like `livedIn()`, so that saved damage keeps its place.
+- Any item can have a label: `I.tag([title, text])`, or several with `I.mark(x, z, [title, text])`. E reads it when nothing else is in reach (`reading()`); keep texts in the voice of residents who misunderstand humans.
 
 ### Aquariums
 - There are no bars, night clubs or alcohol in the city: the residents do not like them. Aquariums stand in their place in `MIX`; `tanks: 1` in the world save means it knows them.
