@@ -17,7 +17,7 @@ import {Gait,bend} from '../dist/legs.js';
 import {aroundCar,toCar} from '../dist/nav.js';
 import {Schedule,order,directions,follow,kerbs} from '../dist/crew.js';
 import {reach,inBed,overSide,REACH,SLOW,atDoors,intoHold} from '../dist/ride.js';import {VEHICLES,buildVehicle} from '../dist/models.js';import {pedal,steer,lap,legs,LAP,TOP,SPRINT,CRANK} from '../dist/bike.js';
-import {cabin,panels,SEAT} from '../dist/coach.js';import {panes,paneOf,wheels,wheelAt,lean,limp} from '../dist/bodywork.js';import {beside} from '../dist/ride.js';import {work} from '../dist/heist.js';import {sway} from '../dist/weapons.js';
+import {steaming,pressure,shed} from '../dist/air.js';import {cabin,panels,SEAT} from '../dist/coach.js';import {panes,paneOf,wheels,wheelAt,lean,limp} from '../dist/bodywork.js';import {beside} from '../dist/ride.js';import {work} from '../dist/heist.js';import {sway} from '../dist/weapons.js';
 import {contact,closing,ease,lanePose,CRASH} from '../dist/physics.js';
 import {BLOCK,buildEmbassy,embassyLayout,embassySpawn} from '../dist/embassy.js';
 import {onGrounds,gatePost,around,inEstate,street,heightAt,hitGround,DRIVE,HEART,HILL,AREA,EDGE} from '../dist/estate.js';
@@ -450,4 +450,10 @@ test('the cabin behind the glass fits into every car, and its seams lie on the b
 test('the lamps of cars lie on the body, on both sides alike',()=>{
  for(const type of['sedan','hatch','suv','pickup','van']){const V=VEHICLES[type],a=buildVehicle(type).light.attributes.position.array;let left=0,right=0;
   for(let i=0;i<a.length;i+=3){assert.ok(Number.isFinite(a[i]+a[i+1]+a[i+2]),type);assert.ok(Math.abs(a[i+2])<V.L/2+.1&&Math.abs(a[i])<=V.W/2+.02,type);a[i]<0?left++:right++}assert.equal(left,right,type)}
+});
+
+test('steam and leaves are the same in every visit, and stay near where they belong',()=>{
+ let n=0;for(let i=0;i<2000;i++){const x=i*7.13-900,z=i*3.77-400;assert.equal(steaming(x,z),steaming(x,z));n+=steaming(x,z)}assert.ok(n>600&&n<1000,'some manholes steam, most do not: '+n);
+ assert.ok(pressure(3)>pressure(15)&&pressure(15,1)>pressure(15));for(let h=0;h<24;h++)assert.ok(pressure(h,1)<=1&&pressure(h)>0);
+ const a=shed(10,-20,1,'full');assert.deepEqual(a,shed(10,-20,1,'full'));assert.ok(a.length>shed(10,-20,1,'few').length);for(const[x,z,k,t]of a){assert.ok(Math.hypot(x-10,z+20)<3);assert.ok(k>0&&k<1&&t>0&&t<1)}
 });

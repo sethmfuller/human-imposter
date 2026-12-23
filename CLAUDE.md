@@ -10,6 +10,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/gfx.js`: procedural materials, `Atmosphere` (sun, sky and environment by hour) and `Post` (ambient occlusion, bloom, tone mapping; quality `auto`/`low`/`high`).
 - `dist/nightlights.js`: the city after dark. `light()`, `choose()` and `carLights()` (pure: what shines, and which lights are drawn) and `NightLights` (lights the finished picture from its depth).
 - `dist/storm.js`: weather. `Forecast`, `flash()`, `thunderAfter()` and `bolt()` (pure: when it rains, and lightning) and `Storm` (drops, splashes, clouds closing, lightning).
+- `dist/air.js`: what moves in the air of the streets. `steaming()`, `pressure()` and `shed()` (pure: which manholes steam and how much, where leaves land) and `Air` (steam, falling and fallen leaves).
 - `dist/wear.js`: what years of traffic do to streets. `across()` (pure: where on a street a place is), `ROAD` and `PAVE` (GLSL for asphalt and pavement) and `worn()` (chipped paint).
 - `dist/water.js`: rivers and pools. `sheet()` (pure: a grid that knows how deep the water is), `sheetGeometry()`, `waterMaterial()` and `WAKES` (where the boats are).
 - `dist/skyline.js`: the city beyond the loaded blocks. `boxes()` and `ring()` (pure) and `Skyline`.
@@ -362,6 +363,11 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - Drops and splashes are moved by the shader. `Storm.look()` draws the fixed city from above into a small picture of heights, every few metres, and nothing falls below it. Something new that keeps rain off and is not in a chunk's group must be added to `solid` in `drawRain()`.
 - They must leave the picture's alpha alone (`keep`), because puddles store there how much they mirror.
 - Lightning is at most two flashes, seconds apart from the next, and off with reduced motion. Keep it that way: flicker can cause seizures.
+
+### Steam and leaves
+- Which manholes steam depends on their place alone (`ch.vents`), so nothing is drawn from the random stream and nothing is saved.
+- Steam uses the lamps and the colour of the air that `Storm.draw()` works out every frame (`storm.shared`), so `air.update()` runs after it. It must leave the picture's alpha alone, like rain (`keep`).
+- A tree's leaves are worked out once (`p.shed`), one tree per frame, with `floorAt()` for the ground and on top of the blades on lawns. An instance stands where the leaf lies; the shader brings it down from the crown. They are gone with their tree.
 
 ### Worn streets
 - `soaked()` calls `roadWear()` and `paveWear()` for whatever lies flat and uses `road` or `pave`. They draw from the place in the city alone, so wear is the same in every world, is not a part and is never saved.
