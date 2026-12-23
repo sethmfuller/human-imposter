@@ -1,5 +1,6 @@
 import * as THREE from './three.module.min.js';
 import {makeMaterials,tune,Atmosphere,Post,U} from './gfx.js';
+import {light,carLights,choose,MAX} from './nightlights.js';
 import {loadScans} from './scans.js';import {Probe} from './probe.js';import {masonry} from './masonry.js';import {sortCasters,limitShadow,prepare,samples} from './swift.js';
 import {Grass} from './grass.js';
 import {GLASS,gapAt} from './glass.js';
@@ -91,7 +92,7 @@ function part(ch,name,x,y,z,w,h,d,color,opts={}){
 function object(ch,name,x,y,z,w,h,d,c,m='paint',opts={}){let p=part(ch,name,x,y,z,w,h,d,c,opts);box(ch,x,y,z,w,h,d,c,p,m);return p}
 function slab(ch,b,y,w,d){let p=part(ch,'Floor slab',b.x,y,b.z,w,.24,d,0xd4c8b3,{solid:false,b,level:Math.round((y-b.base)/3.45),kind:'slab'});floor(ch,b.x,y,b.z,w,.24,d,0xd4c8b3,'concrete',p);return p}
 const signCache=new Map();function signTexture(text,bg,fg){let key=text+'|'+bg+'|'+fg;if(signCache.has(key))return signCache.get(key);const c=document.createElement('canvas');c.width=512;c.height=128;const g=c.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,512,128);g.strokeStyle=fg+'44';g.lineWidth=3;g.strokeRect(7,7,498,114);g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';g.font='600 58px Avenir Next,Futura,Trebuchet MS,sans-serif';g.fillText(text,256,65,472);let t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;signCache.set(key,t);return t}
-function sign(ch,text,x,y,z,w,h,bg='#34545b',fg='#f7ead1',rot=0,p=null){let m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({map:signTexture(text,bg,fg),roughness:.6,emissive:0xffffff,emissiveMap:signTexture(text,bg,fg),emissiveIntensity:.06+U.night.value*.85}));m.position.set(x,y,z);m.rotation.y=rot;ch.group.add(m);ch.signs.push(m);if(p){p.extra.push(m);m.visible=p.alive&&!p.occupied}}
+function sign(ch,text,x,y,z,w,h,bg='#34545b',fg='#f7ead1',rot=0,p=null){let m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({map:signTexture(text,bg,fg),roughness:.6,emissive:0xffffff,emissiveMap:signTexture(text,bg,fg),emissiveIntensity:.06+U.night.value*.85}));m.position.set(x,y,z);m.rotation.y=rot;m.userData.glow=bg;ch.group.add(m);ch.signs.push(m);if(p){p.extra.push(m);m.visible=p.alive&&!p.occupied}}
 const themes=[
  {name:'Old Town',kind:'loft',road:0x666a69,wall:[0xc47f64,0xa8644d,0xd8b286,0xa88f78,0x9a7767],trim:[0x5b5850,0xbbad91,0xeee1c5],floors:[2,3,4,5]},
  {name:'Skyline District',kind:'glass',road:0x626c70,wall:[0x6f8c9b,0x96adae,0xc2bdb1,0x78999f],trim:[0x344d59,0xc2c9c2,0x526e75],floors:[5,7,9,12,15]},
@@ -183,7 +184,7 @@ function planter(ch,x,z,w=3,d=1.1,angle=0,flower=false){
 function lamp(ch,x,z,angle=0){
  let p=part(ch,'Street light',x,2.4,z,.24,4.8,.24,0x3e5356,{kind:'prop'});let dx=Math.cos(angle),dz=Math.sin(angle);
  shape(ch,x,.38,z,.43,.56,.43,0x657271,'cyl','metal',p);shape(ch,x,2.51,z,.13,4.45,.13,0x3d4b50,'cyl','metal',p);
- shape(ch,x+dx*.48,4.6,z+dz*.48,1.2,.14,.11,0x46595c,'box','metal',p,0,-angle);box(ch,x+dx*1.03,4.55,z+dz*1.03,.59,.20,.38,0x536267,p,'metal');box(ch,x+dx*1.03,4.43,z+dz*1.03,.44,.06,.29,0xffe1ae,p,'glow');shape(ch,x+dx*1.6,.242,z+dz*1.6,9,1,9,0xffc98a,'plane','lightpool',p);addLight(ch,x+dx*1.03,4.2,z+dz*1.03);
+ shape(ch,x+dx*.48,4.6,z+dz*.48,1.2,.14,.11,0x46595c,'box','metal',p,0,-angle);box(ch,x+dx*1.03,4.55,z+dz*1.03,.59,.20,.38,0x536267,p,'metal');box(ch,x+dx*1.03,4.43,z+dz*1.03,.44,.06,.29,0xffe1ae,p,'glow');shape(ch,x+dx*1.6,.242,z+dz*1.6,9,1,9,0xffc98a,'plane','lightpool',p);addLight(ch,x+dx*1.03,4.2,z+dz*1.03);ch.lights.at(-1).p=p;
 }
 const r2=(x,z)=>rand(hash(Math.round(x*8),Math.round(z*8),555));
 function outdoorSpot(x,z,yaw,act,h=0,front=0,p=null,o={}){return{x,y:.16,z,ax:x+Math.sin(yaw)*front,az:z+Math.cos(yaw)*front,yaw,act,h,p,staff:false,f:0,b:null,used:null,...o}}
@@ -197,11 +198,14 @@ function bench(ch,x,z,rotation=0){
 }
 function bin(ch,x,z){let p=part(ch,'Litter bin',x,.64,z,.58,.94,.58,0x385d54,{kind:'prop'});shape(ch,x,.66,z,.55,.92,.55,0x50766b,'cyl','metal',p);shape(ch,x,1.14,z,.62,.08,.62,0x384f4e,'cyl','metal',p);shape(ch,x,1.19,z,.35,.022,.35,0x233433,'cyl','plain',p);for(let i=0;i<8;i++){let a=i*Math.PI/4;shape(ch,x+Math.cos(a)*.276,.65,z+Math.sin(a)*.276,.047,.76,.045,0x345e53,'box','metal',p,0,-a)}}
 function hydrant(ch,x,z){let p=part(ch,'Hydrant',x,.58,z,.47,.85,.47,0xba5a48,{kind:'prop'});shape(ch,x,.6,z,.29,.75,.29,0xb65a4b,'cyl','metal',p);shape(ch,x,1.0,z,.40,.18,.40,0xc87554,'ball','metal',p);for(let s of [-1,1])shape(ch,x+s*.2,.67,z,.24,.26,.26,0xa74b3e,'cyl','metal',p,0,0,Math.PI/2)}
+// Where the lamp hangs that lights the crossing, out on the arm of the signal.
+const mast=(x,z,sx,sz)=>sx*sz>0?[x,5.35,z+sz*2.9]:[x+sx*2.9,5.35,z];
 // One mast-arm signal per corner; life.js lights the lenses. `face` is the direction the lenses point.
 function traffic(ch,x,z,sx,sz){
  const face=sx<0?(sz>0?0:-Math.PI/2):(sz<0?Math.PI:Math.PI/2),axis=Math.abs(Math.sin(face))<.5?'z':'x',p=part(ch,'Traffic signal',x,2.9,z,.3,5.8,.3,0x3e5053,{kind:'prop'});
  const ax=axis==='z'?sx:0,az=axis==='z'?0:sz,hx=x+ax*4.5,hz=z+az*4.5;
- shape(ch,x,2.95,z,.17,5.8,.17,0x3b4144,'cyl','metal',p);shape(ch,x,.28,z,.34,.4,.34,0x3b4144,'cyl','metal',p);box(ch,x+ax*2.3,5.65,z+az*2.3,ax?4.7:.11,.11,az?4.7:.11,0x3b4144,p,'metal');
+ shape(ch,x,2.95,z,.17,5.8,.17,0x3b4144,'cyl','metal',p);shape(ch,x,.28,z,.34,.4,.34,0x3b4144,'cyl','metal',p);{const[a,y,b]=mast(x,z,sx,sz);box(ch,a,y+.19,b,ax?.62:.34,.13,az?.62:.34,0x3b4144,p,'metal');box(ch,a,y+.11,b,ax?.50:.24,.05,az?.50:.24,0xffe1ae,p,'glow');addLight(ch,a,y,b);Object.assign(ch.lights.at(-1),{p,dim:true})}
+ box(ch,x+ax*2.3,5.65,z+az*2.3,ax?4.7:.11,.11,az?4.7:.11,0x3b4144,p,'metal');
  for(const[a,b,y]of[[hx,hz,5.2],[x+Math.sin(face)*.18,z+Math.cos(face)*.18,3.0]]){box(ch,a,y,b,axis==='z'?.36:.22,1.0,axis==='z'?.22:.36,0x16191a,p,'plain');ch.signals.push({x:a+Math.sin(face)*.125,y,z:b+Math.cos(face)*.125,face,axis,p})}
 }
 function car(ch,x,z,color,angle=0,type='sedan'){
@@ -210,7 +214,10 @@ function car(ch,x,z,color,angle=0,type='sedan'){
 }
 const CARCOLORS=[0x8c2a24,0x27405c,0xc9ccce,0xf0f0ec,0x1c1f22,0x5a6266,0x2f4a3c,0xb08a4a,0x3f6f8c,0x6b2230];
 function streetProps(ch,l){
- const {x,z,theme}=l,r=ch.r;if(!ch.detail)return;const q=rand(hash(l.ix,l.iz,1234)),home=theme.kind==='garden',ind=theme.kind==='industrial';
+ const {x,z,theme}=l,r=ch.r;
+ // Blocks further away have no lamp posts, but their streets are lit all the same.
+ if(!ch.detail){for(const sx of[-1,1])for(const sz of[-1,1]){addLight(ch,x+sx*18.97,4.2,z+sz*7.8);addLight(ch,...mast(x+sx*20.6,z+sz*20.6,sx,sz));ch.lights.at(-1).dim=true}return}
+ const q=rand(hash(l.ix,l.iz,1234)),home=theme.kind==='garden',ind=theme.kind==='industrial';
  const types=ind?['van','pickup','truck','sedan']:home?['suv','hatch','sedan','pickup']:['sedan','hatch','suv','sedan','taxi','van'];
  const parked=(px,pz,a)=>{const t=pick(q,types);car(ch,px,pz,t==='taxi'?0xe0a81e:t==='van'||t==='truck'?pick(q,[0xf0f0ec,0xc9ccce,0x27405c]):pick(q,CARCOLORS),a+(q()<.5?0:Math.PI),t)};
  for(let sx of [-1,1])for(let sz of [-1,1]){
@@ -914,9 +921,24 @@ window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camer
 let lampClock=0;
 function lampsUpdate(dt){
  if((lampClock-=dt)>0)return;lampClock=.2;const n=U.night.value,inside=insideBuilding(),near=[];
- for(const ch of localChunks())for(const l of ch.lights){if(fold?.on&&coord(l.x)!==coord(player.x))continue;const d=Math.hypot(l.x-player.x,(l.y-player.y-2.5)*2.2,l.z-player.z);if(d>30||(l.deep?l.hill?deep<.05:player.y>-2:l.b?(l.b.i!==inside?.i&&d>16)||l.y-player.y>4.4||l.y<player.y:n<.2))continue;near.push([d+(l.b&&inside?0:4),l])}
- near.sort((a,b)=>a[0]-b[0]);const lit=n>.2||!!inside||deep>.05||inTunnel(player.x,player.y,player.z)>0;lampPool.forEach((p,i)=>{const l=near[i]?.[1];if(l){p.position.set(l.x,l.y,l.z);p.color.setHex(l.color||0xffd9a4);p.intensity=l.deep?26:l.b?5+n*7:30*n;p.distance=l.deep?20:l.b?11:17}else p.intensity=0;p.visible=lit})
+ for(const ch of localChunks())for(const l of ch.lights){if(l.p&&!l.p.alive||fold?.on&&coord(l.x)!==coord(player.x))continue;const d=Math.hypot(l.x-player.x,(l.y-player.y-2.5)*2.2,l.z-player.z);if(d>30||(l.deep?l.hill?deep<.05:player.y>-2:l.b?(l.b.i!==inside?.i&&d>16)||l.y-player.y>4.4||l.y<player.y:n<.2))continue;near.push([d+(l.b&&inside?0:4),l])}
+ near.sort((a,b)=>a[0]-b[0]);const lit=n>.2||!!inside||deep>.05||inTunnel(player.x,player.y,player.z)>0;lampPool.forEach((p,i)=>{const l=near[i]?.[1];if(l){p.position.set(l.x,l.y,l.z);p.color.setHex(l.color||0xffd9a4);p.intensity=l.deep?26:l.b?5+n*7:(quality==='low'?30:10)*n;p.distance=l.deep?20:l.b?11:17}else p.intensity=0;p.visible=lit})
 }
+// Everything that shines outdoors after dark, for the picture: see nightlights.js. Lamps and signs stand still, so they are only looked up now and then.
+let still=[],stillClock=0;const eyeAt={x:0,y:0,z:0,dx:0,dy:0,dz:0},ahead3=new THREE.Vector3();
+function cityLights(dt){
+ if(quality==='low'||U.night.value<.12||deep>.05||fold.on||flight.high)return[];
+ if((stillClock-=dt)<=0){stillClock=.25;still=[];for(const ch of chunks.values()){if(!ch.group.visible)continue;
+  for(const l of ch.lights)if(!l.b&&!l.deep&&(!l.p||l.p.alive))still.push(light(l.x,l.y,l.z,l.dim?16:21,l.color||0xffc27a,l.dim?4:9,.18,[0,-1,0],.05));
+  for(const m of ch.signs)if(m.visible){const a=m.rotation.y,s=Math.sin(a),c=Math.cos(a);still.push(light(m.position.x+s*.5,m.position.y,m.position.z+c*.5,8,signGlow(m.userData.glow),7,.05))}}}
+ const all=still.slice(),blink=Math.floor(life.t*5)%2;
+ for(const c of life.cars)if(!c.empty&&!c.wreck)carLights(c,c.L,all,{brake:!!c.brake,siren:!!c.siren,blink});
+ if(vehicle)carLights(vehicle,VEHICLES[vehicle.type].L,all,{brake:keys.has('KeyS')||keys.has('Space')});
+ for(const s of life.shining)all.push(s);
+ camera.getWorldDirection(ahead3);Object.assign(eyeAt,camera.position,{dx:ahead3.x,dy:ahead3.y,dz:ahead3.z});return choose(all,eyeAt,quality==='high'?MAX:spare?56:24)
+}
+// A sign shines in its own colour, but brighter: a dark green board still throws green light.
+const glowing=new Map(),signGlow=bg=>{let v=glowing.get(bg);if(v===undefined){const c=new THREE.Color(bg||'#ffd9a4'),h=c.getHSL({});c.setHSL(h.h,Math.min(1,h.s*1.6+.1),.62);glowing.set(bg,v=c.getHex())}return v};
 // A marker for the mission target, pinned to the edge of the screen when it is out of view.
 const mark3=new THREE.Vector3();
 // Where to go: the mission's target, or down to the city when the mission can be done anywhere in it.
@@ -946,7 +968,7 @@ function animate(now){
  if(quality==='high'&&frame%2===0)renderer.shadowMap.needsUpdate=true;
  atmosphere.sky.position.copy(camera.position);shield.update(paused?0:real,camera.position,U.night.value,deep<.5&&indoors<.5&&!flight.high);grass.update(chunks,camera.position.x,camera.position.z,camera.rotation.y,quality==='low'||deep>.5?0:quality==='high'?1:spare?.4:0);
  if(quality!=='low'&&(spare>1||!probe.env||quality==='high'))probe.update(dt,camera.position,[grass.mesh,...camera.children,vehicle?.model].filter(Boolean));
- flight.air(paused?0:real,atmosphere.mat);giant.air(atmosphere.mat);if(flight.on)flight.draw();U.time.value=(now/1000)%3600;mats.water.normalMap.offset.set((now/9000)%1,(now/13000)%1);fold.apply();post.render(scene,camera,exposure,now/1000,{wet:fold.on?0:wetness,rain:raining,sun:atmosphere.mat.uniforms.sunDir.value,light:atmosphere.mat.uniforms.sunCol.value,shafts:raining||deep>.05||fold.on?0:1-U.night.value,rush:flight.on?(flight.burn&&!weapons.calm?.7:0):driving.rush});fold.undo();photos.drawn(renderer.domElement);frame++
+ flight.air(paused?0:real,atmosphere.mat);giant.air(atmosphere.mat);if(flight.on)flight.draw();U.time.value=(now/1000)%3600;mats.water.normalMap.offset.set((now/9000)%1,(now/13000)%1);fold.apply();post.render(scene,camera,exposure,now/1000,{wet:fold.on?0:wetness,rain:raining,sun:atmosphere.mat.uniforms.sunDir.value,light:atmosphere.mat.uniforms.sunCol.value,shafts:raining||deep>.05||fold.on?0:1-U.night.value,lights:cityLights(real),lit:THREE.MathUtils.smoothstep(U.night.value,.12,.75)*(1-indoors*.7),rush:flight.on?(flight.burn&&!weapons.calm?.7:0):driving.rush});fold.undo();photos.drawn(renderer.domElement);frame++
 }
 // Everything the feature modules need from the engine.
 const E={groundAt,prepare:o=>prepare(renderer,o,camera,scene,lampPool),covered:v=>inTunnel(v.x,v.y,v.z)>.3,releaseParked:()=>releaseParked(),claim:(p,yes)=>claim(p,yes),planter,bench,floorAt:(...a)=>floorAt(...a),nearness:(x,z)=>nearness(x,z),jolt(k){if(!weapons.calm)weapons.shake=Math.max(weapons.shake,k)},

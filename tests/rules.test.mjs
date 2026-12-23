@@ -401,3 +401,14 @@ test('Upper Management only treads on streets, and always keeps three feet on th
 test('Upper Management stamps where told, stays off the embassy hill and keeps office hours',()=>{
  const w=new Strider(),b={x:0,z:0,yaw:0},v={x:0,z:0,w:0};w.plant(b,()=>0);w.stamp={x:10,z:44};let hit=null;for(let i=0;i<60&&hit===null;i++)for(const n of w.update(.05,b,v,()=>0))if(w.feet[n].slam)hit=w.feet[n];assert.deepEqual([hit.x,hit.z,hit.y],[10,44,0]);
  assert.ok(!mayTread(0,7*54)&&mayTread(0,0)&&mayTread(400,378));assert.ok(visiting(15)&&!visiting(18)&&!visiting(12));assert.deepEqual(giants(null),{own:false,stamps:0})});
+
+import {light as lampAt,choose as brightest,carLights,MAX as LAMPS,FAR as DARK} from '../dist/nightlights.js';
+test('after dark only the nearest lights in view are drawn, and none pops in or out',()=>{
+ const eye={x:0,y:2,z:0,dx:0,dy:0,dz:-1},at=(z,r=15)=>lampAt(0,4,z,r,0xffffff,1);
+ assert.equal(brightest([at(40),at(5),at(-10)],eye).length,2,'behind the camera, but close enough to shine past it');
+ assert.equal(brightest([at(-DARK-40)],eye).length,0);assert.equal(brightest([at(-80,5)],eye).length,0,'a small one is gone sooner');
+ const row=Array.from({length:LAMPS+40},(_,i)=>at(-i*.5)),got=brightest(row,eye);assert.ok(got.length<=LAMPS);
+ for(let i=1;i<got.length;i++)assert.ok(got[i].k<=got[i-1].k);assert.equal(got[0].k,1);assert.ok(got.at(-1).k<.1,'the last one has all but faded')});
+test('cars shine forwards, glow red behind, and a siren changes sides',()=>{
+ const c={x:0,y:0,z:0,yaw:0},[head,tail]=carLights(c,4.5);assert.ok(head.z<-2&&head.dz<-.9&&head.cone>0);assert.ok(tail.z>2&&tail.cone===-1);
+ assert.ok(carLights(c,4.5,[],{brake:true})[1].power>tail.power);const s=[0,1].map(blink=>carLights(c,4.5,[],{siren:true,blink})[2]);assert.ok(s[0].x*s[1].x<0);assert.notEqual(s[0].color,s[1].color)});

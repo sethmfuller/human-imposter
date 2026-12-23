@@ -1,5 +1,6 @@
 // Rendering layer: procedural PBR surfaces, windows with rooms behind them, sky/day cycle, reflections and post-processing.
 import {bendShaders,bendOwn} from './fold.js';
+import {NightLights} from './nightlights.js';
 import * as THREE from './three.module.min.js';
 
 // Scanned surfaces store roughness around one half, so that it varies what the material asks for, and cavities in red: one look at the picture for both.
@@ -370,7 +371,7 @@ export class Post{
   this.blur=mk(`varying vec2 vUv;uniform sampler2D t;uniform vec2 px;void main(){vec4 c=texture2D(t,vUv);float s=0.,w=0.;for(int x=-2;x<2;x++)for(int y=-2;y<2;y++){vec4 q=texture2D(t,vUv+(vec2(x,y)+.5)*px);float k=exp(-abs(q.g-c.g)*4./max(.4,c.g*.08));s+=q.r*k;w+=k;}gl_FragColor=vec4(w>.01?s/w:c.r,c.g,0.,1.);}`,{t:null,px:new THREE.Vector2()});
   this.down=mk(`varying vec2 vUv;uniform sampler2D t;uniform vec2 px;uniform float first;void main(){vec3 s=texture2D(t,vUv).rgb*4.;s+=texture2D(t,vUv+px).rgb+texture2D(t,vUv-px).rgb+texture2D(t,vUv+vec2(px.x,-px.y)).rgb+texture2D(t,vUv+vec2(-px.x,px.y)).rgb;s/=8.;if(first>.5){s=min(s,vec3(12.));float l=max(s.r,max(s.g,s.b));s*=smoothstep(.9,2.2,l);}gl_FragColor=vec4(s,1.);}`,{t:null,px:new THREE.Vector2(),first:0});
   this.up=mk(`varying vec2 vUv;uniform sampler2D t;uniform vec2 px;void main(){vec3 s=texture2D(t,vUv+px*vec2(1.,1.)).rgb+texture2D(t,vUv+px*vec2(-1.,1.)).rgb+texture2D(t,vUv+px*vec2(1.,-1.)).rgb+texture2D(t,vUv-px).rgb;gl_FragColor=vec4(s*.25,1.);}`,{t:null,px:new THREE.Vector2()},{blending:THREE.AdditiveBlending,transparent:true});
-  this.final=mk(`varying vec2 vUv;uniform sampler2D t,tA,tB,tM,tS;uniform vec3 ray;uniform vec2 mp,px;uniform float exposure,useAO,bloom,time,wet,rush;
+  this.final=mk(`varying vec2 vUv;uniform sampler2D t,tA,tB,tM,tS,tL,tH;uniform float lit;uniform vec3 ray;uniform vec2 mp,px;uniform float exposure,useAO,bloom,time,wet,rush;
   // AgX: like film, bright colours fade to white instead of turning into flat paint. Then a little contrast and colour back (the 'look').
   vec3 agx(vec3 v){v*=exposure*1.72;v=mat3(.6274,.0691,.0164,.3293,.9195,.0880,.0433,.0113,.8956)*v;v=mat3(.856627,.137319,.111898,.0951212,.761242,.0767994,.0482516,.101439,.811302)*v;
   v=clamp((log2(max(v,1e-10))+12.47393)/16.5,0.,1.);vec3 a=v*v,b=a*a;v=15.5*b*a-40.14*b*v+31.96*b-6.868*a*v+.4298*a+.1191*v-.00232;
@@ -381,9 +382,12 @@ export class Post{
   if(useAO>.5&&rush<.01){vec3 n=texture2D(t,vUv+vec2(0.,px.y)).rgb,s=texture2D(t,vUv-vec2(0.,px.y)).rgb,e=texture2D(t,vUv+vec2(px.x,0.)).rgb,w=texture2D(t,vUv-vec2(px.x,0.)).rgb,lo=min(c,min(min(n,s),min(e,w))),hi=max(c,max(max(n,s),max(e,w)));c=clamp(c+(c*4.-n-s-e-w)*.16,lo*.92,hi*1.08);}
   // Speed: the edges of the picture stream outwards, the road ahead stays sharp.
   if(rush>.01){vec2 o=vUv-vec2(.5,.46);float e=smoothstep(.16,.62,length(o))*rush;if(e>.002){vec3 a=c;for(int i=1;i<7;i++)a+=texture2D(t,vUv-o*e*.045*float(i)/6.).rgb;c=a/7.;}}
+  // Lamps after dark. What shines by itself does not get any brighter.
+  if(lit>.01){vec3 L=texture2D(tL,vUv).rgb;c*=1.+L*(1.-smoothstep(.5,1.6,max(c.r,max(c.g,c.b))));}
   if(useAO>.5){float ao=texture2D(tA,vUv).r;float lum=dot(c,vec3(.3,.6,.1));ao=mix(ao,1.,smoothstep(1.4,4.,lum));vec3 al=clamp(c/(max(c.r,max(c.g,c.b))+.02),0.,1.);c*=mix(mix(vec3(.07,.075,.09),al*.35,.5),vec3(1.),ao);}if(wet>.01){vec4 m=texture2D(tM,vUv)*.3+(texture2D(tM,vUv+vec2(0.,mp.y))+texture2D(tM,vUv-vec2(0.,mp.y)))*.2+(texture2D(tM,vUv+vec2(0.,mp.y*2.5))+texture2D(tM,vUv-vec2(0.,mp.y*2.5)))*.15;m*=clamp(-texture2D(t,vUv).a*8.,0.,1.);c=c*(1.-m.a)+m.rgb;}
+  if(lit>.01)c+=(texture2D(tH,vUv+px*vec2(3.,1.)).rgb+texture2D(tH,vUv+px*vec2(-1.,3.)).rgb+texture2D(tH,vUv+px*vec2(-3.,-1.)).rgb+texture2D(tH,vUv+px*vec2(1.,-3.)).rgb)*.25;
   c+=texture2D(tB,vUv).rgb*bloom;if(ray.r+ray.g+ray.b>.001)c+=texture2D(tS,vUv).rgb*ray;c=agx(c);
-  c=mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,.96);vec2 q=vUv-.5;c*=1.-dot(q,q)*.34;c=mix(c*12.92,1.055*pow(max(c,0.),vec3(1./2.4))-.055,step(.0031308,c));c+=(fract(sin(dot(vUv+fract(time),vec2(12.9898,78.233)))*43758.5453)-.5)*.012;gl_FragColor=vec4(c,1.);}`,{t:null,tA:null,tB:null,tM:null,tS:null,ray:new THREE.Vector3(),mp:new THREE.Vector2(),px:new THREE.Vector2(),wet:0,rush:0,exposure:1,useAO:1,bloom:.14,time:0});
+  c=mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,.96);vec2 q=vUv-.5;c*=1.-dot(q,q)*.34;c=mix(c*12.92,1.055*pow(max(c,0.),vec3(1./2.4))-.055,step(.0031308,c));c+=(fract(sin(dot(vUv+fract(time),vec2(12.9898,78.233)))*43758.5453)-.5)*.012;gl_FragColor=vec4(c,1.);}`,{t:null,tA:null,tB:null,tM:null,tS:null,tL:null,tH:null,lit:0,ray:new THREE.Vector3(),mp:new THREE.Vector2(),px:new THREE.Vector2(),wet:0,rush:0,exposure:1,useAO:1,bloom:.14,time:0});
   // Wet streets mirror what is on the screen: from every wet spot a ray is followed over the depth picture. The ground is level, so its normal is known.
   this.mirror=mk(`varying vec2 vUv;uniform sampler2D t,tD;uniform mat4 iP,P,iV;uniform vec3 up;uniform vec2 px;uniform float time,rain;
   float n1(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*3.);}
@@ -402,7 +406,7 @@ export class Post{
   // Light that streams past buildings and trees: the bright sky around the sun, smeared away from it.
   this.shafts=mk(`varying vec2 vUv;uniform sampler2D t,tD;uniform vec2 sun;uniform float wide;void main(){vec2 st=(sun-vUv)/20.*.85,u=vUv+st*fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))));vec3 s=vec3(0.);float k=1.;
   for(int i=0;i<20;i++){if(u.x>=0.&&u.y>=0.&&u.x<=1.&&u.y<=1.){vec2 d=(u-sun)*vec2(wide,1.);float g=exp(-dot(d,d)*7.);if(texture2D(tD,u).r>.99999)s+=min(texture2D(t,u).rgb,vec3(3.))*g*k;}k*=.955;u+=st;}gl_FragColor=vec4(s/20.,1.);}`,{t:null,tD:null,sun:new THREE.Vector2(),wide:1});
-  this.quality='auto';this.levels=[]
+  this.quality='auto';this.levels=[];this.lights=new NightLights()
  }
  setSize(){
   const s=this.r.getDrawingBufferSize(new THREE.Vector2()),w=s.x,h=s.y,low=this.quality==='low';if(this.w===w&&this.h===h&&this.low===low)return;this.w=w;this.h=h;this.low=low;
@@ -412,10 +416,11 @@ export class Post{
   const aw=Math.ceil(w/2),ah=Math.ceil(h/2);this.a=new THREE.WebGLRenderTarget(aw,ah,o);this.b=new THREE.WebGLRenderTarget(aw,ah,o);this.m=new THREE.WebGLRenderTarget(low?2:aw,low?2:ah,o);this.s=new THREE.WebGLRenderTarget(low?2:Math.ceil(w/4),low?2:Math.ceil(h/4),o);this.levels=[];for(let i=1;i<=5;i++)this.levels.push(new THREE.WebGLRenderTarget(Math.max(2,w>>i),Math.max(2,h>>i),o))
  }
  pass(m,target){this.q.material=m;this.r.setRenderTarget(target);this.r.render(this.scene,this.cam)}
- // fx: wet (0 to 1) and rain for the streets, sun (direction), light (its colour) and shafts (0 to 1), rush (0 to 1, how much speed blurs the edges).
+ // fx: wet (0 to 1) and rain for the streets, sun (direction), light (its colour) and shafts (0 to 1), rush (0 to 1, how much speed blurs the edges), lights (from choose()) and lit (how strong they are).
  render(scene,camera,exposure,time,fx={}){
   this.setSize();const r=this.r;r.setRenderTarget(this.main);r.render(scene,camera);const auto=r.shadowMap.needsUpdate;const ac=r.autoClear;r.autoClear=false;const f=this.final.uniforms;
   f.useAO.value=this.low?0:1;if(!this.low){const u=this.ao.uniforms;u.tD.value=this.main.depthTexture;u.P.value.copy(camera.projectionMatrix);u.iP.value.copy(camera.projectionMatrixInverse);u.px.value.set(1/this.w,1/this.h);this.pass(this.ao,this.a);this.blur.uniforms.t.value=this.a.texture;this.blur.uniforms.px.value.set(1/this.a.width,1/this.a.height);this.pass(this.blur,this.b);f.tA.value=this.b.texture}
+  f.lit.value=!this.low&&this.lights.render(r,this.main.depthTexture,camera,this.w,this.h,fx.lights||[],fx.lit||0,fx.wet||0)?1:0;f.tL.value=this.lights.tL?.texture||null;f.tH.value=this.lights.tH?.texture||null;
   const wet=this.low?0:fx.wet||0;f.wet.value=wet;f.rush.value=this.low?0:fx.rush||0;
   if(wet>.01){const u=this.mirror.uniforms;u.t.value=this.main.texture;u.tD.value=this.main.depthTexture;u.P.value.copy(camera.projectionMatrix);u.iP.value.copy(camera.projectionMatrixInverse);u.iV.value.copy(camera.matrixWorld);u.up.value.set(0,1,0).transformDirection(camera.matrixWorldInverse);u.time.value=time%600;u.rain.value=fx.rain?1:0;this.pass(this.mirror,this.m);f.tM.value=this.m.texture;f.mp.value.set(1/this.m.width,1/this.m.height)}
   // Only while the sun is in front, fading out as it leaves the picture.

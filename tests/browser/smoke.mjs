@@ -26,6 +26,7 @@ try{
    await page.waitForFunction(()=>document.querySelector('#speech').classList.contains('show'))}
   await page.waitForFunction(()=>dev.cover.mission.id==='watching')});
  await step('cars plan their way at every crossing',async()=>{const ok=await page.evaluate(()=>{const L=dev.life;for(let i=0;i<20*40;i++)L.update(.05,10,false);const c=L.cars.filter(c=>!c.way&&!c.unit&&!c.empty&&!c.turn);return[c.length,c.filter(c=>c.next!==undefined&&'SRL'.includes(c.move)).length]});assert.ok(ok[0]>3);assert.equal(ok[0],ok[1])});
+ await step('lights the city after dark',async()=>{await page.evaluate(()=>{dev.time(22);const q=document.querySelector('#quality');q.value='high';q.onchange()});await page.waitForFunction(()=>dev.post.lights.geo.instanceCount>10&&dev.post.final.uniforms.lit.value===1);await page.evaluate(()=>{dev.time(10);const q=document.querySelector('#quality');q.value='low';q.onchange()})});
  await step('pauses, looks through the menu and resumes',async()=>{
   const view=()=>page.evaluate(()=>document.querySelector('#menu [data-view]:not(.hidden)').dataset.view),open=()=>page.evaluate(()=>!document.querySelector('#menu').classList.contains('hidden')),mission=()=>page.evaluate(()=>dev.cover.mission.id);
   await page.evaluate(()=>document.querySelector('#menuBtn').click());assert.equal(await view(),'main');
