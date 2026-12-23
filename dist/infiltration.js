@@ -88,8 +88,8 @@ export class Infiltration{
   if(q.final){const ch=this.mission.choices.find(c=>c.text===text);this.s.ending=ch.id;this.complete(ch.end);return true}
   if(q.bribe){const n=q.options.indexOf(text);q.p.talk=2.5;if(n===1&&this.G.pay(BRIBE)){q.p.bribed=this.time+LOOK*2;this.G.speak({name:q.p.name,what:'Looking the other way',line:'What a lovely wall. I shall look at it for a while.'},4);this.G.sound('good')}else this.G.hideSpeech();return true}
   const shown=text===PAPERS&&this.me.papers>0;if(shown){this.me.papers--;this.saveMe()}q.p.talk=2.5;const ok=shown||text===q.c.options[0];
-  if(ok){this.s.passed++;this.cover.add(-14);this.G.speak({name:q.p.name,what:'Satisfied',line:shown?'Oh, papers! With a stamp! I have never seen a real one.':'Of course. Of course! Silly to ask.'},4);this.G.sound('good');this.save();this.advance('check')}
-  else{if(q.c.job){this.me.blown=90;this.G.notify('Nobody believes your uniform for a while')}else if(!this.s.learned.includes(q.c.id)){this.s.learned.push(q.c.id);this.save()}this.G.speak({name:q.p.name,what:'Suspicious',line:'...That is not what one says.'},5);this.G.sound('bad');this.cover.hit('wrong')}
+  if(ok){this.s.passed++;this.cover.add(-14);this.G.speak({name:q.p.name,what:'Satisfied',line:shown?'Oh, papers! With a stamp! I have never seen a real one.':'Of course. Of course! Silly to ask.'},4);this.G.sound('good');this.G.town?.liked(q.p,'check');this.save();this.advance('check')}
+  else{if(q.c.job){this.me.blown=90;this.G.notify('Nobody believes your uniform for a while')}else if(!this.s.learned.includes(q.c.id)){this.s.learned.push(q.c.id);this.save()}this.G.speak({name:q.p.name,what:'Suspicious',line:'...That is not what one says.'},5);this.G.sound('bad');this.G.town?.annoyed(q.p,'wrong');this.cover.hit('wrong')}
   this.render();return true
  }
  closeQuestion(){if(this.question){if(this.question.p)this.question.p.talk=0;this.question=null;this.G.hideSpeech()}}
@@ -110,6 +110,8 @@ export class Infiltration{
  // A gunshot or a crash gives the player away to everybody close enough to hear it. An attack or an explosion only counts
  // against the player if somebody sees them there, so walking away from a burning fuse works.
  event(kind,x,z){if(['shot','attack','destroy','steal','breakin'].includes(kind))this.wild=true;
+  // Residents remember by name who did what to whom, also in a chase and in free roam (town.js).
+  if(DEEDS[kind]&&this.G.phase()==='quiet'){this.perceive();this.G.town?.deed(kind,x,z,Math.hypot(this.G.player.x-x,this.G.player.z-z)>30?[]:this.eyes,this.me.worn)}
   if(!this.story||this.cover.exposed)return;let n;if(kind==='crash'||kind==='shot'||kind==='runover')n=this.G.people().filter(p=>p.act!=='sleep'&&p.state!=='down'&&Math.hypot(p.x-x,p.z-z)<22).length;
   else{if(kind!=='jump')this.perceive();n=Math.hypot(this.G.player.x-x,this.G.player.z-z)>30?0:this.watch}if(n&&DEEDS[kind]){this.perceive();for(const p of this.eyes)p.knows={what:kind,worn:this.me.worn,until:this.time+REMEMBER}}this.cover.hit(kind,n)
  }
@@ -154,7 +156,7 @@ export class Infiltration{
    if(d>(this.cover.exposed&&!p.warden?6:range)||p.act==='sleep'&&p.state==='act')continue;if(d<1.25&&p.talk<=0&&!p.warden&&!p.spot?.crowd)close=true;
    if(d>2.2&&(!p.warden||p.guard)&&(Math.sin(p.yaw)*dx+Math.cos(p.yaw)*dz)/d<.25)continue;near.push([d,p])
   }
-  near.sort((a,b)=>a[0]-b[0]);let n=0;this.eyes=[];for(const[,p]of near.slice(0,9)){if(n>=4)break;if(G.sees(p)){n++;this.eyes.push(p)}}this.known=this.eyes.filter(p=>p.knows&&p.knows.until>this.time&&p.knows.worn===this.me.worn).length;if(n)this.last={x:pl.x,y:pl.y,z:pl.z};gossip(G.people(),this.time,.03);this.cams=G.cameras();this.watch=n+this.cams+G.patrols();this.stare=close&&n?this.stare+.2:0;if(look&&this.look!==look&&G.sees(look)){this.look=look;this.gaze=0}else if(!look)this.look=null
+  near.sort((a,b)=>a[0]-b[0]);let n=0;this.eyes=[];for(const[,p]of near.slice(0,9)){if(n>=4)break;if(G.sees(p)){if(G.town?.friend(p))continue;n++;this.eyes.push(p);if(!p.knows){const d=G.town?.heard(p);if(d)p.knows={what:d.what,worn:d.worn,until:this.time+REMEMBER}}}}this.known=this.eyes.filter(p=>G.town?.enemy(p)||p.knows&&p.knows.until>this.time&&p.knows.worn===this.me.worn).length;if(n)this.last={x:pl.x,y:pl.y,z:pl.z};gossip(G.people(),this.time,.03);this.cams=G.cameras();this.watch=n+this.cams+G.patrols();this.stare=close&&n?this.stare+.2:0;if(look&&this.look!==look&&G.sees(look)){this.look=look;this.gaze=0}else if(!look)this.look=null
  }
  // ---------- Wardens ----------
  // Something gave the player away without a witness, such as an alarm. n: how many wardens come.
@@ -182,6 +184,7 @@ export class Infiltration{
   const s=this.s,el=(t,x,c)=>{const e=document.createElement(t);e.textContent=x;if(c)e.className=c;return e},J=$('journalBody');J.replaceChildren();
   J.append(el('h3','Current mission'),el('p',this.mission.title+'. '+this.mission.brief),el('h3','Customs '+s.learned.length+' / '+CUSTOMS.length));
   const u=el('ul','');for(const c of CUSTOMS)u.append(el('li',s.learned.includes(c.id)?c.note:'Not learned yet',s.learned.includes(c.id)?'':'unknown'));J.append(u);
+  {const L=this.G.town?.known()||[];J.append(el('h3','People you know '+(L.length||'')),el('p',L.length?'They have a home, a job and a good memory. Friends look the other way for you. Whoever cannot stand you knows you in any clothes.':'Nobody yet. Talk to somebody twice, some hours apart, and they begin to like you.'));if(L.length){const u=el('ul','');for(const p of L)u.append(el('li',p.name+': '+p.about+'. '+p.mood+'. Now '+p.now+'.'));J.append(u)}}
   J.append(el('h3','Behaviours recorded '+s.seen.length),el('p',s.seen.join(' · ')||'Nothing yet. Watch residents from a few steps away.'));this.G.photos(J);
   {const w=this.G.money(),t=this.G.nearest('bank'),pl=this.G.player;J.append(el('h3','Money'),el('p','On you '+dollars(w.cash)+' · In your safe '+dollars(w.safe)+'. Wardens take what you carry if they catch you.'));if(t)J.append(el('p','Nearest bank: '+t.name+', '+Math.round(t.d)+' m '+['north','north-east','east','south-east','south','south-west','west','north-west'][(Math.round(Math.atan2(t.x-pl.x,pl.z-t.z)/(Math.PI/4))+8)%8]+'. Banks are marked $ on the map, weapons stores W.'))}
   {const m=this.me;J.append(el('h3','Disguises'),el('p',(m.own.map(k=>OUTFITS[k].name+(k===m.worn?' (worn)':'')).join(' · ')||'Only your own clothes.')+(m.papers||m.envelopes?' In your pocket: '+m.papers+' forged papers, '+m.envelopes+' thick envelopes.':'')))}

@@ -16,6 +16,8 @@
 - Small things to pick up and throw: glass shatters, noise distracts, a bottle to the head knocks out
 - Posts of wardens that stay empty until a troop carrier brings new ones, and wardens who come when they hear or see a fight
 - Alien residents: three head shapes, growths, tails, six-legged pets, jobs and daily routines
+- Permanent residents: about 1,400 in every quarter, each with a name, home, job, family, friends and a daily schedule; they remember the player, and tell each other
+- Shops with real stock: suppliers, delivery vans, shelves that empty, and trouble when somebody does not come to work
 - Disguise: suspicion depends on what residents can actually see; wardens chase you when you are exposed
 - Loop: talk, observe, mimic, learn customs, pass checks, search buildings
 - A 15-mission story with two endings, then endless assignments

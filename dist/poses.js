@@ -88,6 +88,8 @@ const ACT={
  sleep(o,t){arms(o,.05,.6,.7,.05,.25,.2);set(o,{lie:1,look:.25,lK:.12,rK:.05,lean:sin(t*1.1)*.012})}
 };
 // up: 0 for the rifle held low across the body, 1 for the shoulder. The chest turns with it, so that both hands reach.
+// Both hands under a box, held in front.
+export const carryArms=o=>arms(o,.62,1.05,-.02,.62,1.05,-.02);
 export const boundArms=o=>arms(o,-.42,.55,.75,-.42,.55,.75,.02,.02);
 export function soldierArms(o,up){if(up){arms(o,1.42,.12,1.15,.58,1.83,.63,-.21,.51);set(o,{twist:-.55,look:.52,nod:.05,side:0})}else{arms(o,.76,.07,1.2,-.17,1.58,.32,-.16,.09);set(o,{twist:-.08})}}
 export function walk(o,ph,k){ // k: 0 slow stroll .. 1 brisk

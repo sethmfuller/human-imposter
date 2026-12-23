@@ -171,6 +171,7 @@ export class Toss{
   const E=this.E,T=d.thing,pl=E.player,how=outcome(T.K.m,l,{head:y>p.y+1.45*p.scale,warden:!!p.warden});d.struck=p;E.sound('punch',E.nearness(p.x,p.z));
   if(how==='out'&&E.life.down(p,p.x-dir.x,p.z-dir.z,1+Math.min(1.5,T.K.m*.2))){E.notify(p.name+' is out cold');E.cover.event('attack',p.x,p.z)}
   else if(how!=='nothing'){if(p.warden)p.stun=1.1;else if(!p.mayor&&!p.still)E.life.flee(p,pl.x,pl.z);E.cover.event('throw',p.x,p.z)}
+  if(how!=='nothing'&&p.who&&how!=='out')E.town.annoyed(p,'throw');
   if(how!=='nothing'){const n=E.life.scare(p.x,p.z,8);if(n||p.warden)E.pursuit.provoke()}
   const v=dir.clone().multiplyScalar(-l*.18);v.y+=.8;if(T.K.frail&&l>5){d.last.copy(dir);this.smash(d);return}if(d.body)d.body.setLinvel(v,true);else d.v.copy(v);d.last.copy(v)
  }

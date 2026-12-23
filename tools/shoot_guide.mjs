@@ -27,6 +27,9 @@ const setup=()=>{
 const parade=(type,color,d=1)=>`dev.time(15.6);H.go(20,-2);H.at=[29,-6];H.shoot();H.tick=()=>H.clear(29,-6,34);H.car('${type}',${color},29,-6,-.35);H.pose([${29-4.6*d},${1.5+.35*d},${-6-5.4*d}],[29,${.75*Math.sqrt(d)},-6],42)`;
 const S={
  // people
+ neighbours:`dev.time(8.2);H.go(4,17);const role=['Baker','Nurse',null,'Mechanic'];role.forEach((role,i)=>H.person({role},1.2+i*1.5,12.9-(i%2)*1.1,-1.35,{act:'stand',state:'walk',path:[[-40,12]],i:0,speed:0,ph:i*1.7}));H.pose([-1.6,1.55,17.2],[3.6,1,12.3],40)`,
+ friends:`H.go(4,17);H.person({},2.6,12.4,1.45,{act:'talk'});H.person({},3.75,12.45,-1.6,{act:'cheer'});H.person({},7.4,11.2,-2.6,{act:'idle'});H.pose([3.2,1.5,16.2],[3.7,1.05,12.3],40)`,
+ supply:`dev.time(9.5);const b=H.outside('bakery',{d:9,h:2.2,side:.35,fov:50,ly:1.6}),z=b.z+b.d/2;H.person({role:'Delivery driver'},b.x+.6,z+3.4,Math.PI-1.25,{load:true,bag:null});H.car('van',0xe9e4d6,b.x-3.4,z+5.4,-Math.PI/2,.16)`,
  residents:`H.go(4,17);H.person({},2.2,12.6,.5);H.person({},3.7,12.1,-.4,{act:'talk'});H.person({},5.2,12.8,-.8);H.person({kid:true},4.4,13.6,-.2);H.pose([3.6,1.6,17.4],[3.6,1.05,12.6],38)`,
  warden:`H.go(4,17);H.person({role:'Warden'},3.2,13,.25,{warden:true,act:'guard'});H.person({role:'Warden'},4.7,12,-.2,{warden:true,act:'guard'});H.pose([4.4,1.5,17],[3.8,1.15,12.5],38)`,
  bob:`H.inside('office');const c=T_=dev.title.pose;const b=H.use('office').b;H.person({six:true,role:'Clerk'},b.x-.4,b.z+b.d*.2,.5);H.pose([b.x+2.2,1.9,b.z+b.d*.2+4.2],[b.x-.3,1.15,b.z+b.d*.2],46)`,

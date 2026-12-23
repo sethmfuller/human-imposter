@@ -14,7 +14,9 @@ import {PLANS} from './campaign.js';
 import {STYLES,DECREES} from './reign.js';
 import {WEATHER} from './storm.js';
 import {KINDS} from './toss.js';
-import {WAGES,CUPS,STOPS} from './jobs.js';
+import {WAGES,CUPS,STOPS,HELP} from './jobs.js';
+import {GOODS as TRADE,KEY,CALLS} from './trade.js';
+import {MOODS,AGAIN,LASTS} from './bonds.js';
 import {FUSE,MAX_CHARGES,MAX_ROCKETS,MAX_ROUNDS} from './weapons.js';
 import {SPEED as SHIP} from './flight.js';
 import {OFFENCES} from './infiltration.js';
@@ -115,7 +117,7 @@ ${HINTS[m.id]||'Follow the marker.'}${m.steps?'\n\n'+m.steps.map((s,i)=>(i+1)+'.
 
 // ---------- Characters ----------
 add('people','residents','Residents','They work, shop, queue, walk the dog and go to bed. All of it is practice.',`
-Every resident has a home, a job or an errand, and a favourite thing to do. They go to work in the morning, sit in cafés they do not drink in, and wait for buses with great dedication. When it rains they hurry inside, and are sorry for your loss.
+Every resident has a name, a home, a family and a favourite thing to do, and most have a job: see [[neighbours]]. They go to work in the morning, sit in cafés they do not drink in, and wait for buses with great dedication. When it rains they hurry inside, and are sorry for your loss.
 
 They come with three shapes of head, all sorts of growths, and sometimes a tail. On a day off they choose their own clothes, which is why nobody matches.
 
@@ -123,9 +125,37 @@ They come with three shapes of head, all sorts of growths, and sometimes a tail.
 They only see what is in front of them and not behind a wall. In rain and fog they see less far. Whatever they saw, they pass on: see [[gossip]].
 
 ## What scares them
-Shots, explosions, a fight, or a car on the pavement. They run, and they remember what you wore.
+Shots, explosions, a fight, or a car on the pavement. They run, and they remember what you wore. Whoever you hurt remembers you: see [[friends]].
 
-A few of them still wear the face they were first given. You will find those around [[plaza|Sunbreak Plaza]].`,{pic:'residents',see:['bob','wardens','gossip','customs']});
+A few of them still wear the face they were first given. You will find those around [[plaza|Sunbreak Plaza]].`,{pic:'residents',see:['neighbours','friends','bob','wardens','gossip','customs']});
+add('people','neighbours','A day in the life','Nobody here appears from nowhere. Follow somebody home and see.',`
+The same people live in your city for as long as it stands. Each has a home, and works, goes to school or is retired. In the morning they come down in the lift, wait at the lights, and walk to work. They put on their uniform before they leave and take it off when they are back.
+
+After work they do what they enjoy, visit a friend, or go home. At night they sleep in their own bed, and at the counter stands whoever has the next shift.
+
+## If somebody is missing
+Whoever you knock out spends about nine hours in hospital, and you can visit them there. Nobody does their job meanwhile, unless a colleague has the shift. See [[supply]].
+
+Whoever is run over does not come back. A day or so later somebody new has their job, and feels strange about the cup on the shelf.
+
+## Finding somebody again
+Your notebook (\`J\`) lists the people you know: where they live and work, and what they are doing now.`,{pic:'neighbours',see:['friends','supply','opening']});
+add('people','friends','Friends and enemies','They remember you by name, or at least by hands.',`
+Everybody you deal with forms an opinion. From best to worst: ${['friend','warm','none','cold','enemy'].map(k=>'**'+MOODS[k].toLowerCase()+'**').join(', ')}.
+
+## Being liked
+- Talk to them. It counts again after ${AGAIN} hours.
+- Give the right answer when they test you. See [[customs]].
+- Serve them at the café, or bring their shop what it needs. See [[jobs]].
+
+A friend looks the other way: they do not count as a witness, and what they see stays between you.
+
+## Being disliked
+Hitting somebody, throwing things at them, taking their uniform. Whoever cannot stand you knows you in any clothes, so stay out of their sight.
+
+If anybody saw it, their family hears of it, then their friends and the people they work with, and all of them hold it against you. Whoever has a grudge against the person you hit is rather pleased. Ask around who does not speak to whom.
+
+Feelings fade a little every day, in both directions.`,{pic:'friends',covers:Object.keys(MOODS).map(k=>'mood:'+k),see:['neighbours','gossip','mimic']});
 add('people','wardens','Wardens','The police, more or less. They are looking for something human, and they are terribly polite about it.',`
 You find wardens on patrol, in police cars, at banks, at the prison and wherever something important is. They stand taller than residents, with a peaked cap, a baton and a radio.
 
@@ -223,9 +253,11 @@ Forged papers answer one question for you. A thick envelope is for the next ward
 
 A gun in your hands is never excused. If you are caught, the wardens keep the uniform, unless the embassy has a tailor.`,{pic:'outfits',covers:Object.keys(OUTFITS).map(k=>'outfit:'+k).concat('good:tourist','good:suit','good:papers','good:envelope'),facts:[['Suit',price('suit')],['Tourist shirt',price('tourist')],['Forged papers',price('papers')],['Thick envelope',price('envelope')]],see:['gossip','b-clothes','base','prison']});
 add('cover','gossip','Gossip','What one of them saw, the next one knows.',`
-A witness remembers what you did and what you wore, and tells whoever they meet. After a while people you have never seen recognise you.
+A witness remembers what you did and what you wore, and tells whoever they meet. After a while people you have never seen recognise you. At home it takes three hours, among friends and at work until the next day.
 
-They recognise the clothes, not the face. Change them where nobody looks and you are somebody else. Five minutes later the city has forgotten anyway.`,{see:['outfits','suspicion']});
+They recognise the clothes, not the face. Change them where nobody looks and you are somebody else. Strangers forget it within minutes. Those who heard it from family or friends talk about it for ${LASTS} hours.
+
+The exception is somebody who cannot stand you: see [[friends]].`,{see:['friends','outfits','suspicion']});
 add('cover','hiding','Hiding places','Dumpsters, wardrobes, lockers. They smell of nothing at all, because the residents wash their rubbish.',`
 Press \`E\` at one of them to climb in, and again to get out. Nobody sees you there.
 
@@ -240,17 +272,20 @@ Wardens never jump. To follow you to the next roof they have to take the lift do
 Jumping down one storey is free. More than that hurts, and an explosion can take a piece out of the ladder.`,{covers:['offence:climb'],see:['hiding','death']});
 add('cover','jobs','Undercover jobs','Honest work. The trick is to be as bad at it as everybody else.',`
 ## A shift in the café
-Go behind the counter of a [[b-cafe|café]] and press \`E\`. Hold to pour, let go near the line. ${CUPS} cups make a shift.
+Go behind the counter of a [[b-cafe|café]] and press \`E\`. Hold to pour, let go near the line. ${CUPS} cups make a shift. If the barista did not come to work, you get ${HELP===2?'double':HELP+' times the'} pay.
 
 ## The number 14 bus
 Get on at a bus stop and drive the route: ${STOPS} stops, doors with \`F\`. Being a little late is the custom.
 
-Work done well enough calms people. Work done **perfectly** pays more and makes them wonder what you are.`,{pic:'bus',facts:[['A good cup',money(WAGES.cafe.good[0])],['A perfect cup',money(WAGES.cafe.perfect[0])],['A good stop',money(WAGES.bus.good[0])],['A perfect stop',money(WAGES.bus.perfect[0])]],covers:['job:cafe','job:bus'],see:['money','suspicion','v-bus']});
+## Deliveries
+A board that says DRIVERS WANTED stands beside every bakery, warehouse and factory. Press \`E\` there while they are open. A loaded van waits at the kerb: drive to the shops on the list, stop beside each and unload with \`F\`. What you bring is really on their shelves afterwards, and the people who work there [[friends|like you]] for it.
+
+Work done well enough calms people. Work done **perfectly** pays more and makes them wonder what you are.`,{pic:'bus',facts:[['A good cup',money(WAGES.cafe.good[0])],['A perfect cup',money(WAGES.cafe.perfect[0])],['A good stop',money(WAGES.bus.good[0])],['A perfect stop',money(WAGES.bus.perfect[0])],['A good delivery',money(WAGES.van.good[0])]],covers:['job:cafe','job:bus','job:van'],see:['supply','money','suspicion','v-bus']});
 
 // ---------- Buildings ----------
 const HOUSE={
  cafe:['People meet here to hold hot bean water.','Baristas draw leaves in the foam and have never seen one do that. Tables on the pavement, cups on every table, and a counter where you can [[jobs|work a shift]].'],
- bakery:['It smells almost right.','Ovens, shelves of bread and a queue from six in the morning. Bread is mostly used for looking at, and for feeding pigeons.'],
+ bakery:['It smells almost right.','Ovens, shelves of bread and a queue from six in the morning. Bread is mostly used for looking at, and for feeding pigeons. The cafés of the quarter get theirs from here: no baker, no bread. See [[supply]].'],
  restaurant:['They order, they wait, they thank the plate.','A dining room in front and a kitchen behind. The chefs taste nothing and season everything.'],
  aquarium:['A tunnel under the sea, columns of jellyfish, and total silence.','Residents love it here. There are no bars or night clubs in this city: they tried one, and found it loud. Walk through the ocean tunnel, or put a hand in the touch pool.'],
  bookshop:['Books, sorted by colour.','Tall shelves, a reading corner and a very comfortable chair. History ends rather suddenly.'],
@@ -276,11 +311,25 @@ const HOUSE={
  theatre:['The curtain goes up at two.','Rows of seats and a stage. They applaud the curtain.'],
  police:['The people looking for you.','Cells, a dispatch desk, a case board with a drawing of a human. It has three arms and a tail.'],
  fire:['There has never been a fire. They are ready.','A red engine behind the shutters, a pole, and rows of boots. The shutters can be raised with `E`.'],
- factory:['It makes things that go to the warehouse.','Machines and conveyor belts, loud from six to ten.'],
- warehouse:['It stores things for the factory.','Racks, crates and a forklift. Dark corners and lockers: a good place to disappear.'],
+ factory:['It makes things that go to the warehouse.','Machines and conveyor belts, loud from six to ten. Clothes, spare parts and ammunition come from here: see [[supply]].'],
+ warehouse:['It stores things for the factory.','Racks, crates and a forklift. Dark corners and lockers: a good place to disappear. Its vans fill the shelves of the shops: see [[supply]].'],
  garage:['They repair cars that work.','A car on a lift, a tool wall and another set of shutters.']
 };
 for(const k in HOUSE)add('buildings','b-'+k,USES[k].label,HOUSE[k][0],HOUSE[k][1],{pic:'b-'+k,covers:['use:'+k],facts:[['Open',hours(USES[k].open)],...(['house'].includes(k)?[]:[['Names',USES[k].names.slice(0,3).map(title).join(', ')]])],see:[...({cafe:['jobs'],clothes:['outfits'],weapons:['weapons'],hospital:['death'],bank:['money','charges'],office:['bob','m-payroll'],library:['m-shelf'],museum:['m-room'],police:['wardens','m-poster']}[k]||[]),'opening']});
+add('buildings','supply','What the shops have','Bread does not grow on shelves. It took them a year to find that out.',`
+Shops sell real goods, and they run out. You can see it: the shelves empty as the day goes on, and a van fills them again.
+
+${Object.entries(TRADE).filter(([,g])=>g.from).map(([k,g])=>'- **'+USES[k].label+'**: '+g.what+' from the '+g.from).join('\n')}
+
+A quarter without a bakery, warehouse or factory of its own is supplied from outside the city.
+
+## When something is missing
+Every shop depends on one person: ${['cafe','bakery','bookshop','weapons','warehouse'].map(k=>'the '+KEY[k].toLowerCase()+' ('+USES[k].label.toLowerCase()+')').join(', ')}. If you knock out the baker, there is no bread, and some hours later the cafés have nothing either. Customers stand at the counter and complain to nobody.
+
+It is the same for you. A shop without anybody at the counter, or with nothing left, sells you nothing.
+
+## The vans
+Between ${hours(CALLS).replace(' to ',' and ')} they drive to whoever runs low. The driver carries the boxes in, twice. Knock them out, or take the van, and the delivery is lost. You can also [[jobs|drive one yourself]].`,{pic:'supply',see:['jobs','neighbours','b-bakery','b-warehouse','b-factory']});
 add('buildings','opening','Doors, lifts and opening hours','Every building can be entered. Not every hour is a good one.',`
 Doors open with \`E\`; the doors of shops slide open by themselves. Glass can be broken, and a big enough hole in a window can be jumped through.
 

@@ -39,9 +39,9 @@ export class Store {
         const pl = this.E.player; for (const ch of this.E.localChunks()) for (const b of ch.buildings) { const p = b.till; if (p?.alive && (b.use === 'weapons' || b.use === 'clothes') && Math.abs(pl.y - (p.y - p.h / 2)) < 1.2 && Math.hypot(Math.max(0, Math.abs(pl.x - p.x) - p.w / 2), Math.max(0, Math.abs(pl.z - p.z) - p.d / 2)) < REACH) return b } return null
     }
     hint() { const b = this.till(); return b ? b.use === 'clothes' ? 'E · Buy a disguise' : 'E · Buy weapons' : null }
-    interact() { const b = this.till(); if (!b) return false; $('storeName').textContent = b.name; this.shop = b.use; this.render(); this.E.showStore(true); return true }
+    interact() { const b = this.till(); if (!b) return false; const no = this.E.town.closed(b); if (no) { this.E.notify(no); return true } $('storeName').textContent = b.name; this.shop = b.use; this.b = b; this.render(); this.E.showStore(true); return true }
     buy(g) {
-        const E = this.E, W = E.weapons, wallet = E.heist.wallet; if (!buy(g, W.arms, W.supply, wallet, E.cover.me)) return; E.heist.saveMoney(); E.cover.saveMe(); W.saveArms(); W.changed(); E.sound(SLOT[g.id] ? 'load' : 'good'); if (SLOT[g.id]) E.selectTool(SLOT[g.id]);
+        const E = this.E, W = E.weapons, wallet = E.heist.wallet; if (!buy(g, W.arms, W.supply, wallet, E.cover.me)) return; if (g.shop !== 'embassy' && this.b) E.town.sold(this.b); E.heist.saveMoney(); E.cover.saveMe(); W.saveArms(); W.changed(); E.sound(SLOT[g.id] ? 'load' : 'good'); if (SLOT[g.id]) E.selectTool(SLOT[g.id]);
         $(g.shop === 'embassy' ? 'safeNote' : 'storeNote').textContent = OUTFITS[g.id] ? g.name + ' bought. Press T to put it on, where nobody sees you.' : SLOT[g.id] ? g.name + ' bought. It is on key ' + SLOT[g.id] + '.' : g.name + ' bought.'; this.render()
         // A button that has just been switched off would drop the keyboard focus.
         if (!document.activeElement || document.activeElement === document.body || document.activeElement.disabled) $(g.shop === 'embassy' ? 'closeSafe' : 'closeStore').focus()

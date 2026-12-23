@@ -62,7 +62,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/menu.js`: the pause menu. `Menu` shows one view of `#menu` at a time (`main`, `controls`, `settings`, `game`), handles Back, arrow keys and tabs, and asks twice before what cannot be undone (`confirm()`). Keep `main` a short list: a new setting goes in a view, a new key in one of the three tabs, and what E does near something is said by the hint there, not here.
 - `dist/disguise.js`: what the player pretends to be (pure): `OUTFITS`, `excused()`, `Disguise` (clothes, forged papers, envelopes, improvements of the embassy) and `gossip()`.
 - `dist/hide.js`: hiding places. `rounds()` (pure) and `Hide` (climbing in, wardens looking inside).
-- `dist/jobs.js`: undercover jobs. `pour()`, `punctual()`, `due()` and `WAGES` (pure) and `Jobs` (a café shift, the bus route, their panel).
+- `dist/jobs.js`: undercover jobs. `pour()`, `punctual()`, `due()` and `WAGES` (pure) and `Jobs` (a café shift, the bus route, delivery rounds, their panel).
 - `dist/climb.js`: fire escapes. `fits()`, `sites()`, `climbTo()` and `thud()` (pure), `buildEscape()` and `Climb`.
 - `dist/lessons.js`: the first minutes. `LESSONS`, `pick()` and `ease()` (pure) and `Lessons` (which one is shown).
 - `dist/embassy.js`: the player's hub, a hand-made building that is the same in every world. Tables for walls, rooms, furniture, shells and pavilions.
@@ -93,6 +93,11 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/forms.js`: curved shapes for both (shells, discs, the great tree, the ship, pinnacles).
 - `dist/nav.js`: walkable grid and A* pathfinding. `dist/poses.js`: activity poses and walk/run cycles.
 - `dist/life.js`: the `Life` class: people, jobs, routines, dialogue, dogs, traffic and signals.
+- `dist/census.js`: the permanent residents. `settle()` (pure: who lives and works where, families, friends, grudges), `dayOf()`, `doing()`, `dressed()` (pure: somebody's day), `JOBS` and `shifts()` (who works in which building) and `Census` (one quarter of 6×6 blocks at a time).
+- `dist/bonds.js`: what residents think of the player. `mood()`, `travels()` (pure: how news spreads) and `Bonds` (pure, saved).
+- `dist/trade.js`: what the shops have. `GOODS`, `KEY` (whom a shop cannot do without), `bare()`, `short()` and `Ledger` (pure, saved).
+- `dist/chatter.js`: what residents say about themselves and each other. `says()` and `about()` (pure).
+- `dist/town.js`: `Town` connects those four to the running game: where everybody should be, going there, being served, hospital, shelves, delivery vans.
 - `dist/legs.js`: walking on six legs. `Gait` (pure: where feet stand, which may step) and `bend()` (two-bone IK).
 - `dist/resident.js`: modelled residents, from unrigged meshes in `dist/assets/`. `Model` is one shared design: it builds skin weights at load from a table in `DESIGNS` (`TOURIST`, `SARA`, `WARDEN`, `BOB`, `OFFICIAL`, `TROOPER`, `OKAFOR`). `Resident` is one body in the scene (bones, colours, eyelids, jaw, antenna springs). `Crowd` lends bodies to the nearest people.
 - `tools/shoot_guide.mjs`: takes the pictures of the wiki inside the game, into `dist/assets/guide/`.
@@ -121,6 +126,20 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - Take numbers from the game's tables (`price()`, `hours()`, `kmh()`), never type them. Give a surprise `spoiler: true`: it is only told on request.
 - An article needs a `pic`: a scene of that name in `tools/shoot_guide.mjs` (`node tools/shoot_guide.mjs name`), or the picture of another article in `BORROW`.
 - While the wiki is open, `animate()` stops at once. Its keys never reach the game. `#wiki/<id>` in the address opens an article.
+
+### Language
+- The game has no profanity, no foul language, nothing sexual, and never uses God's name in vain. This holds for every text: dialogue, wiki, names, signs, comments. `tests/town.test.mjs` reads all modules for it; extend the list there rather than working around it.
+
+### The permanent residents
+- Everybody in the census (`p.who` on a body in `life.people`) follows from the world seed and has an `id` that never changes. Nothing of the census is saved except who has been replaced after a death. `census.js` has its own random numbers: never use those of the blocks, and never change the order of draws in `settle()`, or everybody becomes somebody else while saved bonds keep their ids.
+- `town.want(p)` says where somebody should be now: hospital, an errand, or their day. `Life.think()` asks `town.think(p)` first and only falls back to strolling. `town.live` holds who has a body, so that nobody exists twice; `Life.remove()` clears it.
+- `Life.populate()` hands every building with an entry in `JOBS` (`town.runs(b)`) to `town.fill()`. Guards, patients, hotel guests, City Hall and the bases still get anonymous people. While the player is inside, nobody may appear out of thin air: `summon()` lets them come in from the street.
+- `Life.person()` draws every number in the same order for the same person, so they look alike in and out of uniform. Add draws at the end, and draw them always.
+- A role in `JOBS` must be the `role` of a staff spot in that building, or the person works at any free one. The first role of a shop with goods should be the one in `KEY`; a test checks that every opening hour has somebody.
+- `town.fell()` (from `Life.down()`) puts people in hospital, or replaces them if the player ran them over. `Infiltration.event()` calls `town.deed()`: only what was seen spreads.
+- Friends are left out of `perceive()`; enemies cause the offence `known` in any clothes.
+- Shelves are emptied by `off` on entries of furniture (`WARES` in `town.js`), never by removing parts. The supply chain is worked out once an hour for the quarter the player is in; only a shop the player can see waits for a real van.
+- The clock of the town is `day * 24 + hour`. Saved under `human-imposter-town-v1` with the seed; a new world clears it.
 
 ### The title page
 - `#welcome` is the title page. While `title.on` is set, the camera follows `SHOTS` and `move()` does nothing. `title.pose` holds the camera still for pictures and tests.
@@ -326,6 +345,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - Wardens take the lift to the player's roof (`p.up`, `p.top` is the building). They never jump and stop at the edge; to follow to another roof they need the lift down and up again.
 
 ### Undercover jobs
+- A delivery round (`van`) starts at the board that `Town.boards()` puts beside bakeries, warehouses and factories. It shares `doors()`, `there()` and `leg()` with the bus.
 - A job is as good as the others do it: `good` calms suspicion, `perfect` pays more and raises it, `poor` hardly pays. Money goes into the wallet's cash at once.
 - `jobs.on` is the current shift. While it is set, E goes to `jobs.press()` first (café) and F in the bus to `jobs.doors()`. A place rests for `REST` seconds after a shift. A chase, being caught or leaving the counter or the bus ends it.
 - `furnish()` sets `b.bar`, the counter of a café. Bus stops are the `Bus shelter` parts of detailed blocks; `E.takeBus()` makes the bus and puts the player in it.
@@ -566,6 +586,6 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - All `dist/` modules are browser-only (DOM, pointer lock, touch, `localStorage`). Don't use Node APIs in them.
 
 ## Known limits
-People and traffic near the player are simulated; they are not saved and are recreated when an area loads again. Traffic follows lanes and signals; only rubble and cars that have just been hit are moved by the physics engine. Cars do not show dents.
+Only people and traffic near the player have a body; they are recreated when an area loads again. Residents of the census are the same people wherever they are met, but away from the player they are only a place in their day. Traffic follows lanes and signals; only rubble and cars that have just been hit are moved by the physics engine. Cars do not show dents.
 
 The roadmap and library decisions are in `docs/GAME_PLAN.md`.

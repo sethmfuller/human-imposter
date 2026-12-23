@@ -4,7 +4,7 @@ import * as THREE from './three.module.min.js';
 import {USES,isOpen} from './purposes.js';
 import {VEHICLES,MUZZLE,peopleGeometry,pistolGeometry} from './models.js';
 import {buildNav,findPath,isFree,toCar,fromCar,aroundCar} from './nav.js';
-import {pose,walk,run,soldierArms,boundArms,PROP,SEATED,J,N} from './poses.js';
+import {pose,walk,run,soldierArms,boundArms,carryArms,PROP,SEATED,J,N} from './poses.js';
 import {U} from './gfx.js';
 import {Crowd,MAYOR} from './resident.js';
 import {casual} from './wardrobe.js';
@@ -12,12 +12,13 @@ import {postId} from './relief.js';
 import {soldierGeometry,RIFLE_MUZZLE,BLUE} from './soldier.js';
 import {onGrounds,gatePost,around} from './estate.js';
 import {street,freeCrossing,valleyRow} from './ground.js';
+import {stream} from './census.js';
 import {alienName,SKIN,ACCENT,EYE,LINES} from './culture.js';
 
 const TAU=Math.PI*2,pick=a=>a[Math.floor(Math.random()*a.length)],rnd=(a,b)=>a+Math.random()*(b-a),angle=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const TOP=[0x2f3d52,0x8c3b32,0xe8e4da,0x4f6a52,0xc9a24a,0x5d7f95,0x222629,0xb5654a,0x7a6a8c,0xd9c7a8,0x3f5e58,0x9c4a5e],BOTTOM=[0x26303f,0x34465e,0x1f2224,0x5a4c3c,0x6b6f72,0x8a7a5e,0x3a3f36],DRESSES=[0xd9a02c,0xd8553f,0x2f8f8a,0xe08aa0,0x6a5bb0,0x4f8fc4,0x7fa84a,0xe9dcc0];
 const SUIT={chef:{top:0xf4f3ef,bottom:0x2a2d30,hat:0xf8f8f5},med:{top:0x3f8f94,bottom:0x3f8f94},doctor:{top:0xf6f7f7,bottom:0x34465e,coat:0xf6f7f7},police:{top:0x1c2a4a,bottom:0x161c2a,hat:0x141b2c},fire:{top:0x8c1f1a,bottom:0x26282a},apron:{top:0xe6e0d0,bottom:0x2c3440,apron:0x2f4a40},hivis:{vest:0xe8791c,bottom:0x34404a,hat:0xf0c020},mech:{top:0x2c4a6a,bottom:0x2c4a6a},suit:{top:0x23282f,bottom:0x1f242b},patient:{top:0xbfd6dc,bottom:0xbfd6dc},red:{top:0x8c1f2a,bottom:0x17191b},warden:{top:0x15181f,bottom:0x101218,vest:0x2a2f3a},sport:{top:0x2aa39a,bottom:0x17191b}};
-export const DRESS={Warden:'warden','Repair crew':'hivis',Foreman:'hivis',Barista:'apron','Aquarium guide':'apron',Baker:'chef',Chef:'chef',Nurse:'med','Ward nurse':'med',Doctor:'doctor',Pharmacist:'doctor','Police officer':'police','Desk sergeant':'police',Detective:'suit','Security guard':'police',Security:'police','Museum guard':'suit','Fire captain':'fire','Warehouse worker':'hivis',Machinist:'hivis',Assembler:'hivis','Shift manager':'suit',Mechanic:'mech',Florist:'apron',Cashier:'apron','Hotel concierge':'red',Usher:'red',Concierge:'suit',Patient:'patient','Street food vendor':'apron',Trainer:'sport','Yoga instructor':'sport','Bank teller':'suit','Loan officer':'suit',Host:'suit'};
+export const DRESS={Warden:'warden','Repair crew':'hivis',Foreman:'hivis',Barista:'apron','Aquarium guide':'apron',Baker:'chef',Chef:'chef',Nurse:'med','Ward nurse':'med',Doctor:'doctor',Pharmacist:'doctor','Police officer':'police','Desk sergeant':'police',Detective:'suit','Security guard':'police',Security:'police','Museum guard':'suit','Fire captain':'fire','Warehouse worker':'hivis',Machinist:'hivis',Assembler:'hivis','Shift manager':'suit','Delivery driver':'mech',Mechanic:'mech',Florist:'apron',Cashier:'apron','Hotel concierge':'red',Usher:'red',Concierge:'suit',Patient:'patient','Street food vendor':'apron',Trainer:'sport','Yoga instructor':'sport','Bank teller':'suit','Loan officer':'suit',Host:'suit'};
 // Which piece of armour takes the place of which piece of a resident.
 const ARMOUR={torso:'s_torso',pelvis:'s_pelvis',uarm:'s_uarm',farm:'s_farm',hand:'s_hand',thigh:'s_thigh',shin:'s_shin',shoe:'s_shoe'},WHITE=new THREE.Color(1,1,1),GLOW=new THREE.Color(BLUE);
 const HEAR=1.8,ALARM=15,LIE=40; // how much further wardens hear than others are frightened; seconds they look round where they heard something; that somebody lies there while the player looks
@@ -47,26 +48,30 @@ export class Life{
  // Moving bodies may only enter the shadow map when it is refreshed continuously; otherwise they would leave ghosts.
  castShadows(on){this.crowd.castShadows(on);for(const q of[...Object.values(this.M),...Object.values(this.V).flat()])q.castShadow=on&&q.userData.casts}
  // ---------- People ----------
+ // o.who: somebody from the census. They look the same every time, in whatever they wear, because every number is drawn in the same order. o.same does that for people without an entry there.
  person(o){
-  const kid=o.kid||false,f=Math.random()<.5,style=pick(['antennae','antennae','crest','tendrils','frill',null]),suit=SUIT[DRESS[o.role]]||(o.formal?SUIT.suit:null),warm=Math.random()<.45,skin=pick(SKIN),top=suit?.top??pick(TOP),bottom=suit?.bottom??pick(BOTTOM),skirt=f&&!suit&&Math.random()<.3,shorts=!suit&&!skirt&&!warm&&Math.random()<.22,C=h=>new THREE.Color(h);
-  const p={x:0,y:.16,z:0,yaw:rnd(0,TAU),state:'think',path:null,i:0,spot:null,room:null,ch:null,act:'idle',until:0,speed:rnd(1.15,1.65),ph:rnd(0,TAU),seed:rnd(0,100),cur:new Float32Array(N),to:new Float32Array(N),scale:kid?rnd(.60,.76):rnd(.88,1.13),wide:rnd(.84,1.14),kind:Math.floor(Math.random()*3),eye:C(pick(EYE)),tail:Math.random()<.4,warden:o.role==='Warden',female:f,kid,role:o.role||null,staff:!!o.staff,name:alienName(),
-   skin:C(skin),hair:C(pick(ACCENT)),style,top:C(top),sleeve:C(warm||suit?top:skin),bottom:C(bottom),shin:C(skirt||shorts?skin:bottom),skirt:skirt?C(pick(TOP)):null,shoe:C(pick([0x1d1a18,0xe8e6e0,0x5a3a26,0x2a3550])),hat:suit?.hat?C(suit.hat):!suit&&Math.random()<.10?C(pick(TOP)):null,over:suit?.vest?C(suit.vest):suit?.apron?C(suit.apron):!suit&&warm&&Math.random()<.4?C(pick(TOP)):null,coat:suit?.coat?C(suit.coat):null,bag:!o.staff&&!kid&&Math.random()<.34?pick(['tote','back','brief']):null,bagC:C(pick(TOP)),umb:C(pick([0x1d2024,0xa83a30,0x2f5a8c,0xd9a83a,0x3f7a5a])),dog:null,fear:0,talk:0,dx:0,dz:0};
+  const own=o.who?.seed??o.same,R=own===undefined?Math.random:stream(own),pick=a=>a[Math.floor(R()*a.length)],rnd=(a,b)=>a+R()*(b-a);
+  const kid=o.kid||false,f=R()<.5,style=pick(['antennae','antennae','crest','tendrils','frill',null]),suit=SUIT[DRESS[o.role]]||(o.formal?SUIT.suit:null),warm=R()<.45,skin=pick(SKIN),[top1,bottom1,hat1,over1,bag1]=[pick(TOP),pick(BOTTOM),pick(TOP),pick(TOP),pick(['tote','back','brief'])],[q1,q2,q3,q4,q5]=[R(),R(),R(),R(),R()],top=suit?.top??top1,bottom=suit?.bottom??bottom1,skirt=f&&!suit&&q1<.3,shorts=!suit&&!skirt&&!warm&&q2<.22,C=h=>new THREE.Color(h);
+  const p={x:0,y:.16,z:0,yaw:rnd(0,TAU),state:'think',path:null,i:0,spot:null,room:null,ch:null,act:'idle',until:0,speed:rnd(1.15,1.65),ph:rnd(0,TAU),seed:rnd(0,100),cur:new Float32Array(N),to:new Float32Array(N),scale:kid?rnd(.60,.76):rnd(.88,1.13),wide:rnd(.84,1.14),kind:Math.floor(R()*3),eye:C(pick(EYE)),tail:R()<.4,warden:o.role==='Warden',female:f,kid,role:o.role||null,staff:!!o.staff,who:o.who||null,name:o.who?.name||alienName(R),
+   skin:C(skin),hair:C(pick(ACCENT)),style,top:C(top),sleeve:C(warm||suit?top:skin),bottom:C(bottom),shin:C(skirt||shorts?skin:bottom),skirt:skirt?C(over1):null,shoe:C(pick([0x1d1a18,0xe8e6e0,0x5a3a26,0x2a3550])),hat:suit?.hat?C(suit.hat):!suit&&q3<.10?C(hat1):null,over:suit?.vest?C(suit.vest):suit?.apron?C(suit.apron):!suit&&warm&&q4<.4?C(over1):null,coat:suit?.coat?C(suit.coat):null,bag:!o.staff&&!kid&&q5<.34?bag1:null,bagC:C(pick(TOP)),umb:C(pick([0x1d2024,0xa83a30,0x2f5a8c,0xd9a83a,0x3f7a5a])),dog:null,fear:0,talk:0,dx:0,dz:0};
   if(o.dog)p.dog={x:0,z:0,yaw:0,ph:0,col:C(pick(SKIN)),s:rnd(.7,1.1)};
   // Anybody without a uniform wears the modelled outfit. Dress the simple body to match, since it stands in for it far away.
-  if(!SUIT[DRESS[o.role]]&&!this.crowd.failed){p.plain=true;p.look=f?1:0;p.sleeve=p.skin;p.hat=p.over=null;p.style='antennae';p.tail=false;if(f){if(!suit&&Math.random()<.6)p.top=C(pick(DRESSES));p.skirt=p.top;p.shin=p.skin;p.shoe=p.bottom}else{p.skirt=null;p.shin=C(0xe8e2d6);p.shoe=C(0x5a3a26)}}
+  if(!SUIT[DRESS[o.role]]&&!this.crowd.failed){p.plain=true;p.look=f?1:0;p.sleeve=p.skin;p.hat=p.over=null;p.style='antennae';p.tail=false;if(f){const d=C(pick(DRESSES));if(R()<.6&&!suit)p.top=d;p.skirt=p.top;p.shin=p.skin;p.shoe=p.bottom}else{p.skirt=null;p.shin=C(0xe8e2d6);p.shoe=C(0x5a3a26)}}
   // At work they wear the uniform of the job, cut for the same modelled bodies.
   const kit=p.warden?null:DRESS[o.role]||(o.formal?'suit':null);
   if(kit&&!kid&&!this.crowd.failed){Object.assign(p,{plain:true,look:f?1:0,kit,style:'antennae',tail:false,wide:Math.min(p.wide,1.06)});if(f)p.skirt=p.coat||p.bottom}
   else if(p.plain&&!kid)Object.assign(p,casual(p.seed));
-  if(p.plain&&!kit&&!p.warden&&!kid&&Math.random()<(o.six??.07))this.six(p);
+  if(p.plain&&!kit&&!p.warden&&!kid&&R()<(o.six??.07))this.six(p,stream(Math.floor(p.seed*1e6)));
   if(p.warden&&!this.crowd.failed)Object.assign(p,{plain:true,look:2,original:true,wide:1});
   this.people.push(p);return p
  }
  // Bob: a businessman with six legs. He is most often found at an office, but turns up everywhere.
- six(p){if(this.crowd.loaded&&!this.crowd.models[3])return;const C=h=>new THREE.Color(h),[r,g,b]=pick([[1,1,1],[1,1,1],[.80,.92,1.25],[1.18,.98,.80],[.86,1.04,.92]]);Object.assign(p,{look:3,six:true,female:false,wide:1,scale:rnd(.92,1.06),bag:null,skirt:null,style:'antennae',top:C(0xffffff).setRGB(r,g,b),sleeve:C(0x2e2b2a),bottom:C(0x2a2726),shin:C(0x2a2726),shoe:C(0x6b5450),skin:C(pick([0xffffff,0xffe4ea,0xdcefff,0xf2e6ff])),hair:C(0xd8cfd0)})}
+ six(p,R=Math.random){const pick=a=>a[Math.floor(R()*a.length)],rnd=(a,b)=>a+R()*(b-a);if(this.crowd.loaded&&!this.crowd.models[3])return;const C=h=>new THREE.Color(h),[r,g,b]=pick([[1,1,1],[1,1,1],[.80,.92,1.25],[1.18,.98,.80],[.86,1.04,.92]]);Object.assign(p,{look:3,six:true,female:false,wide:1,scale:rnd(.92,1.06),bag:null,skirt:null,style:'antennae',top:C(0xffffff).setRGB(r,g,b),sleeve:C(0x2e2b2a),bottom:C(0x2a2726),shin:C(0x2a2726),shoe:C(0x6b5450),skin:C(pick([0xffffff,0xffe4ea,0xdcefff,0xf2e6ff])),hair:C(0xd8cfd0)})}
+ // Somebody from the census changes: into the uniform of their job (role), or out of it.
+ redress(p,role){const q=this.person({who:p.who,role,six:p.six?1:0,kid:p.kid,formal:p.formal});this.people.pop();for(const k of['top','sleeve','bottom','shin','skirt','shoe','hat','over','coat','style','tail','wide'])p[k]=q[k];for(const k of['kit','print','extra'])p[k]=q[k];p.role=role;this.crowd.of(p)?.wear(p)}
  // Offices, and the office floors above shops and banks.
  business(r){const u=USES[r.b.use];return(r.f>0?u.upper:u.ground)==='office'||r.b.use==='office'||r.b.use==='bank'}
- remove(p){if(p.spot)p.spot.used=null;if(p.next?.spot)p.next.spot.used=null;p.dead=true;const i=this.people.indexOf(p);if(i>=0)this.people.splice(i,1)}
+ remove(p){if(p.spot)p.spot.used=null;if(p.next?.spot)p.next.spot.used=null;p.dead=true;if(p.who)this.E.town.lost(p);const i=this.people.indexOf(p);if(i>=0)this.people.splice(i,1)}
  release(ch){for(const p of this.people.slice())if(p.ch===ch||p.to2===ch)this.remove(p);for(const r of ch.sub)r.gone=true}
  reset(){this.people.slice().forEach(p=>this.remove(p));this.cars.length=0;this.primed=false}
  navOf(p){if(p.room&&p.room.f>0)return p.room.nav||=buildNav(p.ch,p.room,this.E.activePart);return p.ch.nav||=buildNav(p.ch,null,this.E.activePart)}
@@ -83,22 +88,27 @@ export class Life{
   if(!open)return{staff:S.filter(s=>s.guard).length,pub:0};const busy={cafe:.55,restaurant:h>11&&h<14||h>17?.6:.25,aquarium:.6,school:.85,theatre:.7,library:.35,gym:.5,hospital:.6,museum:.45,arcade:.5,cityhall:.6}[u]??.32;const cap=u==='school'?26:u==='theatre'?34:u==='cityhall'?26:16;
   return{staff:Math.min(u==='cityhall'?26:u==='camp'?16:14,Math.ceil(staff*.85)),pub:Math.min(cap,Math.round(pub*(r.f>0&&u==='office'?.3:busy)))}
  }
- populate(r,quiet=true){
+ // Whether there is no place for one more person indoors. The one farthest away goes first.
+ crowded(r){let n=0;for(const q of this.people)if(q.room){n++;q.dist=Math.hypot(q.x-this.E.player.x,q.z-this.E.player.z)}if(n<150)return false;let far=null;for(const q of this.people)if(q.dist>38&&q.room&&q.room!==r&&(!far||q.dist>far.dist))far=q;if(!far){r.check=1.5;r.short=true;return true}this.remove(far);return false}
+ // seen: the player is in there, so nobody may appear out of thin air. Most places are filled with the people who live and work there (town.js); guards, patients and visitors from elsewhere are not in the census.
+ populate(r,seen=false){
   const q=this.quota(r),home=this.residential(r),here=this.people.filter(p=>p.room===r||p.spot&&r.spots.includes(p.spot));let ns=here.filter(p=>p.staff).length,np=here.length-ns;
-  const add=staff=>{let n=0;for(const q of this.people)if(q.room){n++;q.dist=Math.hypot(q.x-this.E.player.x,q.z-this.E.player.z)}if(n>=150){let far=null;for(const q of this.people)if(q.dist>38&&q.room&&q.room!==r&&(!far||q.dist>far.dist))far=q;if(!far){r.check=1.5;r.short=true;return false}this.remove(far)}let list=r.spots.filter(s=>!!s.staff===staff&&!(s.guard&&this.E.relief.empty(r.ch,s)));if(staff){const g=list.filter(s=>s.guard&&!s.used);if(g.length&&!this.E.battle?.holds(r.ch))list=g;else if(!home&&!isOpen(r.b.use,this.hour))return false}if(this.E.battle?.holds(r.ch))list=list.filter(s=>!s.guard);const s=this.choose(list,home,Math.random()<.5);if(!s)return false;const p=this.person({six:this.business(r)?this.people.some(q=>q.six&&q.room===r)?.10:.8:.07,role:s.role,staff,kid:s.kid||home&&!staff&&s.act!=='sleep'&&Math.random()<.18&&!SEATED.has(s.act),formal:r.b.use==='office'&&Math.random()<.6});p.ch=r.ch;p.room=r;if(s.guard)this.uniform(p).guard=true;this.occupy(p,s);p.until=this.t+rnd(6,45);return true};
+  const add=staff=>{if(this.crowded(r))return false;let list=r.spots.filter(s=>!!s.staff===staff&&!(s.guard&&this.E.relief.empty(r.ch,s)));if(staff){const g=list.filter(s=>s.guard&&!s.used);if(g.length&&!this.E.battle?.holds(r.ch))list=g;else if(!home&&!isOpen(r.b.use,this.hour))return false}if(this.E.battle?.holds(r.ch))list=list.filter(s=>!s.guard);const s=this.choose(list,home,Math.random()<.5);if(!s)return false;const p=this.person({six:this.business(r)?this.people.some(q=>q.six&&q.room===r)?.10:.8:.07,role:s.role,staff,kid:s.kid||home&&!staff&&s.act!=='sleep'&&Math.random()<.18&&!SEATED.has(s.act),formal:r.b.use==='office'&&Math.random()<.6});p.ch=r.ch;p.room=r;if(s.guard)this.uniform(p).guard=true;this.occupy(p,s);p.until=this.t+rnd(6,45);return true};
+  if(this.E.town?.runs(r.b)){let n=this.E.town.fill(r,seen);if(seen)return;for(const s of r.spots)if(s.guard&&!s.used&&!add(true))break;while(n-->0&&add(false));return}if(seen)return;
   while(ns<q.staff&&add(true))ns++;while(np<q.pub&&add(false))np++
  }
- occupy(p,s){if(p.spot&&p.spot!==s)p.spot.used=null;s.used=p;p.spot=s;p.state='act';p.act=s.act;p.homing=false;p.tries=0;if(s.guard&&p.guard)p.stand={kind:'spot',key:(p.ch||s.b?.ch).key,id:postId(s),spot:s};p.x=s.x;p.z=s.z;p.y=s.y;p.yaw=s.yaw;if(s.b&&s.f===0)p.room=s.b.rooms[0]||p.room;const sleeper=s.act==='sleep';p.until=this.t+(sleeper?rnd(90,200):p.staff?rnd(18,50):SEATED.has(s.act)?rnd(22,60):rnd(9,24))}
+ occupy(p,s){if(p.spot&&p.spot!==s)p.spot.used=null;s.used=p;p.spot=s;p.state='act';p.act=s.act;p.homing=false;p.tries=0;if(s.guard&&p.guard)p.stand={kind:'spot',key:(p.ch||s.b?.ch).key,id:postId(s),spot:s};p.x=s.x;p.z=s.z;p.y=s.y;p.yaw=s.yaw;if(s.b&&s.f===0)p.room=s.b.rooms[0]||p.room;const sleeper=s.act==='sleep';p.until=this.t+(sleeper?rnd(90,200):p.staff?rnd(18,50):SEATED.has(s.act)?rnd(22,60):rnd(9,24));if(p.who)this.E.town.settled(p,s)}
  go(p,x,z,then){p.path=null;p.state='plan';p.goal=[x,z];p.then=then;this.queue.push(p)}
  toSpot(p,s){if(p.spot)p.spot.used=null;p.spot=s;s.used=p;this.go(p,s.ax,s.az,'spot')}
  think(p){
-  if(p.star&&!(p.fear>0))return this.starThink(p);if(p.mayor)return this.mayorThink(p);if(p.leaving)return this.leaveThink(p);if(p.homing)return this.homeThink(p);if(p.patrol)return this.beatThink(p);if(p.works){p.fear=0;return this.E.crew.think(p)}
+  if(p.star&&!(p.fear>0))return this.starThink(p);if(p.mayor)return this.mayorThink(p);if(p.haul)return this.E.town.haul(p);if(p.leaving)return this.leaveThink(p);if(p.homing)return this.homeThink(p);if(p.patrol)return this.beatThink(p);if(p.works){p.fear=0;return this.E.crew.think(p)}
   p.act='idle';const r=p.room;
   if(p.fear>0){p.fear=0}
+  if(p.who&&this.E.town.think(p))return;
   if(r&&!r.gone){
    const home=this.residential(r),open=home||p.guard||isOpen(r.b.use,this.hour)&&!(p.spot?.when&&!p.spot.when(this.hour));
    if(r.f===0&&!p.staff&&(!open||Math.random()<(home?.10:.38))||r.f===0&&p.staff&&!open){p.staff=false;if(p.spot){p.spot.used=null;p.spot=null}p.room=null;return this.think(p)}
-   if(!p.staff&&Math.random()<.14){const o=r.b.rooms.filter(q=>q?.spots&&q!==r&&!q.gone);if(o.length){const q=pick(o),s=this.choose(q.spots.filter(s=>!s.staff),home,p.kid);if(s){if(p.spot)p.spot.used=null;p.spot=null;s.used=p;p.next={room:q,spot:s};return this.go(p,r.b.liftX,r.b.liftZ,'lift')}}}
+   if(!p.staff&&!p.who&&Math.random()<.14){const o=r.b.rooms.filter(q=>q?.spots&&q!==r&&!q.gone);if(o.length){const q=pick(o),s=this.choose(q.spots.filter(s=>!s.staff),home,p.kid);if(s){if(p.spot)p.spot.used=null;p.spot=null;s.used=p;p.next={room:q,spot:s};return this.go(p,r.b.liftX,r.b.liftZ,'lift')}}}
    const s=this.choose(r.spots.filter(s=>!!s.staff===p.staff&&s!==p.spot&&(!p.staff||!s.role||s.role===p.role)),home,p.kid);if(s)return this.toSpot(p,s);
    p.state='act';p.act=p.spot?p.spot.act:'idle';p.until=this.t+rnd(14,40);return
   }
@@ -111,6 +121,7 @@ export class Life{
  arrive(p){
   const t=p.then;p.then=null;
   if(t==='spot'&&p.spot){const s=p.spot;if(s.p&&!s.p.alive){s.used=null;p.spot=null;return this.think(p)}if(s.b){p.room=s.b.rooms[s.f];if(!p.role)p.role=null}p.state='settle';p.k=0;p.sx=p.x;p.sz=p.z;return}
+  if(t==='door')return this.E.town.atDoor(p);if(t==='haul'&&p.haul)return this.E.town.hauled(p);if(t==='lift'&&p.next&&'vanish'in p.next){const n=p.next;p.next=null;return this.E.town.lifted(p,n)}
   if(t==='lift'&&p.next){const{room,spot}=p.next;p.next=null;if(room.gone){return this.think(p)}p.room=room;p.y=room.y;p.spot=spot;this.go(p,spot.ax,spot.az,'spot');return}
   if(t==='work'&&p.works)return this.E.crew.arrived(p);
   if(p.mayor){p.state='think';return}
@@ -158,7 +169,7 @@ export class Life{
   p.fall=Math.cos(at-p.yaw)>=0?1:-1;p.fyaw=p.fall>0?at:at+Math.PI;const room=(a,b)=>[.5,1.1,1.65].every(k=>!E.blocked(p.fx+a*k,p.y+.02,p.fz+b*k,.2));
   // No room either way: along the wall.
   if(!room(ux,uz)){if(room(-ux,-uz))p.fall=-p.fall;else for(const t of[.8,-.8,1.57,-1.57,2.35,-2.35]){const a=ux*Math.cos(t)-uz*Math.sin(t),b=ux*Math.sin(t)+uz*Math.cos(t);if(room(a,b)){p.fall=1;p.fyaw=Math.atan2(-a,-b);break}}}
-  Object.assign(p,{state:'down',act:'down',path:null,then:null,cross:null,fear:0,talk:0,v:0,floor:p.up||p.soldier?p.y:null,vy:force>2?3+force*.5:0,until:this.t+14});return true
+  Object.assign(p,{state:'down',act:'down',path:null,then:null,cross:null,fear:0,talk:0,v:0,floor:p.up||p.soldier?p.y:null,vy:force>2?3+force*.5:0,until:this.t+14});if(p.who)this.E.town.fell(p);return true
  }
  runOver(p,veh){
   const E=this.E,v=Math.abs(veh.speed);p.killed=true;this.down(p,veh.x,veh.z,Math.min(4.5,1+v*.16));veh.speed*=.93;E.sound('punch',1.5);E.puff(p.x,p.y+.6,p.z,.6,3);E.notify('You ran over '+p.name);E.cover.event('runover',p.x,p.z);this.scare(p.x,p.z,18)
@@ -287,10 +298,10 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
  }
  // ---------- Talking ----------
  talkTarget(){const pl=this.E.player,fx=-Math.sin(pl.yaw),fz=-Math.cos(pl.yaw);let b=null,s=1.2;for(const p of this.people){if(p.dist>(p.soldier?2:3)||p.state==='down'||p.state==='lost'||Math.abs(p.y-pl.y)>1.2)continue;const dx=p.x-pl.x,dz=p.z-pl.z,d=Math.hypot(dx,dz)||.01,c=(dx*fx+dz*fz)/d;if(c<(p.soldier?.95:.72))continue;const v=c+(3-d)*.25;if(v>s-.2&&v>=(b?.v??0)){b={p,v}}}return b?.p||null}
- describe(p){if(p.soldier)return p.state==='cell'?'In prison':p.state==='captive'?'Under arrest':p.role;if(p.state==='down')return p.killed?'Dead':'Out cold';if(p.role)return p.role;const V={cook:'Cooking',eat:'Having a meal',tv:'Watching TV',sleep:'Asleep',read:'Reading',type:'Working',shelf:'Browsing',run:'Working out',dance:'Dancing',yoga:'Practising yoga',look:'Admiring the art',drink:'Having a drink',wash:'Washing up',phone:'On the phone',phoneSit:'On the phone',play:'Gaming',chat:'Chatting',chatSit:'Chatting',wait:'Waiting',photo:'Sightseeing',order:'Ordering',swing:'Playing',play2:'Playing',kneel:'Playing',pool:'Playing pool',paint:'Painting',write:'Studying',curl:'Working out',lift:'Working out',piano:'Playing piano',cycle:'Riding a bicycle',browse:'Browsing',listen:'Listening to the mayor',clap:'Applauding',cheer:'Cheering',watch:'Watching the show'};if(p.state==='act'&&V[p.act])return V[p.act];return p.dog?'Walking the dog':p.state==='walk'&&p.spot?.b?'Heading to '+USES[p.spot.b.use].label.toLowerCase():'Out for a walk'}
+ describe(p){const own=p.who&&p.state!=='down'&&this.E.town.describe(p);if(own)return own;if(p.soldier)return p.state==='cell'?'In prison':p.state==='captive'?'Under arrest':p.role;if(p.state==='down')return p.killed?'Dead':'Out cold';if(p.role)return p.role;const V={cook:'Cooking',eat:'Having a meal',tv:'Watching TV',sleep:'Asleep',read:'Reading',type:'Working',shelf:'Browsing',run:'Working out',dance:'Dancing',yoga:'Practising yoga',look:'Admiring the art',drink:'Having a drink',wash:'Washing up',phone:'On the phone',phoneSit:'On the phone',play:'Gaming',chat:'Chatting',chatSit:'Chatting',wait:'Waiting',photo:'Sightseeing',order:'Ordering',swing:'Playing',play2:'Playing',kneel:'Playing',pool:'Playing pool',paint:'Painting',write:'Studying',curl:'Working out',lift:'Working out',piano:'Playing piano',cycle:'Riding a bicycle',browse:'Browsing',listen:'Listening to the mayor',clap:'Applauding',cheer:'Cheering',watch:'Watching the show'};if(p.state==='act'&&V[p.act])return V[p.act];return p.dog?'Walking the dog':p.state==='walk'&&p.spot?.b?'Heading to '+USES[p.spot.b.use].label.toLowerCase():'Out for a walk'}
  // Damage and repairs on this block are talked about, but not by those who work on them.
  news(p){const E=this.E,k=p.ch?.key;if(p.works||p.mayor||!k||Math.random()<.45)return null;return(E.removed.get(k)?.size||0)>5?LINES.fell:E.crew?.mended.get(k)>this.t-240?LINES.mended:null}
- talk(p){if(p.soldier)return this.E.squad.talk(p);const L=p.fear>0?LINES.flee:p.podium?LINES.podium:p.site?LINES['Site guard']:p.patrol?LINES.patrol:p.yields?LINES.yields:p.general?LINES.general:p.guard?p.room?.b.use==='camp'?LINES.campWarden:p.room?.b.use==='cityhall'?LINES.hallWarden:p.room?.b.use==='prison'?LINES.prisonWarden:LINES.bankWarden:p.role==='Resistance'||this.E.reign?.on&&!p.staff&&Math.random()<.45?LINES.ruled:this.news(p)||LINES[p.role]||(p.state==='act'&&LINES[p.act])||(p.room&&this.homely(p.room.b.use)&&LINES.home)||(p.dog&&LINES.walkDog)||(this.rain&&LINES.rain)||(this.hour>21||this.hour<5?LINES.night:LINES.any);if(p.act!=='sleep')p.talk=p.mayor?6:3.2;return{name:p.name,what:this.describe(p),line:p.mayor?L[(p.said=(p.said??-1)+1)%L.length]:pick(L)}}
+ talk(p){if(p.soldier)return this.E.squad.talk(p);if(p.who){this.E.town.met(p);const t=this.E.town.says(p);if(t){p.talk=4.5;return t}}const L=p.fear>0?LINES.flee:p.podium?LINES.podium:p.site?LINES['Site guard']:p.patrol?LINES.patrol:p.yields?LINES.yields:p.general?LINES.general:p.guard?p.room?.b.use==='camp'?LINES.campWarden:p.room?.b.use==='cityhall'?LINES.hallWarden:p.room?.b.use==='prison'?LINES.prisonWarden:LINES.bankWarden:p.role==='Resistance'||this.E.reign?.on&&!p.staff&&Math.random()<.45?LINES.ruled:this.news(p)||LINES[p.role]||(p.state==='act'&&LINES[p.act])||(p.room&&this.homely(p.room.b.use)&&LINES.home)||(p.dog&&LINES.walkDog)||(this.rain&&LINES.rain)||(this.hour>21||this.hour<5?LINES.night:LINES.any);if(p.act!=='sleep')p.talk=p.mayor?6:3.2;return{name:p.name,what:p.who&&this.E.town.what(p)||this.describe(p),line:p.mayor?L[(p.said=(p.said??-1)+1)%L.length]:pick(L)}}
  // ---------- Traffic ----------
  // c.pull: how far they have moved over for a siren.
  lane(c){const C=this.E.CELL,r=(c.line+.5)*C,o=1.75+(c.pull||0);if(c.axis==='z'){c.x=r-c.dir*o;c.z=c.s;c.yaw=c.dir<0?0:Math.PI}else{c.x=c.s;c.z=r+c.dir*o;c.yaw=c.dir>0?-Math.PI/2:Math.PI/2}this.climb(c)}
@@ -374,9 +385,9 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
   if((this.slow-=dt)<=0){this.slow=.5;let out=0;for(const p of this.people.slice()){if(p.soldier)continue;if(!p.room&&!p.staff&&!p.still)out++;if(p.dist>98||p.room?.gone||p.leaving&&p.state!=='down'&&p.dist>10&&!this.inView(p))this.remove(p)}
    for(const c of this.cars.slice()){const d=Math.hypot(c.x-pl.x,c.z-pl.z);if(d>150&&!c.works||c.stuck>25&&d>35)this.cars.splice(this.cars.indexOf(c),1)}
    for(let i=0;i<(out<target*.6?14:3)&&out+i<target;i++)this.spawnPed(det,false);if(flow<cars)for(let i=0;i<3;i++)this.spawnCar(false);
-   for(const ch of det){for(const s of ch.spots)if(s.staff&&!s.used&&!(s.rest>this.t)&&hour>7.5&&hour<21&&!rain&&this.people.length<this.max-6){const p=this.person({role:s.role,staff:true});p.ch=ch;this.occupy(p,s);p.until=1e9}else if(s.staff&&s.used&&(rain||hour>21||hour<7.5)){const p=s.used;s.used=null;p.spot=null;p.staff=false;p.role=null;p.state='think'}
+   for(const ch of det){for(const s of ch.spots)if(s.staff&&!s.used&&!(s.rest>this.t)&&hour>7.5&&hour<21&&!rain&&this.people.length<this.max-6){const p=this.person({role:s.role,staff:true,same:E.hash(Math.round(s.x*4),Math.round(s.z*4),77)});p.ch=ch;this.occupy(p,s);p.until=1e9}else if(s.staff&&s.used&&(rain||hour>21||hour<7.5)){const p=s.used;s.used=null;p.spot=null;p.staff=false;p.role=null;p.state='think'}
     // Off-screen shift changes keep rooms in step with the clock.
-    for(const r of ch.sub){r.check=(r.check??rnd(0,20))-.5;if(r.check<=0){r.check=rnd(14,26);const inside=Math.abs(pl.x-r.b.x)<r.b.w/2+3&&Math.abs(pl.z-r.b.z)<r.b.d/2+3;if(!inside||r.short){r.short=false;this.populate(r)}const Q=this.quota(r);if(!Q.staff)for(const p of this.people)if(p.room===r&&p.staff&&r.f>0&&!inside)p.until=0}}}
+    for(const r of ch.sub){r.check=(r.check??rnd(0,20))-.5;if(r.check<=0){r.check=rnd(14,26);const inside=Math.abs(pl.x-r.b.x)<r.b.w/2+3&&Math.abs(pl.z-r.b.z)<r.b.d/2+3;if(!inside||r.short){r.short=false;this.populate(r)}else this.populate(r,true);const Q=this.quota(r);if(!Q.staff)for(const p of this.people)if(p.room===r&&p.staff&&r.f>0&&!inside)p.until=0}}}
    this.bodies();this.starCheck();this.mayorCheck();this.lenses(det)}
   for(let i=0;i<3&&this.queue.length;i++){const p=this.queue.shift();if(p.dead||p.state!=='plan')continue;const path=findPath(this.navOf(p),p.x,p.z,p.goal[0],p.goal[1]);if(path){p.path=path;p.i=0;p.state='walk'}else{if(p.spot){p.spot.used=null;if((p.spot.miss=(p.spot.miss||0)+1)>2)p.spot.used='unreachable';p.spot=null}if(p.next){p.next.spot.used=null;p.next=null}p.cross=null;p.state='pause';p.until=this.t+rnd(1,4)}}
   this.hash=new Map();for(const p of this.people){const a=Math.floor(p.x/3),b=Math.floor(p.z/3);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const k=(a+i)+','+(b+j);let l=this.hash.get(k);if(!l)this.hash.set(k,l=[]);l.push(p)}}
@@ -388,7 +399,7 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
   const h=Math.min(dt,.06);for(const c of this.cars){if(c.wreck||c.unit||c.parked)continue;if(c.bail){this.halt(c,h);continue}E.physics.before(c);if(c.way)E.valley.drive(c,h,obst);else this.drive(c,h,obst);E.physics.after(c,h)}
   this.draw(dt);this.sky(dt,det)
  }
- spawnPed(det,first){if(!det.length||this.people.length>=this.max-10)return;const pl=this.E.player,ch=pick(det),s=rnd(-18,18),k=Math.random()<.5?19.6:-19.6,sw=Math.random()<.5,x=ch.l.x+(sw?s:k),z=ch.l.z+(sw?k:s),d=Math.hypot(x-pl.x,z-pl.z);if(d<(first?7:26))return;const n=ch.nav||=buildNav(ch,null,this.E.activePart);if(!isFree(n,x,z))return;const p=this.person({dog:Math.random()<.13,kid:Math.random()<.08,formal:Math.random()<.18});p.ch=ch;p.x=x;p.z=z;p.dist=d;if(p.dog){p.dog.x=x-.8;p.dog.z=z}if(Math.random()<.07&&!p.dog&&!p.kid&&!p.six){p.jog=true;p.speed=3.1;p.top.set(pick([0x2aa39a,0xe8791c,0xd0305a]));p.bag=null}}
+ spawnPed(det,first){if(!det.length||this.people.length>=this.max-10)return;const pl=this.E.player,ch=pick(det),s=rnd(-18,18),k=Math.random()<.5?19.6:-19.6,sw=Math.random()<.5,x=ch.l.x+(sw?s:k),z=ch.l.z+(sw?k:s),d=Math.hypot(x-pl.x,z-pl.z);if(d<(first?7:26))return;const n=ch.nav||=buildNav(ch,null,this.E.activePart);if(!isFree(n,x,z))return;const p=this.E.town.walker(ch)||this.person({dog:Math.random()<.13,kid:Math.random()<.08,formal:Math.random()<.18});p.ch=ch;p.x=x;p.z=z;p.dist=d;if(p.dog){p.dog.x=x-.8;p.dog.z=z}if(Math.random()<.07&&!p.dog&&!p.kid&&!p.six&&!p.kit&&(!p.who||p.errand)){p.jog=true;p.speed=3.1;p.top.set(pick([0x2aa39a,0xe8791c,0xd0305a]));p.bag=null}}
  put(name,m,c){const q=this.M[name],i=q.count;if(i>=q.instanceMatrix.count)return;m.toArray(q.instanceMatrix.array,i*16);if(c)c.toArray(q.instanceColor.array,i*3);else q.instanceColor.array.fill(1,i*3,i*3+3);q.count=i+1}
  local(out,par,x,y,z,rx=0,ry=0,rz=0,order='XYZ'){this.l.makeRotationFromEuler(this.eu.set(rx,ry,rz,order));this.l.elements[12]=x;this.l.elements[13]=y;this.l.elements[14]=z;return out.multiplyMatrices(par,this.l)}
  prim(name,par,x,y,z,sx,sy,sz,hex,rx=0,ry=0,rz=0){const m=this.m[13];this.local(m,par,x,y,z,rx,ry,rz);this.l.makeScale(sx,sy,sz);m.multiply(this.l);this.put(name,m,hex.isColor?hex:this.col.set(hex))}
@@ -399,7 +410,7 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
   }
   this.crowd.lend(seen);
   for(const{p,d:camd}of seen){
-   const moving=p.state==='walk'||p.state==='crossing'||(p.state==='hunt'||p.state==='escort'||p.soldier&&(p.state==='squad'||p.state==='captive'))&&p.v>.1,o=p.to;if(moving){o.fill(0);p.state==='hunt'||p.soldier&&p.v>3.4||p.fear>0||p.jog&&!p.room?run(o,p.ph,1):walk(o,p.ph,(p.speed-1.1)*1.2);if(p.soldier)p.unarmed?boundArms(o):soldierArms(o,0)}else if(p.act==='cycle'){pose(o,'cycle',p.crank,0);if(E.bikes.halt>0)o[J.nod]=-.95}else pose(o,p.talk>0&&!SEATED.has(p.act)?'chat':p.act,this.t+p.seed,p.seed);
+   const moving=p.state==='walk'||p.state==='crossing'||(p.state==='hunt'||p.state==='escort'||p.soldier&&(p.state==='squad'||p.state==='captive'))&&p.v>.1,o=p.to;if(moving){o.fill(0);p.state==='hunt'||p.soldier&&p.v>3.4||p.fear>0||p.jog&&!p.room?run(o,p.ph,1):walk(o,p.ph,(p.speed-1.1)*1.2);if(p.soldier)p.unarmed?boundArms(o):soldierArms(o,0)}else if(p.act==='cycle'){pose(o,'cycle',p.crank,0);if(E.bikes.halt>0)o[J.nod]=-.95}else pose(o,p.talk>0&&!SEATED.has(p.act)?'chat':p.act,this.t+p.seed,p.seed);if(p.load&&p.state!=='down')carryArms(o);
    const umb=this.rain&&!p.works&&!p.soldier&&p.state!=='down'&&!p.room&&!p.bike&&p.y<.3&&!p.kid&&!p.fear&&!SEATED.has(p.act);if(umb){o[J.RP]=.75;o[J.RE]=1.65;o[J.RY]=.2;o[J.RR]=.08}
    const k=p.act==='cycle'?1:Math.min(1,dt*(moving?16:9)),c=p.cur;for(let i=0;i<N;i++)c[i]+=(o[i]-c[i])*k;this.body(p,c,camd,umb)
   }
@@ -454,7 +465,7 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
   const B=(...a)=>this.prim('box',...a),C=(...a)=>this.prim('cyl',...a),S=(...a)=>this.prim('ball',...a),moving=p.state==='walk'||p.state==='crossing';
   if(umb){C(R,0,-.08,.30,.02,.85,.02,0x2a2d30,Math.PI/2);this.local(this.m[10],R,0,-.08,.58,Math.PI/2);this.put('umbrella',this.m[10],p.umb)}
   if(p.bag==='back')B(T,0,.28,-.17,.27,.36,.14,p.bagC);else if(p.bag&&moving){if(p.bag==='tote'){B(L,0,-.30,0,.10,.30,.32,p.bagC);B(L,0,-.12,0,.02,.12,.16,p.bagC)}else B(L,0,-.26,0,.09,.27,.38,0x3a281c)}
-  const w=!moving&&p.talk<=0&&PROP[p.act];if(!w||p.state==='settle'&&p.k<.5)return;
+  const w=p.load&&p.state!=='down'?'carton':!moving&&p.talk<=0&&PROP[p.act];if(!w||p.state==='settle'&&p.k<.5)return;
   switch(w){
    case'gun':this.put('gun',R);this.prim('brake',R,0,-.100+(MUZZLE[2]+.004)*GUN,.066+.010*GUN,.012,.010,.010,0xff2a18);break;
    case'wand':C(R,0,-.20,.03,.035,.30,.035,0x3a4046);this.prim('brake',R,0,-.38,.03,.05,.07,.05,0x4dffd0);(p.tip||=new THREE.Vector3()).setFromMatrixPosition(this.m[13]);p.tipped=this.t;break; // where the crew's beams start
@@ -468,7 +479,7 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
    case'guitar':S(T,-.10,.10,.17,.38,.40,.10,0xb06a2c);S(T,-.02,.22,.17,.28,.28,.10,0xb06a2c);C(T,-.08,.13,.222,.10,.01,.10,0x1a120c,Math.PI/2);B(T,.24,.36,.18,.60,.05,.03,0x3a2418,0,0,.62);break;
    case'camera':B(R,.10,-.06,.06,.15,.10,.08,0x17191b);C(R,.10,-.10,.12,.07,.08,.07,0x2a2d30,0);break;case'brush':B(R,0,-.10,.09,.012,.012,.24,0xc79a58);break;case'chalk':B(R,0,-.17,0,.014,.05,.014,0xffffff);break;
    case'scissors':B(R,0,-.13,.04,.015,.15,.03,0xc4c8ca);break;case'clip':B(L,-.07,-.12,.05,.20,.015,.28,0x8a6240,.4);B(L,-.07,-.11,.055,.18,.012,.25,0xf6f5f0,.4);break;
-   case'carton':{const a=R.elements,b=L.elements,m=this.m[10];m.makeRotationY(p.yaw);m.setPosition((a[12]+b[12])/2,(a[13]+b[13])/2,(a[14]+b[14])/2);B(m,0,.02,.12,.36,.26,.28,0xb98a58);break}
+   case'carton':{const a=R.elements,b=L.elements,m=this.m[10],k=p.load?1.35:1;m.makeRotationY(p.yaw);m.setPosition((a[12]+b[12])/2,(a[13]+b[13])/2,(a[14]+b[14])/2);B(m,0,p.load?.09:.02,p.load?.01:.12,.36*k,.26*k,.28*k,0xb98a58);break}
    case'pan':C(R,0,-.10,.33,.28,.05,.28,0x25282a);B(R,0,-.09,.12,.03,.02,.22,0x17191b);break;case'broom':C(R,0,-.50,.12,.025,1.35,.025,0xb08a54,-.25);B(R,0,-1.15,.30,.34,.12,.08,0xc9a24a,-.25);break;case'cue':C(R,0,-.10,.45,.025,1.4,.025,0xc79a58,Math.PI/2);break;case'sticks':for(const h of[R,L])C(h,0,-.10,.16,.014,.38,.014,0xd8b48a,Math.PI/2)
   }
  }
