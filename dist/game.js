@@ -2,7 +2,7 @@ import * as THREE from './three.module.min.js';
 import {makeMaterials,tune,Atmosphere,Post,U} from './gfx.js';
 import {light,carLights,choose,MAX} from './nightlights.js';
 import {Skyline,VIEW,FAR as FARTHEST} from './skyline.js';
-import {loadScans} from './scans.js';import {Air,steaming} from './air.js';import {Pigeons} from './pigeons.js';import {Neon} from './neon.js';import {mist,glow} from './haze.js';import {fit,lookInside,coat} from './coach.js';import {WAKES} from './water.js';import {Probe} from './probe.js';import {masonry} from './masonry.js';import {sortCasters,limitShadow,prepare,samples} from './swift.js';
+import {loadScans} from './scans.js';import {Air,steaming} from './air.js';import {Pigeons} from './pigeons.js';import {Neon} from './neon.js';import {mist,glow} from './haze.js';import {fit,lookInside,coat} from './coach.js';import {WAKES} from './water.js';import {Probe} from './probe.js';import {masonry} from './masonry.js';import {upholstery} from './upholstery.js';import {sortCasters,limitShadow,prepare,samples} from './swift.js';
 import {Grass} from './grass.js';
 import {GLASS,gapAt} from './glass.js';
 import {VEHICLES,buildVehicle,foliage,pineLayer,pane,prism,pistolGeometry,machineGunGeometry,bazookaGeometry,rackBike} from './models.js';
@@ -68,7 +68,7 @@ const mats=makeMaterials(renderer,scans);
 mats.vtrim=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.35});mats.cglass=new THREE.MeshStandardMaterial({color:0x0c1114,roughness:.05,metalness:.2,envMapIntensity:1.3});mats.cglass.userData.probe=.9;lookInside(mats.cglass);coat(mats.carPaint);
 mats.vlight=mats.neon.clone();mats.vlight.onBeforeCompile=mats.neon.onBeforeCompile;mats.vlight.customProgramCacheKey=mats.neon.customProgramCacheKey;mats.vlight.vertexColors=true;mats.vlight.emissiveIntensity=.5;
 const geo={box:new THREE.BoxGeometry(1,1,1),cyl:new THREE.CylinderGeometry(.5,.5,1,16),cone:new THREE.ConeGeometry(.5,1,16),sphere:new THREE.IcosahedronGeometry(.5,1),ball:new THREE.SphereGeometry(.5,12,8),trunk:new THREE.CylinderGeometry(.34,.5,1,9),roof:new THREE.ConeGeometry(.707,1,4).rotateY(Math.PI/4),plane:new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),tile:new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),pane:pane(),prism:prism(),leaf:foliage(64,.45,77),leaflo:foliage(11,.86,31),pine:pineLayer(91)};
-Object.assign(geo,masonry());
+Object.assign(geo,masonry(),upholstery());
 geo.door=geo.box; // Same box, but its own batch: moving doors then re-upload only a few matrices.
 for(const t in VEHICLES){const v=fit(t,buildVehicle(t),THREE);for(const k in v)geo['v_'+t+'_'+k]=v[k]}{const b=rackBike();geo.bike_paint=b.paint;geo.bike_trim=b.trim}geo.v_truck_open_trim=buildVehicle('truck',true).trim;
 // Guns on display in the weapons stores: the models the player holds, lying along x.
@@ -129,7 +129,7 @@ const paneId=e=>e.p.id+'~'+e.p.entries.filter(q=>GLASS.has(q.batch.mat)).indexOf
 function buildMeshes(ch,batches,group,shadows){
  const gone=removed.get(ch.key),cracked=new Set();
  for(const b of batches.values()){
-  const cast=shadows&&!['road','pave','marking','grass','water','glow','warm','cosy','ceiling','neon','screen','glass','window','lightpool','vlight','salon','emblem','lettering','hologlobe','aqua'].includes(b.mat),casters=cast?sortCasters(b,geo[b.geometry]):0;
+  const cast=shadows&&!['road','pave','marking','grass','water','glow','warm','cosy','ceiling','neon','screen','glass','window','lightpool','vlight','salon','emblem','lettering','hologlobe','aqua','hearth'].includes(b.mat),casters=cast?sortCasters(b,geo[b.geometry]):0;
   const mesh=new THREE.InstancedMesh(geo[b.geometry],mats[b.mat],b.entries.length);mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   for(const e of b.entries){if(gone&&e.p&&GLASS.has(b.mat)&&gone.has(paneId(e))){e.broken=true;e.p.broken=(e.p.broken||0)+1;cracked.add(e.p)}mesh.setMatrixAt(e.index,e.broken||e.off||e.p&&(!e.p.alive||e.p.occupied)?ZERO:e.matrix);mesh.setColorAt(e.index,e.color)}
   mesh.castShadow=cast;if(cast)limitShadow(mesh,casters);mesh.receiveShadow=true;if(b.mat==='glass')mesh.renderOrder=3;if(b.mat==='lightpool')mesh.renderOrder=2;mesh.computeBoundingSphere();if(b.geometry==='door')mesh.boundingSphere.radius+=2;group.add(mesh);b.mesh=mesh;

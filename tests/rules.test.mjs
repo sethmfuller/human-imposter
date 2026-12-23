@@ -19,6 +19,9 @@ import {Schedule,order,directions,follow,kerbs} from '../dist/crew.js';
 import {reach,inBed,overSide,REACH,SLOW,atDoors,intoHold} from '../dist/ride.js';import {VEHICLES,buildVehicle} from '../dist/models.js';import {pedal,steer,lap,legs,LAP,TOP,SPRINT,CRANK} from '../dist/bike.js';
 import {steaming,pressure,shed} from '../dist/air.js';import {flocks,startle,steer as veer,pigeonGeometry} from '../dist/pigeons.js';import {mist,glow} from '../dist/haze.js';import {NEON,strokes,design,burning,hang} from '../dist/neon.js';import {THEMES,theme,lines,panel} from '../dist/rooms.js';
 import {pane as tankPane} from '../dist/aquarium.js';
+import {puff,tiny} from '../dist/upholstery.js';
+import {tongue} from '../dist/hearth.js';
+import {HOMES as LIVED,HOME_ITEMS,wallsOf,covers} from '../dist/homes.js';
 import {cabin,panels,SEAT} from '../dist/coach.js';import {panes,paneOf,wheels,wheelAt,lean,limp} from '../dist/bodywork.js';import {beside} from '../dist/ride.js';import {work} from '../dist/heist.js';import {sway} from '../dist/weapons.js';
 import {contact,closing,ease,lanePose,CRASH} from '../dist/physics.js';
 import {BLOCK,buildEmbassy,embassyLayout,embassySpawn} from '../dist/embassy.js';
@@ -493,4 +496,30 @@ test('there are no bars in the city, and aquariums in their place',()=>{
  assert.ok(!USES.bar&&!NEON.bar);for(const[k,u]of Object.entries(USES))assert.ok(!/\b(bar|pub|club|lounge)\b/i.test([u.label,...u.names].join(' ')),k);assert.equal(USES.aquarium.names.length,3);
  for(const k of['barcounter','bottles','dance'])assert.ok(!ITEMS[k],k);for(const k of['tank','tunnel','jellies','touchpool'])assert.ok(ITEMS[k][1]>1&&ITEMS[k][2]<3.9,k);
  assert.ok((tankPane('jelly')>>16)>200&&(tankPane('above')>>16)>100&&(tankPane('above')>>16)<200&&tankPane('reef')>>16===0);
+});
+
+test('cushions are round at the corners, full in the middle, and never leave their box',()=>{
+ for(const n of[3.2,5,14])for(const p of[[1,0,0],[1,1,0],[1,1,1],[.3,-1,.7]]){const q=puff(...p,n);assert.ok(q.at.every(v=>Math.abs(v)<=.5+1e-9));assert.ok(Math.abs(Math.hypot(...q.normal)-1)<1e-9)}
+ assert.equal(puff(0,1,0).at[1],.5);assert.ok(puff(1,1,1,5).at[0]<puff(1,1,1,14).at[0]);
+ const a=tiny(5),b=tiny(5);for(let i=0;i<9;i++){const v=a();assert.equal(v,b());assert.ok(v>=0&&v<1)}
+});
+test('flames stay in the grate and move slowly',()=>{
+ for(let t=0;t<40;t+=.37)for(let x=-1;x<=1;x+=.1){const h=tongue(x,t);assert.ok(h>=0&&h<1);assert.ok(Math.abs(tongue(x,t+1/30)-h)<.03)}
+ assert.equal(tongue(1,3),0);
+});
+test('furniture against an inner wall looks into its own room, and pictures keep off windows',()=>{
+ const walls=[{alongX:true,u:0,v:2,l:6},{alongX:true,u:0,v:2,l:6,head:true},{alongX:false,u:3,v:0,l:4}];
+ const south=wallsOf([-3,2.92,2.08,6],walls);assert.equal(south.length,1);assert.equal(south[0].k,0);assert.ok(south[0].at>2);
+ const north=wallsOf([-3,2.92,-2,1.92],walls);assert.deepEqual(north.map(g=>g.k).sort(),[2,3]);assert.equal(wallsOf([-3,3,8,12],walls).length,0);
+ const P=[{x:5,z:0,inside:{isX:true,ww:1.4}}];assert.ok(covers({x:4.8,z:.5,w:.1,d:1.6},P));assert.ok(!covers({x:4.8,z:1.9,w:.1,d:1.6},P));assert.ok(!covers({x:-4.8,z:0,w:.1,d:1.6},P));
+});
+test('homes add their things last, so that saved damage keeps its place',async()=>{
+ const {furnish,USES}=await import('../dist/purposes.js');const rand=s=>()=>{let t=s+=0x6D2B79F5;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
+ const names=new Set(Object.values(HOME_ITEMS).map(d=>d[0]));let fires=0,homes=0;
+ for(const use of Object.keys(USES))for(const f of[0,1]){if(!LIVED.has(f?USES[use].upper:USES[use].ground))continue;for(let s=1;s<6;s++){const parts=[],b={use,seed:s*977,x:0,z:0,w:14,d:18,n:3,liftX:5,liftZ:-3,doors:[{side:'s',x:0,z:9}],parts:[],style:'stone'};
+  const E={rand,part:(ch,name,x,y,z,w,h,d)=>{const p={name,x,y,z,w,h,d,entries:[]};parts.push(p);return p},shape:()=>({}),box:()=>({}),addLight(){},collider(){},slabAbove(){}};
+  furnish(E,{key:'k',lights:[],buildings:[b],parts},b,f,0,3.45,null);const first=parts.findIndex(p=>names.has(p.name));assert.ok(first>0);homes++;fires+=parts.some(p=>p.name==='Fireplace');
+  // Rugs and chairs of a home may follow, but nothing the floor plan itself puts down.
+  assert.ok(parts.slice(first).every(p=>names.has(p.name)||['Rug','Armchair'].includes(p.name)),use)}}
+ assert.ok(fires>homes*.4);
 });
