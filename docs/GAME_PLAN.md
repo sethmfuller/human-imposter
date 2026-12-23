@@ -42,6 +42,7 @@
 - Aquariums with a tunnel to walk through, reefs behind the glass, columns of jellyfish and a touch pool, where the bars used to be
 - Homes that look lived in: fireplaces that burn, kitchen islands, laid tables, family pictures, showers and coats by the door; soft sofas, chairs and beds everywhere
 - A museum worth a visit: sixteen oil paintings, a dinosaur, a complete human living room, and labels that explain it all wrong
+- Hospitals that work: an operating theatre, a body scanner, heart monitors, X-rays of people with feelers, and first aid for the player
 - Living water: rivers and pools with waves, reflections, foam along the banks and wakes behind the boats
 - Detailed people and buildings: every job has a tailored uniform with its gear, everybody else their own clothes, hats and glasses; carved cornices, window surrounds and doorways, and roofs with fans, ducts, skylights and dishes
 - Free roam mode: no suspicion, with flight

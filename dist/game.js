@@ -2,7 +2,7 @@ import * as THREE from './three.module.min.js';
 import {makeMaterials,tune,Atmosphere,Post,U} from './gfx.js';
 import {light,carLights,choose,MAX} from './nightlights.js';
 import {Skyline,VIEW,FAR as FARTHEST} from './skyline.js';
-import {loadScans} from './scans.js';import {Air,steaming} from './air.js';import {Pigeons} from './pigeons.js';import {Neon} from './neon.js';import {mist,glow} from './haze.js';import {fit,lookInside,coat} from './coach.js';import {WAKES} from './water.js';import {Probe} from './probe.js';import {masonry} from './masonry.js';import {upholstery} from './upholstery.js';import {museumGeometry,Labels} from './museum.js';import {sortCasters,limitShadow,prepare,samples} from './swift.js';
+import {loadScans} from './scans.js';import {Air,steaming} from './air.js';import {Pigeons} from './pigeons.js';import {Neon} from './neon.js';import {mist,glow} from './haze.js';import {fit,lookInside,coat} from './coach.js';import {WAKES} from './water.js';import {Probe} from './probe.js';import {masonry} from './masonry.js';import {upholstery} from './upholstery.js';import {museumGeometry,Labels} from './museum.js';import {clinicGeometry,FirstAid} from './clinic.js';import {sortCasters,limitShadow,prepare,samples} from './swift.js';
 import {Grass} from './grass.js';
 import {GLASS,gapAt} from './glass.js';
 import {VEHICLES,buildVehicle,foliage,pineLayer,pane,prism,pistolGeometry,machineGunGeometry,bazookaGeometry,rackBike} from './models.js';
@@ -68,7 +68,7 @@ const mats=makeMaterials(renderer,scans);
 mats.vtrim=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.35});mats.cglass=new THREE.MeshStandardMaterial({color:0x0c1114,roughness:.05,metalness:.2,envMapIntensity:1.3});mats.cglass.userData.probe=.9;lookInside(mats.cglass);coat(mats.carPaint);
 mats.vlight=mats.neon.clone();mats.vlight.onBeforeCompile=mats.neon.onBeforeCompile;mats.vlight.customProgramCacheKey=mats.neon.customProgramCacheKey;mats.vlight.vertexColors=true;mats.vlight.emissiveIntensity=.5;
 const geo={box:new THREE.BoxGeometry(1,1,1),cyl:new THREE.CylinderGeometry(.5,.5,1,16),cone:new THREE.ConeGeometry(.5,1,16),sphere:new THREE.IcosahedronGeometry(.5,1),ball:new THREE.SphereGeometry(.5,12,8),trunk:new THREE.CylinderGeometry(.34,.5,1,9),roof:new THREE.ConeGeometry(.707,1,4).rotateY(Math.PI/4),plane:new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),tile:new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),pane:pane(),prism:prism(),leaf:foliage(64,.45,77),leaflo:foliage(11,.86,31),pine:pineLayer(91)};
-Object.assign(geo,masonry(),upholstery(),museumGeometry());
+Object.assign(geo,masonry(),upholstery(),museumGeometry(),clinicGeometry());
 geo.door=geo.box; // Same box, but its own batch: moving doors then re-upload only a few matrices.
 for(const t in VEHICLES){const v=fit(t,buildVehicle(t),THREE);for(const k in v)geo['v_'+t+'_'+k]=v[k]}{const b=rackBike();geo.bike_paint=b.paint;geo.bike_trim=b.trim}geo.v_truck_open_trim=buildVehicle('truck',true).trim;
 // Guns on display in the weapons stores: the models the player holds, lying along x.
@@ -129,7 +129,7 @@ const paneId=e=>e.p.id+'~'+e.p.entries.filter(q=>GLASS.has(q.batch.mat)).indexOf
 function buildMeshes(ch,batches,group,shadows){
  const gone=removed.get(ch.key),cracked=new Set();
  for(const b of batches.values()){
-  const cast=shadows&&!['road','pave','marking','grass','water','glow','warm','cosy','ceiling','neon','screen','glass','window','lightpool','vlight','salon','emblem','lettering','hologlobe','aqua','hearth','art'].includes(b.mat),casters=cast?sortCasters(b,geo[b.geometry]):0;
+  const cast=shadows&&!['road','pave','marking','grass','water','glow','warm','cosy','ceiling','neon','screen','glass','window','lightpool','vlight','salon','emblem','lettering','hologlobe','aqua','hearth','art','film'].includes(b.mat),casters=cast?sortCasters(b,geo[b.geometry]):0;
   const mesh=new THREE.InstancedMesh(geo[b.geometry],mats[b.mat],b.entries.length);mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   for(const e of b.entries){if(gone&&e.p&&GLASS.has(b.mat)&&gone.has(paneId(e))){e.broken=true;e.p.broken=(e.p.broken||0)+1;cracked.add(e.p)}mesh.setMatrixAt(e.index,e.broken||e.off||e.p&&(!e.p.alive||e.p.occupied)?ZERO:e.matrix);mesh.setColorAt(e.index,e.color)}
   mesh.castShadow=cast;if(cast)limitShadow(mesh,casters);mesh.receiveShadow=true;if(b.mat==='glass')mesh.renderOrder=3;if(b.mat==='lightpool')mesh.renderOrder=2;mesh.computeBoundingSphere();if(b.geometry==='door')mesh.boundingSphere.radius+=2;group.add(mesh);b.mesh=mesh;
@@ -708,7 +708,7 @@ function interact(){
  if(who&&!findLift()){if(who.soldier||!cover.talk(who)){speak(life.talk(who));sound('voice')}return}
  if(rides.interact()||climb.interact()||bikes.interact()||hide.interact())return;
  const l=findLift();if(l){let b=l.b,f=l.f===b.n?0:l.f+1;let y=f===b.n?b.roof:b.floors[f];const slabs=b.parts.filter(p=>p.kind==='slab'&&Math.abs(p.y-(y-.12))<.3);if(slabs.length&&slabs.every(p=>!p.alive)){notify('This level has collapsed. Repair the structure first.');return}Object.assign(player,{x:l.x,z:l.z,y:y+.03,vy:0,grounded:true});fly=false;notify(f===b.n?'Rooftop · E returns to street':(f===0?'Ground floor':'Floor '+(f+1))+' · '+b.name);roomClock=0;roomsUpdate(0,true);return}
- let p=findCar();if(p){enterCar(p);return}if(labels.interact())return;notify('Approach a door, a person, a parked car, or a lift pad inside a building.')
+ let p=findCar();if(p){enterCar(p);return}if(firstAid.interact()||labels.interact())return;notify('Approach a door, a person, a parked car, or a lift pad inside a building.')
 }
 function selectTool(i){if(!weapons.arms.owns(i)){notify('Buy one at a weapons store first (W on the map)');return}keys.delete('Fire');if(started&&tool!==i&&[PISTOL,MACHINEGUN,BAZOOKA].includes(i))sound('load');tool=i;document.querySelectorAll('.tool').forEach(b=>b.classList.toggle('active',+b.dataset.tool===i));$('touchAct').textContent=['','Punch','Fire','Set charge','Repair','Hold to fire','Fire rocket'][i];if(started)notify(['','Fists · knock out anyone within reach','Pistol · unlimited ammunition','Charges · '+weapons.supply.left+' left · blow up any structure','Repair · restore nearby damage','Machine gun · '+weapons.arms.rounds+' rounds · hold to keep firing','Bazooka · '+weapons.arms.rockets+(weapons.arms.rockets===1?' rocket':' rockets')][i])}
 // Cars the player took from the forecourt are replaced while they are away, unless something stands in that place.
@@ -881,6 +881,7 @@ function hintUpdate(){
  else if(climb.near())hint.textContent=climb.hint();
  else if(!l&&hide.near())hint.textContent=hide.hint();
  else if(c)hint.textContent='E · Drive car';
+ else if(!l&&firstAid.near())hint.textContent=firstAid.hint();
  else if(!l&&labels.near())hint.textContent=labels.hint();
  else{hint.classList.remove('show');return}hint.classList.add('show')
 }
@@ -1009,7 +1010,7 @@ const E={groundAt,makeCarModel:(...a)=>makeCarModel(...a),prepare:o=>prepare(ren
 // Straight line of sight between two points. Colliders and shut wooden doors stop it; panes of glass have none of their own.
 const sightO=new THREE.Vector3(),sightD=new THREE.Vector3();
 function clearLine(ax,ay,az,bx,by,bz){sightO.set(ax,ay,az);sightD.set(bx-ax,by-ay,bz-az);const l=sightD.length();if(l<.4)return true;if(!seeThrough(ax,ay,az,bx,by,bz))return false;sightD.divideScalar(l);for(const ch of localChunks((ax+bx)/2,(az+bz)/2)){for(const c of ch.colliders)if(activePart(c.p)&&!(c.door&&!doorShut(c.door))){const t=rayAABB(c,sightO,sightD,l-.25);if(t!==null&&t>.12)return false}for(const o of ch.doors)if(o.house&&o.t<.25&&activePart(o.p)&&rayAABB(o.p.bounds,sightO,sightD,l-.25)!==null)return false}return true}
-const bodywork=E.bodywork=new Bodywork(E),physics=E.physics=new Physics(E),rides=E.rides=new Rides(E),hide=E.hide=new Hide(E),jobs=E.jobs=new Jobs(E),labels=E.labels=new Labels(E),climb=E.climb=new Climb(E),bikes=E.bikes=new Bikes(E),driving=E.driving=new Driving(E),estate=new Estate(E),life=new Life(E),valley=E.valley=new Valley(E),clock=new Clock(E),address=E.address=new Address(E,life);
+const bodywork=E.bodywork=new Bodywork(E),physics=E.physics=new Physics(E),rides=E.rides=new Rides(E),hide=E.hide=new Hide(E),jobs=E.jobs=new Jobs(E),labels=E.labels=new Labels(E),firstAid=E.firstAid=new FirstAid(E),climb=E.climb=new Climb(E),bikes=E.bikes=new Bikes(E),driving=E.driving=new Driving(E),estate=new Estate(E),life=new Life(E),valley=E.valley=new Valley(E),clock=new Clock(E),address=E.address=new Address(E,life);
 E.segmentsOf=segmentsOf;const neon=E.neon=new Neon(scene,E),pigeons=E.pigeons=new Pigeons(scene,E);
 const photos=new Photos({camera,vector:new THREE.Vector3(),people:()=>life.people,clear:clearLine,describe:p=>life.describe(p),sound,when:()=>clockText(),recorded:l=>{for(const k of l)cover.noted(k)}});
 const cover=new Infiltration({phase:()=>war?.phase||'quiet',accuse:p=>E.reign.accuse(p),front:()=>{if(!war||war.phase==='quiet')return null;if(war.phase==='war'){const n=war.taken.length;return{value:100,level:4,label:'You are at war',why:war.reserve+' in reserve',title:'The invasion',goal:'Take all five places · '+n+'/'+FRONTS.length,bar:n/FRONTS.length}}const R=E.reign.rule;return{value:R.unrest,level:R.unrest<15?0:R.unrest<35?1:R.unrest<60?2:R.unrest<80?3:4,label:R.label,why:'Unrest in the city',title:battle.threat?'They want General Vorn':E.reign.rising?'A rising':'Govern the city',goal:battle.threat?'Defend the Guest House':E.reign.rising?'Stop the resistance · '+E.reign.rising.L.length+' left':E.reign.wait>0?'Keep the peace. The next decree is being typed':'A decree waits on the mayor’s desk',bar:1-R.unrest/100}},photos:J=>photos.pages(J),player,home:plaza,hall:{x:HALL.ix*CELL,z:HALL.iz*CELL,near:()=>!!chunks.get(HALL.key)?.detail},notify,speak,hideSpeech,sound,isOpen:u=>isOpen(u,hour),people:()=>squad.members.length?life.people.filter(p=>!p.soldier):life.people,basement:()=>!!basement.used,prisoners:()=>capture.army.held.filter(q=>basement.used||capture.army.found.includes(TEAMS[q.team].id)).map(q=>q.name),lesson:()=>({squad:squad.up.length>0,wounded:capture.wounded.length>0,teams:squad.teams.length,commanding:command.on,ship:flight.near(),flying:flight.on,giant:giant.here&&!giant.on&&!giant.log.own,aboard:!!giant.on,war:war.phase==='war',won:war.phase==='won',taken:war.taken.length,attacked:battle.on&&!!battle.threat,guarded:Object.keys(war.guard).length,signed:reign.rule.done}),protected:()=>onGrounds(player.x,player.z,CELL),describe:p=>life.describe(p),land(){fly=false},

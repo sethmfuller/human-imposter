@@ -89,10 +89,10 @@ export function canvas(I,x,y,z,w,h,k,s=1,wood=null){
 }
 
 // ---------- Hanging the exhibition ----------
+// Looks for room for one piece, from the places that suit it best (nearest to `near`), turned as in ks. free(u, v) can rule out places.
+export const placer=({hw,hd,put,q,free=()=>true})=>(kind,o,ks=[0,1],near=[0,0])=>{const c=[],room=[-hw,hw,-hd,hd];for(let u=-hw+1;u<=hw-1;u+=.7)for(let v=-hd+1;v<=hd-1;v+=.7)c.push([Math.hypot(u-near[0],v-near[1])+q()*.6,u,v]);c.sort((a,b)=>a[0]-b[0]);for(const k of ks)for(const[,u,v]of c){if(!free(u,v))continue;const p=put(kind,u,v,k,{...o,room,r:q});if(p)return p}return null};
 export function curate(E,ch,b,{f,y,h,hw,hd,lv,put}){
- const q=tiny(b.seed+f*577+3),all=[-hw,hw,-hd,hd];
- // Looks for room for one piece, from the places that suit it best.
- const place=(kind,o,ks=[0,1],near=[0,0])=>{const c=[];for(let u=-hw+1;u<=hw-1;u+=.7)for(let v=-hd+1;v<=hd-1;v+=.7)c.push([Math.hypot(u-near[0],v-near[1])+q()*.6,u,v]);c.sort((a,b)=>a[0]-b[0]);for(const k of ks)for(const[,u,v]of c){const p=put(kind,u,v,k,{...o,room:all,r:q});if(p)return p}return null};
+ const q=tiny(b.seed+f*577+3),place=placer({hw,hd,put,q});
  const big=f===0?['rex','orrery']:[['orrery','diorama'],['diorama','orrery']][f%2],hall=[hw*.2,-hd*.45];let has=null;
  for(const kind of big)if(!has&&(has=place(kind,{},[0,1],hall))){E.addLight(ch,has.x,y+h-.9,has.z,b,0xfff0d8)}
  let no=(b.seed+f*5)%RELICS.length|0,art=(b.seed+f*7)%PICTURES.length;
