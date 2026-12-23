@@ -392,3 +392,12 @@ test('in the tube, down is always the nearest street, and places survive being m
  for(const n of[-5,1,6]){const[a,b]=stepOver(4,30,n),[c,e]=stepOver(a,b,-n);assert.ok(Math.hypot(c-4,e-30)<1e-9)}
  for(let a=-3;a<3.1;a+=.37){const q=putAt(a,60),p=polar(q.row,q.u,q.y);assert.ok(Math.abs(p.a-a)<1e-9&&Math.abs(p.r-60)<1e-9&&q.row>=-6&&q.row<=5)}
  assert.ok(nightly(23)&&nightly(1)&&!nightly(12));assert.deepEqual(folds('x'),{own:false,seen:false})});
+
+import {foothold,Strider,allowed as mayTread,visiting,record as giants,SPEED as PACE,S as GIANT,HOMES as SOLES} from '../dist/giant.js';
+test('Upper Management only treads on streets, and always keeps three feet on the ground',()=>{
+ const street=(x,z)=>[x,z].some(v=>Math.abs(((v-27)%54+54)%54)<1e-6||Math.abs(((v-27)%54+54)%54-54)<1e-6);for(const[x,z]of[[0,0],[13,-40],[-300,77]])assert.ok(street(...foothold(x,z)));
+ for(const sp of[PACE.visit,PACE.run]){const w=new Strider(),b={x:0,z:0,yaw:.4},v={x:Math.sin(.4)*sp,z:Math.cos(.4)*sp,w:0};w.plant(b,()=>0);let steps=0,worst=0;for(let t=0;t<60;t+=.05){b.x+=v.x*.05;b.z+=v.z*.05;steps+=w.update(.05,b,v,()=>0).length;assert.ok(w.standing>=3);w.feet.forEach((f,i)=>{if(f.k>=1){assert.ok(street(f.x,f.z));const h=w.home(i,b);worst=Math.max(worst,Math.hypot(f.x-h[0],f.z-h[1]))}})}assert.ok(steps>30);assert.ok(worst<75,'legs are long enough: '+worst)}
+ assert.equal(SOLES.length,6);assert.ok(GIANT>100)});
+test('Upper Management stamps where told, stays off the embassy hill and keeps office hours',()=>{
+ const w=new Strider(),b={x:0,z:0,yaw:0},v={x:0,z:0,w:0};w.plant(b,()=>0);w.stamp={x:10,z:44};let hit=null;for(let i=0;i<60&&hit===null;i++)for(const n of w.update(.05,b,v,()=>0))if(w.feet[n].slam)hit=w.feet[n];assert.deepEqual([hit.x,hit.z,hit.y],[10,44,0]);
+ assert.ok(!mayTread(0,7*54)&&mayTread(0,0)&&mayTread(400,378));assert.ok(visiting(15)&&!visiting(18)&&!visiting(12));assert.deepEqual(giants(null),{own:false,stamps:0})});

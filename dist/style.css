@@ -114,3 +114,5 @@ body.driving .job{left:14px;transform:none;bottom:96px;width:min(300px,70vw)}
 body.flying .flight-hud{display:block}body.flying :is(#reticle,#hotbar,#targetHint,.bottom-left,.bottom-right,.left-stats,.story-hud,#commandBtn,#squad,#health,.vehicle-hud){display:none!important}body.flying #touchMimic{display:block!important}
 body.flying .missile{display:block}@media(pointer:coarse){body.flying .map-wrap{display:none}}@media(pointer:coarse) and (max-height:500px){body.flying .touch-actions{bottom:20px}}
 body.flying .speech{bottom:auto;top:150px;max-width:440px}
+/* On Upper Management: only the picture, and what is said. */
+body.giant :is(#hotbar,#targetHint,.bottom-left,.left-stats,#commandBtn,.vehicle-hud){display:none!important}body.giant #touchMimic{display:block!important}

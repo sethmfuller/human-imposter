@@ -60,6 +60,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/flight.js`: the player's ship. `fly()`, `lead()`, `chase()`, `blur()` and `record()` (pure) and `Flight` (boarding, camera, cannon, missiles, tractor beam, fighters, sea of clouds, display).
 - `dist/mothership.js`: what hangs above the clouds. `GATES`, `bend()`, `hits()`, `confine()`, `bump()` and `fire()` (pure) and `Mothership` (emitters, hatch, tunnel, reactor, escape).
 - `dist/fold.js`: the city folded into a tube at night. `bent()`, `refold()`, `polar()`, `place()` (pure), `bendShaders()` (every material follows) and `Fold` (the evening, crossing over, the golden birds).
+- `dist/giant.js`: Upper Management, a Bob of 110 metres. `foothold()`, `Strider`, `allowed()`, `visiting()` (pure), `Colossus` (his body), `Horizon` (the city beyond the loaded blocks) and `Giant` (visits, climbing, riding, stamping).
 - `dist/prison.js`: the prison on block -5,0, hand-made and the same in every world: outer wall, cells, reception, guard room. `CELLS`, `berth()`, `inYard()` and `forbidden()` are pure.
 - `dist/scenery.js`: what the hill looks like: `Estate` (land, driveway, water, rocks, mist) and `buildGrounds()` (outer wall, gate, trees, lamps).
 - `dist/forms.js`: curved shapes for both (shells, discs, the great tree, the ship, pinnacles).
@@ -213,6 +214,14 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `fold.state` is `off`, `load`, `close`, `on` or `open`. While it is on, `desiredChunks()` takes `fold.rows()`: always the same twelve rows, `home` in the middle.
 - Whatever takes the player elsewhere calls `fold.drop()`. It never starts near the embassy, indoors, in a chase or during the invasion (`refuse()`).
 - It comes by itself between 22:00 and 3:00 until the birds are caught; then only with O. Saved under `human-imposter-fold-v1`.
+
+### Upper Management
+- `Colossus` is a `Hexapod` with Bob's model, `S` metres to one unit. It is not in `life.people`, has no collision and cannot be hurt. `stand()` places all bones from `giant.b`.
+- `Strider` plants the feet only in the middle of streets (`foothold()`), one group of three at a time. A stamp waits until all feet stand.
+- `giant.on` is `climb`, `ride` or `slide`. Then `move()` and `updateCamera()` only call `Giant`, and the player's position is the place on his body (`way()`, `along()`), so streaming follows. Whatever takes the player elsewhere calls `giant.drop()`.
+- Ordinary steps crush traffic and knock people out, but never damage parts. Only a stamp does, through `detonate()` and `wreck()`.
+- While the player is high up, `air()` thins the haze and shows `Horizon`: tiles and boxes from `layoutAt()`, wherever no block is loaded.
+- He comes between 15:00 and 18:00, never on the embassy's estate (`allowed()`) and not into the folded city. After the first ride H calls him. Saved under `human-imposter-giant-v1`.
 
 ### City Hall and the mayor
 - `makeLayout()` returns `hallLayout()` for block 0,1 (`civic: true`), and `createChunk()` calls `buildHall()`. Part IDs are `0,1:hall/<name>#n`, by the same rules as in the embassy: add and reorder entries, never rename them.
