@@ -426,3 +426,8 @@ test('a sheet of water faces the sky, however its lines run, and knows how deep 
  // The river: deep in the middle, dry at both edges, so that its own shoreline never shows.
  const V=valleyOf(-3),s=sheet([10,12],[-16,0,16],LEVEL,(x,d)=>[x,V.z+riverV(along(V,x))+d],(x,z)=>LEVEL-bedAt(V,x,z-V.z));
  assert.ok(s.D[1]>1);for(const i of[0,2,3,5])assert.ok(s.D[i]<0,'edge '+s.D[i]);assert.ok(s.F.every(f=>f===0))});
+
+import {across as onStreet,ROAD as WEAR,LANE as RUT,PITCH} from '../dist/wear.js';
+test('wear knows where the streets are',()=>{
+ for(const n of[-3,0,2]){assert.equal(onStreet(n*PITCH,n*PITCH),null,'the middle of a block');assert.deepEqual(onStreet(n*PITCH+27,n*PITCH),{a:0,way:'z'});assert.deepEqual(onStreet(n*PITCH,n*PITCH+27+RUT),{a:onStreet(0,27+RUT).a,way:'x'});assert.ok(onStreet(n*PITCH+27,n*PITCH-27).crossing)}
+ assert.ok(Math.abs(onStreet(0,27+RUT).a-RUT)<1e-9);assert.equal(onStreet(27+6.2,0),null);assert.ok(WEAR.includes(RUT.toFixed(2)))});

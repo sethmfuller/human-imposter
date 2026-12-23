@@ -1,5 +1,6 @@
 // Rendering layer: procedural PBR surfaces, windows with rooms behind them, sky/day cycle, reflections and post-processing.
 import {waterMaterial} from './water.js';
+import {ROAD,PAVE,worn} from './wear.js';
 import {bendShaders,bendOwn} from './fold.js';
 import {NightLights} from './nightlights.js';
 import * as THREE from './three.module.min.js';
@@ -247,22 +248,24 @@ function outer(base,tile,stains,{cells=null,relief=1,flat=false,rough=.88,metal=
 }
 // Streets and pavements in the rain: puddles lie where the ground is a little lower, and mirror more than the wet stone between them.
 // How much a spot mirrors goes into the alpha of the picture as a negative number, where Post.render() finds it. Opaque surfaces do not use alpha otherwise.
-function soaked(m,stains,puddles){
+// wear: 'road' or 'pave', what the years have done to it.
+function soaked(m,stains,puddles,wear){
  const was=m.onBeforeCompile;m.onBeforeCompile=s=>{was(s);s.uniforms.uStain={value:stains};s.uniforms.uWet=U.wet;
   s.vertexShader='varying vec4 vSoak;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
  vSoak=vec4(0.);
  #ifdef USE_INSTANCING
  vSoak=vec4((instanceMatrix*vec4(position,1.)).xyz,step(.5,normal.y));vSoak.w*=step(-.5,vSoak.y);
  #endif`);
-  s.fragmentShader='varying vec4 vSoak;uniform sampler2D uStain;uniform float uWet;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+  s.fragmentShader='varying vec4 vSoak;uniform sampler2D uStain;uniform float uWet;\n'+(wear==='road'?ROAD:PAVE)+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+  float worn=0.;if(vSoak.w>.5)worn=${wear}Wear(vSoak.xz,diffuseColor.rgb,uStain);
   float wetS=uWet*vSoak.w,pool=0.;if(wetS>.001){float low=texture2D(uStain,vSoak.xz/37.).r*.55+texture2D(uStain,vSoak.zx/11.+.3).g*.45;pool=smoothstep(${puddles},${puddles}+.07,low+(wetS-1.)*.16)*wetS;diffuseColor.rgb*=1.-pool*.45;}`)
-  .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.06,pool);')
+  .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(max(.2,roughnessFactor-worn),.06,pool);')
   .replace('#include <normal_fragment_maps>','vec3 flatN=normal;\n#include <normal_fragment_maps>\nnormal=normalize(mix(normal,flatN,max(pool,wetS*.45)));')
   .replace('#include <opaque_fragment>','#include <opaque_fragment>\nif(wetS>.001)gl_FragColor.a=-4.*wetS*mix(.55,1.,pool);')};
  m.customProgramCacheKey=()=>'soaked'+puddles+m.userData.tile
 }
 function outdoors(m,renderer,scans){
- const t=m.stains=stainTexture();m.road.userData.tile=scans.road?.tile??6;m.pave.userData.tile=scans.pave?.tile??3;soaked(m.road,t,'.52');soaked(m.pave,t,'.56');
+ const t=m.stains=stainTexture();m.road.userData.tile=scans.road?.tile??6;m.pave.userData.tile=scans.pave?.tile??3;soaked(m.road,t,'.52','road');soaked(m.pave,t,'.56','pave');m.marking=worn(new THREE.MeshStandardMaterial({roughness:.7}),t);
  // Dressed stone in courses of 40 cm.
  const T=(n,t)=>scans[n]?.tile??t,scan=n=>scans[n]&&scanned(new THREE.MeshStandardMaterial(),scans[n]);
  const block=scan('block')||surface(renderer,512,1.7,(c,h,n)=>{noise(c,n,[222,216,204],8);noise(h,n,[160,160,160],14);blotch(c,n,60,8,60,['rgba(120,108,90,.10)','rgba(255,252,244,.14)']);for(let i=0;i<300;i++){const x=R()*n,y=R()*n;h.fillStyle='rgba(30,30,30,.4)';h.fillRect(x,y,rr(1,4),rr(.6,1.6))}const s=n/4;for(let j=0;j<4;j++)for(const[g,st,w]of[[c,'rgba(74,68,58,.62)',3],[h,'#242424',6]]){g.fillStyle=st;g.fillRect(0,j*s,n,w);for(let i=0;i<2;i++)g.fillRect(i*n/2+(j%2)*n/4,j*s,w,s)}});

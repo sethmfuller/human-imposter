@@ -129,7 +129,7 @@ const paneId=e=>e.p.id+'~'+e.p.entries.filter(q=>GLASS.has(q.batch.mat)).indexOf
 function buildMeshes(ch,batches,group,shadows){
  const gone=removed.get(ch.key),cracked=new Set();
  for(const b of batches.values()){
-  const cast=shadows&&!['road','pave','grass','water','glow','warm','cosy','ceiling','neon','screen','glass','window','lightpool','vlight','salon','emblem','lettering','hologlobe'].includes(b.mat),casters=cast?sortCasters(b,geo[b.geometry]):0;
+  const cast=shadows&&!['road','pave','marking','grass','water','glow','warm','cosy','ceiling','neon','screen','glass','window','lightpool','vlight','salon','emblem','lettering','hologlobe'].includes(b.mat),casters=cast?sortCasters(b,geo[b.geometry]):0;
   const mesh=new THREE.InstancedMesh(geo[b.geometry],mats[b.mat],b.entries.length);mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   for(const e of b.entries){if(gone&&e.p&&GLASS.has(b.mat)&&gone.has(paneId(e))){e.broken=true;e.p.broken=(e.p.broken||0)+1;cracked.add(e.p)}mesh.setMatrixAt(e.index,e.broken||e.off||e.p&&(!e.p.alive||e.p.occupied)?ZERO:e.matrix);mesh.setColorAt(e.index,e.color)}
   mesh.castShadow=cast;if(cast)limitShadow(mesh,casters);mesh.receiveShadow=true;if(b.mat==='glass')mesh.renderOrder=3;if(b.mat==='lightpool')mesh.renderOrder=2;mesh.computeBoundingSphere();if(b.geometry==='door')mesh.boundingSphere.radius+=2;group.add(mesh);b.mesh=mesh;
@@ -143,8 +143,8 @@ function wallRoad(ch,l){
  const D=HALF-LOT/2,W=HALF-9;for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){if(inEstate(l.ix+a,l.iz+b))continue;// Pavements and kerbs stop at the corner, where the other street crosses.
   const end=s=>inEstate(l.ix+(a?0:s),l.iz+(a?s:0))?HALF:HALF-D,t0=-end(-1),t1=end(1),strip=(from,to,y,h,c,m,u=-HALF,v=HALF)=>{const mid=(from+to)/2,k=(u+v)/2;box(ch,l.x+(a?a*mid:k),y,l.z+(b?b*mid:k),a?to-from:v-u,h,b?to-from:v-u,c,null,m)};
   strip(W-.6,HALF,-.012,.02,0x74767a,'road');strip(W-.6,HALF-D,.075,.15,0xbdb8ae,'pave',t0,t1);strip(HALF-D-.19,HALF-D,.155,.16,0xe7d6bf,'concrete',t0,t1);ch.floors.push({...aabb(l.x+(a?a*(W+HALF-D)/2:(t0+t1)/2),.075,l.z+(b?b*(W+HALF-D)/2:(t0+t1)/2),a?HALF-D-W+.6:t1-t0,.15,b?HALF-D-W+.6:t1-t0),p:null});
-  for(let t=-17;t<=17;t+=7)box(ch,l.x+(a?a*HALF:t),.012,l.z+(b?b*HALF:t),a?.13:3.8,.014,a?3.8:.13,0xe9bb71,null,'plain');
-  for(let t=-22.5;t<=22.5;t+=4.5)box(ch,l.x+(a?a*(HALF-4.65):t),.019,l.z+(b?b*(HALF-4.65):t),a?.10:3.8,.013,a?3.8:.10,0xcdd3c5,null,'plain')
+  for(let t=-17;t<=17;t+=7)box(ch,l.x+(a?a*HALF:t),.012,l.z+(b?b*HALF:t),a?.13:3.8,.014,a?3.8:.13,0xe9bb71,null,'marking');
+  for(let t=-22.5;t<=22.5;t+=4.5)box(ch,l.x+(a?a*(HALF-4.65):t),.019,l.z+(b?b*(HALF-4.65):t),a?.10:3.8,.013,a?3.8:.10,0xcdd3c5,null,'marking')
  }
 }
 function road(ch,l){
@@ -158,12 +158,12 @@ function road(ch,l){
  for(const s of [-1,1]){
   box(ch,x+s*(LOT/2-.10),.155,z,.19,.16,LOT,0xe7d6bf,null,'concrete');box(ch,x,.156,z+s*(LOT/2-.10),LOT,.16,.19,0xe7d6bf,null,'concrete');
   // road lanes and faded dashed yellow centerline
-  for(let t=-17;t<=17;t+=7){box(ch,x+s*HALF,.012,z+t,.13,.014,3.8,0xe9bb71,null,'plain');box(ch,x+t,.014,z+s*HALF,3.8,.015,.13,0xe9bb71,null,'plain')}
-  for(let t=-18;t<=18;t+=4.5){box(ch,x+s*(HALF-4.65),.019,z+t,.10,.013,3.8,0xcdd3c5,null,'plain');box(ch,x+t,.020,z+s*(HALF-4.65),3.8,.013,.10,0xcdd3c5,null,'plain')}
+  for(let t=-17;t<=17;t+=7){box(ch,x+s*HALF,.012,z+t,.13,.014,3.8,0xe9bb71,null,'marking');box(ch,x+t,.014,z+s*HALF,3.8,.015,.13,0xe9bb71,null,'marking')}
+  for(let t=-18;t<=18;t+=4.5){box(ch,x+s*(HALF-4.65),.019,z+t,.10,.013,3.8,0xcdd3c5,null,'marking');box(ch,x+t,.020,z+s*(HALF-4.65),3.8,.013,.10,0xcdd3c5,null,'marking')}
  }
  // zebra crossings span each block's half of the intersection, with ramps at curb.
  for(let sx of [-1,1])for(let sz of [-1,1]){
-  for(let k=0;k<4;k++){box(ch,x+sx*(HALF-1.1-k*1.25),.022,z+sz*(HALF-7.6),.66,.014,3.0,0xe8dfca,null,'plain');box(ch,x+sx*(HALF-7.6),.023,z+sz*(HALF-1.1-k*1.25),3.0,.014,.66,0xe8dfca,null,'plain')}
+  for(let k=0;k<4;k++){box(ch,x+sx*(HALF-1.1-k*1.25),.022,z+sz*(HALF-7.6),.66,.014,3.0,0xe8dfca,null,'marking');box(ch,x+sx*(HALF-7.6),.023,z+sz*(HALF-1.1-k*1.25),3.0,.014,.66,0xe8dfca,null,'marking')}
   if(dc){box(ch,x+sx*19.8,.15,z+sz*18.5,1.4,.05,1.7,0xc7a85a,null,'concrete')}
  }
  if(dc){for(let i=0;i<4;i++){let px=x+pick(r,[-23,23]),pz=z+range(r,-16,16);shape(ch,px,.024,pz,.88,.045,.88,0x525c5d,'cyl','metal');shape(ch,px,.049,pz,.70,.013,.70,0x747c76,'cyl','metal');for(let j=0;j<3;j++)box(ch,px+(j-1)*.19,.059,pz,.06,.013,.47,0x465251,null,'metal')}}
@@ -974,7 +974,7 @@ function animate(now){
  if(quality==='high'&&frame%2===0)renderer.shadowMap.needsUpdate=true;
  atmosphere.sky.position.copy(camera.position);shield.update(paused?0:real,camera.position,U.night.value,deep<.5&&indoors<.5&&!flight.high);grass.update(chunks,camera.position.x,camera.position.z,camera.rotation.y,quality==='low'||deep>.5?0:quality==='high'?1:spare?.4:0);
  if(quality!=='low'&&(spare>1||!probe.env||quality==='high'))probe.update(dt,camera.position,[grass.mesh,...camera.children,vehicle?.model].filter(Boolean));
- flight.air(paused?0:real,atmosphere.mat);giant.air(atmosphere.mat);skylineUpdate();if(flight.on)flight.draw();U.time.value=(now/1000)%3600;mats.water.normalMap.offset.set((now/9000)%1,(now/13000)%1);fold.apply();post.render(scene,camera,exposure,now/1000,{wet:fold.on?0:wetness,rain:raining,water:(spare>0||quality==='high')&&!fold.on&&deep<.5&&!indoors&&(upHill>0||!!valley.near()),sun:atmosphere.mat.uniforms.sunDir.value,light:atmosphere.mat.uniforms.sunCol.value,shafts:raining||deep>.05||fold.on?0:1-U.night.value,lights:cityLights(real),lit:THREE.MathUtils.smoothstep(U.night.value,.12,.75)*(1-indoors*.7),rush:flight.on?(flight.burn&&!weapons.calm?.7:0):driving.rush});fold.undo();photos.drawn(renderer.domElement);frame++
+ flight.air(paused?0:real,atmosphere.mat);giant.air(atmosphere.mat);skylineUpdate();if(flight.on)flight.draw();U.time.value=(now/1000)%3600;mats.water.normalMap.offset.set((now/9000)%1,(now/13000)%1);fold.apply();post.render(scene,camera,exposure,now/1000,{wet:fold.on?0:wetness,rain:raining,water:(spare>0||quality==='high')&&!fold.on&&deep<.5&&indoors<.5&&(upHill>0||!!valley.near()),sun:atmosphere.mat.uniforms.sunDir.value,light:atmosphere.mat.uniforms.sunCol.value,shafts:raining||deep>.05||fold.on?0:1-U.night.value,lights:cityLights(real),lit:THREE.MathUtils.smoothstep(U.night.value,.12,.75)*(1-indoors*.7),rush:flight.on?(flight.burn&&!weapons.calm?.7:0):driving.rush});fold.undo();photos.drawn(renderer.domElement);frame++
 }
 // Everything the feature modules need from the engine.
 const E={groundAt,prepare:o=>prepare(renderer,o,camera,scene,lampPool),covered:v=>inTunnel(v.x,v.y,v.z)>.3,releaseParked:()=>releaseParked(),claim:(p,yes)=>claim(p,yes),planter,bench,floorAt:(...a)=>floorAt(...a),nearness:(x,z)=>nearness(x,z),jolt(k){if(!weapons.calm)weapons.shake=Math.max(weapons.shake,k)},

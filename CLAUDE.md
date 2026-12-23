@@ -9,6 +9,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/game.js`: the core (world generation, chunk streaming, collision, controls, player driving, lifts, destruction/repair, clock and weather, UI wiring, animation loop). Lines are dense and long, so find code with `grep -n "function name(" dist/game.js` instead of paging through it.
 - `dist/gfx.js`: procedural materials, `Atmosphere` (sun, sky and environment by hour) and `Post` (ambient occlusion, bloom, tone mapping; quality `auto`/`low`/`high`).
 - `dist/nightlights.js`: the city after dark. `light()`, `choose()` and `carLights()` (pure: what shines, and which lights are drawn) and `NightLights` (lights the finished picture from its depth).
+- `dist/wear.js`: what years of traffic do to streets. `across()` (pure: where on a street a place is), `ROAD` and `PAVE` (GLSL for asphalt and pavement) and `worn()` (chipped paint).
 - `dist/water.js`: rivers and pools. `sheet()` (pure: a grid that knows how deep the water is), `sheetGeometry()`, `waterMaterial()` and `WAKES` (where the boats are).
 - `dist/skyline.js`: the city beyond the loaded blocks. `boxes()` and `ring()` (pure) and `Skyline`.
 - `dist/scans.js`: photographed surfaces, loaded before the city is built. `SURFACES` (names, and the metres one picture covers), `files()` (pure) and `loadScans()`. The pictures in `dist/assets/surfaces/` are made by `tools/pack_surfaces.py` from Poly Haven's (CC0).
@@ -353,11 +354,17 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `soaked()` in `gfx.js` puts puddles on `road` and `pave` and writes how much a spot mirrors into the picture's alpha, as a negative number. `Post` follows rays from there (`mirror`). Other opaque materials must leave alpha alone.
 - `Post.render()` also draws sun shafts (`shafts`) and speed blur (`rush`). All three are off on Low quality.
 
+### Worn streets
+- `soaked()` calls `roadWear()` and `paveWear()` for whatever lies flat and uses `road` or `pave`. They draw from the place in the city alone, so wear is the same in every world, is not a part and is never saved.
+- They know the street grid by its numbers (`PITCH`, `SIDE`, `LANE`): change them with `CELL`, `STREET` and the lanes in `road()`. The winding road in the valleys has its own material and stays clean.
+- Look up textures before the first `if`, and widen thin lines by `px`, or they shimmer in the distance.
+- Paint on the street uses the material `marking`, not `plain`: `worn()` lets it chip, with soft edges through the picture's samples (`alphaToCoverage`).
+
 ### Water
 - `mats.river`, `mats.creek` and `mats.lagoon` come from `waterMaterial()`; fountains still use the plain `mats.water`. Their meshes need `aDepth` (metres of water, below zero under land) and `aFroth`, which `sheetGeometry()` makes from the height of the land. Let the sheet reach under the bank, so that the land draws the shoreline.
 - The three share one shader, compiled at the start because the hill's water is in the scene from the beginning. Give a new one the same function, or the first look at it stutters.
 - Water writes alpha below -6 and `Post`'s mirror follows rays from it as from puddles (`sea`); the sky comes from `Probe`. How strongly it mirrors from above stands in `water.js` and in the mirror: change both.
-- `fx.water` turns the mirror on while a river or the hill is near, also when it is dry.
+- `fx.water` turns the mirror on while a river or the hill is near, also when it is dry. `indoors` eases towards 0 and may stop just short of it, so compare it with .5, never with `!indoors`.
 
 ### The city after dark
 - Lamps, headlights, tail lights, sirens, signals and shop signs are not Three.js lights. `cityLights()` in `game.js` lists them each frame, `choose()` keeps the nearest `MAX`, and `NightLights` draws a rectangle for each over the finished picture, at half its size: once for what falls on things (`tL`, which multiplies the picture, so things keep their colours) and once for the glow in the air (`tH`).
