@@ -34,6 +34,7 @@
 - Weather that changes by itself: showers and thunderstorms with splashes, drops lit by street lamps, lightning and thunder; roofs and awnings keep you dry
 - Cars worth a close look: seats, steering wheel and drivers behind the glass, seams, metal flakes and road dirt on the paint, and lamps set into the body
 - Moving air: steam from the manholes that catches the street lamps, and leaves that drift down and gather under the trees
+- Pigeons that peck about in parks and on corners, clatter off when somebody runs at them, circle and land again
 - Streets with a past: wheel tracks, patches, tarred cracks, oil, skid marks, dirty gutters and chipped paint
 - Living water: rivers and pools with waves, reflections, foam along the banks and wakes behind the boats
 - Detailed people and buildings: every job has a tailored uniform with its gear, everybody else their own clothes, hats and glasses; carved cornices, window surrounds and doorways, and roofs with fans, ducts, skylights and dishes

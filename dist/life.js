@@ -165,7 +165,7 @@ export class Life{
   if(this.t>p.until){this.E.puff(p.x,p.y+.3,p.z,.8,4);this.remove(p)}
  }
  near(p){return this.hash.get(Math.floor(p.x/3)+','+Math.floor(p.z/3))||[]}
- scare(x,z,r){this.E.address?.fright(x,z,r);for(const p of this.people){if(p.bike&&Math.hypot(p.x-x,p.z-z)<r)p.bike.hurry=6;if(p.bike||p.still||p.soldier||p.act==='sleep'||p.warden&&!p.guard||p.state==='down'||Math.hypot(p.x-x,p.z-z)>r)continue;if(p.guard||p.mayor){if(p.state==='act')p.yaw=Math.atan2(x-p.x,z-p.z);continue}this.flee(p,x,z)}}
+ scare(x,z,r){this.E.pigeons?.scare(x,z,r);this.E.address?.fright(x,z,r);for(const p of this.people){if(p.bike&&Math.hypot(p.x-x,p.z-z)<r)p.bike.hurry=6;if(p.bike||p.still||p.soldier||p.act==='sleep'||p.warden&&!p.guard||p.state==='down'||Math.hypot(p.x-x,p.z-z)>r)continue;if(p.guard||p.mayor){if(p.state==='act')p.yaw=Math.atan2(x-p.x,z-p.z);continue}this.flee(p,x,z)}}
  // Runs for the far end of the block, away from x, z.
  flee(p,x,z){if(p.spot){p.spot.used=null;p.spot=null}if(p.next){p.next.spot.used=null;p.next=null}if(p.state==='crossing')return;p.cross=null;p.fear=rnd(4,7);const n=this.navOf(p);let b=null,bd=0;for(let i=0;i<9;i++){const a=n.x0+Math.random()*n.W*n.c,c=n.z0+Math.random()*n.H*n.c;if(!isFree(n,a,c))continue;const d=Math.hypot(a-x,c-z);if(d>bd){bd=d;b=[a,c]}}if(b){this.go(p,b[0],b[1],'think');if(p.room&&p.room.f===0)p.room=null}}
  dirty(ch){ch.nav=null;for(const r of ch.sub)r.nav=null}

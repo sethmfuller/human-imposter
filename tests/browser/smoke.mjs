@@ -38,6 +38,10 @@ try{
  await step('manholes steam and leaves lie under the trees',async()=>{
   await page.evaluate(()=>dev.go(24.5,12,0));await page.waitForFunction(()=>dev.air.group.visible&&dev.air.vents.some(v=>v.w>.1)&&dev.air.leaves.count>100);
   const low=await page.evaluate(()=>[...dev.chunks.values()].flatMap(c=>c.trees||[]).flatMap(p=>(p.shed||[]).map(l=>l.y-(p.y-p.h/2))).filter(y=>Math.abs(y)>.8).length);assert.equal(low,0)});
+ await step('pigeons take off when startled and land again',async()=>{
+  const r=await page.evaluate(()=>{dev.go(3,-18,0);const g=dev.pigeons,A={chunks:dev.chunks,eye:dev.camera.position,show:true,share:1,good:true,shadows:false};for(let i=0;i<12;i++)g.update(1/60,A);const f=dev.chunks.get('0,0').flocks[0];dev.go(f.x,f.z+12,0);const modes=()=>new Set(f.birds.map(b=>b.mode));
+   for(let i=0;i<60;i++)g.update(1/60,A);g.scare(f.x,f.z,5);for(let i=0;i<90;i++)g.update(1/60,A);const up=[...modes()].join(),high=Math.min(...f.birds.map(b=>b.y));for(let i=0;i<60*50&&f.state!=='ground';i++)g.update(1/60,A);return{n:f.birds.length,up,high,down:[...modes()].join(),y:f.birds.every(b=>b.y===f.y)}});
+  assert.ok(r.n>4&&r.high>1,JSON.stringify(r));assert.equal(r.up,'fly');assert.equal(r.down,'ground');assert.ok(r.y)});
  await step('cars have drivers behind the glass, also once the player gets in and loses a window',async()=>{
   const r=await page.evaluate(()=>{const L=dev.life,c=L.cars.find(c=>!c.empty&&!c.unit),v={type:'sedan',color:0x9a2430,x:dev.player.x,y:.02,z:dev.player.z-7,yaw:1,pitch:0,harm:{gone:4,flat:0,holes:[]}},m=v.model=dev.E.makeCarModel('sedan',v.color);dev.bodywork.dress(v);dev.bodywork.seat(v);for(const q of m.children)q.frustumCulled=false;window.testCar=m;
    return{ok:!!c&&!!m.children[0].geometry.attributes.aSeam&&!!m.children[1].geometry.attributes.aCabA&&m.children[1].geometry.attributes.aGone.array[0]===4,sit:L.V.sedan[1].geometry.attributes.aSit.count}});assert.ok(r.ok);assert.equal(r.sit,16);
