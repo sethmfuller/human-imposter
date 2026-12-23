@@ -33,6 +33,10 @@ try{
   await page.waitForFunction(()=>{const n=dev.neon;return n.signs.some(s=>s.use==='cafe'&&s.kind==='open'&&s.on)&&n.signs.some(s=>s.kind==='blade'&&s.on)&&n.lights.length});
   await page.evaluate(()=>{const s=dev.neon.signs.find(s=>s.use==='cafe'&&s.kind==='open');s.pane.broken=true;window.neonPane=s.pane});
   await page.waitForFunction(()=>!dev.neon.signs.some(s=>s.pane===neonPane));await page.evaluate(()=>{neonPane.broken=false;dev.time(10)})});
+ await step('an aquarium stands where a bar was, with a tunnel to walk through',async()=>{
+  await page.evaluate(()=>dev.go(95,-46,0,.2));await page.evaluate(()=>dev.settle());
+  const q=await page.evaluate(()=>{const b=dev.chunks.get('2,-1').buildings.find(b=>b.use==='aquarium'),R=b?.rooms[0],n=(...k)=>k.map(k=>R.batches.get(k)?.mesh.count||0),t=b?.parts.find(p=>p.name==='Ocean tunnel');return R&&{sea:n('pane|aqua','cyl|aqua'),t:!!t,free:!dev.blocked(t.x,.25,t.z,.33),wall:dev.blocked(t.x-1.7,.25,t.z,.33),windows:b.parts.filter(p=>p.inside).length}});
+  assert.ok(q&&q.t&&q.sea[0]>=20&&q.sea[1]>=1,JSON.stringify(q));assert.ok(q.free&&q.wall&&q.windows>10,JSON.stringify(q));await page.waitForTimeout(500);await page.evaluate(()=>{dev.go(35,23,-.35,.16,.1);dev.settle()})});
  await step('mist lies in the streets at dawn and is gone at noon',async()=>{
   const at=async h=>{await page.evaluate(h=>{dev.time(h);window.hazeFrame=dev.renderer.info.render.frame},h);await page.waitForFunction(()=>dev.renderer.info.render.frame>hazeFrame+30);return page.evaluate(()=>dev.post.final.uniforms.haze_.value.toArray())};
   const dawn=await at(6.4),noon=await at(12);assert.ok(dawn[0]>.8&&dawn[1]>.5,dawn.join());assert.ok(noon[0]<.05&&noon[1]<.3,noon.join());await page.evaluate(()=>dev.time(10))});

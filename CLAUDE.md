@@ -25,6 +25,8 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/wardrobe.js`: what modelled residents wear. `KITS` (uniforms), `casual()` (pure: clothes on days off), the shader that sews both, and `gear()` (hats, badges, belts, glasses).
 - `dist/models.js`: vehicle, foliage and people geometry, and what is held in the hands: the pistol (`pistolGeometry()`, shared by the player and the wardens), `machineGunGeometry()`, `bazookaGeometry()`, and the hands themselves (`gripGeometry()`, `foreGeometry()`, `fistGeometry()`, `packHandGeometry()`). All guns share the pistol's grip and the same fore-end, so the same two hands fit them. Vehicles face -z, people face +z.
 - `dist/purposes.js`: building uses (`USES`), the mix per district (`MIX`), opening hours, furniture (`ITEMS`) and `furnish()`.
+- `dist/rooms.js`: ceilings, mouldings, panelling, curtains, floors and lamps of rooms. `THEMES` (one per floor plan), `theme()`, `lines()` and `panel()` (pure) and `dressRoom()`.
+- `dist/aquarium.js`: the sea behind the glass of aquariums. `pane()` (pure: what a pane shows, packed in its colour) and `aquaMaterial()`.
 - `dist/weapons.js`: what the player carries. `Supply` (pure charge count), `Arsenal` (pure: bought guns and their ammunition) and `Weapons` (fists, pistol, machine gun, bazooka, charges, explosions, what is drawn in the hands).
 - `dist/store.js`: weapons stores. `GOODS`, `refusal()` and `buy()` (pure: what is sold, and when it cannot be bought) and `Store` (the counter and its panel).
 - `dist/heist.js`: money. `Wallet` (pure), `fortify()` (the vault in every bank), `buildSafe()` (the player's safe) and `Heist` (cracking, taking, depositing, cameras, alarm).
@@ -394,6 +396,16 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - They know the street grid by its numbers (`PITCH`, `SIDE`, `LANE`): change them with `CELL`, `STREET` and the lanes in `road()`. The winding road in the valleys has its own material and stays clean.
 - Look up textures before the first `if`, and widen thin lines by `px`, or they shimmer in the distance.
 - Paint on the street uses the material `marking`, not `plain`: `worn()` lets it chip, with soft edges through the picture's samples (`alphaToCoverage`).
+
+### Rooms
+- `furnish()` ends with `dressRoom()`, which only draws: no parts, no random numbers. What it adds hangs on the inner walls, the outer walls (`p.inside`, the opening as seen from the room, set in `facade()`) and the slab above, and goes with them.
+- A new floor plan needs an entry in `THEMES`; a test checks it. Lamps made with `light()` and `pendant()` are remembered, so that beams go beside them.
+- Relief on a wall may stick out about 2 cm above the panelling and 8 cm below it, or furniture and paintings sink into it. Pale wood is drawn as paint.
+
+### Aquariums
+- There are no bars, night clubs or alcohol in the city: the residents do not like them. Aquariums stand in their place in `MIX`; `tanks: 1` in the world save means it knows them.
+- A tank is a flat opaque `pane` (or `cyl`, for jellyfish) with the material `aqua`; everything behind the glass is worked out per pixel. Its colour is not a colour but what it shows: use `pane()`.
+- The ocean tunnel must stand along z (`k` 0), because its ceiling is a pane turned about x.
 
 ### Water
 - `mats.river`, `mats.creek` and `mats.lagoon` come from `waterMaterial()`; fountains still use the plain `mats.water`. Their meshes need `aDepth` (metres of water, below zero under land) and `aFroth`, which `sheetGeometry()` makes from the height of the land. Let the sheet reach under the bank, so that the land draws the shoreline.
