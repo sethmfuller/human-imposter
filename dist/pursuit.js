@@ -106,12 +106,12 @@ export class Pursuit {
         if (c.harm?.flat) v0 *= limp(c.harm.flat).speed ** 1.6;
         // Steering. They back out when they are stuck against something.
         const e = angle(Math.atan2(c.x - ax, c.z - az) - c.yaw); if (v0 > 4.5 && Math.abs(e) > .35) v0 = Math.max(4.5, v0 * (Math.abs(e) > .9 ? .2 : .5)); if (c.back > 0) { c.back -= dt; v0 = -5 }
-        const was = c.v; c.v += Math.max(-15 * dt, Math.min(10 * dt, v0 - c.v)); c.yaw += Math.max(-1, Math.min(1, e * 4)) * Math.min(2.4, Math.abs(c.v) * .5) * dt * (c.v < 0 ? -.6 : 1); c.brake = c.v < was - .05 || Math.abs(c.v) < .3; c.pitch += ((c.v - was) / Math.max(dt, .001) * .0015 - c.pitch) * Math.min(1, dt * 5);
-        const fx = -Math.sin(c.yaw), fz = -Math.cos(c.yaw), x = c.x + fx * c.v * dt, z = c.z + fz * c.v * dt, nose = [-.8, 0, .8].map(u => fromCar({ x, z, yaw: c.yaw }, u, (c.v < 0 ? 1 : -1) * c.L / 2)), into = o => nose.some(([a, b]) => { const [u, v] = toCar(o, a, b); return Math.abs(u) < o.W / 2 + .05 && Math.abs(v) < o.L / 2 + .05 });
+        const was = c.v, yaw = c.yaw; c.v += Math.max(-15 * dt, Math.min(10 * dt, v0 - c.v)); c.yaw += Math.max(-1, Math.min(1, e * 4)) * Math.min(2.4, Math.abs(c.v) * .5) * dt * (c.v < 0 ? -.6 : 1); c.brake = c.v < was - .05 || Math.abs(c.v) < .3; c.pitch += ((c.v - was) / Math.max(dt, .001) * .0015 - c.pitch) * Math.min(1, dt * 5);
+        if (!E.fits({ ...c, yaw }, c.x, c.z, c.yaw)) c.yaw = yaw; const fx = -Math.sin(c.yaw), fz = -Math.cos(c.yaw), x = c.x + fx * c.v * dt, z = c.z + fz * c.v * dt, nose = [-.8, 0, .8].map(u => fromCar({ x, z, yaw: c.yaw }, u, (c.v < 0 ? 1 : -1) * c.L / 2)), into = o => nose.some(([a, b]) => { const [u, v] = toCar(o, a, b); return Math.abs(u) < o.W / 2 + .05 && Math.abs(v) < o.L / 2 + .05 });
         c.bump = Math.max(0, c.bump - dt); let wall = false;
         if (own && into(own)) { // the player's car, with or without the player in it
             const along = veh ? -(Math.sin(veh.yaw) * fx + Math.cos(veh.yaw) * fz) * veh.speed : 0, hit = c.v - along; if (veh && hit > 2 && c.bump <= 0) { c.bump = 1; veh.speed += hit * .35 * Math.sign(-(Math.sin(veh.yaw) * fx + Math.cos(veh.yaw) * fz)); E.sound('punch', 1.4); this.hurt(Math.min(14, 2 + hit * .8), 'ram'); if (hit > CRASH && E.physics.ready) { E.physics.crash(c, veh, null, hit); return } } c.v = Math.min(c.v, Math.max(0, along - 1)); if (!veh) c.stuck += dt
-        } else if (wall = E.blocked(x, (c.y || 0) + .045, z, .9)) { c.v = 0; c.stuck += dt }
+        } else if (wall = !E.fits(c, x, z)) { c.v = 0; c.stuck += dt }
         // Other cars stop them for a moment; after that they squeeze past.
         else if (c.stuck < 1.2 && E.life.cars.some(o => o !== c && Math.hypot(o.x - x, o.z - z) < 9 && into(o))) { c.v *= .4; c.stuck += dt }
         else { c.x = x; c.z = z; if (valleyRow(Math.floor(z / C + .5)) || c.y) { const g = (a, b) => E.groundAt(a, b, (c.y || 0) + 1); c.y = g(x, z) - .035; c.slope = Math.atan2(g(x + fx, z + fz) - g(x - fx, z - fz), 2) } c.stuck = Math.abs(c.v) > 2 ? Math.max(0, c.stuck - dt * .5) : c.stuck } if (wall && c.back <= 0) c.back = .9;
@@ -120,7 +120,7 @@ export class Pursuit {
         if (!c.leaving && still && Math.abs(c.v) < 1.2 && d < 34) this.alight(c); else if (c.stuck > 6) { if (d < 60 && !c.leaving) { c.stuck = 0; this.alight(c) } else if (!E.life.inView({ x: c.x, y: 0, z: c.z })) this.remove(c) }
     }
     // The player's car pushes a police car that stands in its way, unless something is behind it. Returns whether it gave way.
-    shove(c, dx, dz) { if (!c.unit || this.E.blocked(c.x + dx, (c.y || 0) + .045, c.z + dz, .9)) return false; c.x += dx; c.z += dz; c.v *= .8; return true }
+    shove(c, dx, dz) { if (!c.unit || !this.E.fits(c, c.x + dx, c.z + dz)) return false; c.x += dx; c.z += dz; c.v *= .8; return true }
     // Wardens on foot run back to a car when the player drives off or gets far away.
     mount() {
         const E = this.E, veh = E.getVehicle(), gone = Math.abs(veh ? veh.speed : E.rides.speed) > 4 && !this.sheltered, on = E.cover.wardens.filter(p => p.state === 'hunt' && !p.dead), claims = c => on.filter(p => p.ride === c).length;

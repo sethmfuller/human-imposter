@@ -137,7 +137,7 @@ export class Life{
     // Give way to one another and to the player.
     let ox=0,oz=0;if(p.dist<45)for(const q of this.near(p)){const ax=p.x-q.x,az=p.z-q.z,r=Math.hypot(ax,az);if(q===p||r>.95||r<.001||Math.abs(q.y-p.y)>1)continue;const f=(.95-r)*1.6;ox+=ax/r*f+uz*f*.55;oz+=az/r*f-ux*f*.55}
     if(!this.E.getVehicle()&&Math.abs(pl.y-p.y)<1){const ax=p.x-pl.x,az=p.z-pl.z,r=Math.hypot(ax,az);if(r<1.1&&r>.01){ox+=ax/r*(1.1-r)*3;oz+=az/r*(1.1-r)*3}}
-    let nx=p.x+(ux*sp+ox)*dt,nz=p.z+(uz*sp+oz)*dt;if(p.state==='walk'&&(ox||oz)&&!isFree(this.navOf(p),nx,nz)){nx=p.x+ux*sp*dt;nz=p.z+uz*sp*dt}
+    let nx=p.x+(ux*sp+ox)*dt,nz=p.z+(uz*sp+oz)*dt;if((ox||oz)&&(p.state==='walk'&&!isFree(this.navOf(p),nx,nz)||p.dist<45&&this.E.blocked(nx,p.y+.02,nz,.27,undefined,false))){nx=p.x+ux*sp*dt;nz=p.z+uz*sp*dt}
     p.v=Math.hypot(nx-p.x,nz-p.z)/Math.max(dt,.001);p.x=nx;p.z=nz;p.ph+=p.v*dt*TAU/((p.fear>0?2.3:1.42)*p.scale);p.yaw+=angle(Math.atan2(ux+ox*.2,uz+oz*.2)-p.yaw)*Math.min(1,dt*7);const gy=this.groundAt(p);p.y+=(gy-p.y)*Math.min(1,dt*14);if(p.fear>0)p.fear-=dt;break}
    case'wait':{const c=p.cross;if(!c?.n||!this.E.chunks.has(c.n.key)){p.cross=null;p.state='think';break}p.yaw+=angle(Math.atan2(c.x-p.x,c.z-p.z)-p.yaw)*Math.min(1,dt*5);const s=this.signal(c.I,c.K);if(s[c.axis]==='g'&&s.ago>.6&&s.ago<2.6+p.seed%1){p.path=[[p.x+(c.x-p.x),p.z+(c.z-p.z)]];p.i=0;p.state='crossing'}break}
    case'pause':if(this.t>p.until)p.state='think';break;
@@ -155,7 +155,9 @@ export class Life{
   if(s){s.used=null;s.rest=this.t+60;p.spot=null;if(p.state==='act'&&s.ax!==undefined){p.fx=s.ax;p.fz=s.az}}if(p.next){p.next.spot.used=null;p.next=null}if(p.star)this.starRest=this.t+45;if(p.mayor)this.mayorRest=this.t+45;
   if(p.warden)this.E.relief.lost(p);Object.assign(p,{alarm:null,homing:false,found:false});const from=p.fx,far=p.fz,reach=force*.45;for(let d=.15;d<=reach;d+=.15){const a=from+ux*d,b=far+uz*d;if(E.blocked(a,p.y+.02,b,.28))break;p.fx=a;p.fz=b}
   // Struck from the front they fall on their back, from behind on their face; the other way round if a wall is in the way.
-  p.fall=Math.cos(at-p.yaw)>=0?1:-1;p.fyaw=p.fall>0?at:at+Math.PI;const room=k=>!E.blocked(p.fx+ux*k*1.1,p.y+.02,p.fz+uz*k*1.1,.25);if(!room(1)&&room(-1)){p.fall=-p.fall}
+  p.fall=Math.cos(at-p.yaw)>=0?1:-1;p.fyaw=p.fall>0?at:at+Math.PI;const room=(a,b)=>[.5,1.1,1.65].every(k=>!E.blocked(p.fx+a*k,p.y+.02,p.fz+b*k,.2));
+  // No room either way: along the wall.
+  if(!room(ux,uz)){if(room(-ux,-uz))p.fall=-p.fall;else for(const t of[.8,-.8,1.57,-1.57,2.35,-2.35]){const a=ux*Math.cos(t)-uz*Math.sin(t),b=ux*Math.sin(t)+uz*Math.cos(t);if(room(a,b)){p.fall=1;p.fyaw=Math.atan2(-a,-b);break}}}
   Object.assign(p,{state:'down',act:'down',path:null,then:null,cross:null,fear:0,talk:0,v:0,floor:p.up||p.soldier?p.y:null,vy:force>2?3+force*.5:0,until:this.t+14});return true
  }
  runOver(p,veh){
@@ -276,7 +278,7 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
   p.lift=!foe&&(Math.abs(up)>2||p.up&&p.top!==E.insideBuilding())&&d<30?(p.lift||0)+dt:0;if(p.lift>(p.up?11:7)){p.lift=0;const b=E.insideBuilding();p.path=null;if(p.ch?.l?.valley&&!p.up);else if(b&&pl.y>2){p.x=b.liftX;p.z=b.liftZ;p.y=E.floorAt(p.x,p.z,pl.y,pl.y);p.up=true;p.top=b}else{if(p.up&&p.top){p.x=p.top.liftX;p.z=p.top.liftZ}p.y=.2;p.up=false;p.top=null}}
   p.re=(p.re??0)-dt;if(p.re<=0){p.re=.6;p.path=null;if(!detour&&!p.ride&&!E.clear(p.x,p.y+.9,p.z,pl.x,pl.y+.9,pl.z)&&!p.up&&Math.abs(up)<2){const n=p.ch?.l&&!p.ch.l.valley&&(p.ch.nav||=buildNav(p.ch,null,E.activePart));if(n&&p.ch===E.chunkAt(pl.x,pl.z)){p.path=findPath(n,p.x,p.z,T[0],T[1]);p.i=0}}}
   let gx=dx/d,gz=dz/d;if(p.path){let g=p.path[p.i];while(g&&Math.hypot(g[0]-p.x,g[1]-p.z)<.35)g=p.path[++p.i];if(g){const l=Math.hypot(g[0]-p.x,g[1]-p.z);gx=(g[0]-p.x)/l;gz=(g[1]-p.z)/l}}
-  const sp=p.speed*(this.rain?.95:1),try1=a=>{const c=Math.cos(a),s=Math.sin(a),ux=gx*c-gz*s,uz=gx*s+gz*c,x=p.x+ux*sp*dt,z=p.z+uz*sp*dt;if(E.blocked(x,p.y+.02,z,.24)||p.up&&E.floorAt(x,z,p.y,p.y)<p.y-.6||car&&p.y<1.2&&inCar(x,z,.29)&&!inCar(p.x,p.z,.29)||onGrounds(x,z,E.CELL,.4)&&!onGrounds(p.x,p.z,E.CELL,.4))return false;p.x=x;p.z=z;p.yaw+=angle(Math.atan2(ux,uz)-p.yaw)*Math.min(1,dt*9);return true};
+  const sp=p.speed*(this.rain?.95:1),try1=a=>{const c=Math.cos(a),s=Math.sin(a),ux=gx*c-gz*s,uz=gx*s+gz*c,x=p.x+ux*sp*dt,z=p.z+uz*sp*dt;if(E.blocked(x,p.y+.02,z,.28)&&!E.blocked(p.x,p.y+.02,p.z,.28)||E.blocked(x,p.y+.02,z,.22)||p.up&&E.floorAt(x,z,p.y,p.y)<p.y-.6||car&&p.y<1.2&&inCar(x,z,.29)&&!inCar(p.x,p.z,.29)||onGrounds(x,z,E.CELL,.4)&&!onGrounds(p.x,p.z,E.CELL,.4))return false;p.x=x;p.z=z;p.yaw+=angle(Math.atan2(ux,uz)-p.yaw)*Math.min(1,dt*9);return true};
   // From soldiers they keep some distance, and shoot.
   if(p.seize&&d<1.3){p.v=0;p.path=null;p.act='kneel';p.yaw+=angle(Math.atan2(foe.x-p.x,foe.z-p.z)-p.yaw)*Math.min(1,dt*9);return}
   if(foe&&!post&&!p.seize&&!detour&&!p.ride&&d<9&&E.clear(p.x,p.y+1.4,p.z,foe.x,foe.y+1.2,foe.z)){p.v=0;p.path=null;p.act='aim';p.yaw+=angle(Math.atan2(foe.x-p.x,foe.z-p.z)-p.yaw)*Math.min(1,dt*9);return}
@@ -349,7 +351,7 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
   c.bail={t:0,left:c.type==='bus'?5:1+(Math.random()<(c.type==='taxi'?.7:.35)?1:0),out:0};c.pull=0;delete c.off;return true
  }
  halt(c,dt){
-  const b=c.bail,E=this.E;c.v=Math.max(0,c.v-9.5*dt);c.brake=true;c.x-=Math.sin(c.yaw)*c.v*dt;c.z-=Math.cos(c.yaw)*c.v*dt;c.pitch+=((c.v?-.022:0)-c.pitch)*Math.min(1,dt*6);if(c.v>0||(b.t-=dt)>0)return;
+  const b=c.bail,E=this.E;c.v=Math.max(0,c.v-9.5*dt);c.brake=true;{const x=c.x-Math.sin(c.yaw)*c.v*dt,z=c.z-Math.cos(c.yaw)*c.v*dt;if(c.v&&!E.fits(c,x,z))c.v=0;else{c.x=x;c.z=z}}c.pitch+=((c.v?-.022:0)-c.pitch)*Math.min(1,dt*6);if(c.v>0||(b.t-=dt)>0)return;
   if(b.left>0){if(!b.out)E.sound('carOpen',E.nearness(c.x,c.z));this.jumpOut(c,b.out++);b.left--;b.t=b.left?.45:.6;return}
   c.bail=null;c.brake=false;c.pitch=0;c.parked=true;c.empty={carColor:c.color.getHex()};c.age=0
  }
@@ -381,7 +383,7 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
   const veh=E.getVehicle(),obst=[];for(const p of this.people.slice()){this.step(p,dt);if(p.state==='crossing')obst.push({x:p.x,z:p.z,y:p.y,r:.45});
    // The player's car kills whoever it hits at speed. People only step clear of it while it crawls.
    if(veh&&!p.soldier&&Math.abs(veh.speed)>=RUNOVER&&p.dist<5&&p.y<1&&p.state!=='down'){const[u,v]=toCar(veh,p.x,p.z),V=VEHICLES[veh.type];if(Math.abs(u)<V.W/2+.3&&Math.abs(v)<V.L/2+.35&&E.clear(veh.x,1.1,veh.z,p.x,p.y+1.1,p.z)){this.runOver(p,veh);continue}}
-   if(veh&&Math.abs(veh.speed)>.5&&(p.soldier||Math.abs(veh.speed)<RUNOVER)&&p.dist<5&&p.y<.5&&p.state!=='down'&&!SEATED.has(p.act)){const s=Math.sin(veh.yaw),q=Math.cos(veh.yaw),dx=p.x-veh.x,dz=p.z-veh.z,l=dx*q-dz*s,f=-(dx*s+dz*q)*Math.sign(veh.speed);if(Math.abs(l)<1.6&&f>-2.6&&f<4.6){const k=(l<0?-1:1)*dt*7;p.x+=q*k;p.z-=s*k}}}
+   if(veh&&Math.abs(veh.speed)>.5&&(p.soldier||Math.abs(veh.speed)<RUNOVER)&&p.dist<5&&p.y<.5&&p.state!=='down'&&!SEATED.has(p.act)){const s=Math.sin(veh.yaw),q=Math.cos(veh.yaw),dx=p.x-veh.x,dz=p.z-veh.z,l=dx*q-dz*s,f=-(dx*s+dz*q)*Math.sign(veh.speed);if(Math.abs(l)<1.6&&f>-2.6&&f<4.6){const k=(l<0?-1:1)*dt*7;if(!E.blocked(p.x+q*k,p.y+.02,p.z-s*k,.25)){p.x+=q*k;p.z-=s*k}}}}
   if(!veh&&!E.rides?.on&&(pl.y<.12||valleyRow(Math.floor(pl.z/E.CELL+.5))))obst.push({x:pl.x,z:pl.z,y:pl.y,r:.6,you:true});if(veh)obst.push({x:veh.x,z:veh.z,y:veh.y,r:1.5});const pv=E.getParked();if(pv)obst.push({x:pv.x,z:pv.z,y:pv.y,r:1.3});
   const h=Math.min(dt,.06);for(const c of this.cars){if(c.wreck||c.unit||c.parked)continue;if(c.bail){this.halt(c,h);continue}E.physics.before(c);if(c.way)E.valley.drive(c,h,obst);else this.drive(c,h,obst);E.physics.after(c,h)}
   this.draw(dt);this.sky(dt,det)

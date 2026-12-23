@@ -90,6 +90,9 @@ export class Physics{
  // A hard blow in direction x, z also lifts a car a little and tips it that way; heavy ones hardly notice.
  tip(c,x,z,hard){if(hard<9)return;const b=this.wrecks.get(c).body,k=Math.min(1,(hard-9)/14)*Math.min(1,1400/b.mass()),v=b.linvel(),w=b.angvel();b.setLinvel({x:v.x,y:v.y+k*3.2,z:v.z},true);b.setAngvel({x:w.x+z*k*2.4,y:w.y,z:w.z-x*k*2.4},true)}
  // The player's car is about to be at x, z. Returns true if it hit something hard enough for the engine to take over.
+ // The car the player's would touch at that place, and whether a move leads out of it again.
+ touching(v,x,z){const a={...this.size(v),x,z};return this.E.life.cars.find(c=>Math.abs((c.y||0)-v.y)<=1.7&&Math.abs(c.x-x)<9&&Math.abs(c.z-z)<9&&contact(a,this.size(c),-.06))||null}
+ parting(v,x,z,c){const a=this.size(v),b=this.size(c),was=contact(a,b,-.06),now=contact({...a,x,z},b,-.06);return!now||!!was&&now.deep<=was.deep+1e-4}
  impact(v,x,z){
   if(!this.world||Math.abs(v.speed)<1)return false;const a={...this.size(v),x,z};
   for(const c of this.E.life.cars){if(Math.abs((c.y||0)-v.y)>1.7||Math.abs(c.x-x)>9||Math.abs(c.z-z)>9)continue;const n=contact(a,this.size(c));if(!n)continue;const hard=closing(this.velocity(v),this.velocity(c),n);if(hard<CRASH)continue;this.crash(v,c,n,hard);return true}
@@ -108,7 +111,7 @@ export class Physics{
   const v=w.body.linvel(),f=-(v.x*Math.sin(c.yaw)+v.z*Math.cos(c.yaw));if(w.mine)c.speed=f;else{c.v=0;c.brake=!c.empty;c.slope=0}
  }
  // Ends the engine's hold on a car, wherever it is.
- free(c){const w=this.wrecks.get(c);if(!w)return;this.wrecks.delete(c);this.world.removeRigidBody(w.body);c.wreck=null;if(c.empty)return;c.y=this.E.groundAt(c.x,c.z,(c.y||0)+1)+(w.mine?.01:0);c.pitch=0}
+ free(c){const w=this.wrecks.get(c);if(!w)return;this.wrecks.delete(c);this.world.removeRigidBody(w.body);c.wreck=null;this.E.unstick(c);if(c.empty)return;c.y=this.E.groundAt(c.x,c.z,(c.y||0)+1)+(w.mine?.01:0);c.pitch=0}
  // The player's car while out of control: a little push from the engine helps it out of a spin. game.js draws it from c.wreck.m.
  push(v,throttle){const w=v.wreck;if(!w||w.up<.8||!throttle)return;const m=w.body.mass(),f=m*7*throttle*STEP*2;w.body.applyImpulse({x:-Math.sin(v.yaw)*f,y:0,z:-Math.cos(v.yaw)*f},true)}
  // Called around the usual driving of a car that is on its way back to its lane: it drives as if it were there already, and is drawn part of the way.

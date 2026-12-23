@@ -222,7 +222,7 @@ export class Squad{
   for(const m of this.up){if(m===p)continue;const ax=p.x-m.x,az=p.z-m.z,r=Math.hypot(ax,az);if(r<.95&&r>.01&&Math.abs(m.y-p.y)<1){ux+=ax/r*(.95-r)*1.3;uz+=az/r*(.95-r)*1.3}}
   const l=Math.hypot(ux,uz)||1;ux/=l;uz/=l;
   const go=a=>{const c=Math.cos(a),s=Math.sin(a),mx=ux*c-uz*s,mz=ux*s+uz*c,k=Math.min(sp*dt,d),x=p.x+mx*k,z=p.z+mz*k;
-   if(E.blocked(x,p.y+.02,z,.24))return false;const hit=E.life.hit(x,z,.28,p.y);if(hit&&!E.life.hit(p.x,p.z,.28,p.y))return false;if(car&&Math.abs(p.y-(E.getVehicle()||E.getParked()).y)<1.5){const[u,w]=toCar(car,x,z);if(Math.abs(u)<car.W/2+.3&&Math.abs(w)<car.L/2+.3){const[u0,w0]=toCar(car,p.x,p.z);if(!(Math.abs(u0)<car.W/2+.3&&Math.abs(w0)<car.L/2+.3))return false}}
+   if(E.blocked(x,p.y+.02,z,.28)&&!E.blocked(p.x,p.y+.02,p.z,.28)||E.blocked(x,p.y+.02,z,.22))return false;const hit=E.life.hit(x,z,.28,p.y);if(hit&&!E.life.hit(p.x,p.z,.28,p.y))return false;if(car&&Math.abs(p.y-(E.getVehicle()||E.getParked()).y)<1.5){const[u,w]=toCar(car,x,z);if(Math.abs(u)<car.W/2+.3&&Math.abs(w)<car.L/2+.3){const[u0,w0]=toCar(car,p.x,p.z);if(!(Math.abs(u0)<car.W/2+.3&&Math.abs(w0)<car.L/2+.3))return false}}
    if(you&&Math.abs(pl.y-p.y)<1.2){const r=Math.hypot(x-pl.x,z-pl.z);if(r<.75&&r<Math.hypot(p.x-pl.x,p.z-pl.z))return false}
    const f=E.floorAt(x,z,p.y,p.y);if(f<p.y-1.6&&!g.trail)return false;p.x=x;p.z=z;p.v=k/Math.max(dt,.001);p.yaw+=angle(Math.atan2(mx,mz)-p.yaw)*Math.min(1,dt*10);return true};
   const turn=p.turn||1;p.v=0;for(const a of[0,.45,-.45,.95,-.95,1.5,-1.5,2.2,-2.2])if(go(a*turn))break;

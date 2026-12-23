@@ -1,11 +1,13 @@
 // Grid navigation. A lot's grid covers pavements, gardens and every ground floor through its doors; upper floors get their own.
-const CELLSIZE=.45;
+const CELLSIZE=.45,TIGHT=2;
 export function buildNav(ch,room,active){
  const c=CELLSIZE,b=room?.b,set=b?b.setback(room.f):1,w=room?b.w*set+.4:42.6,d=room?b.d*set+.4:42.6,cx=room?b.x:ch.l.x,cz=room?b.z:ch.l.z,W=Math.ceil(w/c),H=Math.ceil(d/c),x0=cx-W*c/2,z0=cz-H*c/2,grid=new Uint8Array(W*H).fill(1),y=room?room.y:.18,pad=.20;
  const mark=(a,v,only)=>{const i0=Math.max(0,Math.ceil((a.minX-pad-x0)/c-.5)),i1=Math.min(W-1,Math.floor((a.maxX+pad-x0)/c-.5)),j0=Math.max(0,Math.ceil((a.minZ-pad-z0)/c-.5)),j1=Math.min(H-1,Math.floor((a.maxZ+pad-z0)/c-.5));for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)if(!only||grid[j*W+i])grid[j*W+i]=v};
  if(!room)for(const q of ch.buildings)mark({minX:q.x-q.w/2,maxX:q.x+q.w/2,minZ:q.z-q.d/2,maxZ:q.z+q.d/2},4); // walking through a shop is no shortcut
  for(const a of ch.colliders)if(active(a.p)&&a.p?.kind!=='vehicle'&&!(a.door?.vault&&a.door.open)&&a.minY<y+1.6&&a.maxY>y+.28)mark(a,0);
  if(!room)for(const a of ch.holes||[])mark(a,0); // stairs to the subway
+ // Close to a wall there is room for a narrow person, so a path only goes there where it has to: through a door, but not round every corner.
+ for(let j=0;j<H;j++)for(let i=0;i<W;i++){const v=grid[j*W+i];if(!v||v===TIGHT||v===TIGHT+4)continue;let by=false;for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const p=i+a,q=j+b;if(p>=0&&q>=0&&p<W&&q<H&&!grid[q*W+p]){by=true;break}}if(by)grid[j*W+i]=v===4?TIGHT+4:TIGHT}
  return{W,H,x0,z0,c,grid,stamp:0}
 }
 // The next point to go to on the way from a to b without crossing a box around the origin: b itself, or a corner to go round.
