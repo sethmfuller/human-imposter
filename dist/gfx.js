@@ -1,4 +1,5 @@
 // Rendering layer: procedural PBR surfaces, windows with rooms behind them, sky/day cycle, reflections and post-processing.
+import {waterMaterial} from './water.js';
 import {bendShaders,bendOwn} from './fold.js';
 import {NightLights} from './nightlights.js';
 import * as THREE from './three.module.min.js';
@@ -12,7 +13,7 @@ reflectedLight.indirectDiffuse*=texelRoughness.r;reflectedLight.indirectSpecular
 #endif
 `;
 
-export const U={time:{value:0},night:{value:0},day:{value:1},wet:{value:0}};
+export const U={time:{value:0},night:{value:0},day:{value:1},wet:{value:0},rain:{value:0}};
 const rng=seed=>{let a=seed>>>0;return()=>{a+=0x6D2B79F5;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}};
 const R=rng(3294),rr=(a,b)=>a+(b-a)*R();
 
@@ -87,6 +88,7 @@ export function makeMaterials(renderer,scans={}){
  m.screen=std({color:0xffffff,emissive:0xffffff,emissiveIntensity:.8,roughness:.3});tintEmissive(m.screen);
  m.neon=std({color:0xffffff,emissive:0xffffff,emissiveIntensity:1.6,roughness:.4});tintEmissive(m.neon);
  m.water=new THREE.MeshStandardMaterial({roughness:.06,metalness:.1,normalMap:S(256,1.6,(c,h,n)=>{c.fillStyle='#fff';c.fillRect(0,0,n,n);blotch(h,n,120,8,44,['rgba(230,230,230,.35)','rgba(30,30,30,.35)'])}).normalMap,normalScale:new THREE.Vector2(.55,.55)});worldUV(m.water,2.2);
+ m.river=waterMaterial(U,{deep:0x142a2a,shallow:0x5d5a40,flow:[.55,0]});m.creek=waterMaterial(U,{deep:0x123236,shallow:0x6d644a,flow:[0,.8],rough:1.25});m.lagoon=waterMaterial(U,{deep:0x0b484e,shallow:0x857a58,flow:[.10,-.16],rough:.75,clear:1.5});
  m.lightpool=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{night:U.night},vertexShader:'varying vec2 v;varying vec3 c;void main(){v=uv-.5;c=vec3(1.);vec4 p=vec4(position,1.);\n#ifdef USE_INSTANCING\np=instanceMatrix*p;\n#endif\n#ifdef USE_INSTANCING_COLOR\nc=instanceColor;\n#endif\ngl_Position=projectionMatrix*modelViewMatrix*p;}',fragmentShader:'uniform float night;varying vec2 v;varying vec3 c;void main(){float d=max(0.,1.-length(v)*2.);gl_FragColor=vec4(c*d*d*night*.55,1.);}'});bendOwn(m.lightpool);
  m.leaf=leafMaterial(renderer,false,scans.leaves);m.glass=glassMaterial();m.window=windowMaterial();
  // The embassy and its hill. ashlar: warm stone blocks; slabs: the same on curved shapes, which bring their own coordinates; salon: windows whose lights are always on;
@@ -355,7 +357,7 @@ export class Atmosphere{
  update(hour,raining,lights,indoors=0,estate=0){
   let i=0;while(i<KEYS.length-2&&KEYS[i+1].h<=hour)i++;const a=KEYS[i],b=KEYS[i+1],t=(hour-a.h)/(b.h-a.h),mix=(x,y)=>x+(y-x)*t,u=this.mat.uniforms,W=raining?1:0,s=this.state;
   u.zen.value.lerpColors(a.zen,b.zen,t);u.hor.value.lerpColors(a.hor,b.hor,t);u.sunCol.value.lerpColors(a.sun,b.sun,t);u.rain.value=W;
-  const night=mix(a.night,b.night);U.night.value=Math.max(night,W*.22);U.day.value=1-night*.97;U.wet.value=W;u.city.value=1;u.ground.value.set(0x5a5852).multiplyScalar(.06+.9*U.day.value*(1-W*.4));
+  const night=mix(a.night,b.night);U.night.value=Math.max(night,W*.22);U.day.value=1-night*.97;U.wet.value=W;U.rain.value=W;u.city.value=1;u.ground.value.set(0x5a5852).multiplyScalar(.06+.9*U.day.value*(1-W*.4));
   const up=hour>5.6&&hour<19.7,an=(hour-5.6)/14.1*Math.PI;if(up)u.sunDir.value.set(Math.cos(an),Math.max(.05,Math.sin(an)*.92),.46).normalize();else u.sunDir.value.set(-.42,.72,.5).normalize();
   this.scene.fog.color.lerpColors(a.fog,b.fog,t);if(W)this.scene.fog.color.lerp(C(0x6f7a80).multiplyScalar(.12+U.day.value*.8),.75);this.scene.fog.density=W?.0088:.0040-.0015*estate;u.estate.value=estate;u.haze.value.copy(this.scene.fog.color);
   lights.sun.color.copy(u.sunCol.value);lights.sun.intensity=mix(a.sunI,b.sunI)*(W?.22:1);lights.hemi.intensity=(mix(a.hemi,b.hemi)+.35+night*.35)*(W?.95:1);lights.hemi.color.copy(u.zen.value).lerp(C(0xffffff),.72).lerp(C(0xfff0dc),indoors*.85);lights.hemi.intensity*=1+indoors*(.9+night*.5);
@@ -405,15 +407,17 @@ export class Post{
   vec3 vp(vec2 u){vec4 p=iP*vec4(vec3(u,texture2D(tD,u).r)*2.-1.,1.);return p.xyz/p.w;}
   // Rings where drops fall, one in every square of 40 cm.
   vec2 drops(vec2 p){vec2 i=floor(p),f=fract(p)-.5;float r=n1(i),a=fract(time*(.9+r*.5)+r*7.),l=length(f),w=smoothstep(.10,0.,abs(l-a*.45))*(1.-a);return f/max(l,.02)*w;}
-  void main(){float w=clamp(-texture2D(t,vUv).a*.25,0.,1.);if(w<.02){gl_FragColor=vec4(0.);return;}
-  vec3 p=vp(vUv);float far=-p.z;if(far>95.){gl_FragColor=vec4(0.);return;}vec3 v=normalize(p),q=(iV*vec4(p,1.)).xyz;
+  void main(){float wa=texture2D(t,vUv).a,sea=step(wa,-6.),w=mix(clamp(-wa*.25,0.,1.),clamp(-wa*.25-2.,0.,1.),sea);if(w<.02){gl_FragColor=vec4(0.);return;}
+  vec3 p=vp(vUv);float far=-p.z;if(far>mix(95.,240.,sea)){gl_FragColor=vec4(0.);return;}vec3 v=normalize(p),q=(iV*vec4(p,1.)).xyz;
   vec2 bend=(vec2(sin(q.x*3.1+time*1.3)+sin(q.z*5.3-time),cos(q.z*3.7+time*1.1)+cos(q.x*4.9+time*.8))*.0022+drops(q.xz*2.5)*.09*rain+drops(q.xz*2.1+4.7)*.07*rain)*smoothstep(40.,4.,far);
-  vec3 n=normalize(up+mat3(transpose(mat3(iV)))*vec3(bend.x,0.,bend.y)),d=reflect(v,n);float cosv=max(0.,-dot(v,up)),fresnel=.12+.88*pow(1.-cosv,2.4);
+  // Waves on rivers and pools: longer and higher than in a puddle, so that what they mirror sways.
+  if(sea>.5)bend=bend*2.+(vec2(sin(q.x*.9+q.z*.5+time*1.1)+.7*sin(q.x*2.3-q.z*1.7-time*1.7),sin(q.z*1.1-q.x*.4+time*.9)+.7*sin(q.z*2.7+q.x*1.3+time*1.9)))*.011*smoothstep(170.,10.,far);
+  vec3 n=normalize(up+mat3(transpose(mat3(iV)))*vec3(bend.x,0.,bend.y)),d=reflect(v,n);float cosv=max(0.,-dot(v,up)),fresnel=mix(.12+.88*pow(1.-cosv,2.4),.05+.95*pow(1.-cosv,4.5),sea);
   float jit=n1(gl_FragCoord.xy+floor(time*0.)),s=.25+far*.012,k=s*(.4+jit*.6),was=0.;vec2 hit=vec2(-1.);
   for(int i=0;i<26;i++){vec3 r=p+d*k;if(r.z>-.1)break;vec4 c=P*vec4(r,1.);vec2 u=c.xy/c.w*.5+.5;if(u.x<0.||u.x>1.||u.y>1.||u.y<0.)break;float z=vp(u).z,gap=z-r.z;
    if(gap>.02&&gap<.5+(k-was)*1.4&&texture2D(tD,u).r<.99999){float a=was,b=k;for(int j=0;j<5;j++){float m=(a+b)*.5;vec4 e=P*vec4(p+d*m,1.);vec2 g=e.xy/e.w*.5+.5;if(vp(g).z>(p+d*m).z){b=m;hit=g;}else a=m;}if(hit.x<0.)hit=u;break;}
    was=k;s*=1.2;k+=s;}
-  if(hit.x<0.){gl_FragColor=vec4(0.);return;}vec4 c=texture2D(t,hit);vec2 e=smoothstep(vec2(0.),vec2(.08),hit)*smoothstep(vec2(1.),vec2(.92),hit);float a=w*fresnel*e.x*e.y*smoothstep(95.,60.,far)*step(-.5,c.a);gl_FragColor=vec4(min(c.rgb,vec3(7.))*a,a);}`,{t:null,tD:null,iP:new THREE.Matrix4(),P:new THREE.Matrix4(),iV:new THREE.Matrix4(),up:new THREE.Vector3(),px:new THREE.Vector2(),time:0,rain:0});
+  if(hit.x<0.){gl_FragColor=vec4(0.);return;}vec4 c=texture2D(t,hit);vec2 e=smoothstep(vec2(0.),vec2(.08),hit)*smoothstep(vec2(1.),vec2(.92),hit);float a=w*fresnel*e.x*e.y*smoothstep(mix(95.,240.,sea),mix(60.,170.,sea),far)*step(-.5,c.a);gl_FragColor=vec4(min(c.rgb,vec3(7.))*a,a);}`,{t:null,tD:null,iP:new THREE.Matrix4(),P:new THREE.Matrix4(),iV:new THREE.Matrix4(),up:new THREE.Vector3(),px:new THREE.Vector2(),time:0,rain:0});
   // Light that streams past buildings and trees: the bright sky around the sun, smeared away from it.
   this.shafts=mk(`varying vec2 vUv;uniform sampler2D t,tD;uniform vec2 sun;uniform float wide;void main(){vec2 st=(sun-vUv)/20.*.85,u=vUv+st*fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))));vec3 s=vec3(0.);float k=1.;
   for(int i=0;i<20;i++){if(u.x>=0.&&u.y>=0.&&u.x<=1.&&u.y<=1.){vec2 d=(u-sun)*vec2(wide,1.);float g=exp(-dot(d,d)*7.);if(texture2D(tD,u).r>.99999)s+=min(texture2D(t,u).rgb,vec3(3.))*g*k;}k*=.955;u+=st;}gl_FragColor=vec4(s/20.,1.);}`,{t:null,tD:null,sun:new THREE.Vector2(),wide:1});
@@ -427,12 +431,12 @@ export class Post{
   const aw=Math.ceil(w/2),ah=Math.ceil(h/2);this.a=new THREE.WebGLRenderTarget(aw,ah,o);this.b=new THREE.WebGLRenderTarget(aw,ah,o);this.m=new THREE.WebGLRenderTarget(low?2:aw,low?2:ah,o);this.s=new THREE.WebGLRenderTarget(low?2:Math.ceil(w/4),low?2:Math.ceil(h/4),o);this.levels=[];for(let i=1;i<=5;i++)this.levels.push(new THREE.WebGLRenderTarget(Math.max(2,w>>i),Math.max(2,h>>i),o))
  }
  pass(m,target){this.q.material=m;this.r.setRenderTarget(target);this.r.render(this.scene,this.cam)}
- // fx: wet (0 to 1) and rain for the streets, sun (direction), light (its colour) and shafts (0 to 1), rush (0 to 1, how much speed blurs the edges), lights (from choose()) and lit (how strong they are).
+ // fx: wet (0 to 1) and rain for the streets, water (whether a river or pool may be in view), sun (direction), light (its colour) and shafts (0 to 1), rush (0 to 1, how much speed blurs the edges), lights (from choose()) and lit (how strong they are).
  render(scene,camera,exposure,time,fx={}){
   this.setSize();const r=this.r;r.setRenderTarget(this.main);r.render(scene,camera);const auto=r.shadowMap.needsUpdate;const ac=r.autoClear;r.autoClear=false;const f=this.final.uniforms;
   f.useAO.value=this.low?0:1;if(!this.low){const u=this.ao.uniforms;u.tD.value=this.main.depthTexture;u.P.value.copy(camera.projectionMatrix);u.iP.value.copy(camera.projectionMatrixInverse);u.px.value.set(1/this.w,1/this.h);this.pass(this.ao,this.a);this.blur.uniforms.t.value=this.a.texture;this.blur.uniforms.px.value.set(1/this.a.width,1/this.a.height);this.pass(this.blur,this.b);f.tA.value=this.b.texture}
   f.lit.value=!this.low&&this.lights.render(r,this.main.depthTexture,camera,this.w,this.h,fx.lights||[],fx.lit||0,fx.wet||0)?1:0;f.tL.value=this.lights.tL?.texture||null;f.tH.value=this.lights.tH?.texture||null;
-  const wet=this.low?0:fx.wet||0;f.wet.value=wet;f.rush.value=this.low?0:fx.rush||0;
+  const wet=this.low?0:Math.max(fx.wet||0,fx.water?1:0);f.wet.value=wet;f.rush.value=this.low?0:fx.rush||0;
   if(wet>.01){const u=this.mirror.uniforms;u.t.value=this.main.texture;u.tD.value=this.main.depthTexture;u.P.value.copy(camera.projectionMatrix);u.iP.value.copy(camera.projectionMatrixInverse);u.iV.value.copy(camera.matrixWorld);u.up.value.set(0,1,0).transformDirection(camera.matrixWorldInverse);u.time.value=time%600;u.rain.value=fx.rain?1:0;this.pass(this.mirror,this.m);f.tM.value=this.m.texture;f.mp.value.set(1/this.m.width,1/this.m.height)}
   // Only while the sun is in front, fading out as it leaves the picture.
   let ray=0;if(!this.low&&fx.shafts>.02){const v=this.v||=new THREE.Vector3();v.copy(fx.sun).transformDirection(camera.matrixWorldInverse);if(v.z<-.05){const x=-v.x/v.z*camera.projectionMatrix.elements[0],y=-v.y/v.z*camera.projectionMatrix.elements[5],m=Math.max(Math.abs(x),Math.abs(y));ray=fx.shafts*Math.max(0,Math.min(1,(1.9-m)/.9));if(ray>.01){const u=this.shafts.uniforms;u.t.value=this.main.texture;u.tD.value=this.main.depthTexture;u.sun.value.set(x*.5+.5,y*.5+.5);u.wide.value=this.w/this.h;this.pass(this.shafts,this.s);f.tS.value=this.s.texture}else ray=0}}

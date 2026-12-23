@@ -9,6 +9,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/game.js`: the core (world generation, chunk streaming, collision, controls, player driving, lifts, destruction/repair, clock and weather, UI wiring, animation loop). Lines are dense and long, so find code with `grep -n "function name(" dist/game.js` instead of paging through it.
 - `dist/gfx.js`: procedural materials, `Atmosphere` (sun, sky and environment by hour) and `Post` (ambient occlusion, bloom, tone mapping; quality `auto`/`low`/`high`).
 - `dist/nightlights.js`: the city after dark. `light()`, `choose()` and `carLights()` (pure: what shines, and which lights are drawn) and `NightLights` (lights the finished picture from its depth).
+- `dist/water.js`: rivers and pools. `sheet()` (pure: a grid that knows how deep the water is), `sheetGeometry()`, `waterMaterial()` and `WAKES` (where the boats are).
 - `dist/skyline.js`: the city beyond the loaded blocks. `boxes()` and `ring()` (pure) and `Skyline`.
 - `dist/scans.js`: photographed surfaces, loaded before the city is built. `SURFACES` (names, and the metres one picture covers), `files()` (pure) and `loadScans()`. The pictures in `dist/assets/surfaces/` are made by `tools/pack_surfaces.py` from Poly Haven's (CC0).
 - `dist/probe.js`: `Probe`, pictures of the surroundings that cars, glass and polished stone reflect.
@@ -351,6 +352,12 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `wetness` (game.js) rises within seconds of rain and dries slowly; it is `U.wet` in the shaders. `raining` only says whether drops fall.
 - `soaked()` in `gfx.js` puts puddles on `road` and `pave` and writes how much a spot mirrors into the picture's alpha, as a negative number. `Post` follows rays from there (`mirror`). Other opaque materials must leave alpha alone.
 - `Post.render()` also draws sun shafts (`shafts`) and speed blur (`rush`). All three are off on Low quality.
+
+### Water
+- `mats.river`, `mats.creek` and `mats.lagoon` come from `waterMaterial()`; fountains still use the plain `mats.water`. Their meshes need `aDepth` (metres of water, below zero under land) and `aFroth`, which `sheetGeometry()` makes from the height of the land. Let the sheet reach under the bank, so that the land draws the shoreline.
+- The three share one shader, compiled at the start because the hill's water is in the scene from the beginning. Give a new one the same function, or the first look at it stutters.
+- Water writes alpha below -6 and `Post`'s mirror follows rays from it as from puddles (`sea`); the sky comes from `Probe`. How strongly it mirrors from above stands in `water.js` and in the mirror: change both.
+- `fx.water` turns the mirror on while a river or the hill is near, also when it is dry.
 
 ### The city after dark
 - Lamps, headlights, tail lights, sirens, signals and shop signs are not Three.js lights. `cityLights()` in `game.js` lists them each frame, `choose()` keeps the nearest `MAX`, and `NightLights` draws a rectangle for each over the finished picture, at half its size: once for what falls on things (`tL`, which multiplies the picture, so things keep their colours) and once for the glow in the air (`tH`).

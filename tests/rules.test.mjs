@@ -418,3 +418,11 @@ test('houses beyond the loaded blocks are as tall as the real ones, and stand on
  for(const[style,n]of[['stone',4],['glass',3],['glass',10]]){const L=boxes(style,n,4.35,3.4);let y=0;for(const[a,h]of L){assert.ok(Math.abs(a-y)<1e-9);y=a+h}assert.ok(Math.abs(y-(4.35+(n-1)*3.4))<1e-9)}
  assert.equal(boxes('glass',10,4.35,3.4).length,3);const near=(i,j)=>Math.max(Math.abs(i-2),Math.abs(j+1))<=3,R=ring(2,-1,BEYOND,near);
  assert.ok(R.length>60);assert.ok(R.every(([i,j])=>!near(i,j)&&Math.hypot(i-2,j+1)<=BEYOND+.4));assert.equal(new Set(R.map(String)).size,R.length)});
+
+import {sheet} from '../dist/water.js';import {WATER as LEVEL,landY as bedAt,riverV,along} from '../dist/ground.js';
+test('a sheet of water faces the sky, however its lines run, and knows how deep it is',()=>{
+ const up=({P,I})=>{for(let i=0;i<I.length;i+=3){const[a,b,c]=[I[i]*3,I[i+1]*3,I[i+2]*3],y=(P[b+2]-P[a+2])*(P[c]-P[a])-(P[b]-P[a])*(P[c+2]-P[a+2]);if(y<-1e-9)return false}return I.length>0};
+ for(const at of[(u,v)=>[u,v],(u,v)=>[v,u],(a,r)=>[Math.cos(a)*r,Math.sin(a)*r]])assert.ok(up(sheet([0,1,2,3],[0,1,2],5,at,()=>1)));
+ // The river: deep in the middle, dry at both edges, so that its own shoreline never shows.
+ const V=valleyOf(-3),s=sheet([10,12],[-16,0,16],LEVEL,(x,d)=>[x,V.z+riverV(along(V,x))+d],(x,z)=>LEVEL-bedAt(V,x,z-V.z));
+ assert.ok(s.D[1]>1);for(const i of[0,2,3,5])assert.ok(s.D[i]<0,'edge '+s.D[i]);assert.ok(s.F.every(f=>f===0))});

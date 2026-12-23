@@ -6,6 +6,7 @@ import {LIFT} from './ground.js';
 import {boulder,pinnacle,strip,disc} from './forms.js';
 import {named,raised} from './embassy.js';
 import {U} from './gfx.js';
+import {sheetGeometry} from './water.js';
 
 const CELL=54,CX=HEART.ix*CELL,CZ=HEART.iz*CELL,STONE=0xe6d2b0,PALE=0xf6e6c8,IRON=0x23282b;
 const at=(X,Z)=>heightAt(CX+X,CZ+Z);
@@ -69,10 +70,11 @@ export class Estate{
   const court=add(disc(COURT.r,.6),M.slabs,{cast:false});court.position.set(COURT.x,HILL+.04,COURT.z);const ring=add(new THREE.RingGeometry(COURT.r-.42,COURT.r-.24,72).rotateX(-Math.PI/2),this.glow);ring.position.set(COURT.x,HILL+.055,COURT.z)
  }
  water(add,M){
-  const pool=M.water.clone();pool.color.set(0x2fa6a0);pool.normalScale.set(.5,.5);this.pool=pool;const flat=(w,d,x,y,z,seg=40)=>{const g=new THREE.CircleGeometry(1,seg).rotateX(-Math.PI/2).scale(w,1,d),u=g.attributes.uv,p=g.attributes.position;for(let i=0;i<u.count;i++)u.setXY(i,p.getX(i)/2.2,p.getZ(i)/2.2);const m=add(g,pool);m.position.set(x,y,z);return m};
-  for(const p of POOLS)flat(p.rx*1.2,p.rz*1.2,p.x,p.y,p.z);
+  // The water foams where a fall lands.
+  const splash=[[29,-26.6,2.6],[27.4,-38,3.3]],froth=(x,z)=>Math.max(...splash.map(([a,b,w])=>Math.min(1,Math.max(0,1.5-Math.hypot((x-a)/w,(z-b)/1.5))))),range=(a,b,n)=>Array.from({length:n+1},(_,i)=>a+(b-a)*i/n);
+  for(const p of POOLS)add(sheetGeometry(range(0,Math.PI*2,48),range(0,1.2,20),p.y,(a,r)=>[p.x+Math.cos(a)*p.rx*r,p.z+Math.sin(a)*p.rz*r],(x,z)=>p.y-at(x,z),froth),M.lagoon);
   // The river through the western valley.
-  const L=[];for(let z=-150;z<=168;z+=4)L.push({x:riverX(z),y:RIVER,z,tx:0,tz:1,s:z});const r=M.water.clone();r.color.set(0x6a8f98);r.normalMap=M.water.normalMap.clone();const g=strip(L,-15,15,0),u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)*2.6,u.getY(i)*2.6);add(g,r);this.river=r;
+  add(sheetGeometry(range(-150,168,106),range(-16,16,20),RIVER,(z,d)=>[riverX(z)+d,z],(x,z)=>RIVER-at(x,z)),M.creek);
   // A fall is a sheet that leans out a little on its way down.
   const fall=(x,z,w,top,low,yaw=0,lean=.7)=>{const g=new THREE.PlaneGeometry(w,top-low,8,10),p=g.attributes.position;for(let i=0;i<p.count;i++){const t=.5-p.getY(i)/(top-low);p.setZ(i,lean*Math.sqrt(Math.max(0,t))+Math.sin(p.getX(i)*2.3)*.12)}g.computeVertexNormals();const m=add(g,M.falls,{order:3});m.position.set(x,(top+low)/2,z);m.rotation.y=yaw;this.falls.push([x+Math.sin(yaw)*lean*1.6,low,z+Math.cos(yaw)*lean*1.6,w])};
   fall(29,-25.6,4.6,HILL-.2,POOLS[0].y-.1,Math.PI,1);fall(27.4,-37.2,6,POOLS[0].y+.05,POOLS[1].y-.1,Math.PI,.8);
@@ -108,7 +110,7 @@ export class Estate{
   // From the city, its rocks and slopes are far outside the shadow map; drawing them into it anyway would cost more than the street does.
   const cast=onGrounds(x,z,undefined,110);if(cast!==this.cast){this.cast=cast;for(const o of this.group.children)if(o.castShadow||o.userData.cast){o.userData.cast=true;o.castShadow=cast}}
   const d=Math.max(Math.abs(x-CX),Math.abs(z-CZ))-EDGE,on=d<215;this.group.visible=on;if(!on)return;const n=U.night.value;this.glow.emissiveIntensity=.35+n*1.9;
-  this.river.normalMap.offset.set(0,-(t*.03)%1);const c=this.E.scene.fog.color;for(const s of this.fog){s.position.x=s.userData.x+Math.sin(t*.05+s.userData.k)*5;s.material.opacity=s.userData.o*(.35+.65*U.day.value);s.material.color.copy(c).lerp(WHITE,.35)}
+  const c=this.E.scene.fog.color;for(const s of this.fog){s.position.x=s.userData.x+Math.sin(t*.05+s.userData.k)*5;s.material.opacity=s.userData.o*(.35+.65*U.day.value);s.material.color.copy(c).lerp(WHITE,.35)}
  }
 }
 const WHITE=new THREE.Color(0xffffff);

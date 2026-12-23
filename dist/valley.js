@@ -4,13 +4,14 @@
 import * as THREE from './three.module.min.js';
 import {CELL,PORTAL,WATER,DECK,JUNCTION,EDGE_V,BASE,valleyOf,along,roadV,roadTurn,roadY,riverV,offRoad,roof,bridge,deckY,landY} from './ground.js';
 import {strip} from './forms.js';
+import {sheetGeometry,WAKES} from './water.js';
 import {named,raised} from './embassy.js';
 import {VEHICLES} from './models.js';
 
 const ASPHALT=0x74767a,STONE=0xd9c8a8,STEEL=0x3b4448,RED=0xa8402e,WHITE=0xe9e6dc,mod=(a,n)=>((a%n)+n)%n;
 export const THEME={name:'River Valley',kind:'valley',road:0x666a69,wall:[STONE],trim:[STONE],floors:[1]};
 export const valleyLayout=(ix,iz)=>({ix,iz,x:ix*CELL,z:iz*CELL,theme:THEME,park:false,valley:valleyOf(iz),bs:[],landmark:'River Valley'});
-let M=null;const materials=E=>M||=(()=>{const w=E.mats.water.clone();w.color.set(0x5f8f94);w.normalMap=E.mats.water.normalMap.clone();w.normalMap.wrapS=w.normalMap.wrapT=THREE.RepeatWrapping;return{road:new THREE.MeshStandardMaterial({map:E.mats.road.map,normalMap:E.mats.road.normalMap,color:0x8f8b86,roughness:.88}),lining:new THREE.MeshStandardMaterial({color:0xb9b3a4,roughness:.62,side:THREE.DoubleSide,emissive:0xffc98a,emissiveIntensity:.10}),water:w}})();
+let M=null;const materials=E=>M||=(()=>{return{road:new THREE.MeshStandardMaterial({map:E.mats.road.map,normalMap:E.mats.road.normalMap,color:0x8f8b86,roughness:.88}),lining:new THREE.MeshStandardMaterial({color:0xb9b3a4,roughness:.62,side:THREE.DoubleSide,emissive:0xffc98a,emissiveIntensity:.10})}})();
 
 export function buildValley(E,ch,l){
  const V=l.valley,m=materials(E),top=l.iz===V.r,k=top?-1:1,x0=l.x-CELL/2,put=(name,make)=>named(ch,name,make,'valley'),r=E.rand((l.ix+500)*977+(l.iz+500)*31),mine=v=>top?v<0:v>=0;
@@ -21,7 +22,7 @@ export function buildValley(E,ch,l){
  const rows=EDGE_V/2+1,P=[],N=[],I=[],n=new THREE.Vector3();cols.forEach(([x,inside,skip],i)=>{for(let j=0;j<rows;j++){const v=k*j*2,h=(a,b)=>landY(V,x+a,v+b,inside);P.push(x,Math.abs(v)===EDGE_V?h(0,-k*.01):h(0,0),V.z+v);n.set(h(-1,0)-h(1,0),2,h(0,-1)-h(0,1)).normalize();N.push(n.x,n.y,n.z);if(i&&j&&!skip){const a=(i-1)*rows+j-1,b=a+rows;k>0?I.push(a,a+1,b,b,a+1,b+1):I.push(a,b,a+1,b,b+1,a+1)}}});
  {const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(P.length/3*2),2));g.setIndex(I);add(g,E.mats.ground,{cast:true})}
  // ---------- River ----------
- if(top){const L=[];for(let i=0;i<=18;i++){const x=x0+i*3,u=along(V,x),t=riverV(u+.5)-riverV(u-.5),q=Math.hypot(1,t);L.push({x,y:WATER,z:V.z+riverV(u),tx:1/q,tz:t/q,s:x})}add(strip(L,-14.5,14.5,0),m.water)}
+ if(top)add(sheetGeometry(Array.from({length:28},(_,i)=>x0+i*2),Array.from({length:33},(_,i)=>i-16),WATER,(x,d)=>[x,V.z+riverV(along(V,x))+d],(x,z)=>WATER-landY(V,x,z-V.z)),E.mats.river)
  // ---------- Winding road ----------
  const at=x=>{const u=along(V,x),t=roadTurn(u),q=Math.hypot(1,t);return{x,u,y:roadY(u),v:roadV(u),z:V.z+roadV(u),tx:1/q,tz:t/q,s:x}},pts=Array.from({length:28},(_,i)=>at(x0+i*2)),runs=[];
  for(let i=0;i<27;i++)if(mine((pts[i].v+pts[i+1].v)/2)){const last=runs.at(-1);if(last&&last.at(-1)===i)last.push(i+1);else runs.push([i,i+1])}
@@ -88,8 +89,8 @@ export class Valley{
  // The valley the player is in or beside, if any.
  near(){const z=this.E.player.z,i=Math.floor(z/CELL+.5);for(const d of[0,1,-1,2,-2]){const V=valleyOf(i+d);if(V&&Math.abs(z-V.z)<130)return V}return null}
  update(dt,t){
-  const E=this.E,pl=E.player,V=this.near();if(M)M.water.normalMap.offset.set(-(t*.02)%1,(t*.012)%1);
-  this.boats.forEach((g,i)=>{g.visible=!!V;if(!V)return;const s=t*2.4,n=Math.round((pl.x-s-i*150)/450),x=s+i*150+n*450,u=along(V,x),a=riverV(u+1)-riverV(u-1);g.position.set(x,WATER+Math.sin(t*1.1+i)*.05,V.z+riverV(u)+(i-1)*2.5);g.rotation.set(Math.sin(t*.9+i)*.012,-Math.atan2(a,2),0)});
+  const E=this.E,pl=E.player,V=this.near();
+  this.boats.forEach((g,i)=>{g.visible=!!V;if(!V){WAKES[i].x=1e6;return}const s=t*2.4,n=Math.round((pl.x-s-i*150)/450),x=s+i*150+n*450,u=along(V,x),a=riverV(u+1)-riverV(u-1);g.position.set(x,WATER+Math.sin(t*1.1+i)*.05,V.z+riverV(u)+(i-1)*2.5);{const q=Math.hypot(2,a);WAKES[i].set(x,g.position.z,2/q,a/q)}g.rotation.set(Math.sin(t*.9+i)*.012,-Math.atan2(a,2),0)});
   if((this.wait-=dt)>0||!V)return;this.wait=.5;const life=E.life,mineN=life.cars.filter(c=>c.way).length,want=(life.hour>6.5&&life.hour<22?11:5)*(E.lowQuality()?.6:1);for(let i=0;i<4&&mineN<want;i++)this.spawn(V)
  }
  spawn(V){
