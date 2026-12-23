@@ -43,6 +43,7 @@
 - Homes that look lived in: fireplaces that burn, kitchen islands, laid tables, family pictures, showers and coats by the door; soft sofas, chairs and beds everywhere
 - A museum worth a visit: sixteen oil paintings, a dinosaur, a complete human living room, and labels that explain it all wrong
 - Hospitals that work: an operating theatre, a body scanner, heart monitors, X-rays of people with feelers, and first aid for the player
+- Offices full of life: living walls and lounge islands in the lobbies, glass meeting rooms, phone booths, server cabinets, table tennis, and something on every screen
 - Living water: rivers and pools with waves, reflections, foam along the banks and wakes behind the boats
 - Detailed people and buildings: every job has a tailored uniform with its gear, everybody else their own clothes, hats and glasses; carved cornices, window surrounds and doorways, and roofs with fans, ducts, skylights and dishes
 - Free roam mode: no suspicion, with flight
