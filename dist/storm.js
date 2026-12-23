@@ -4,15 +4,25 @@ import * as THREE from './three.module.min.js';
 import {bendOwn} from './fold.js';
 
 // ---------- Rules (pure) ----------
-// Seconds of dry weather and of rain, at least and at most, and how often rain is a thunderstorm.
-export const DRY=[420,840],WETS=[150,270],STORMY=.5;
+// The weather belongs to the city, not to the player: it changes by itself, and announces itself. Clouds gather before it rains; fog comes and goes on its own.
+// How long each kind lasts, in seconds, at least and at most, and what may follow, each with its chance.
+export const WEATHER={
+ dry:{name:'Clear',icon:'☀',news:'Clear skies',span:[300,620],next:{cloudy:.78,fog:.22}},
+ cloudy:{name:'Cloudy',icon:'☁',news:'Clouds are gathering',span:[45,95],next:{shower:.45,storm:.35,dry:.20}},
+ shower:{name:'Rain',icon:'☂',news:'It starts to rain',span:[130,280],next:{dry:.75,storm:.25}},
+ storm:{name:'Storm',icon:'⚡',news:'A storm breaks loose',span:[120,240],next:{shower:.5,dry:.5}},
+ fog:{name:'Fog',icon:'≋',news:'Fog rolls in from the river',span:[110,220],next:{dry:.75,cloudy:.25}}
+};
+export const wet=kind=>kind==='shower'||kind==='storm';
+// How far away residents, wardens and cameras still recognise somebody, compared with clear weather.
+export const sight=(rain=0,fury=0,fog=0)=>1-Math.max(.22*rain,.38*fury,.45*fog);
 export class Forecast{
- constructor(random=Math.random){this.random=random;this.kind='dry';this.left=this.span(DRY)}
- span([a,b]){return a+(b-a)*this.random()}
- // The player may change the weather at any time; it then lasts as long as any other.
- turn(kind){this.kind=kind;this.left=this.span(kind==='dry'?DRY:WETS)}
+ // saved: {kind, left} from the last visit, so that a storm does not end by reloading the page.
+ constructor(random=Math.random,saved=null){this.random=random;this.turn('dry');if(saved&&WEATHER[saved.kind]&&saved.left>0){this.kind=saved.kind;this.left=Math.min(saved.left,WEATHER[saved.kind].span[1])}}
+ turn(kind){const[a,b]=WEATHER[kind].span;this.kind=kind;this.left=a+(b-a)*this.random()}
  // Returns the new weather when it changes, else null.
- step(dt){this.left-=dt;if(this.left>0)return null;this.turn(this.kind!=='dry'?'dry':this.random()<STORMY?'storm':'shower');return this.kind}
+ step(dt){this.left-=dt;if(this.left>0)return null;let r=this.random(),to='dry';for(const[k,p]of Object.entries(WEATHER[this.kind].next)){to=k;if((r-=p)<0)break}this.turn(to);return to}
+ pack(){return{kind:this.kind,left:Math.round(this.left)}}
 }
 // How bright the sky is, t seconds after a lightning strike: one flash and a weaker second one, never more.
 export const flash=t=>t<0||t>.9?0:Math.exp(-t*9)*.75+(t>.22?Math.exp(-(t-.22)*7)*.55:0);
@@ -37,7 +47,7 @@ const NEAR=new THREE.Vector3(26,18,26),FARB=new THREE.Vector3(84,34,84),FALL=13;
 export class Storm{
  constructor(scene,renderer){
   this.r=renderer;this.group=new THREE.Group();this.group.visible=false;scene.add(this.group);this.scene=scene;
-  this.cloud=0;this.heavy=0;this.fury=0;this.flash=0;this.strike=9;this.next=6;this.late=[];this.t=0;this.wind=new THREE.Vector3();this.drift=[new THREE.Vector3(),new THREE.Vector3()];
+  this.cloud=0;this.drops=0;this.fog=0;this.heavy=0;this.fury=0;this.flash=0;this.strike=9;this.next=6;this.late=[];this.t=0;this.wind=new THREE.Vector3();this.drift=[new THREE.Vector3(),new THREE.Vector3()];
   this.rt=new THREE.WebGLRenderTarget(SIZE,SIZE,{type:THREE.HalfFloatType,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter});
   this.cam=new THREE.OrthographicCamera(-AREA/2,AREA/2,AREA/2,-AREA/2,1,TOP+60);this.cam.up.set(0,0,-1);this.seen=0;this.from=new THREE.Vector3(1e9,0,0);
   this.height=new THREE.ShaderMaterial({side:THREE.DoubleSide,vertexShader:'varying float vH;void main(){vec4 p=vec4(position,1.);\n#ifdef USE_INSTANCING\np=instanceMatrix*p;\n#endif\np=modelMatrix*p;vH=p.y;gl_Position=projectionMatrix*viewMatrix*p;}',fragmentShader:'varying float vH;void main(){gl_FragColor=vec4(vH,0.,0.,1.);}'});
@@ -73,11 +83,13 @@ gl_FragColor=vec4(tone*1.15+vC,min(1.,a)*(1.-t)*vA*.55);}`});bendOwn(splash);thi
   r.setRenderTarget(target);r.setClearColor(color,alpha);r.autoClear=auto;s.fog=fog;s.environment=env;s.overrideMaterial=null;r.shadowMap.needsUpdate=shadows;s.children.forEach((o,i)=>{o.visible=was[i]});
   this.shared.at.value.set(x,z,0,0);this.from.set(x,0,z);this.seen=0
  }
- // raining and heavy: the weather. The sky needs some seconds to follow. calm: no flashes, for players who asked for less motion. thunder(distance) is called when it is heard.
- step(dt,{raining,heavy,calm,thunder}){
-  const go=(v,to,s)=>v<to?Math.min(to,v+dt/s):Math.max(to,v-dt/s);this.cloud=go(this.cloud,raining?1:0,raining?7:12);this.fury=go(this.fury,raining&&heavy?1:0,9);this.t+=dt;
+ // Straight to how the sky looks in this weather, without the seconds in between.
+ settle(kind){this.step(1e3,{kind,calm:true,thunder(){}});this.strike=9;this.late=[]}
+ // kind: the weather. The sky needs some seconds to follow. calm: no flashes, for players who asked for less motion. thunder(distance) is called when it is heard.
+ step(dt,{kind,calm,thunder}){const raining=wet(kind),closed=raining?1:kind==='cloudy'?.7:kind==='fog'?.25:0;
+  const go=(v,to,s)=>v<to?Math.min(to,v+dt/s):Math.max(to,v-dt/s);this.cloud=go(this.cloud,closed,closed>this.cloud?raining?7:22:16);this.drops=go(this.drops,raining?1:0,5);this.fog=go(this.fog,kind==='fog'?1:0,24);this.fury=go(this.fury,kind==='storm'?1:0,9);this.t+=dt;
   // Drops need the clouds first, and stop before they are gone.
-  this.power=Math.max(0,this.cloud*1.7-.7);this.strike+=dt;for(const l of this.late)l.t-=dt;while(this.late.length&&this.late[0].t<=0)thunder(this.late.shift().far);
+  this.power=Math.max(0,this.cloud*1.7-.7)*this.drops;this.strike+=dt;for(const l of this.late)l.t-=dt;while(this.late.length&&this.late[0].t<=0)thunder(this.late.shift().far);
   if(this.fury>.8&&(this.next-=dt)<=0){this.next=7+Math.random()*17;this.hit(200+Math.random()*900,calm)}
   this.flash=calm?0:flash(this.strike)*this.near
  }

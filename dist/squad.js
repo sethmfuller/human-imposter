@@ -152,7 +152,7 @@ export class Squad{
   for(const w of E.life.people)if(w.warden){if(w.state!=='hunt'||w.ride){w.foe=null;continue}
    const list=L.filter(q=>!onGrounds(q.x,q.z,CELL)&&!E.basement.inside(q)&&Math.abs(q.y-w.y)<5).map(q=>({q,d:Math.max(.1,Math.hypot(q.x-w.x,q.z-w.z)-TEAMS[q.team].draw)})).filter(o=>o.d<26);for(const o of list)o.seen=this.sees(w,o.q);const was=w.foe;w.foe=rival(list,Math.hypot(pl.x-w.x,pl.z-w.z)+1);if(was&&!w.foe)w.aim=0;
    // Without a story nobody is after the player: once the soldiers are gone, they give up.
-   if(!E.cover.story&&!E.atWar){w.bored=w.foe?0:(w.bored||0)+.4;if(w.bored>8){w.bored=0;E.life.dismiss(w)}}}
+   if(!E.cover.story&&!E.atWar){w.bored=w.foe||w.alarm?0:(w.bored||0)+.4;if(w.bored>8){w.bored=0;E.life.dismiss(w)}}}
  }
  // Whether there is a fight around the player, which nobody forgets just because the player hides.
  get fighting(){const pl=this.E.player;return this.quiet<3&&this.up.some(p=>p.target&&Math.hypot(p.x-pl.x,p.z-pl.z)<45)}
@@ -177,7 +177,7 @@ export class Squad{
  // Wardens' shots at soldiers. Those at the player are in pursuit.js.
  duel(dt){
   const E=this.E;for(const w of E.life.people){if(!w.warden||!w.foe||w.state!=='hunt'){continue}const q=w.foe;if(q.dead||q.state==='down'){w.foe=null;w.aim=0;continue}if(w.stun>0){w.aim=0;continue}
-   w.reload=(w.reload??rnd(.6,1.6))-dt;if(w.aim>0){w.aim-=dt;if(w.aim>0)continue;w.aim=0;w.reload=rnd(1.2,2.3);const d=Math.hypot(q.x-w.x,q.z-w.z),y=w.y+1.42*w.scale;if(!this.sees(w,q))continue;E.sound('shot',.5*E.nearness(w.x,w.z));if(E.weapons.incoming(w.x+Math.sin(w.yaw)*.75,y,w.z+Math.cos(w.yaw)*.75,q.x,q.y+1.2,q.z,Math.random()<aimChance(d,q.v||0)*.75))this.hurt(q,WOUND,w.x,w.z)}
+   w.reload=(w.reload??rnd(.6,1.6))-dt;if(w.aim>0){w.aim-=dt;if(w.aim>0)continue;w.aim=0;w.reload=rnd(1.2,2.3);const d=Math.hypot(q.x-w.x,q.z-w.z),y=w.y+1.42*w.scale;if(!this.sees(w,q))continue;E.sound('shot',.5*E.nearness(w.x,w.z));E.life.rouse(w.x,w.z,42);if(E.weapons.incoming(w.x+Math.sin(w.yaw)*.75,y,w.z+Math.cos(w.yaw)*.75,q.x,q.y+1.2,q.z,Math.random()<aimChance(d,q.v||0)*.75))this.hurt(q,WOUND,w.x,w.z)}
    else if(w.reload<=0)w.aim=AIM}
  }
  // ---------- Where to go ----------
@@ -186,6 +186,7 @@ export class Squad{
   const E=this.E,o=this.of(p),B=E.basement,pl=E.player,i=(o.kind==='follow'?this.following:this.up.filter(q=>{const r=this.of(q);return r.kind===o.kind&&r.x===o.x&&r.z===o.z})).indexOf(p);
   if(p.tend)return{x:p.tend.x,z:p.tend.z,y:p.tend.y,loose:1.1};
   p.back=o.kind==='follow'&&i>=LIFTED;
+  if(o.kind==='follow'&&!E.getVehicle()){const g=E.subway.lead(p,i);if(g!==undefined)return g}
   if(o.kind==='follow'){
    const mine=B.level(p),his=B.level(pl),on=B.riding(pl)&&!E.getVehicle(),near=Math.hypot(p.x-LIFT.x,p.z-LIFT.z);
    if(p.back&&mine!==his)return null;if(!p.back&&near<45&&(on||mine!==his)){const[x,z]=BOARD[i];if(B.riding(p)||B.at===mine)return{x,z,y:p.y,board:true};if(near<3.4)return null;return{x:LIFT.x+(mine==='top'?2.4:3),z:LIFT.z+(i%4-1.5)*.8,y:p.y,trail:mine==='top'}}
@@ -232,6 +233,8 @@ export class Squad{
  // Left behind, or on a level they cannot reach: they turn up again just out of the player's sight, on the way the player came.
  rejoin(p,dt){
   const E=this.E,pl=E.player,B=E.basement;if(this.of(p).kind!=='follow'||B.riding(p)||B.riding(pl)){p.lost=0;return false}
+  // On the train: whoever is in it stays, and whoever missed it got into another car.
+  {const t=E.subway.inside;if(t){if(p.train===t){p.lost=p.fails=0;return false}if(Math.abs(t.v)<1.5)return false;E.subway.board(p,this.following.indexOf(p));return true}}
   if(p.dist<6)p.fails=0;const far=p.dist>42||p.fails>2,high=Math.abs(pl.y-p.y)>2.2&&!(!p.back&&B.level(p)!==B.level(pl)&&p.dist<45);p.lost=far||high?p.lost+dt:Math.max(0,p.lost-dt*2);if(p.lost<(far?2.5:6)||E.getVehicle()&&Math.abs(E.getVehicle().speed)>2||!E.player.grounded&&!E.getVehicle())return false;
   if(p.dist<60&&E.life.inView(p)&&E.clear(p.x,p.y+1.2,p.z,pl.x,pl.y+1.5,pl.z))return false;
   const free=(x,y,z)=>!E.blocked(x,y+.03,z,.3)&&!E.life.hit(x,z,.35,y)&&!E.life.inView({x,y,z})&&!this.up.some(q=>q!==p&&Math.hypot(q.x-x,q.z-z)<.8),put=(x,y,z)=>{Object.assign(p,{x,y,z,vy:0,lost:0,stuck:0,crumb:-1,path:null,re:0});return true};
@@ -271,7 +274,7 @@ export class Squad{
  talk(p){if(p.state!=='squad')return this.E.capture.talk(p);const said=this.E.reign.talk(p);if(said){this.E.sound('radio');return said}this.E.sound('radio');return{name:p.name,what:p.role,line:pick(p.leader?VOICE[TEAMS[p.team].id]?.follow||TALK.leader:TALK.trooper)}}
  // ---------- Frame ----------
  track(){
-  const E=this.E,pl=E.player,T=this.trail,c=T.at(-1),d=c?Math.hypot(c.x-pl.x,c.z-pl.z,(c.y-pl.y)*1.5):9;if(!pl.grounded&&!E.getVehicle())return;
+  const E=this.E,pl=E.player;if(E.subway.inside){this.first+=this.trail.length+1;this.trail=[];return}/* no footprints on a moving train */const T=this.trail,c=T.at(-1),d=c?Math.hypot(c.x-pl.x,c.z-pl.z,(c.y-pl.y)*1.5):9;if(!pl.grounded&&!E.getVehicle())return;
   if(d>14&&!E.getVehicle()||d>40){this.trail=[{x:pl.x,y:pl.y,z:pl.z}];this.first+=T.length+1;return}if(d<CRUMB)return;
   if(c){const a=Math.atan2(-(pl.x-c.x),-(pl.z-c.z));this.head+=angle(a-this.head)*.45}T.push({x:pl.x,y:pl.y,z:pl.z});if(T.length>TRAIL){T.shift();this.first++}
  }

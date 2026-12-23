@@ -96,7 +96,7 @@ export class War{
  // Somebody hits the general. Called by Life.down(), and true as long as it only hurts.
  strike(p,x,z,force){
   const E=this.E,pl=E.player;p.boss-=force>2.4?8:Math.hypot(x-pl.x,z-pl.z)<.1?3:1;p.shots=0;p.alert=true;E.puff(p.x,p.y+1.5,p.z,.3,2);
-  if(p.boss>0){const k=p.boss<NERVE/3?2:p.boss<NERVE*2/3?1:0;if(k>p.words){p.words=k;E.caption({name:p.name,what:'Megaphone',line:VORN[k]},5);if(k===2)for(let i=0;i<2;i++){const w=E.life.spawnWarden(),g=this.posts[p.place];if(w&&g){Object.assign(w,{alert:true,post:{x:p.x,y:.16,z:p.z},place:p.place});g.L.push(w)}}}return true}
+  if(p.boss>0){const k=p.boss<NERVE/3?2:p.boss<NERVE*2/3?1:0;if(k>p.words){p.words=k;E.caption({name:p.name,what:'Megaphone',line:VORN[k]},5);if(k===2)this.help(placeOf(p.place),3)}return true}
   // Enough: the hands go up.
   const g=this.posts[p.place];if(g){g.L=g.L.filter(w=>w!==p);g.yielded=true;g.boss=null}Object.assign(p,{boss:0,yields:true,still:true,warden:false,guard:false,foe:null,seize:null,aim:0,stun:0,path:null,v:0,post:null,alert:false,state:'act',act:'captive',until:1e9,spot:null});for(const m of E.squad.members)if(m.target===p)m.target=null;
   this.c.general=true;E.saveWar();E.sound('good');E.notify('General Vorn surrenders');E.caption({name:p.name,what:'Without the megaphone',line:'I surrender. I have practised it, in case. Was it good?'},6.5);return true
@@ -107,7 +107,12 @@ export class War{
   const E=this.E,g=this.posts[p.id],q=this.at(p),pl=E.player;for(const w of g.L){if(w.dead||w.state==='down')continue;const far=!w.boss&&dist(w,q)>62;w.lostT=far?(w.lostT||0)+.4:0;if(w.lostT>14&&!w.foe&&!E.life.inView(w)){E.life.remove(w);w.dead=true;continue}
    const see=w.foe||w.shots>0&&w.alert||w.dist<ALERT&&!E.rides.hidden(w.x,w.y+1.4,w.z)&&Math.abs(w.y-pl.y)<6&&E.clear(w.x,w.y+1.4,w.z,pl.x,pl.y+1.2,pl.z);if(see){if(!w.alert)for(const o of g.L)if(dist(o,w)<16)o.alert=true;w.alert=true;w.calm=0}else if(w.alert&&(w.calm=(w.calm||0)+.4)>9){w.alert=false;w.shots=0}}
   // Half of them gone: help arrives, unless somebody sends it to the wrong place.
-  if(!g.helped&&this.left(p)<=g.left/2){g.helped=true;for(let i=0;i<4;i++){const w=E.life.spawnWarden();if(w){Object.assign(w,{alert:true,post:{...q,y:.16},place:p.id});g.L.push(w)}}E.notify('They send reinforcements to '+p.name)}
+  if(!g.helped&&this.left(p)<=g.left/2){g.helped=true;this.help(p,4);E.notify('They send reinforcements to '+p.name)}
+ }
+ // They come in a troop carrier; only if none gets through, on foot.
+ help(p,n){
+  const E=this.E,g=this.posts[p?.id];if(!g)return;const join=w=>{if(this.posts[p.id]!==g||!g.up){E.life.dismiss(w);return}Object.assign(w,{state:'hunt',guard:false,alert:true,post:{...this.at(p),y:.16},place:p.id});g.L.push(w)};
+  if(!E.relief.bring(E.chunks.get(p.ix+','+p.iz),n,join))for(let i=0;i<n;i++){const w=E.life.spawnWarden();if(w)join(w)}
  }
  placeAt(x,z){if(!this.on)return null;const p=PLACES.find(p=>{const q=this.at(p);return Math.abs(x-q.x)<30&&Math.abs(z-q.z)<30});return p&&!this.mine(p.id)?p.id:null}
  // A squad that was sent to a place looks for whoever is left there. c: one of the squad.

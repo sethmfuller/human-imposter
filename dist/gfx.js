@@ -359,14 +359,14 @@ export class Atmosphere{
   this.envScene=new THREE.Scene();this.envScene.add(new THREE.Mesh(g,this.mat));this.pmrem=new THREE.PMREMGenerator(renderer);this.lastEnv=-99;this.rain=0
  }
  // Blend the two nearest keyframes, then aim the sun (or the moon after dusk).
- // raining: how far the clouds have closed, 0 to 1; fury: a thunderstorm, 0 to 1; flash: lightning.
+ // raining: how far the clouds have closed, 0 to 1; fury: a thunderstorm, 0 to 1; flash: lightning; foggy: how thick the fog is, 0 to 1.
  // estate: how much of the embassy's hill the player is in, 0 to 1. The air is clearer there.
- update(hour,raining,lights,indoors=0,estate=0,fury=0,flash=0){
+ update(hour,raining,lights,indoors=0,estate=0,fury=0,flash=0,foggy=0){
   let i=0;while(i<KEYS.length-2&&KEYS[i+1].h<=hour)i++;const a=KEYS[i],b=KEYS[i+1],t=(hour-a.h)/(b.h-a.h),mix=(x,y)=>x+(y-x)*t,u=this.mat.uniforms,W=raining,s=this.state;
   u.zen.value.lerpColors(a.zen,b.zen,t);u.hor.value.lerpColors(a.hor,b.hor,t);u.sunCol.value.lerpColors(a.sun,b.sun,t);u.rain.value=W;u.fury.value=fury;u.flash.value=flash;
   const night=mix(a.night,b.night);U.night.value=Math.max(night,W*.22);U.day.value=1-night*.97;U.wet.value=W;U.rain.value=W;u.city.value=1;u.ground.value.set(0x5a5852).multiplyScalar(.06+.9*U.day.value*(1-W*.4));
   const up=hour>5.6&&hour<19.7,an=(hour-5.6)/14.1*Math.PI;if(up)u.sunDir.value.set(Math.cos(an),Math.max(.05,Math.sin(an)*.92),.46).normalize();else u.sunDir.value.set(-.42,.72,.5).normalize();
-  this.scene.fog.color.lerpColors(a.fog,b.fog,t);if(W)this.scene.fog.color.lerp(C(0x6f7a80).multiplyScalar(.12+U.day.value*.8),.75*W).multiplyScalar(1-.35*fury);const clear=.0040-.0015*estate;this.scene.fog.density=clear+(.0088+.0030*fury-clear)*W;u.estate.value=estate;u.haze.value.copy(this.scene.fog.color);
+  this.scene.fog.color.lerpColors(a.fog,b.fog,t);if(W)this.scene.fog.color.lerp(C(0x6f7a80).multiplyScalar(.12+U.day.value*.8),.75*W).multiplyScalar(1-.35*fury);const clear=.0040-.0015*estate;this.scene.fog.density=clear+(.0088+.0030*fury-clear)*W+foggy*.019*(1-.4*estate);u.estate.value=estate;u.haze.value.copy(this.scene.fog.color);
   lights.sun.color.copy(u.sunCol.value);lights.sun.intensity=mix(a.sunI,b.sunI)*(1-.78*W);lights.hemi.intensity=(mix(a.hemi,b.hemi)+.35+night*.35)*(1-.05*W)*(1-.30*fury)+flash*2.2;lights.hemi.color.copy(u.zen.value).lerp(C(0xffffff),.72).lerp(C(0xfff0dc),indoors*.85);lights.hemi.intensity*=1+indoors*(.9+night*.5);
   this.scene.environmentIntensity=mix(a.env,b.env)*.8*(1-indoors*.55)*(1-.25*fury)+flash*.8*(1-indoors*.6);s.exposure=mix(a.exp,b.exp)*(1.22+.08*W)*(1-night*.38);s.night=night;
   if(!flash&&(Math.abs(hour-this.lastEnv)>.3||Math.abs(W-this.rain)>.24||W!==this.rain&&(W===0||W===1))){this.lastEnv=hour;this.rain=W;const old=this.rt;this.rt=this.pmrem.fromScene(this.envScene,.01,.1,800);this.scene.environment=this.rt.texture;old?.dispose()}

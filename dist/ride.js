@@ -40,7 +40,7 @@ export class Rides{
  // The nearest vehicle with a back that the player can climb into.
  near(){
   const E=this.E,pl=E.player;if(this.on||E.getVehicle())return null;let best=null,min=1e9;
-  for(const c of[...E.life.cars,...this.standing()]){if(c.wreck||c.wagon&&!E.capture.aboard.length)continue;const V=VEHICLES[c.type],D=V.deck,H=V.hold;if(!D&&!H||Math.abs(pl.y-(c.y||0))>1.3||Math.abs(c.x-pl.x)+Math.abs(c.z-pl.z)>9)continue;
+  for(const c of[...E.life.cars,...this.standing()]){if(c.wreck||c.carrier||c.wagon&&!E.capture.aboard.length)continue;const V=VEHICLES[c.type],D=V.deck,H=V.hold;if(!D&&!H||Math.abs(pl.y-(c.y||0))>1.3||Math.abs(c.x-pl.x)+Math.abs(c.z-pl.z)>9)continue;
    const[u,v]=toCar(c,pl.x,pl.z),d=H?atDoors(H,u,v,c.v)?v-H.door:null:c.empty&&!beside(D,v)?null:reach(D,u,v,c.v);if(d!==null&&d<min){min=d;best=c}}
   return best
  }

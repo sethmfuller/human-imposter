@@ -79,8 +79,17 @@ function buildTrain(E,face,color){
  return{g,leaves:leaves.map(q=>q.group),set,face,open:0,n:null,k:null,x:0,v:0,riders:[]}
 }
 
+// ---------- Getting on (pure) ----------
+// Places to stand for a squad, in metres from the player along the train and from its middle across it. Nearest first, a step away from each other and from the player.
+export const berth=i=>[(i%2?-1:1)*(1.25+Math.floor(i/2)*1.05),(Math.floor(i/2)%2?-1:1)*.5*(i%4<2?1:-1)];
+// Keeps a place inside a train whose middle is x: it is 40 metres long, with a cab at both ends.
+export const aboardX=(x,at)=>Math.max(x-TRAIN/2+1.4,Math.min(x+TRAIN/2-1.4,at));
+// The middle of the door nearest to a place.
+export function doorway(x,at){let best=0,d=1e9;for(let c=-1;c<=1;c++)for(const o of DOORS){const q=x+c*CAR+o,e=Math.abs(q-at);if(e<d){d=e;best=q}}return best}
+const HOLD=11; // seconds the doors wait for soldiers who are still coming
+
 export class Subway{
- constructor(E){this.E=E;this.t=0;this.sets=new Map();this.trains=[];this.slow=0;this.speed=0;this.inside=null;this.said=''}
+ constructor(E){this.E=E;this.held=0;this.t=0;this.sets=new Map();this.trains=[];this.slow=0;this.speed=0;this.inside=null;this.said=''}
  // The line below or beside the player.
  line(){const z=this.E.player.z;for(const d of[0,-CELL,CELL]){const L=lineAt(z+d);if(L&&Math.abs(z-L.z)<80)return L}return null}
  // Everything with floors and walls near a place, for game.js.
@@ -97,19 +106,44 @@ export class Subway{
  }
  // Somebody who waits or rides. They keep their place and never walk.
  person(ch,x,y,z,yaw,act,h=0){const p=this.E.life.person({kid:Math.random()<.06,formal:Math.random()<.3,six:.04});Object.assign(p,{x,y,z,yaw,ch,still:true,state:'act',act,until:1e9,spot:h?{h,used:p}:null});return p}
+ // The train somebody stands in, or null.
+ trainOf(p){if(!this.L||p.y<PLATFORM-.6||p.y>PLATFORM+HIGH)return null;return this.trains.find(t=>t.n!==null&&Math.abs(p.x-t.x)<TRAIN/2+.3&&Math.abs(p.z-this.L.z-t.dir*RAIL)<SIDE)||null}
+ // The soldiers who follow the player and are on the wrong side of the doors of train t.
+ straggling(t){const S=this.E.squad,pl=this.E.player,on=this.inside===t;return S.up.filter(p=>S.of(p).kind==='follow'&&!p.tend&&(p.train===t)!==on&&Math.hypot(p.x-pl.x,p.z-pl.z)<34&&Math.abs(p.y-pl.y)<7)}
+ // While somebody of ours is still in the doorway, the train waits: a soldier has a boot in the door.
+ waits(dt){
+  const pl=this.E.player,S=this.E.squad;if(!this.L||!S?.up.length||pl.y>-3)return false;
+  const t=this.trains.find(t=>t.n!==null&&t.open>.6&&Math.abs(t.x-pl.x)<TRAIN/2+8&&(this.inside===t||!this.inside&&S.up.some(p=>p.train===t)));if(!t){this.held=0;return false}
+  const at=trainAt(this.t,t.dir,t.n);if(at.dwell<DWELL-1.6||this.held>HOLD||!this.straggling(t).length)return false;
+  if(!this.held)this.E.notify('Your soldiers are holding the doors');this.held+=dt;return true
+ }
+ // Where a soldier who follows the player has to go because of a train, or undefined when trains do not matter. null: stay.
+ lead(p,i){
+  const pl=this.E.player,t=this.inside,mine=p.train;if(!t&&!mine||!this.L)return undefined;const T=t||mine,z=this.L.z+T.dir*RAIL,edge=this.L.z+T.dir*4.15,open=T.open>.75;
+  if(t&&mine===t){const[a,b]=berth(i);return{x:aboardX(t.x,pl.x+a),z:z+b,y:p.y,board:true,loose:p.going?.35:1.5}}
+  // In or out through a door: first in front of it, then straight on.
+  if(!open)return mine?null:t&&Math.abs(t.v)<.1?{x:doorway(t.x,p.x),z:edge,y:PLATFORM,trail:true}:null;
+  const d=doorway(T.x,mine?p.x:p.x*.5+pl.x*.5),to=mine?edge-T.dir*.8:z,near=mine?z:edge;if(Math.abs(p.x-d)<.55&&Math.abs(p.y-PLATFORM)<.5)return{x:d,z:to,y:PLATFORM,board:true,loose:.2};return{x:d,z:near,y:PLATFORM,trail:!mine,board:!!mine,loose:.2}
+ }
+ // The train has left without somebody: they made it into another car after all.
+ board(p,i){const t=this.inside,[a,b]=berth(i+6),k=Math.sin(this.E.player.yaw)>0?1:-1;Object.assign(p,{x:aboardX(t.x,this.E.player.x+k*Math.abs(a)),z:this.L.z+t.dir*RAIL+b,y:PLATFORM,vy:0,train:t,path:null,crumb:-1,lost:0,stuck:0,re:0})}
  // Before the player moves, so that a train carries its passengers along.
  update(dt){
-  const E=this.E,pl=E.player;this.t+=dt;this.sync();const L=this.L;this.inside=null;this.speed=0;if(!L){for(const t of this.trains){t.g.visible=false;this.empty(t)}return}
+  const E=this.E,pl=E.player;if(!this.waits(dt))this.t+=dt;this.sync();const L=this.L;this.inside=null;this.speed=0;const S=E.squad;this.troops=S?[...S.members,...E.capture.captives]:[];for(const p of this.troops)p.train=this.trainOf(p);if(!L){for(const t of this.trains){t.g.visible=false;this.empty(t)}return}
   for(const t of this.trains){
    const near=trainNear(this.t,t.dir,pl.x),n=mod(near,2)===t.m?near:near+(trainAt(this.t,t.dir,near).x<pl.x?1:-1),at=trainAt(this.t,t.dir,n),z=L.z+t.dir*RAIL,same=t.n===n&&t.k===L.k,dx=same?at.x-t.x:0;if(!same)this.empty(t);
    const off=Math.abs(pl.z-z),along=Math.abs(pl.x-t.x)<TRAIN/2+.3,level=pl.y>PLATFORM-.4&&pl.y<PLATFORM+HIGH,ride=same&&along&&off<SIDE&&level;
    Object.assign(t,{n,k:L.k,x:at.x,v:at.v,next:at.next});if(ride){pl.x+=dx;this.inside=t}for(const p of t.riders){p.x+=dx;if(p.fx!==undefined)p.fx+=dx}
+   // Soldiers, the wounded and prisoners ride along like everybody else, and so does a place they were told to hold.
+   for(const p of this.troops)if(p.train===t){if(!same){p.train=null;continue}p.x+=dx;if(p.fx!==undefined)p.fx+=dx;p.path=null}
+   if(dx)for(const o of E.squad?.orders||[])if(o.kind!=='follow'&&!o.who&&o.y>PLATFORM-.6&&o.y<PLATFORM+HIGH&&Math.abs(o.x-t.x)<TRAIN/2&&Math.abs(o.z-z)<SIDE)o.x+=dx;
    const open=at.dwell>.6&&at.dwell<DWELL-1.4?1:0,was=t.open;t.open+=Math.max(-dt*1.6,Math.min(dt*1.6,open-t.open));if(same&&Math.abs(at.x-pl.x)<45&&pl.y<-3){if(!was&&t.open)E.sound('note',.8);if(was===1&&t.open<1)E.sound('beep',1.2)}
    t.g.position.set(at.x,PLATFORM,z);t.g.visible=pl.y<-1||Math.abs(at.x-pl.x)<60;t.leaves[0].position.x=-t.open*.92;t.leaves[1].position.x=t.open*.92;const shut=t.open<.7;
    for(const s of t.set.solid){const c=s.c;c.minX=at.x+s.x0;c.maxX=at.x+s.x1;if(c.minX>c.maxX)[c.minX,c.maxX]=[c.maxX,c.minX];c.minZ=z+Math.min(s.z0,s.z1);c.maxZ=z+Math.max(s.z0,s.z1);c.minY=s.door&&!shut?1e6:TRACK}
    for(const f of[t.set.deck,t.set.top]){f.minX=at.x-TRAIN/2;f.maxX=at.x+TRAIN/2;f.minZ=z-SIDE;f.maxZ=z+SIDE}
    // Nobody is left standing in a closing door, or in the way of a wall that slides past.
    if(along&&level&&shut&&off>SIDE-.42&&off<SIDE+.36)pl.z=z+Math.sign(pl.z-z)*(off<SIDE?SIDE-.42:SIDE+.36);
+   for(const p of this.troops){const o=Math.abs(p.z-z);if(shut&&o>SIDE-.36&&o<SIDE+.32&&Math.abs(p.x-at.x)<TRAIN/2+.3&&p.y>PLATFORM-.4&&p.y<PLATFORM+HIGH)p.z=z+Math.sign(p.z-z)*(o<SIDE?SIDE-.36:SIDE+.32)}
    if(Math.abs(at.v)>2&&pl.y<PLATFORM-.4&&pl.y>TRACK-1&&off<SIDE+.3&&Math.abs(pl.x-at.x)<TRAIN/2+.6)E.pursuit.hurt(1000,'train');
    if(Math.abs(at.x-pl.x)<50)this.speed=Math.max(this.speed,Math.abs(at.v)/(1+Math.abs(at.x-pl.x)/60))
   }

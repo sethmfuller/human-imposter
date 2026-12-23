@@ -129,7 +129,7 @@ export class Base{
  // The general walks up and down between the desk and the map, so there are moments when nobody looks at the key.
  command(dt){
   const E=this.E,L=E.life,c=CAMPS[1],ch=E.chunks.get(c.key),on=ch?.detail&&ch.camp&&E.war.phase==='quiet';let p=this.general;if(p&&(p.dead||!on)){if(!p.dead)L.remove(p);this.general=p=null}
-  if(on&&!p&&this.wait<=0){p=L.person({role:'Warden',staff:true});L.uniform(p);Object.assign(p,{role:'General',name:'General Vorn',general:true,guard:true,x:c.ix*E.CELL+GENERAL.x,z:c.iz*E.CELL+GENERAL.z,y:BASE,yaw:N,ch,state:'act',act:'guard',until:1e9,scale:1.24,wide:1.12,spot:null,room:ch.buildings[0]?.rooms?.[0]||null});this.general=p;this.wait=240;this.turn=0}
+  if(on&&!p&&this.wait<=0&&Math.hypot(ch.l.x-E.player.x,ch.l.z-E.player.z)>48){p=L.person({role:'Warden',staff:true});L.uniform(p);Object.assign(p,{role:'General',name:'General Vorn',general:true,guard:true,x:c.ix*E.CELL+GENERAL.x,z:c.iz*E.CELL+GENERAL.z,y:BASE,yaw:N,ch,state:'act',act:'guard',until:1e9,scale:1.24,wide:1.12,spot:null,room:ch.buildings[0]?.rooms?.[0]||null});this.general=p;this.wait=240;this.turn=0}
   this.wait=(this.wait??0)-dt;if(p&&p.state==='act'){this.turn=(this.turn+dt)%22;const y=this.turn<12?N:this.turn<14?W90:0;p.act=p.talk>0?'chat':this.turn>14?'gesture':'guard';if(p.talk<=0)p.yaw+=Math.atan2(Math.sin(y-p.yaw),Math.cos(y-p.yaw))*Math.min(1,dt*3)}
  }
  update(dt){

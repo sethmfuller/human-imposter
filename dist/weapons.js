@@ -131,7 +131,7 @@ export class Weapons {
     }
     punch() {
         const E = this.E, p = this.inReach(), pl = E.player; this.wait = PUNCH_WAIT; this.swing = 1; this.side = -this.side; if (!p) { E.sound('whoosh'); return }
-        E.sound('punch'); E.life.down(p, pl.x, pl.z, 1); this.felled(p); E.cover.event('attack', p.x, p.z); E.life.scare(p.x, p.z, 9)
+        E.sound('punch'); E.life.down(p, pl.x, pl.z, 1); this.felled(p); E.cover.event('attack', p.x, p.z); if (E.life.scare(p.x, p.z, 9) && p.warden) E.pursuit.provoke()
     }
     shoot() { this.muzzle = this.gun.flame; this.bullet('shot', SHOT_WAIT) }
     // Nothing left to fire. what: 'rounds' or 'rockets'.
@@ -147,7 +147,7 @@ export class Weapons {
         const m = new THREE.Group(), body = new THREE.Mesh(this.rocketGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6 })), fire = new THREE.Mesh(E.geo.ball, new THREE.MeshBasicMaterial({ color: 0xffa53a, transparent: true, opacity: .9, depthWrite: false, blending: THREE.AdditiveBlending })); fire.position.z = .42; fire.scale.set(.13, .13, .5); m.add(body, fire);
         const at = this.muzzle.getWorldPosition(V()), off = at.clone().sub(this.o).addScaledVector(this.d, -at.distanceTo(this.o)); m.lookAt(this.d.clone().negate()); m.position.copy(this.o); E.scene.add(m);
         this.rockets.push({ m, fire, p: this.o.clone(), d: this.d.clone(), off, gone: 0, v: ROCKET_SPEED[0], puff: 0 }); E.puff(at.x, at.y, at.z, .8, 4); if (!this.calm) this.shake = Math.max(this.shake, .35);
-        E.cover.event('shot', pl.x, pl.z); E.life.scare(pl.x, pl.z, 24); this.unsaved = .5; this.render()
+        E.cover.event('shot', pl.x, pl.z); if (E.life.scare(pl.x, pl.z, 24)) E.pursuit.provoke(); this.unsaved = .5; this.render()
     }
     // The gun of a tank the player drives: straight ahead, at whatever stands there.
     shell(v) {
@@ -174,7 +174,7 @@ export class Weapons {
         const t = hit ? hit.t : w.at?.t ?? auto?.t ?? PISTOL_RANGE, end = this.o.clone().addScaledVector(this.d, t);
         this.tracer(end); if (hit) { const p = hit.p; p.shots = (p.shots || 0) + 1; if (p.warden && !hit.head && p.shots < WARDEN_SHOTS) { p.stun = .4; E.sound('punch', .7); E.puff(end.x, end.y, end.z, .25, 2); E.notify('Warden hit! One more, or aim for the head') } else if (E.life.down(p, pl.x, pl.z, 1.6)) { E.notify(hit.head ? 'Headshot! ' + p.name + ' is out cold' : p.name + ' is out cold') } } else if (t < PISTOL_RANGE) { const did = auto && E.bodywork.mark(auto, this.d), metal = did ? did === 'metal' : w.at?.box?.p?.entries.some(e => e.batch.mat === 'carPaint'); if (did && E.life.bail(auto.c)) E.notify('The driver is making a run for it'); this.flash(end, metal ? 0xfff2c8 : 0xffd9a0, metal ? .22 : .10, .12); if (!metal && !did) E.puff(end.x, end.y, end.z, .22, 2); }
         this.shatter((hit || w).panes);
-        if (heard) { E.cover.event('shot', pl.x, pl.z); E.life.scare(pl.x, pl.z, 24) } if (hit) E.cover.event('attack', hit.p.x, hit.p.z); if (hit) E.life.scare(hit.p.x, hit.p.z, 12)
+        if (heard) { E.cover.event('shot', pl.x, pl.z); E.life.scare(pl.x, pl.z, 24) } if (hit) E.cover.event('attack', hit.p.x, hit.p.z); if (hit) { const n = E.life.scare(hit.p.x, hit.p.z, 12); if (n || hit.p.warden) E.pursuit.provoke() }
     }
     // A warden's or a soldier's bullet, from a to b. hit: whether it was well aimed; a miss goes wide and may break a window.
     // Returns true if it reaches the other end: a car in between stops it.

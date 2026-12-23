@@ -42,13 +42,16 @@ export function route(ax, az, bx, bz, cell, open = () => true) {
 
 const SEATS = 2, UNITS = 3, BEATS = 5, MAX_CARS = 3, MAX_SIRENS = 5; // wardens per car; cars and walking wardens on patrol nearby; crewed cars in one chase, and cars in all
 const TOP = 26, SIGHT = 48;                            // m/s, a little slower than the player's car; metres from which a crew sees the player
+const FEUD = 25, EARSHOT = 42;                       // seconds wardens in free roam shoot back; metres their own shots are heard by other wardens
 const RANGE = 26, AIM = .7, MAX_AIMING = 3;            // metres; seconds a warden stands still before firing; how many do so at once
 const BULLET = 10, BULLET_CAR = 5;                     // harm on foot, and through the body of a car
 const rnd = (a, b) => a + Math.random() * (b - a), angle = a => Math.atan2(Math.sin(a), Math.cos(a)), $ = id => document.getElementById(id);
 
 export class Pursuit {
-    constructor(E) { this.E = E; this.health = new Health(); this.units = []; this.slow = 0; this.spared = 0; this.shown = '' }
-    get chasing() { return this.E.atWar || this.E.cover.story && this.E.cover.cover.exposed && !this.E.reign.on }
+    constructor(E) { this.E = E; this.health = new Health(); this.units = []; this.slow = 0; this.spared = 0; this.shown = ''; this.feud = 0 }
+    get chasing() { return this.E.atWar || this.feud > 0 || this.E.cover.story && this.E.cover.cover.exposed && !this.E.reign.on }
+    // In free roam nobody minds the player, until the player starts it. Then those who are there shoot back, for a while.
+    provoke() { const E = this.E; if (E.cover.story || E.atWar || E.reign.on) return; if (this.feud <= 0) E.notify('The wardens shoot back! Get away from them'); this.feud = FEUD }
     get sheltered() { const p = this.E.player; return onGrounds(p.x, p.z, this.E.CELL) }
     // Cars with their siren on. Traffic pulls over for them.
     get sirens() { return this.units.filter(c => c.siren) }
@@ -134,18 +137,18 @@ export class Pursuit {
         if (this.E.reign.on) return;
         const E = this.E, L = E.life, pl = E.player, det = [...E.chunks.values()].filter(c => c.detail && !c.l.estate && !c.l.valley); if (!det.length) return; const ch = det[Math.floor(Math.random() * det.length)], { x: X, z: Z } = ch.l;
         const hidden = (x, z) => Math.hypot(x - pl.x, z - pl.z) > 22 && !L.inView({ x, y: 0, z }), walk = L.people.filter(p => p.patrol && p.guard && !p.unit).length;
-        if (this.units.length < UNITS) {
+        const short = E.relief.roster; if (this.units.length < UNITS - Math.ceil(short.short('unit') / 2)) {
             const side = Math.random() < .5 ? -1 : 1, t = [-10.5, -3.6, 3.3, 10.2][Math.floor(Math.random() * 4)], x = X + side * 22.25, z = Z + t, on = X + side * 20.4;
-            if (hidden(x, z) && [-1.9, 0, 1.9].every(k => !E.blocked(x, .045, z + k, .9)) && !L.hit(x, z, 2)) { const c = this.add(x, z, side < 0 ? 0 : Math.PI); for (const k of [-.9, .9]) if (!E.blocked(on, .2, z + k, .25)) this.warden({ x: on, z: z + k, y: .16, ch, unit: c, patrol: true, guard: true, state: 'act', act: 'guard', until: 1e9, yaw: side < 0 ? Math.PI / 2 + k * .5 : -Math.PI / 2 - k * .5 }) }
+            if (hidden(x, z) && [-1.9, 0, 1.9].every(k => !E.blocked(x, .045, z + k, .9)) && !L.hit(x, z, 2)) { const c = this.add(x, z, side < 0 ? 0 : Math.PI); for (const k of [-.9, .9]) if (!E.blocked(on, .2, z + k, .25)) this.warden({ x: on, z: z + k, y: .16, ch, stand: { kind: 'unit', key: ch.key, id: 'unit' }, unit: c, patrol: true, guard: true, state: 'act', act: 'guard', until: 1e9, yaw: side < 0 ? Math.PI / 2 + k * .5 : -Math.PI / 2 - k * .5 }) }
         }
-        if (walk < BEATS) { const s = rnd(-18, 18), k = Math.random() < .5 ? 19.6 : -19.6, [x, z] = Math.random() < .5 ? [X + s, Z + k] : [X + k, Z + s]; if (hidden(x, z) && !E.blocked(x, .2, z, .3)) this.warden({ x, z, y: .16, ch, patrol: true, guard: true, speed: rnd(1.2, 1.5), state: 'think' }) }
+        if (walk < BEATS - short.short('beat')) { const s = rnd(-18, 18), k = Math.random() < .5 ? 19.6 : -19.6, [x, z] = Math.random() < .5 ? [X + s, Z + k] : [X + k, Z + s]; if (hidden(x, z) && !E.blocked(x, .2, z, .3)) this.warden({ x, z, y: .16, ch, stand: { kind: 'beat', key: ch.key, id: 'beat' }, patrol: true, guard: true, speed: rnd(1.2, 1.5), state: 'think' }) }
     }
     // ---------- Gunfire ----------
     speed() { const E = this.E, v = E.getVehicle(); return v ? Math.abs(v.speed) : E.rides.on ? E.rides.speed : E.pace() }
     sees(x, y, z) { const E = this.E, pl = E.player; return !E.rides.hidden(x, y, z) && E.clear(x, y, z, pl.x, pl.y + 1.2, pl.z) }
     // A warden stops, takes aim long enough for the player to notice, fires, and runs on. Life.hunt() holds still while p.aim is set.
     guns(dt) {
-        const E = this.E, on = (E.atWar ? E.life.people.filter(p => p.warden && (!p.post || p.alert)) : E.cover.wardens).filter(p => p.state === 'hunt' && !p.dead); let aiming = on.filter(p => p.aim > 0).length;
+        const E = this.E, on = (E.atWar ? E.life.people.filter(p => p.warden && (!p.post || p.alert)) : this.feud > 0 ? E.life.people.filter(p => p.warden && p.alarm) : E.cover.wardens).filter(p => p.state === 'hunt' && !p.dead); let aiming = on.filter(p => p.aim > 0).length;
         for (const p of on) {
             if (!this.chasing) return; // the last shot ended it
             const pl = E.player, d = Math.hypot(p.x - pl.x, p.z - pl.z), y = p.y + 1.42 * p.scale; p.reload = (p.reload ?? rnd(.8, 2.2)) - dt;
@@ -156,11 +159,11 @@ export class Pursuit {
         for (const c of this.units) if (this.chasing && c.crew.length && !c.leaving && !this.sheltered && (c.gun -= dt) <= 0) { const d = Math.hypot(c.x - E.player.x, c.z - E.player.z); c.gun = rnd(1.6, 3); if (d > 5 && d < RANGE && this.sees(c.x, (c.y || 0) + 1.3, c.z)) { const [x, z] = fromCar(c, c.W / 2 + .15, -.6); this.fire(x, (c.y || 0) + 1.2, z, d, true) } }
     }
     fire(x, y, z, d, driving = false) {
-        const E = this.E, pl = E.player, veh = E.getVehicle(), hit = Math.random() < aimChance(d, this.speed()) * (driving ? .6 : 1); E.sound('shot', .6 * E.nearness(x, z));
+        const E = this.E, pl = E.player, veh = E.getVehicle(), hit = Math.random() < aimChance(d, this.speed()) * (driving ? .6 : 1); E.sound('shot', .6 * E.nearness(x, z)); E.life.rouse(x, z, EARSHOT);
         if (E.weapons.incoming(x, y, z, pl.x, pl.y + (veh ? .95 : 1.25), pl.z, hit)) this.hurt(veh ? BULLET_CAR : BULLET, 'shot')
     }
     // ---------- Frame ----------
-    reset() { for (const c of this.units.slice()) this.remove(c); this.health.fill(); this.spared = 0; this.render() }
+    reset() { for (const c of this.units.slice()) this.remove(c); this.health.fill(); this.feud = 0; this.spared = 0; this.render() }
     update(dt) {
         const E = this.E, pl = E.player; this.spared = Math.max(0, this.spared - dt); this.health.tick(dt);
         // Cars that were blown up, or left too far behind, take their crew with them.
@@ -171,7 +174,7 @@ export class Pursuit {
             if (c.wreck) continue; if (c.crew.length) { c.hold += dt; if (c.hold < 4 && claims(c)) continue; this.drive(c, Math.min(dt, .05)) } else c.v = 0;
             if ((c.leaving || c.siren && !c.crew.length && !claims(c)) && d > 45 && !E.life.inView({ x: c.x, y: 0, z: c.z })) this.remove(c)
         }
-        if (chasing && (E.atWar || E.cover.ease.armed)) this.guns(dt);
+        this.feud = this.sheltered ? 0 : Math.max(0, this.feud - dt); if (chasing && (E.atWar || this.feud > 0 || E.cover.ease.armed)) this.guns(dt);
         if ((this.slow -= dt) <= 0) { this.slow = .7; if (!chasing) { for (const c of this.units.slice()) if (!c.crew.length && !E.life.people.some(p => p.unit === c && p.guard) && Math.hypot(c.x - pl.x, c.z - pl.z) > 25 && !E.life.inView({ x: c.x, y: 0, z: c.z })) this.remove(c); this.patrol() } }
         this.struck(); this.render()
     }
