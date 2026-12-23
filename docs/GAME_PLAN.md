@@ -31,6 +31,7 @@
 - A realistic look: photographed surfaces and clouds (loaded while the game starts), live reflections in cars and glass, blades of grass, fuller trees, smoother cars and film-like colours
 - A lit city at night: every street lamp, headlight, siren, signal and shop sign lights the street and glows in the air
 - A horizon: the city goes on beyond the loaded blocks, down to hazy towers whose windows light up at night
+- Living water: rivers and pools with waves, reflections, foam along the banks and wakes behind the boats
 - Detailed people and buildings: every job has a tailored uniform with its gear, everybody else their own clothes, hats and glasses; carved cornices, window surrounds and doorways, and roofs with fans, ducts, skylights and dishes
 - Free roam mode: no suspicion, with flight
 
