@@ -94,7 +94,7 @@ export class Giant{
   this.drop();Object.assign(p,at||{x:f.x,y:.2,z:f.z},{vy:0,mx:0,mz:0,pitch:.1,grounded:true});this.want=20
  }
  // At once: whoever calls this takes care of the player.
- drop(){if(!this.on)return;const E=this.E;this.on=null;this.quake=null;this.ahead=0;document.body.classList.remove('giant');document.getElementById('touchAct').textContent='Punch';document.getElementById('touchMimic').textContent='Hold to mimic';E.selectTool(1);E.keys.clear();this.lens(.09,420);if(this.far)this.far.show(false);E.resetSky()}
+ drop(){if(!this.on)return;const E=this.E;this.on=null;this.quake=null;this.ahead=0;document.body.classList.remove('giant');document.getElementById('touchAct').textContent='Punch';document.getElementById('touchMimic').textContent='Hold to mimic';E.selectTool(1);E.keys.clear();this.lens(.09,420);this.far=false;E.resetSky()}
  lens(near,far){const C=this.E.camera;C.near=near;C.far=far;C.updateProjectionMatrix()}
  // The air, once per picture: from up here one can see further.
  air(sky){if(!this.on)return;const E=this.E,F=E.scene.fog,k=smooth(clamp((E.camera.position.y-20)/50));F.density=.004-.0019*k;sky.uniforms.ground.value.copy(F.color);this.far=k>0}
