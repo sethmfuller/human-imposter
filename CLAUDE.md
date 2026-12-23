@@ -27,6 +27,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/pursuit.js`: what can hurt the player. `Health`, `route()`, `impact()` and `aimChance()` (pure) and `Pursuit` (wardens' gunfire, police cars, patrols, traffic hitting the player).
 - `dist/crew.js`: the Housekeepers' repair crew. `Schedule`, `order()` and `directions()` (pure) and `Crew` (truck, workers, flying pieces).
 - `dist/ride.js`: riding along with traffic. `reach()`, `inBed()`, `overSide()`, `atDoors()` and `intoHold()` (pure) and `Rides` (climbing on, being carried, hopping off, being out of sight).
+- `dist/coach.js`: what a car looks like up close. `cabin()` and `panels()` (pure: the room behind the windows, and the seams), `fit()` (hands both to the shaders), `lookInside()` (the cabin behind the glass) and `coat()` (seams, metal flakes, road dirt).
 - `dist/drive.js`: the player's car. `HANDLING` (per type), `drive()`, `gears()`, `slide()`, `across()` and `scrape()` (pure), `rig()` (turning wheels, brake lamps) and `Driving` (camera, lean, tire marks, smoke).
 - `dist/stride.js`: moving on foot (pure): `glide()` (getting up to speed), `Leap` (forgiving jumps) and `Eyes` (soft kerbs, landings, sidesteps).
 - `dist/bike.js`: bicycles. `pedal()`, `steer()`, `lap()` and `legs()` (pure) and `Bikes` (taking one, riding it, residents who ride round their block).
@@ -401,6 +402,14 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - Bullets use `bodywork.first()`, which tests the real shape. Rockets, and whatever only asks whether a car is in the way, use the box in `Weapons.traffic()`.
 - Window numbers come from `paneOf()` and again from the shader in `glass()`: change both together. Only cars with a `roof` in `VEHICLES` are hollow; vans, trucks and buses show a dark opening.
 - The driver of ordinary traffic that is shot at stops and runs (`Life.bail()`, `halt()`, `jumpOut()`). The car then is `empty` without a part (`c.empty.ch` is missing), so `tidy()` removes it instead of parking it. Traffic goes round it (`Life.passing()`). Police and the repair crew never bail out, and in a river valley drivers speed up instead.
+
+### Cars up close
+- Windows are opaque geometry: `lookInside()` follows the line of sight through the glass and finds seats, dashboard, steering wheel, people, and beyond them the surroundings from `Probe`. There is nothing to move or hide, and the picture's alpha stays alone.
+- `cabin()` takes its measures from `VEHICLES`; types without a `roof` keep dark glass. Where the seats stand is `SEAT`, and again in `Bodywork.cabin()`, which draws real ones once a window is gone: change both together.
+- Who sits in a car is `aSit` for traffic and `userData.sit` for the player's model: 0 nobody, 1 to 2 the driver, from 1.95 on with a passenger; the fraction chooses what they look like.
+- `mats.cglass` and `mats.carPaint` also cover other things (the ship, trains). Only geometry with the attributes from `fit()` gets a cabin or seams.
+- Copies of a material lose `onBeforeCompile`: call `lookInside()` or `coat()` on the copy, as `makeCarModel()` does.
+- Lamps of cars are cut out of the body's surface by `lens()` in `models.js`, so they fit any nose.
 
 ### Bicycles
 - Bikes in the racks are entries of the `Bike rack` part (`ch.bikes`); a taken one has `off` set and stays gone until the next visit. Loose ones are in `bikes.loose`. None of it is saved.

@@ -3,6 +3,7 @@
 // A car carries its damage in c.harm, whatever it is at the moment: traffic, knocked loose, or the player's own.
 import * as THREE from './three.module.min.js';
 import {VEHICLES} from './models.js';
+import {lookInside} from './coach.js';
 
 const HOLES=28,SIZE=.042,DROP=.30;      // holes kept per car, their radius in metres, and how far a flat tire sinks, as a part of the wheel's radius
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -45,13 +46,13 @@ export class Bodywork{
    s.fragmentShader='uniform vec3 uCut;uniform float uHollow;varying float vFace;varying float vGone;varying float vZ;\n'+s.fragmentShader
     .replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nfloat side=floor(vFace+.5),pane=side<1.5?side:2.+(side-2.)*uCut.z+clamp(floor((vZ-uCut.x)/uCut.y),0.,uCut.z-1.);bool gone=mod(floor((vGone+.5)/exp2(pane)),2.)>.5;if(gone&&uHollow>.5)discard;')
     .replace('#include <opaque_fragment>','#include <opaque_fragment>\nif(gone)gl_FragColor.rgb=vec3(.008,.009,.010);')
-  };m.customProgramCacheKey=()=>'carpanes';this.glasses.set(type,q={g,m});return q
+  };lookInside(m,undefined,'carpanes');this.glasses.set(type,q={g,m});return q
  }
  // For Life: the glass of all traffic of one type. The number of broken windows is per car.
- instanced(type,n){const{g,m}=this.glass(type),q=g.clone();q.setAttribute('aGone',new THREE.InstancedBufferAttribute(new Float32Array(n),1).setUsage(THREE.DynamicDrawUsage));return[q,m]}
+ instanced(type,n){const{g,m}=this.glass(type),q=g.clone();for(const a of['aGone','aSit'])q.setAttribute(a,new THREE.InstancedBufferAttribute(new Float32Array(n),1).setUsage(THREE.DynamicDrawUsage));return[q,m]}
  // The player's own car is a model of its own.
  dress(v){
-  if(!v?.model||!v.harm?.gone)return;const{g,m}=this.glass(v.type),mesh=v.model.children[1];if(!v.model.userData.panes){v.model.userData.panes=true;mesh.geometry=g.clone();mesh.geometry.setAttribute('aGone',new THREE.BufferAttribute(new Float32Array(g.attributes.position.count),1));mesh.material.dispose();mesh.material=Object.assign(m.clone(),{onBeforeCompile:m.onBeforeCompile,customProgramCacheKey:m.customProgramCacheKey})}
+  if(!v?.model||!v.harm?.gone)return;const{g,m}=this.glass(v.type),mesh=v.model.children[1];if(!v.model.userData.panes){v.model.userData.panes=true;mesh.geometry=g.clone();mesh.geometry.setAttribute('aGone',new THREE.BufferAttribute(new Float32Array(g.attributes.position.count),1));mesh.material.dispose();mesh.material=Object.assign(m.clone(),{onBeforeCompile:(s,r)=>{m.onBeforeCompile(s,r);s.uniforms.uSit=v.model.userData.sit},customProgramCacheKey:m.customProgramCacheKey})}
   const a=mesh.geometry.attributes.aGone;a.array.fill(v.harm.gone);a.needsUpdate=true
  }
  // ---------- Where a car is ----------

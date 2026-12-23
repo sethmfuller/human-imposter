@@ -62,8 +62,19 @@ export function buildVehicle(type,open=false){
  const wheels=(r,half,axles,tw=.23)=>{for(const z of axles)for(const k of[-1,1]){const x=k*(half-tw/2+.012);cyl(T,k*(half-.05),r+.035,z,r*2.32,.13,r*2.32,0x0b0c0d,0,0,Math.PI/2);cyl(T,x,r,z,r*2,tw,r*2,0x17181a,0,0,Math.PI/2);cyl(T,x+k*.012,r,z,r*1.42,tw,r*1.42,0x2c2f31,0,0,Math.PI/2);cyl(T,x+k*.02,r,z,r*1.30,tw,r*1.30,0x9a9ea0,0,0,Math.PI/2);for(let i=0;i<5;i++){const a=i*Math.PI*2/5;box(T,x+k*(tw/2+.012),r+Math.cos(a+.63)*r*.40,z+Math.sin(a+.63)*r*.40,.02,r*.40,r*.24,0x26292b,a+.63)}cyl(T,x+k*.03,r,z,r*.32,tw,r*.32,0xc3c7c8,0,0,Math.PI/2)}};
  const front=(z,y,w,sz=.40)=>{for(const k of[-1,1]){Lt.push({g:LAMP,m:M(k*w,y,z+.045,sz*1.02,.135,.30,0,0,k*.10),c:0xfff4dc});T.push({g:LAMP,m:M(k*w,y,z+.075,sz*1.16,.19,.32,0,0,k*.10),c:0x15181a})}};
  const back=(z,y,w,sz=.34,h=.14)=>{for(const k of[-1,1])h>.3?box(Lt,k*w,y,z,sz,h,.08,0xe01b14):Lt.push({g:LAMP,m:M(k*w,y,z-.03,sz*1.1,h*1.1,.22),c:0xe01b14})};
+ // Lamps of the cars are cut out of the car's own surface, so they lie flush however the nose bends. lens() lays a patch over it: at(u,v) says which x and y, off how far above the paint.
+ const tip=(g,way)=>{const q=g.index?g.toNonIndexed():g,p=q.attributes.position,out=[];for(let i=0;i<p.count;i+=3){const z=[0,1,2].map(k=>p.getZ(i+k)*way),x=[0,1,2].map(k=>p.getX(i+k));if(Math.min(...z)<-hl+.75&&Math.max(...x)>hw*.3)for(let k=0;k<3;k++)out.push(p.getX(i+k),p.getY(i+k),p.getZ(i+k))}const t=new THREE.BufferGeometry();t.setAttribute('position',new THREE.Float32BufferAttribute(out,3));return t}; // the right half of one end of the body: all that lens() has to search
+ const lens=(list,skinned,way,at,off,col,n=12,h=4)=>{const ray=new THREE.Raycaster(),mesh=new THREE.Mesh(skinned,new THREE.MeshBasicMaterial({side:THREE.DoubleSide})),O=new THREE.Vector3(),D=new THREE.Vector3(0,0,way),pos=[],idx=[];
+  for(let i=0;i<=n;i++)for(let j=0;j<=h;j++){const[x,y]=at(i/n,j/h);ray.set(O.set(x,y,-way*9),D);const q=ray.intersectObject(mesh)[0];pos.push(x,y,(q?q.point.z:-way*(hl-.12))-way*off)}
+  for(let i=0;i<n;i++)for(let j=0;j<h;j++){const a=i*(h+1)+j,b=a+h+1;way>0?idx.push(a,a+1,b,b,a+1,b+1):idx.push(a,b,a+1,b,b+1,a+1)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();list.push({g,c:col},{g,m:M(0,0,0,-1,1,1),c:col});mesh.material.dispose()};
+ // An almond from x0 to x1, r high in the middle; and a disc.
+ const almond=(x0,x1,y,r,rise,lo=0,hi=1)=>(u,v)=>{const t=Math.pow(Math.sin(Math.PI*(.13+.80*u)),.7);return[x0+(x1-x0)*u,y+rise*u+r*t*((lo+(hi-lo)*v)*2-1)]},disc=(x,y,r)=>(u,v)=>{const q=Math.sqrt(Math.max(0,1-(2*u-1)**2));return[x+r*(2*u-1),y+r*q*(2*v-1)]};
+ const eyes=(hull,y,r=.066)=>{const g=tip(hull,1),a=hw*.44,b=hw*.88,rise=.035;lens(T,g,1,almond(a,b,y,r,rise),.004,0x101214,14,4);lens(Lt,g,1,almond(a+.03,b-.05,y,r*.92,rise,.86,.99),.008,0xffffff,14,1);
+  for(const u of[.27,.60]){const x=a+(b-a)*u,h=y+rise*u-.006;lens(T,g,1,disc(x,h,r*.70),.007,0xaab0b3,10,3);lens(Lt,g,1,disc(x,h,r*.50),.010,0xfff4dc,10,3)}};
+ const tails=(hull,y,r=.062)=>{const g=tip(hull,-1),a=hw*.40,b=hw*.90;lens(T,g,-1,almond(a,b,y,r,.02),.004,0x3a0807,14,4);lens(Lt,g,-1,almond(a+.02,b-.03,y,r*.9,.02,.52,.92),.008,0xe01b14,14,2);lens(Lt,g,-1,almond(a+.04,a+.17,y-.004,r*.75,.006,.06,.40),.009,0x8c8a84,6,1)};
  if(s.body&&!s.box){
-  P.push({g:s.bed?skin(s.body.map(bodyRing),34):bodywork(s.body)});G.push({g:skin(s.cab.map(cabRing),30)});
+  const hull=s.bed?skin(s.body.map(bodyRing),34):bodywork(s.body);P.push({g:hull});G.push({g:skin(s.cab.map(cabRing),30)});
   const[z0,z1]=s.roof,yAt=z=>{for(let i=0;i<s.cab.length-1;i++){const a=s.cab[i],b=s.cab[i+1];if(z<=b[0]){const t=(z-a[0])/(b[0]-a[0]);return a.map((v,k)=>v+(b[k]-v)*t)}}return s.cab.at(-1)};
   P.push({g:skin(smooth([z0-.06,z0+.05,(z0+z1)/2,z1-.05,z1+.07].map(z=>{const c=yAt(z);return[z,c[2]+.018,c[4]]}),4).map(([z,w,y])=>[[w,y-.03,z],[w-.008,y,z],[w-.03,y+.018,z],[w*.8,y+.032,z],[w*.4,y+.042,z],[-w*.4,y+.042,z],[-w*.8,y+.032,z],[-w+.03,y+.018,z],[-w+.008,y,z],[-w,y-.03,z]]),34)});
   const a=s.cab[0],b=yAt(z0),c=yAt(z1),d=s.cab.at(-1),bp=(z0+z1)/2+.02,mid=yAt(bp);
@@ -71,7 +82,7 @@ export function buildVehicle(type,open=false){
    box(T,k*(hw-.008),.60*s.H-.10,bp,.012,.52,.012,0x111315);box(T,k*(hw-.03),.60*s.H-.10,a[0]+.18,.03,.50,.012,0x111315);box(T,k*(hw-.008),mid[3]-.13,bp-.18,.035,.028,.16,0xa9adae);box(T,k*(hw-.03),mid[3]-.13,bp+.62,.06,.028,.16,0xa9adae);
    box(P,k*(hw+.05),a[3]+.10,a[0]+.42,.20,.13,.11);box(T,k*(hw+.05),a[3]+.10,a[0]+.482,.17,.10,.012,0x8fa0a8);
    box(T,k*(hw-.055),.235,0,.10,.10,s.wb[1]-s.wb[0]-.72,0x17191b)}
-  const zf=s.body[1][0],yb=s.body[2][3];front(zf-.005,yb-.10,hw*.68);back(s.bed?2.665:s.body.at(-2)[0]+.055,s.bed?.97:s.body.at(-2)[3]-.13,s.bed?hw*.86:hw*.70,s.bed?.2:.34);
+  const zf=s.body[1][0],yb=s.body[2][3];eyes(hull,s.body[1][3]-.10);if(s.bed)back(2.665,.97,hw*.86,.2);else tails(hull,s.body.at(-2)[3]-.13);
   box(T,0,yb-.17,zf-.055,hw*.80,.15,.06,0x0d0f10);for(let i=0;i<4;i++)box(T,0,yb-.225+i*.036,zf-.088,hw*.78,.010,.012,0x8b9092);box(T,0,.32,zf-.02,hw*1.5,.15,.13,0x15171a);box(T,0,.34,-zf>hl-.2?s.body.at(-1)[0]-.03:hl-.05,hw*1.45,.17,.12,0x15171a);
   box(T,0,s.body.at(-1)[2]+.26,s.body.at(-1)[0]+.012,.46,.12,.02,0xe8e6dc);box(T,0,.42,s.body[0][0]-.03,.44,.11,.02,0xe8e6dc);for(const k of[-1,1])cyl(T,k*.52,.24,hl-.06,.07,.16,.07,0x9a9d9f,Math.PI/2);
   if(s.rails)for(const k of[-1,1])box(T,k*.62,1.85,.72,.035,.03,1.9,0x26292b);
@@ -81,9 +92,9 @@ export function buildVehicle(type,open=false){
   if(s.taxi){box(Lt,0,1.57,.32,.62,.16,.20,0xffe28a);box(T,0,1.49,.32,.70,.03,.26,0x111111);for(const k of[-1,1])for(let i=0;i<14;i++)box(T,k*(hw+.002),.80+(i%2)*.055,-.85+i*.17,.012,.055,.17,0x151515)}
   if(s.police){box(T,0,1.49,.3,1.02,.04,.30,0x111111);box(Lt,-.28,1.56,.3,.46,.11,.24,0xff2018);box(Lt,.28,1.56,.3,.46,.11,.24,0x2a5cff);for(const k of[-1,1])box(T,k*(hw-.002),.70,.30,.014,.44,2.0,0x15233c)}
  }else if(s.box){
-  P.push({g:skin(s.box.map(r=>round(bodyRing(r))),34)},{g:bodywork(s.body)});G.push({g:skin(s.cab.map(cabRing),30)});
+  P.push({g:skin(s.box.map(r=>round(bodyRing(r))),34)},{g:bodywork(s.body)});eyes(P.at(-1).g,s.body[1][3]-.12,.075);G.push({g:skin(s.cab.map(cabRing),30)});
   for(const k of[-1,1]){box(P,k*(hw+.08),1.42,-1.62,.20,.24,.12);box(T,k*(hw-.004),1.2,-.35,.012,1.7,.012,0x151719);box(T,k*(hw-.004),1.2,1.0,.012,1.7,.012,0x151719);box(G,k*(hw-.03),1.66,-.95,.07,.62,.72);box(T,k*(hw-.06),.27,0,.12,.12,2.5,0x17191b)}
-  front(-2.60,.80,.72);back(2.62,1.25,.86,.12,.44);box(T,0,.66,-2.66,1.0,.14,.06,0x0d0f10);box(T,0,.36,-2.57,1.75,.18,.16,0x17191b);box(T,0,.36,2.62,1.8,.17,.12,0x17191b);box(G,0,1.72,2.62,1.4,.62,.05);box(T,0,1.3,2.665,.014,1.8,.01,0x111315);box(T,0,.62,2.67,.46,.12,.02,0xe8e6dc)
+  back(2.62,1.25,.86,.12,.44);box(T,0,.66,-2.66,1.0,.14,.06,0x0d0f10);box(T,0,.36,-2.57,1.75,.18,.16,0x17191b);box(T,0,.36,2.62,1.8,.17,.12,0x17191b);box(G,0,1.72,2.62,1.4,.62,.05);box(T,0,1.3,2.665,.014,1.8,.01,0x111315);box(T,0,.62,2.67,.46,.12,.02,0xe8e6dc)
  }else if(s.bus){
   const st=[[-5.28,1.10,.36,2.90],[-5.2,1.22,.32,2.99],[-4.9,1.25,.30,3.02],[4.9,1.25,.30,3.02],[5.2,1.22,.32,2.98],[5.28,1.12,.36,2.88]];P.push({g:skin(st.map(bodyRing),34)});
   for(const k of[-1,1]){box(G,k*1.236,1.92,.1,.05,1.02,9.6);for(let i=0;i<8;i++)box(T,k*1.25,1.92,-4.1+i*1.2,.045,1.04,.07,0x15181a);box(T,k*1.24,.42,0,.05,.16,9.8,0x202427);box(T,k*1.252,1.16,0,.02,.10,10,0xf2f0e6);box(T,k*1.42,2.1,-5.05,.12,.42,.2,0x15181a)}
