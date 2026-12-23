@@ -33,6 +33,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/museum.js`: the museum's exhibition. `RELICS`, `spine()` and `reading()` (pure), `MUSEUM_ITEMS`, `canvas()` (a framed picture on any wall), `curate()` (hangs and places everything) and `Labels` (reading with E).
 - `dist/film.js`: screens, X-rays, posters and boards of notes. `beat()`, `show()` and `shown()` (pure) and `filmMaterial()`.
 - `dist/offices.js`: lobbies and office floors. `working()` (pure: what is on a computer), `officeChair()`, `clutter()`, `OFFICE_ITEMS` and `workplace()`.
+- `dist/civic.js`: schools and police stations. `classrooms()` (pure: where they are), `CIVIC_ITEMS`, `furnishSchool()` and `furnishPolice()`.
 - `dist/hotel.js`: hotels. `chambers()` (pure: where the guest rooms are), `HOTEL_ITEMS` and `furnishHotel()`.
 - `dist/clinic.js`: hospitals. `treat()` (pure), `hospitalBed()`, `CLINIC_ITEMS`, `equip()` (operating theatre, scanner, beds) and `FirstAid` (cabinets that heal the player).
 - `dist/aquarium.js`: the sea behind the glass of aquariums. `pane()` (pure: what a pane shows, packed in its colour) and `aquaMaterial()`.
@@ -425,10 +426,12 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 
 ### Furniture of one kind of building
 - Museum, hospital and offices follow one pattern: a module with its items (`…_ITEMS`, merged into `ITEMS` in `purposes.js`, where a name used twice is an error) and one function that runs after the floor plan. It has its own random numbers and finds room with `placer()`.
+- What hangs from the ceiling has the options `ghost` and `air` (nothing below is in its way). Boards go through `onWall()` in `civic.js`: walls first, then windows.
+- In the shader of `film.js`, a number that seeds a pattern must be rounded first, or neighbouring pixels disagree and the pattern falls apart.
 - `monitor()` shows what `working()` picks, so every computer in the city has something on its screen.
 
 ### Hotels
-- `chambers()` repeats the plan `rooms` in `purposes.js`: change both together, or furniture ends up in the walls.
+- `chambers()` repeats the plan `rooms` in `purposes.js`, as `classrooms()` does with `school`: change both together, or furniture ends up in the walls.
 - Clocks are panes of the kind `clock`: with 0 they show the game's hour (`U.hour`), otherwise the time somewhere else.
 
 ### Hospitals

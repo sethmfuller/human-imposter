@@ -23,6 +23,7 @@ import {puff,tiny} from '../dist/upholstery.js';
 import {tongue} from '../dist/hearth.js';
 import {HOMES as LIVED,HOME_ITEMS,wallsOf,covers} from '../dist/homes.js';
 import {treat,REST_AID,CLINIC_ITEMS} from '../dist/clinic.js';
+import {CIVIC_ITEMS,classrooms} from '../dist/civic.js';
 import {HOTEL_ITEMS,chambers} from '../dist/hotel.js';
 import {OFFICE_ITEMS,working} from '../dist/offices.js';
 import {FILMS,show,shown,beat} from '../dist/film.js';
@@ -566,4 +567,10 @@ test('hotel rooms lie on both sides of the corridor, inside the house and apart 
   for(const{room:[a,b,c,d],side}of C){assert.ok(a<b&&c<d&&a>=-hw&&b<=hw&&d<=hd&&c>lv);assert.ok(side==='w'?b<-.7:a>.7)}
   for(const p of C)for(const q of C)if(p!==q&&p.side===q.side)assert.ok(p.room[3]<=q.room[2]||q.room[3]<=p.room[2])}
  for(const k of Object.keys(HOTEL_ITEMS))assert.equal(ITEMS[k],HOTEL_ITEMS[k]);
+});
+test('classrooms fill the front of a school, two of them upstairs if it is wide',()=>{
+ assert.equal(classrooms(10,11,-6,0).length,1);assert.equal(classrooms(10,11,-6,1).length,2);assert.equal(classrooms(7,11,-6,1).length,1);
+ for(const f of[0,1])for(const[a,b,c,d]of classrooms(10,11,-6,f))assert.ok(a>=-10&&b<=10&&a<b&&c>-6&&d===11);
+ const[A,B]=classrooms(10,11,-6,1);assert.ok(A[1]<B[0]);for(const k of Object.keys(CIVIC_ITEMS))assert.equal(ITEMS[k],CIVIC_ITEMS[k]);
+ assert.equal(new Set(FILMS).size,FILMS.length);for(const n of FILMS)for(const v of[0,.5,1])assert.equal(shown(show(n,v)),n);
 });
