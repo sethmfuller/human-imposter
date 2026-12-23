@@ -34,6 +34,7 @@ Alternatively, run `python3 -m http.server 8000 --directory dist`.
 - `dist/basement.js`, `dist/soldier.js`, `dist/squad.js` — the hidden basement of the embassy, and the player's soldiers
 - `dist/teams.js`, `dist/leaders.js`, `dist/command.js` — the four squads, where their leaders are lost, and the command view
 - `dist/campaign.js`, `dist/base.js`, `dist/shield.js`, `dist/war.js`, `dist/reign.js` — what has been stolen from the army, its base, the shield, the invasion, and governing afterwards
+- `dist/fold.js` — how the city is folded at night
 - `dist/flight.js`, `dist/mothership.js` — the player's ship, its beam, weapons and dogfights, and what hides above the clouds
 - `dist/capture.js`, `dist/prison.js` — wounded and captured soldiers, the armoured wagon, and the prison they are taken to
 - `dist/crew.js` — the alien repair crew that puts damaged blocks back together
@@ -79,6 +80,8 @@ When you are ready, or not, give the signal at the war table. Five places have t
 The ship on the pad beside the embassy is yours. Press **E** under it to beam up; **K** calls it to you wherever there is open sky. Look where you want to go: **W** flies, **Shift** boosts, **Space** and **C** go up and down. Click fires the cannon, **R** sends a missile after whatever is marked, and holding **Q** switches on the tractor beam, which lifts cars and residents. Let go high up, and whatever it held comes down hard. They send fighters if you overdo it.
 
 One of the clouds over the city is humming. Behind it hangs their mothership. Break its four shield emitters, fly in through the hatch, get past fourteen moving gates to the reactor, and be outside again before the fire is.
+
+Late at night the city is put away. Be outdoors, on foot, when the loudspeakers say so: the streets curl up until the city closes over your head. While it is folded you weigh next to nothing. Hold **Space** to float, right across to the houses above, where down is the other way. Bring back seven golden birds and you may fold the city yourself, with **O**.
 
 You have 100 health. Wardens shoot during a chase, and moving cars hurt: both cost health, which returns after a few seconds without harm. At zero you wake up in the embassy without the money you carried. Wardens patrol on foot and beside parked police cars; if you drive away they get in and follow. Your own car kills anybody you hit at speed, and people notice.
 

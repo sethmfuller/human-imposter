@@ -382,3 +382,13 @@ test('nothing leaves the tunnel through its wall, and the hull stops a ship outs
  assert.ok(SKYSHIP.y+shell(0)[0]>CLOUDS+100,'well above the clouds')});
 test('the fire can be outrun with boost, and catches whoever dawdles',()=>{
  assert.equal(flames(0),REACTOR);for(let s=0;s<30;s++)assert.ok(flames(s+1)>=flames(s));assert.ok(DEADLINE>15&&DEADLINE<35);const way=MOUTH-REACTOR;assert.ok(way/WINGS.boost<DEADLINE-6);assert.ok(way/(WINGS.ahead*.65)>DEADLINE)});
+
+import {bent,refold,across as stepOver,polar,place as putAt,nightly,record as folds,AXIS,SIDES as ROUND,TURN,CELL as ROW} from '../dist/fold.js';
+test('the folded city closes: every street stays joined, and twelve rows make one round',()=>{
+ for(const a of[0,.2,TURN])for(let d=-6;d<6;d++){const p=bent(d,a),q=bent(d+1,a),h=ROW/2;assert.ok(Math.hypot(p.x+h*Math.cos(p.turn)-q.x+h*Math.cos(q.turn),p.y+h*Math.sin(p.turn)-q.y+h*Math.sin(q.turn))<1e-9)}
+ const flat=bent(3,0);assert.deepEqual([flat.x,flat.y],[3*ROW,0]);const round=bent(ROUND,TURN);assert.ok(Math.hypot(round.x,round.y)<1e-9);const top=bent(ROUND/2,TURN);assert.ok(Math.abs(top.x)<1e-9&&Math.abs(top.y-2*AXIS)<1e-9)});
+test('in the tube, down is always the nearest street, and places survive being measured round and round',()=>{
+ assert.equal(refold(5,10)[0],0);const[d,u,y]=refold(0,AXIS+20);assert.equal(Math.abs(d),ROUND/2);assert.ok(Math.abs(u)<1e-9&&Math.abs(y-(AXIS-20))<1e-9);assert.equal(refold(26,60)[0],1);assert.equal(refold(-26,60)[0],-1);
+ for(const n of[-5,1,6]){const[a,b]=stepOver(4,30,n),[c,e]=stepOver(a,b,-n);assert.ok(Math.hypot(c-4,e-30)<1e-9)}
+ for(let a=-3;a<3.1;a+=.37){const q=putAt(a,60),p=polar(q.row,q.u,q.y);assert.ok(Math.abs(p.a-a)<1e-9&&Math.abs(p.r-60)<1e-9&&q.row>=-6&&q.row<=5)}
+ assert.ok(nightly(23)&&nightly(1)&&!nightly(12));assert.deepEqual(folds('x'),{own:false,seen:false})});

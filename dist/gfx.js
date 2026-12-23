@@ -1,8 +1,10 @@
 // Rendering layer: procedural PBR surfaces, windows with rooms behind them, sky/day cycle, reflections and post-processing.
+import {bendShaders,bendOwn} from './fold.js';
 import * as THREE from './three.module.min.js';
 
 // Scanned surfaces store roughness around one half, so that it varies what the material asks for, and cavities in red: one look at the picture for both.
 THREE.ShaderChunk.roughnessmap_fragment=THREE.ShaderChunk.roughnessmap_fragment.replace('roughnessFactor *= texelRoughness.g;','#ifdef SCAN\nroughnessFactor=clamp(roughnessFactor*texelRoughness.g*2.,.04,1.);\n#else\nroughnessFactor *= texelRoughness.g;\n#endif');
+bendShaders();
 THREE.ShaderChunk.aomap_fragment+=`
 #if defined(SCAN)&&defined(USE_ROUGHNESSMAP)
 reflectedLight.indirectDiffuse*=texelRoughness.r;reflectedLight.indirectSpecular*=texelRoughness.r;
@@ -84,7 +86,7 @@ export function makeMaterials(renderer,scans={}){
  m.screen=std({color:0xffffff,emissive:0xffffff,emissiveIntensity:.8,roughness:.3});tintEmissive(m.screen);
  m.neon=std({color:0xffffff,emissive:0xffffff,emissiveIntensity:1.6,roughness:.4});tintEmissive(m.neon);
  m.water=new THREE.MeshStandardMaterial({roughness:.06,metalness:.1,normalMap:S(256,1.6,(c,h,n)=>{c.fillStyle='#fff';c.fillRect(0,0,n,n);blotch(h,n,120,8,44,['rgba(230,230,230,.35)','rgba(30,30,30,.35)'])}).normalMap,normalScale:new THREE.Vector2(.55,.55)});worldUV(m.water,2.2);
- m.lightpool=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{night:U.night},vertexShader:'varying vec2 v;varying vec3 c;void main(){v=uv-.5;c=vec3(1.);vec4 p=vec4(position,1.);\n#ifdef USE_INSTANCING\np=instanceMatrix*p;\n#endif\n#ifdef USE_INSTANCING_COLOR\nc=instanceColor;\n#endif\ngl_Position=projectionMatrix*modelViewMatrix*p;}',fragmentShader:'uniform float night;varying vec2 v;varying vec3 c;void main(){float d=max(0.,1.-length(v)*2.);gl_FragColor=vec4(c*d*d*night*.55,1.);}'});
+ m.lightpool=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{night:U.night},vertexShader:'varying vec2 v;varying vec3 c;void main(){v=uv-.5;c=vec3(1.);vec4 p=vec4(position,1.);\n#ifdef USE_INSTANCING\np=instanceMatrix*p;\n#endif\n#ifdef USE_INSTANCING_COLOR\nc=instanceColor;\n#endif\ngl_Position=projectionMatrix*modelViewMatrix*p;}',fragmentShader:'uniform float night;varying vec2 v;varying vec3 c;void main(){float d=max(0.,1.-length(v)*2.);gl_FragColor=vec4(c*d*d*night*.55,1.);}'});bendOwn(m.lightpool);
  m.leaf=leafMaterial(renderer,false,scans.leaves);m.glass=glassMaterial();m.window=windowMaterial();
  // The embassy and its hill. ashlar: warm stone blocks; slabs: the same on curved shapes, which bring their own coordinates; salon: windows whose lights are always on;
  // leaflit: the tree under the rotunda, lit from below at night.

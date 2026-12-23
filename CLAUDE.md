@@ -59,6 +59,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/reign.js`: after the victory. `Rule`, `DECREES` and `rebels()` (pure) and `Reign` (the desk, risings, the alien among the troopers, revolt).
 - `dist/flight.js`: the player's ship. `fly()`, `lead()`, `chase()`, `blur()` and `record()` (pure) and `Flight` (boarding, camera, cannon, missiles, tractor beam, fighters, sea of clouds, display).
 - `dist/mothership.js`: what hangs above the clouds. `GATES`, `bend()`, `hits()`, `confine()`, `bump()` and `fire()` (pure) and `Mothership` (emitters, hatch, tunnel, reactor, escape).
+- `dist/fold.js`: the city folded into a tube at night. `bent()`, `refold()`, `polar()`, `place()` (pure), `bendShaders()` (every material follows) and `Fold` (the evening, crossing over, the golden birds).
 - `dist/prison.js`: the prison on block -5,0, hand-made and the same in every world: outer wall, cells, reception, guard room. `CELLS`, `berth()`, `inYard()` and `forbidden()` are pure.
 - `dist/scenery.js`: what the hill looks like: `Estate` (land, driveway, water, rocks, mist) and `buildGrounds()` (outer wall, gate, trees, lamps).
 - `dist/forms.js`: curved shapes for both (shells, discs, the great tree, the ship, pinnacles).
@@ -204,6 +205,14 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - A gate is solid by `hits()` and drawn from the same numbers: change both together. `works(g)` says whether it still moves (every second one stops during the escape). Broken emitters stay broken after being shot down.
 - Only the three nearest turrets and two nearest fighters shoot; with more, nobody gets close. When changing speeds, gates or `fire()`, check that the way out can still be flown, not only that the test passes.
 - Records and the golden paint are saved under `human-imposter-flight-v1`.
+
+### The folded city
+- Only the drawing is bent. Collision, people, streaming and saves stay flat; `player.x` jumps when the player goes round the tube or crosses its middle (`Fold.step()`), and anything that follows with a delay must be moved along, as the camera is.
+- `ShaderChunk.project_vertex` is changed at import (`gfx.js`): it reads one matrix per row of blocks from `ROWS`. Instances turn by their own position, meshes by theirs, and a mesh at the origin point by point. A `ShaderMaterial` on city ground needs `bendOwn()`. Shadow maps stay flat.
+- `apply()` and `undo()` wrap `post.render()`: they fill `ROWS`, turn the camera and leave out blocks that are out of view. The engine's own culling is off meanwhile.
+- `fold.state` is `off`, `load`, `close`, `on` or `open`. While it is on, `desiredChunks()` takes `fold.rows()`: always the same twelve rows, `home` in the middle.
+- Whatever takes the player elsewhere calls `fold.drop()`. It never starts near the embassy, indoors, in a chase or during the invasion (`refuse()`).
+- It comes by itself between 22:00 and 3:00 until the birds are caught; then only with O. Saved under `human-imposter-fold-v1`.
 
 ### City Hall and the mayor
 - `makeLayout()` returns `hallLayout()` for block 0,1 (`civic: true`), and `createChunk()` calls `buildHall()`. Part IDs are `0,1:hall/<name>#n`, by the same rules as in the embassy: add and reorder entries, never rename them.
