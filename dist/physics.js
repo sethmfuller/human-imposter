@@ -8,7 +8,7 @@ import {toCar,fromCar} from './nav.js';
 export const CRASH=5.5;                // m/s at which two cars meet: slower ones only stop each other
 const WALL=10,CHAIN=3.2,G=15.5,STEP=1/60; // m/s: into a wall; one car set off by another
 const PIECES=[150,340];                // rubble at most, on Performance and otherwise
-const GONE=14,LONG=95;                 // seconds until a wreck is taken away, and until rubble is
+const GONE=14,LONG=95,LAST=400;        // seconds until a wreck is taken away, until rubble is, and until something the player threw is
 const TILE=4,CELL=4;                   // metres: ground and solids near moving things are added in squares of this size
 const HEAVY={bus:6500,truck:5200,van:2100,suv:1900,pickup:1900};
 const angle=a=>Math.atan2(Math.sin(a),Math.cos(a)),rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -53,8 +53,12 @@ export class Physics{
    this.pieces.push(d);if(this.world)this.embody(d)
   }this.scan=0
  }
- embody(d){const R=this.R,b=this.world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(d.p.x,d.p.y,d.p.z).setRotation(d.q).setLinvel(d.v.x,d.v.y,d.v.z).setAngvel(d.w).setAngularDamping(.6).setLinearDamping(.05));this.world.createCollider(R.ColliderDesc.cuboid(d.s.x*.42,d.s.y*.42,d.s.z*.42).setDensity(1.8).setFriction(.85).setRestitution(.08),b);d.body=b;d.rest=false}
- discard(d){if(d.body){this.world.removeRigidBody(d.body);d.body=null}d.gone=true}
+ embody(d){const R=this.R,T=d.thing,b=this.world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(d.p.x,d.p.y,d.p.z).setRotation(d.q).setLinvel(d.v.x,d.v.y,d.v.z).setAngvel(d.w).setAngularDamping(T?.9:.6).setLinearDamping(.05).setCcdEnabled(!!T)),D=R.ColliderDesc.cuboid(d.s.x*.42,d.s.y*.42,d.s.z*.42).setFriction(T?.7:.85).setRestitution(T?.26:.08);this.world.createCollider(T?D.setMass(T.K.m):D.setDensity(1.8),b);d.body=b;d.rest=false}
+ discard(d){if(d.body){this.world.removeRigidBody(d.body);d.body=null}d.gone=true;d.thing?.drop()}
+ // Something the player threw or put down (toss.js): it tumbles like rubble, but is drawn as what it is (d.thing.g).
+ toss(d){const S=d.thing.size,m=v=>Math.max(.03,v)/.84;Object.assign(d,{s:new THREE.Vector3(m(S.x),m(S.y),m(S.z)),color:new THREE.Color(1,1,1),age:0,rest:false,body:null});while(this.pieces.length>=PIECES[this.E.lowQuality()?0:1])this.discard(this.pieces.shift());this.pieces.push(d);if(this.world)this.embody(d);d.thing.g.position.copy(d.p);d.thing.g.quaternion.copy(d.q);this.scan=0;return d}
+ // Takes it out of the engine again. keep: it goes on existing, in the player's hands.
+ remove(d,keep){const T=d.thing;if(keep)d.thing=null;this.discard(d);if(keep)d.thing=T;this.pieces=this.pieces.filter(q=>q!==d);this.changed=true}
  // Repairs take the rubble away with them, from the box b.
  sweep(b,m=.3){const old=this.pieces.length;this.pieces=this.pieces.filter(d=>{const p=d.p;if(p.x<b.minX-m||p.x>b.maxX+m||p.y<b.minY-m||p.y>b.maxY+m||p.z<b.minZ-m||p.z>b.maxZ+m)return true;this.discard(d);return false});if(old!==this.pieces.length)this.changed=true}
  // Throws everything loose near q, and the cars that a blast of radius r did not destroy.
@@ -89,15 +93,15 @@ export class Physics{
  }
  // A hard blow in direction x, z also lifts a car a little and tips it that way; heavy ones hardly notice.
  tip(c,x,z,hard){if(hard<9)return;const b=this.wrecks.get(c).body,k=Math.min(1,(hard-9)/14)*Math.min(1,1400/b.mass()),v=b.linvel(),w=b.angvel();b.setLinvel({x:v.x,y:v.y+k*3.2,z:v.z},true);b.setAngvel({x:w.x+z*k*2.4,y:w.y,z:w.z-x*k*2.4},true)}
- // The player's car is about to be at x, z. Returns true if it hit something hard enough for the engine to take over.
  // The car the player's would touch at that place, and whether a move leads out of it again.
  touching(v,x,z){const a={...this.size(v),x,z};return this.E.life.cars.find(c=>Math.abs((c.y||0)-v.y)<=1.7&&Math.abs(c.x-x)<9&&Math.abs(c.z-z)<9&&contact(a,this.size(c),-.06))||null}
  parting(v,x,z,c){const a=this.size(v),b=this.size(c),was=contact(a,b,-.06),now=contact({...a,x,z},b,-.06);return!now||!!was&&now.deep<=was.deep+1e-4}
+ // The player's car is about to be at x, z. Returns true if it hit something hard enough for the engine to take over.
  impact(v,x,z){
   if(!this.world||Math.abs(v.speed)<1)return false;const a={...this.size(v),x,z};
   for(const c of this.E.life.cars){if(Math.abs((c.y||0)-v.y)>1.7||Math.abs(c.x-x)>9||Math.abs(c.z-z)>9)continue;const n=contact(a,this.size(c));if(!n)continue;const hard=closing(this.velocity(v),this.velocity(c),n);if(hard<CRASH)continue;this.crash(v,c,n,hard);return true}
   for(const q of this.parked(x,z,v.y)){const n=contact(a,q);if(!n)continue;const hard=closing(this.velocity(v),[0,0],n);if(hard<CRASH)continue;const c=this.loosen(q.p);if(!c)continue;this.crash(v,c,n,hard);return true}
-  // Slow cars are checked around their middle (move() in game.js). A fast one must stop at its nose, or the engine would find it halfway through the wall.
+  // Slow cars are checked all around (wedged() in game.js). A fast one must stop at its nose, or the engine would find it halfway through the wall.
   if(Math.abs(v.speed)>=WALL)for(const u of[-.6,0,.6]){const[nx,nz]=fromCar(a,u,-Math.sign(v.speed)*(a.L/2-.3));if(this.E.blocked(nx,Math.max(v.y,this.E.groundAt(nx,nz,v.y)),nz,.3)){
    // Only what goes into the wall counts. Somebody who grazes it slides along: the blocked direction is returned.
    const[a,b]=this.velocity(v),y=Math.max(v.y,this.E.groundAt(nx,nz,v.y)),open=(p,q)=>!this.E.blocked(p,y,q,.3),ix=Math.sign(a)*Math.min(.6,Math.abs(a)*.08),iz=Math.sign(b)*Math.min(.6,Math.abs(b)*.08),byX=open(nx-ix,nz),byZ=open(nx,nz-iz);
@@ -155,14 +159,20 @@ export class Physics{
    const p=b.translation(),v=b.linvel(),m=r+Math.hypot(v.x,v.z)*.3,lo=p.y-2-Math.max(0,-v.y)*.3,hi=p.y+2+r;
    for(let i=Math.floor((p.x-m)/CELL);i<=Math.floor((p.x+m)/CELL);i++)for(let j=Math.floor((p.z-m)/CELL);j<=Math.floor((p.z+m)/CELL);j++){
     this.ground(i,j,p.y);const h=Math.floor(p.y/4),k=i+','+j,key=k+','+h;if(seen.has(key)&&r<3)continue;seen.add(key);
-    for(const ch of chunks(p.x,p.z))for(const c of this.grid(ch).get(k)||[]){if(c.maxY<lo-3||c.minY>hi+3)continue;if(this.solids.has(c)||!this.stands(c))continue;const hx=(c.maxX-c.minX)/2,hy=(c.maxY-c.minY)/2,hz=(c.maxZ-c.minZ)/2;if(hx<=0||hy<=0||hz<=0)continue;this.solids.set(c,{col:W.createCollider(R.ColliderDesc.cuboid(hx,hy,hz).setTranslation(c.minX+hx,c.minY+hy,c.minZ+hz).setFriction(.8))})}
+    for(const ch of chunks(p.x,p.z))for(const c of this.grid(ch).get(k)||[]){if(c.maxY<lo-3||c.minY>hi+3)continue;if(this.solids.has(c)||!this.stands(c))continue;const hx=(c.maxX-c.minX)/2,hy=(c.maxY-c.minY)/2,hz=(c.maxZ-c.minZ)/2;if(hx<=0||hy<=0||hz<=0)continue;this.solids.set(c,{cols:this.shapes(c)||[W.createCollider(R.ColliderDesc.cuboid(hx,hy,hz).setTranslation(c.minX+hx,c.minY+hy,c.minZ+hz).setFriction(.8))]})}
    }
   }
   // What was destroyed no longer holds anything up.
-  for(const[c,s]of this.solids)if(!this.stands(c)){W.removeCollider(s.col,true);this.solids.delete(c)}
+  for(const[c,s]of this.solids)if(!this.stands(c)){for(const q of s.cols)W.removeCollider(q,true);this.solids.delete(c)}
+ }
+ // Furniture stops the player as one box. What is thrown at it meets its largest pieces instead: a cup lands on the table, not in the air above it.
+ shapes(c){
+  const p=c.p;if(!p||p.collider!==c||p.kind!=='furniture'&&p.kind!=='prop'||p.carType||p.entries.length<2)return null;const L=[];
+  for(const e of p.entries){if(e.off||e.broken||['plane','tile'].includes(e.batch.geometry)||e.batch.mat==='lightpool')continue;const s=new THREE.Vector3(),t=new THREE.Vector3(),q=new THREE.Quaternion();e.matrix.decompose(t,q,s);if(e.batch.geometry==='pane')s.z=.02;s.set(Math.abs(s.x),Math.abs(s.y),Math.abs(s.z));if(Math.max(s.x,s.y,s.z)>.12)L.push({s,t,q,v:Math.max(s.x*s.y,s.y*s.z,s.x*s.z)})}
+  return L.sort((a,b)=>b.v-a.v).slice(0,24).map(({s,t,q})=>this.world.createCollider(this.R.ColliderDesc.cuboid(Math.max(.01,s.x/2),Math.max(.01,s.y/2),Math.max(.01,s.z/2)).setTranslation(t.x,t.y,t.z).setRotation(q).setFriction(.8)))
  }
  // Forgets the ground and the walls of places the player has left.
- leave(){const pl=this.E.player,W=this.world,far=(x,z)=>Math.abs(x-pl.x)>170||Math.abs(z-pl.z)>170;for(const[c,s]of this.solids)if(far(c.minX,c.minZ)){W.removeCollider(s.col,false);this.solids.delete(c)}for(const[k,s]of this.tiles){const[i,j]=k.split(',');if(far(i*TILE,j*TILE)){for(const c of s.cols)W.removeCollider(c,false);this.tiles.delete(k)}}}
+ leave(){const pl=this.E.player,W=this.world,far=(x,z)=>Math.abs(x-pl.x)>170||Math.abs(z-pl.z)>170;for(const[c,s]of this.solids)if(far(c.minX,c.minZ)){for(const q of s.cols)W.removeCollider(q,false);this.solids.delete(c)}for(const[k,s]of this.tiles){const[i,j]=k.split(',');if(far(i*TILE,j*TILE)){for(const c of s.cols)W.removeCollider(c,false);this.tiles.delete(k)}}}
 
  stands(c){return this.E.activePart(c.p)&&!(c.door&&c.door.t>.3)}
  // One square of the ground: flat, sloping, or in steps where the land is cut off, such as beside a stairway.
@@ -193,14 +203,14 @@ export class Physics{
    if((this.scan-=dt)<=0){this.scan=.12;this.surroundings()}this.pushers(dt);this.acc=Math.min(this.acc+dt,STEP*4);while(this.acc>=STEP){W.step();this.acc-=STEP}this.cars(dt)
   }
   for(const d of this.pieces){
-   d.age+=dt;if(d.age>LONG||Math.abs(d.p.x-pl.x)>110||Math.abs(d.p.z-pl.z)>110||d.p.y<-70){this.discard(d);continue}
+   d.age+=dt;if(d.age>(d.thing?LAST:LONG)||Math.abs(d.p.x-pl.x)>110||Math.abs(d.p.z-pl.z)>110||d.p.y<-70){this.discard(d);continue}
    if(d.body){d.rest=d.body.isSleeping();if(!d.rest||moving){const p=d.body.translation(),q=d.body.rotation();d.p.set(p.x,p.y,p.z);d.q.set(q.x,q.y,q.z,q.w)}}else if(!d.rest)this.simple(d,dt)
   }
-  const n=this.pieces.length;this.pieces=this.pieces.filter(d=>!d.gone);if(moving||this.changed||n!==this.pieces.length||this.mesh.count!==this.pieces.length||this.pieces.some(d=>d.age>LONG-2))this.draw();this.changed=false
+  const n=this.pieces.length;this.pieces=this.pieces.filter(d=>!d.gone);if(moving||this.changed||n!==this.pieces.length||this.mesh.count!==this.pieces.length||this.pieces.some(d=>d.age>(d.thing?LAST:LONG)-2))this.draw();this.changed=false
  }
  // Without the engine: each lump falls and bounces on its own.
  simple(d,dt){const E=this.E,old=d.p.y,r=d.s.y*.42;d.v.y-=G*dt;d.p.addScaledVector(d.v,dt);X.copy(d.w).multiplyScalar(dt);d.q.multiply(Q.setFromEuler(EU.set(X.x,X.y,X.z)));const f=E.floorAt(d.p.x,d.p.z,d.p.y,old)+r;if(d.p.y<f&&d.v.y<0){d.p.y=f;d.v.y*=-.23;d.v.x*=.6;d.v.z*=.6;d.w.multiplyScalar(.57);if(Math.abs(d.v.y)<.4&&Math.hypot(d.v.x,d.v.z)<.38)d.rest=true}}
- draw(){const m=this.mesh;this.pieces.forEach((d,i)=>{M.compose(d.p,d.q,V.copy(d.s).multiplyScalar(clamp((LONG-d.age)/2,0,1)));M.toArray(m.instanceMatrix.array,i*16);d.color.toArray(m.instanceColor.array,i*3)});m.count=this.pieces.length;m.visible=m.count>0;m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true}
+ draw(){const m=this.mesh;this.pieces.forEach((d,i)=>{const k=clamp(((d.thing?LAST:LONG)-d.age)/2,0,1);if(d.thing){const g=d.thing.g;g.position.copy(d.p);g.quaternion.copy(d.q);g.scale.setScalar(k)}M.compose(d.p,d.q,V.copy(d.s).multiplyScalar(d.thing?0:k));M.toArray(m.instanceMatrix.array,i*16);d.color.toArray(m.instanceColor.array,i*3)});m.count=this.pieces.length;m.visible=m.count>0;m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true}
  // Everything back to nothing: a new or restored world.
- clear(){for(const d of this.pieces)this.discard(d);this.pieces=[];for(const c of[...this.wrecks.keys()])this.free(c);if(this.world){for(const s of this.solids.values())this.world.removeCollider(s.col,false);for(const s of this.tiles.values())for(const c of s.cols)this.world.removeCollider(c,false);for(const m of this.movers.values())this.world.removeRigidBody(m.body)}this.solids.clear();this.tiles.clear();this.movers.clear();this.draw()}
+ clear(){for(const d of this.pieces)this.discard(d);this.pieces=[];for(const c of[...this.wrecks.keys()])this.free(c);if(this.world){for(const s of this.solids.values())for(const c of s.cols)this.world.removeCollider(c,false);for(const s of this.tiles.values())for(const c of s.cols)this.world.removeCollider(c,false);for(const m of this.movers.values())this.world.removeRigidBody(m.body)}this.solids.clear();this.tiles.clear();this.movers.clear();this.draw()}
 }

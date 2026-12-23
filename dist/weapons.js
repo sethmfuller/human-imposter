@@ -36,7 +36,7 @@ export class Arsenal {
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), holds = (b, p) => p.x > b.minX - .05 && p.x < b.maxX + .05 && p.z > b.minZ - .05 && p.z < b.maxZ + .05 && p.y + .1 < b.maxY;
 // The box a person fills right now, depending on whether they stand, sit or lie.
-function bodyBox(p, seated) {
+export function bodyBox(p, seated) {
     const s = p.scale; if (p.act === 'sleep') { const y = p.y + (p.spot?.h || .5); return { minX: p.x - .75, maxX: p.x + .75, minY: y - .1, maxY: y + .5, minZ: p.z - .75, maxZ: p.z + .75 } }
     const r = (p.six ? .5 : .33) * s, h = (p.six ? 1.5 : seated ? 1.5 : 1.95) * s; // six legs: wider and lower
     return { minX: p.x - r, maxX: p.x + r, minY: p.y, maxY: p.y + h, minZ: p.z - r, maxZ: p.z + r }

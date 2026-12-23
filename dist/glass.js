@@ -26,10 +26,12 @@ export function gapAt(p,x,z,r,h){
 export class Shards{
  constructor(scene,floorAt){
   this.scene=scene;this.floorAt=floorAt;this.live=[];
+  this.tinted=new Map();
   this.mat=new THREE.MeshStandardMaterial({color:0xdcf1f4,emissive:0x9fc4cc,emissiveIntensity:.10,roughness:.06,metalness:.1,envMapIntensity:1.6,transparent:true,opacity:.62,side:THREE.DoubleSide,depthWrite:false,flatShading:true})
  }
  // Splits the pane into triangles that fill it exactly, then lets them go, starting where the bullet went through.
- burst(e,at,dir){
+ // color: of something else that breaks, such as a cup; the same shader, but not to be seen through.
+ burst(e,at,dir,color){
   const M=e.matrix.elements,ax=new THREE.Vector3(M[0],M[1],M[2]),ay=new THREE.Vector3(M[4],M[5],M[6]),az=new THREE.Vector3(M[8],M[9],M[10]),mid=new THREE.Vector3(M[12],M[13],M[14]);
   // A pane lies across its two longest sides, whichever way the wall runs.
   const[,U,W]=[ax,ay,az].map(v=>[e.batch.geometry==='pane'&&v===az?0:v.length(),v]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]),nx=Math.min(MOST,Math.max(2,Math.round(U.length()/CELL))),ny=Math.min(MOST,Math.max(2,Math.round(W.length()/CELL)));
@@ -41,8 +43,9 @@ export class Shards{
   };
   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const a=grid[j*(nx+1)+i],b=grid[j*(nx+1)+i+1],c=grid[(j+1)*(nx+1)+i],d=grid[(j+1)*(nx+1)+i+1];if(Math.random()<.5){add(a,b,d);add(a,d,c)}else{add(a,b,c);add(b,d,c)}}
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(bits.length*9),3).setUsage(THREE.DynamicDrawUsage));
-  const m=new THREE.Mesh(geo,this.mat);m.frustumCulled=false;m.renderOrder=4;const s={m,bits,age:0};this.write(s,1);this.scene.add(m);this.live.push(s);if(this.live.length>8)this.drop(this.live[0])
+  const m=new THREE.Mesh(geo,color===undefined?this.mat:this.tint(color));m.frustumCulled=false;m.renderOrder=4;const s={m,bits,age:0};this.write(s,1);this.scene.add(m);this.live.push(s);if(this.live.length>14)this.drop(this.live[0])
  }
+ tint(c){let m=this.tinted.get(c);if(!m){if(this.tinted.size>24){for(const[k,o]of this.tinted)if(!this.live.some(s=>s.m.material===o)){o.dispose();this.tinted.delete(k)}}this.tinted.set(c,m=this.mat.clone());m.color.set(c);m.emissive.set(c);m.emissiveIntensity=.04;m.opacity=.99;m.roughness=.35;m.metalness=0}return m}
  write(s,size){
   const a=s.m.geometry.attributes.position;let n=0;for(const b of s.bits)for(const c of b.c)a.setXYZ(n++,b.p.x+c.x*size,b.p.y+c.y*size,b.p.z+c.z*size);
   a.needsUpdate=true

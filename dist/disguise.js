@@ -30,7 +30,7 @@ export class Disguise{
 }
 // ---------- What residents remember ----------
 // Whoever saw something has p.knows: {what, worn, until}. They tell whoever stands next to them. Returns how many heard it now.
-export const REMEMBER=300,TELL=3,DEEDS={shot:'fires a pistol at breakfast',attack:'hits people',vault:'opens banks from the side',steal:'collects other people\'s money',destroy:'unbuilds buildings',runover:'drives where the people are',breakin:'lives in a truck',bike:'borrows bicycles for ever',strip:'collects uniforms',change:'changes clothes in the street',wrong:'gives the wrong answers'};
+export const REMEMBER=300,TELL=3,DEEDS={throw:'teaches cups to fly',shot:'fires a pistol at breakfast',attack:'hits people',vault:'opens banks from the side',steal:'collects other people\'s money',destroy:'unbuilds buildings',runover:'drives where the people are',breakin:'lives in a truck',bike:'borrows bicycles for ever',strip:'collects uniforms',change:'changes clothes in the street',wrong:'gives the wrong answers'};
 export function gossip(people,t,chance,r=Math.random){
  let n=0;for(const p of people)if(p.knows&&p.knows.until<t)p.knows=null;const know=people.filter(p=>p.knows);for(const p of know){if(r()>=chance)continue;const q=people.find(q=>q!==p&&!q.knows&&!q.warden&&q.act!=='sleep'&&q.state!=='down'&&Math.abs(q.y-p.y)<1&&Math.hypot(q.x-p.x,q.z-p.z)<TELL);if(q){q.knows={...p.knows};n++}}return n
 }
