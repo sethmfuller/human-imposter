@@ -9,21 +9,21 @@ const server=spawn(process.execPath,[fileURLToPath(new URL('../../server.mjs',im
 let browser,page,code=0;const errors=[];
 async function step(name,fn){const t=Date.now();await fn();assert.deepEqual(errors,[],'errors in the page');console.log(`ok   ${name} (${((Date.now()-t)/1000).toFixed(1)} s)`)}
 // Drawing without a graphics card takes most of the time, so only one frame in twelve is drawn, on Low quality. The game itself runs in all of them.
-function thin(){let n=0;const raf=requestAnimationFrame;requestAnimationFrame=f=>raf.call(window,t=>{n++;f(t)});const wait=setInterval(()=>{if(!window.dev)return;clearInterval(wait);const q=document.querySelector('#quality'),r=dev.renderer,draw=r.render;q.value='low';q.onchange();r.render=function(...a){if(n%12===0)return draw.apply(this,a)}},5)}
+// Count frames, not callbacks: while a step waits, Playwright asks for one in every frame too, and the game's own might then never be the twelfth.
+function thin(){let n=0,last=-1;const raf=requestAnimationFrame;requestAnimationFrame=f=>raf.call(window,t=>{if(t!==last){last=t;n++}f(t)});const wait=setInterval(()=>{if(!window.dev)return;clearInterval(wait);const q=document.querySelector('#quality'),r=dev.renderer,draw=r.render;q.value='low';q.onchange();r.render=function(...a){if(n%12===0)return draw.apply(this,a)}},5)}
 async function open(again=false){/* going to the same address with a # does not load it again */await(again?page.reload():page.goto(url));await page.waitForFunction(()=>window.dev&&window.imposter.loadedBlocks>4,null,{timeout:120000})}
 const story=()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),STORY);
 try{
  for(let i=0;;i++)try{await fetch(url);break}catch(e){if(i>50)throw e;await new Promise(r=>setTimeout(r,100))}
- browser=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});page=await browser.newPage({viewport:{width:400,height:250}});await page.addInitScript(thin);page.setDefaultTimeout(40000);
+ browser=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});page=await browser.newPage({viewport:{width:400,height:250}});await page.addInitScript(thin);page.setDefaultTimeout(120000);/* without a graphics card, shaders can take most of a minute, in whichever step first shows them */
  page.on('pageerror',e=>errors.push(e.stack||e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
  await step('loads',open);
  await step('starts the story',async()=>{await page.evaluate(()=>document.querySelector('#playBtn').click());await page.waitForFunction(()=>dev.cover.story);assert.equal(await page.evaluate(()=>dev.cover.mission.id),'words')});
  await step('walks',async()=>{const at=()=>page.evaluate(()=>({...imposter.position})),a=await at();await page.evaluate(()=>dev.keys.add('KeyW'));await page.waitForFunction(({x,z})=>Math.hypot(imposter.position.x-x,imposter.position.z-z)>1.5,a);await page.evaluate(()=>dev.keys.delete('KeyW'))});
  await step('fills the city with people and traffic',async()=>{await page.evaluate(()=>{dev.time(10);dev.go(19.4,12,0,.16)});await page.waitForFunction(()=>imposter.people>20&&imposter.traffic>0)});
  await step('talks to two residents, which completes the first mission',async()=>{
-  for(let n=0;n<2;n++){await page.waitForFunction(()=>{const d=dev,p=d.life.people.find(p=>!p.used&&!p.warden&&!p.mayor&&!p.room&&!p.bike&&!p.still&&p.fear<=0&&['act','pause','walk'].includes(p.state)&&!d.blocked(p.x,p.y+.05,p.z+1.4,.33));if(!p){for(const q of d.life.people)if(q.used===1)q.used=0;return false}p.used=1;d.go(p.x,p.z+1.4,0,p.y);p.dist=1.4;if(d.life.talkTarget()!==p)return false;const s=document.querySelector('#speech').classList;s.remove('show');d.interact();if(!s.contains('show'))return false;p.used=2;return true}); // a door may be nearer than the person
-  
-   await page.waitForFunction(()=>document.querySelector('#speech').classList.contains('show'))}
+  for(let n=0;n<2;n++){await page.waitForFunction(()=>{const d=dev,p=d.life.people.find(p=>!p.used&&!p.warden&&!p.mayor&&!p.room&&!p.bike&&!p.still&&p.fear<=0&&['act','pause','walk'].includes(p.state)&&!d.blocked(p.x,p.y+.05,p.z+1.4,.33));if(!p){for(const q of d.life.people)if(q.used===1)q.used=0;return false}p.used=1;d.go(p.x,p.z+1.4,0,p.y);p.dist=1.4;if(d.life.talkTarget()!==p)return false;const s=document.querySelector('#speech').classList;s.remove('show');d.interact();if(!s.contains('show'))return false;p.used=2;return true}) // a door may be nearer than the person; what is said goes away again, so it is checked right here
+  }
   await page.waitForFunction(()=>dev.cover.mission.id==='watching')});
  await step('cars plan their way at every crossing',async()=>{const ok=await page.evaluate(()=>{const L=dev.life;for(let i=0;i<20*40;i++)L.update(.05,10,false);const c=L.cars.filter(c=>!c.way&&!c.unit&&!c.empty&&!c.turn);return[c.length,c.filter(c=>c.next!==undefined&&'SRL'.includes(c.move)).length]});assert.ok(ok[0]>3);assert.equal(ok[0],ok[1])});
  await step('shows the city beyond the loaded blocks',async()=>{await page.waitForFunction(()=>{const g=dev.scene.getObjectByName('Skyline');return g?.visible&&g.children.reduce((n,m)=>n+m.count,0)>200})});
@@ -40,7 +40,8 @@ try{
   const low=await page.evaluate(()=>[...dev.chunks.values()].flatMap(c=>c.trees||[]).flatMap(p=>(p.shed||[]).map(l=>l.y-(p.y-p.h/2))).filter(y=>Math.abs(y)>.8).length);assert.equal(low,0)});
  await step('pigeons take off when startled and land again',async()=>{
   const r=await page.evaluate(()=>{dev.go(3,-18,0);const g=dev.pigeons,A={chunks:dev.chunks,eye:dev.camera.position,show:true,share:1,good:true,shadows:false};for(let i=0;i<12;i++)g.update(1/60,A);const f=dev.chunks.get('0,0').flocks[0];dev.go(f.x,f.z+12,0);const modes=()=>new Set(f.birds.map(b=>b.mode));
-   for(let i=0;i<60;i++)g.update(1/60,A);g.scare(f.x,f.z,5);for(let i=0;i<90;i++)g.update(1/60,A);const up=[...modes()].join(),high=Math.min(...f.birds.map(b=>b.y));for(let i=0;i<60*50&&f.state!=='ground';i++)g.update(1/60,A);return{n:f.birds.length,up,high,down:[...modes()].join(),y:f.birds.every(b=>b.y===f.y)}});
+   for(let i=0;i<60*50&&!f.birds.every(b=>b.mode==='ground');i++)g.update(1/60,A); // they may still be away because of the rain
+   g.scare(f.x,f.z,5);for(let i=0;i<90;i++)g.update(1/60,A);const up=[...modes()].join(),high=Math.min(...f.birds.map(b=>b.y));for(let i=0;i<60*50&&f.state!=='ground';i++)g.update(1/60,A);return{n:f.birds.length,up,high,down:[...modes()].join(),y:f.birds.every(b=>b.y===f.y)}});
   assert.ok(r.n>4&&r.high>1,JSON.stringify(r));assert.equal(r.up,'fly');assert.equal(r.down,'ground');assert.ok(r.y)});
  await step('cars have drivers behind the glass, also once the player gets in and loses a window',async()=>{
   const r=await page.evaluate(()=>{const L=dev.life,c=L.cars.find(c=>!c.empty&&!c.unit),v={type:'sedan',color:0x9a2430,x:dev.player.x,y:.02,z:dev.player.z-7,yaw:1,pitch:0,harm:{gone:4,flat:0,holes:[]}},m=v.model=dev.E.makeCarModel('sedan',v.color);dev.bodywork.dress(v);dev.bodywork.seat(v);for(const q of m.children)q.frustumCulled=false;window.testCar=m;
