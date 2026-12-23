@@ -101,7 +101,7 @@ export class Rides{
  // Ends the ride where the player is, without moving them.
  drop(){this.force=null;if(!this.on)return;Object.assign(this.on.c,{held:false,stuck:0});if(this.on.c.want&&!(this.on.c.wait>0))this.swing(this.on.c,0);this.searched=false;this.on=this.trail=null;this.eyes=EYE;this.shown='';$('rideHud').classList.add('hidden');document.body.classList.remove('riding')}
  // Whether the side of the bed hides the player from eyes at this place.
- hidden(x,y,z){if(this.E.hide?.on)return!this.E.hide.seen;const r=this.on;if(r?.D.door)return!intoHold(r.D,...toCar(r.c,x,z),r.c.door||0);if(!r?.low)return false;const pl=this.E.player;return!overSide(r.D,y-(r.c.y||0),Math.hypot(x-pl.x,z-pl.z))}
+ hidden(x,y,z){if(this.E.flight?.on)return true;if(this.E.hide?.on)return!this.E.hide.seen;const r=this.on;if(r?.D.door)return!intoHold(r.D,...toCar(r.c,x,z),r.c.door||0);if(!r?.low)return false;const pl=this.E.player;return!overSide(r.D,y-(r.c.y||0),Math.hypot(x-pl.x,z-pl.z))}
  render(){
   const r=this.on;if(!r)return;const v=Math.round(this.speed*3.6),H=r.D.door,way=H?HEADING[(Math.round(r.c.yaw/(Math.PI/4))%8+8)%8]:'',area=H&&this.E.chunkAt(r.c.x,r.c.z)?.l.theme?.name,key=[v,r.low,r.peek,way,area,this.searched].join('|');if(key===this.shown)return;this.shown=key;
   $('rideSpeed').textContent=v;$('rideWhat').textContent=H?this.searched?'· Stopped by wardens':v<2?'· Waiting'+(area?' in '+area:''):'· Heading '+way+(area?' through '+area:''):r.low?'· Out of sight':'· In plain view';$('rideDuck').textContent=H?r.peek?'C · Shut the doors':'C · Peek out':r.low?'C · Stand up':'C · Lie down'

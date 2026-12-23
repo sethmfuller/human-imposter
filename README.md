@@ -34,6 +34,7 @@ Alternatively, run `python3 -m http.server 8000 --directory dist`.
 - `dist/basement.js`, `dist/soldier.js`, `dist/squad.js` — the hidden basement of the embassy, and the player's soldiers
 - `dist/teams.js`, `dist/leaders.js`, `dist/command.js` — the four squads, where their leaders are lost, and the command view
 - `dist/campaign.js`, `dist/base.js`, `dist/shield.js`, `dist/war.js`, `dist/reign.js` — what has been stolen from the army, its base, the shield, the invasion, and governing afterwards
+- `dist/flight.js`, `dist/mothership.js` — the player's ship, its beam, weapons and dogfights, and what hides above the clouds
 - `dist/capture.js`, `dist/prison.js` — wounded and captured soldiers, the armoured wagon, and the prison they are taken to
 - `dist/crew.js` — the alien repair crew that puts damaged blocks back together
 - `dist/bodywork.js` — what bullets do to cars: broken windows, flat tires, holes
@@ -74,6 +75,10 @@ A soldier who goes down is wounded: press **E** beside them, or let a comrade he
 Their army sits in Camp Cordial, across the river north of the plaza. Dressed as a warden you can walk in; the command building wants an officer's uniform. Steal the plans and codes, sabotage the tanks, and take the core of the shield that covers the city. The war table lists what is done.
 
 When you are ready, or not, give the signal at the war table. Five places have to be taken. Each one is good for something, and they come back for it, so leave guards behind. General Vorn defends the last one. Your reserve replaces those who fall. You can call a retreat; when nobody is left, the invasion has failed, but what you stole stays stolen. Once the city is yours, sit down at the mayor's desk in City Hall and govern it. The residents stay loyal to the old council, so keep an eye on the unrest, and on your own troopers.
+
+The ship on the pad beside the embassy is yours. Press **E** under it to beam up; **K** calls it to you wherever there is open sky. Look where you want to go: **W** flies, **Shift** boosts, **Space** and **C** go up and down. Click fires the cannon, **R** sends a missile after whatever is marked, and holding **Q** switches on the tractor beam, which lifts cars and residents. Let go high up, and whatever it held comes down hard. They send fighters if you overdo it.
+
+One of the clouds over the city is humming. Behind it hangs their mothership. Break its four shield emitters, fly in through the hatch, get past fourteen moving gates to the reactor, and be outside again before the fire is.
 
 You have 100 health. Wardens shoot during a chase, and moving cars hurt: both cost health, which returns after a few seconds without harm. At zero you wake up in the embassy without the money you carried. Wardens patrol on foot and beside parked police cars; if you drive away they get in and follow. Your own car kills anybody you hit at speed, and people notice.
 

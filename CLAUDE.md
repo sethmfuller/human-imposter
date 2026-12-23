@@ -57,6 +57,8 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/shield.js`: `Shield`, the dome over the city and how it falls.
 - `dist/war.js`: the invasion. `PLACES`, `guards()`, `armour()`, `chance()`, `assault()`, `repel()` and `standing()` (pure) and `War` (defenders, tanks, landing, squads far away, attacks on what is held, General Vorn, retreat, defeat, victory).
 - `dist/reign.js`: after the victory. `Rule`, `DECREES` and `rebels()` (pure) and `Reign` (the desk, risings, the alien among the troopers, revolt).
+- `dist/flight.js`: the player's ship. `fly()`, `lead()`, `chase()`, `blur()` and `record()` (pure) and `Flight` (boarding, camera, cannon, missiles, tractor beam, fighters, sea of clouds, display).
+- `dist/mothership.js`: what hangs above the clouds. `GATES`, `bend()`, `hits()`, `confine()`, `bump()` and `fire()` (pure) and `Mothership` (emitters, hatch, tunnel, reactor, escape).
 - `dist/prison.js`: the prison on block -5,0, hand-made and the same in every world: outer wall, cells, reception, guard room. `CELLS`, `berth()`, `inYard()` and `forbidden()` are pure.
 - `dist/scenery.js`: what the hill looks like: `Estate` (land, driveway, water, rocks, mist) and `buildGrounds()` (outer wall, gate, trees, lamps).
 - `dist/forms.js`: curved shapes for both (shells, discs, the great tree, the ship, pinnacles).
@@ -191,6 +193,17 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - Rockets of enemy tanks are `hostile`: they wound soldiers and never kill them at once.
 - A `Rule` moves by itself to the `rest` of its style. Decrees are taken in order; every one needs an option that calms.
 - `p.mole` marks the alien among the troopers. Talking to a trooper then opens a question with `mole: true`; `Infiltration.answer()` hands it to `Reign.accuse()`.
+
+### The ship and the mothership
+- While `flight.on` is set, `move()` and `updateCamera()` only call `Flight`, and keys go to it. The player's position is the ship's, so streaming follows. `insideBuilding()` is then undefined and `rides.hidden()` true.
+- `flight.fast` (high or fast) loads only the outside of blocks (`desiredChunks()`), so there are no people below; `flight.high` (above `CLOUDS`) stops streaming and hides the city. Whatever changes with height goes through `flight.air()`.
+- Whatever moves the player elsewhere calls `flight.drop()` first; `E.leave()` calls `drop(false)`, because boarding uses it.
+- `this.held` hangs in the tractor beam: a person with state `beam` (`Life.step()` skips them) or a car handed to the physics engine. Soldiers, the mayor, stars, tanks and the wagon cannot be lifted.
+- City damage by the cannon and by dropped cars goes through `detonate()`, like everything else.
+- `mother.stage` is `cloud`, `outside`, `tunnel`, `core`, `escape`, `gone` or `away`. Its coordinates are its own (`HOME` is the middle); the tunnel's middle is `bend(z)`.
+- A gate is solid by `hits()` and drawn from the same numbers: change both together. `works(g)` says whether it still moves (every second one stops during the escape). Broken emitters stay broken after being shot down.
+- Only the three nearest turrets and two nearest fighters shoot; with more, nobody gets close. When changing speeds, gates or `fire()`, check that the way out can still be flown, not only that the test passes.
+- Records and the golden paint are saved under `human-imposter-flight-v1`.
 
 ### City Hall and the mayor
 - `makeLayout()` returns `hallLayout()` for block 0,1 (`civic: true`), and `createChunk()` calls `buildHall()`. Part IDs are `0,1:hall/<name>#n`, by the same rules as in the embassy: add and reorder entries, never rename them.

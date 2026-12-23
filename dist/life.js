@@ -118,7 +118,7 @@ export class Life{
  step(p,dt){
   const pl=this.E.player;p.dist=Math.hypot(p.x-pl.x,p.z-pl.z);
   if(p.state==='down'){this.fallen(p,dt);return}
-  if(p.soldier){this.E.squad.step(p,dt);return}
+  if(p.state==='beam')return;if(p.soldier){this.E.squad.step(p,dt);return}
   if(p.bike){if(p.talk>0)p.talk-=dt;this.E.bikes.cycle(p,dt);return}
   if(p.talk>0){p.talk-=dt;if(!SEATED.has(p.act)&&p.act!=='sleep')p.yaw+=angle(Math.atan2(pl.x-p.x,pl.z-p.z)-p.yaw)*Math.min(1,dt*6);if(p.state!=='act')return}
   switch(p.state){

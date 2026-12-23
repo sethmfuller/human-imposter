@@ -109,3 +109,8 @@ body.driving .job{left:14px;transform:none;bottom:96px;width:min(300px,70vw)}
 #warDrop button,#reignOptions button,.reign-styles button,.front li button{color:#f5f5ef;background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:8px;font:inherit;font-size:13px;cursor:pointer;padding:8px 14px}.front li button{font-size:11px;padding:5px 8px}:is(#warDrop,#reignOptions,.reign-styles,.front li) button:hover{background:rgba(255,255,255,.18)}:is(#warDrop,#reignOptions) button:disabled{opacity:.4;cursor:default}.reign-styles button{text-align:left}
 .front li.hit{box-shadow:inset 3px 0 0 #ff5a48;padding-left:8px}.front li.hit span{color:#ff9d8a;opacity:1}#frontRetreat{width:100%;margin-top:7px;color:#f5f5ef;background:rgba(255,90,72,.14);border:1px solid var(--line);border-radius:8px;font:inherit;font-size:11px;padding:6px 8px;cursor:pointer}#frontRetreat:hover{background:rgba(255,90,72,.3)}.front li button:disabled{opacity:.4;cursor:default}
 @media(max-width:650px),(max-height:620px){.front{max-height:42vh;overflow:auto}}
+/* The player's ship: its display is a canvas over the picture. */
+.flight-hud,.flight-mist{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.flight-mist{background:#eef1f2;opacity:0}.flight-hud,.missile{display:none}
+body.flying .flight-hud{display:block}body.flying :is(#reticle,#hotbar,#targetHint,.bottom-left,.bottom-right,.left-stats,.story-hud,#commandBtn,#squad,#health,.vehicle-hud){display:none!important}body.flying #touchMimic{display:block!important}
+body.flying .missile{display:block}@media(pointer:coarse){body.flying .map-wrap{display:none}}@media(pointer:coarse) and (max-height:500px){body.flying .touch-actions{bottom:20px}}
+body.flying .speech{bottom:auto;top:150px;max-width:440px}

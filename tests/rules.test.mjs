@@ -363,3 +363,22 @@ test('a retreat keeps what a defeat loses, and only a defeat is boasted about',(
  const make=()=>{const w=new Campaign();for(const k of['core','key','tanks0','cells0','plans'])w.mark(k);w.phase='war';w.taken=['plaza'];w.guard={plaza:2};w.general=true;return new Campaign(JSON.parse(JSON.stringify(w.pack())))},a=make(),b=make();assert.deepEqual(a.guard,{plaza:2});a.fail(true);b.fail();
  for(const w of[a,b]){assert.equal(w.phase,'quiet');assert.deepEqual([w.taken,w.guard,w.general,w.has('core'),w.has('plans')],[[],{},false,false,true])}
  assert.ok(a.has('key')&&a.has('cells0')&&a.has('tanks0')&&!a.gloat);assert.ok(!b.has('key')&&!b.has('cells0')&&b.gloat);for(const S of GLOAT)assert.ok(START+lasts(S)/60<14)});
+
+import {fly,lead as aim,chase as homing,blur,record,ahead as nose,SPEED as WINGS,CLOUDS} from '../dist/flight.js';import {GATES as LOCKS,TUNNEL,CORE as REACTOR,MOUTH,END as TUBE,RIM,CHAMBER as DOME,HOME as SKYSHIP,bend as winding,hits as strikes,confine,bump as hull,fire as flames,ESCAPE as DEADLINE,skin as shell} from '../dist/mothership.js';
+test('the ship gets up to speed, boosts until the boost is empty, stops by itself and turns the short way',()=>{
+ const none={forward:0,side:0,lift:0,boost:false,yaw:0,pitch:0},go=(s,i,t)=>{for(let k=0;k<t*60;k++)s=fly(s,{...none,...i},1/60);return s},rest={yaw:0,pitch:0,roll:0,vx:0,vy:0,vz:0,fuel:1,spent:false};
+ assert.ok(Math.abs(-go(rest,{forward:1},5).vz-WINGS.ahead)<.5);const b=go(rest,{forward:1,boost:true},3);assert.ok(-b.vz>WINGS.boost*.95&&b.fuel<.4);const dry=go(rest,{forward:1,boost:true},4.4);assert.ok(dry.spent&&!dry.burn);assert.ok(go(b,{},6).fuel>b.fuel);
+ const s=go(b,{},5);assert.ok(Math.hypot(s.vx,s.vy,s.vz)<.1);assert.ok(go(rest,{lift:1},3).vy>20);const t=go({...rest,yaw:3},{yaw:-3},1);assert.ok(Math.abs(Math.abs(t.yaw)-3)<.05);assert.ok(go(rest,{yaw:1.5},.1).yaw<.4,'not at once')});
+test('shots are led to where the target will be, and missiles turn only so fast',()=>{
+ const q={x:100,y:20,z:0},w={x:0,y:5,z:30},a=aim({x:0,y:0,z:0},q,w,250);assert.ok(a.t>0&&Math.abs(Math.hypot(a.x,a.y,a.z)-250*a.t)<.01);const far=aim({x:0,y:0,z:0},q,{x:400,y:0,z:0},250);assert.deepEqual([far.x,far.y,far.z],[100,20,0]);
+ const d={x:0,y:0,z:-1};let e=homing(d,1,0,0,.1);assert.ok(Math.abs(Math.acos(-e.z)-.1)<1e-6&&Math.abs(Math.hypot(e.x,e.y,e.z)-1)<1e-6);for(let i=0;i<20;i++)e=homing(e,1,0,0,.1);assert.ok(e.x>.999);assert.ok(homing(d,0,0,1,.1).z>-1,'also straight behind');
+ assert.equal(blur(CLOUDS),1);assert.equal(blur(CLOUDS+60),0);assert.deepEqual(record({downed:-1,best:'x',kills:2}),{downed:0,best:0,kills:2,taken:0});assert.deepEqual(nose(0,0).map(v=>Math.round(v)+0),[0,0,-1])});
+test('every gate in the mothership can be passed by a ship, but not blindly',()=>{
+ for(const g of LOCKS){let gap=0,shut=0;for(let t=0;t<40;t+=.1){let way=false;for(let r=0;r<=TUNNEL-3;r+=1.5)for(let a=0;a<6.28;a+=.4)way||=!strikes(g,t,Math.cos(a)*r,Math.sin(a)*r,3);way?gap++:shut++}assert.ok(gap>150,g.kind+' at '+g.z);assert.ok(g.z<RIM&&g.z>TUBE)}
+ for(const kind of['bar','cross','half','iris','slit'])assert.ok(LOCKS.some(g=>g.kind===kind));let middle=0;for(const g of LOCKS)if(strikes(g,0,0,0,3))middle++;assert.ok(middle>LOCKS.length/2)});
+test('nothing leaves the tunnel through its wall, and the hull stops a ship outside',()=>{
+ for(let z=RIM;z>TUBE;z-=5){const[x,y]=winding(z),[a,b]=winding(z-5);assert.ok(Math.hypot(a-x,b-y)<4,'gentle bends');assert.equal(confine(x,y,z,3),null);const c=confine(x+TUNNEL,y,z,3);assert.ok(c.deep>2.9&&c.x<-.99)}
+ assert.equal(confine(0,0,TUBE,3),null);assert.equal(confine(0,0,REACTOR+40,3),null);assert.ok(confine(DOME,0,REACTOR,3).deep>0);assert.equal(hull(0,200,0,3),null);assert.ok(hull(0,shell(0)[1],0,3).y>0);assert.ok(hull(100,shell(100)[0]-1,0,3).y<0);assert.equal(hull(0,0,MOUTH+20,3),null);
+ assert.ok(SKYSHIP.y+shell(0)[0]>CLOUDS+100,'well above the clouds')});
+test('the fire can be outrun with boost, and catches whoever dawdles',()=>{
+ assert.equal(flames(0),REACTOR);for(let s=0;s<30;s++)assert.ok(flames(s+1)>=flames(s));assert.ok(DEADLINE>15&&DEADLINE<35);const way=MOUTH-REACTOR;assert.ok(way/WINGS.boost<DEADLINE-6);assert.ok(way/(WINGS.ahead*.65)>DEADLINE)});
