@@ -2,7 +2,7 @@ import * as THREE from './three.module.min.js';
 import {makeMaterials,tune,Atmosphere,Post,U} from './gfx.js';
 import {light,carLights,choose,MAX} from './nightlights.js';
 import {Skyline,VIEW,FAR as FARTHEST} from './skyline.js';
-import {loadScans} from './scans.js';import {Air,steaming} from './air.js';import {Pigeons} from './pigeons.js';import {fit,lookInside,coat} from './coach.js';import {WAKES} from './water.js';import {Probe} from './probe.js';import {masonry} from './masonry.js';import {sortCasters,limitShadow,prepare,samples} from './swift.js';
+import {loadScans} from './scans.js';import {Air,steaming} from './air.js';import {Pigeons} from './pigeons.js';import {mist,glow} from './haze.js';import {fit,lookInside,coat} from './coach.js';import {WAKES} from './water.js';import {Probe} from './probe.js';import {masonry} from './masonry.js';import {sortCasters,limitShadow,prepare,samples} from './swift.js';
 import {Grass} from './grass.js';
 import {GLASS,gapAt} from './glass.js';
 import {VEHICLES,buildVehicle,foliage,pineLayer,pane,prism,pistolGeometry,machineGunGeometry,bazookaGeometry,rackBike} from './models.js';
@@ -722,6 +722,8 @@ function resetWorld(){
 function newWorld(){
  fold.drop();giant.reset();if(vehicle)exitCar();if(parkedVehicle){dropModel(parkedVehicle.model);parkedVehicle=null}pursuit.reset();subway.reset();leaders.reset();base.reset();battle.reset();reign.reset();war=E.war=new Campaign();enlist();E.saveWar();capture.reset();squad.reset();crew.reset();bikes.reset();life.reset();for(const ch of chunks.values())disposeChunk(ch);chunks.clear();layouts.clear();cover.restart();weapons.reset();heist.reset();removed.clear();claimed.clear();visited.clear();discovered.clear();collapseQueue.length=0;physics.clear();let nextSeed=Number($('worldSeed').value);worldSeed=(Number.isFinite(nextSeed)&&nextSeed!==worldSeed?nextSeed:Math.floor(Math.random()*1e8))|0;$('worldSeed').value=worldSeed;storedDamage=0;home();damageCount();save();notify('Generated a new city with seed '+worldSeed)
 }
+// How much mist and glowing haze the air holds (haze.js). None underground, in the folded city or above the clouds, and little indoors.
+function hazy(){const k=(1-Math.max(deep,dug))*(1-indoors*.75);if(k<.02||fold.on||flight.high)return null;return[mist(hour,wetness*(raining?0:1),storm.cloud)*k,glow(atmosphere.mat.uniforms.sunDir.value.y,U.night.value,storm.cloud)*k]}
 // The clock runs a minute per second; the sun, sky, shop hours and everybody's routine follow it.
 const clockText=()=>{const m=Math.floor(hour*60)%1440,h=Math.floor(m/60);return(h%12||12)+':'+String(m%60).padStart(2,'0')+(h<12?' AM':' PM')};
 let sunHour=-9,flight=null,fold=null,giant=null;
@@ -994,7 +996,7 @@ function animate(now){
  if(quality==='high'&&frame%2===0)renderer.shadowMap.needsUpdate=true;
  atmosphere.sky.position.copy(camera.position);shield.update(paused?0:real,camera.position,U.night.value,deep<.5&&indoors<.5&&!flight.high);grass.update(chunks,camera.position.x,camera.position.z,camera.rotation.y,quality==='low'||deep>.5?0:quality==='high'?1:spare?.4:0);
  if(quality!=='low'&&(spare>1||!probe.env||quality==='high'))probe.update(dt,camera.position,[grass.mesh,air.group,pigeons.mesh,...camera.children,vehicle?.model].filter(Boolean));
- flight.air(paused?0:real,atmosphere.mat);giant.air(atmosphere.mat);skylineUpdate();if(flight.on)flight.draw();U.time.value=(now/1000)%3600;mats.water.normalMap.offset.set((now/9000)%1,(now/13000)%1);drawRain(paused?0:real);fold.apply();post.render(scene,camera,exposure,now/1000,{wet:fold.on?0:wetness,rain:raining,water:(spare>0||quality==='high')&&!fold.on&&deep<.5&&indoors<.5&&(upHill>0||!!valley.near()),sun:atmosphere.mat.uniforms.sunDir.value,light:atmosphere.mat.uniforms.sunCol.value,shafts:raining||deep>.05||fold.on?0:1-U.night.value,lights:shining=cityLights(real),lit:THREE.MathUtils.smoothstep(U.night.value,.12,.75)*(1-indoors*.7),rush:flight.on?(flight.burn&&!weapons.calm?.7:0):driving.rush});fold.undo();photos.drawn(renderer.domElement);frame++
+ flight.air(paused?0:real,atmosphere.mat);giant.air(atmosphere.mat);skylineUpdate();if(flight.on)flight.draw();U.time.value=(now/1000)%3600;mats.water.normalMap.offset.set((now/9000)%1,(now/13000)%1);drawRain(paused?0:real);fold.apply();post.render(scene,camera,exposure,now/1000,{haze:hazy(),air:scene.fog.color,wet:fold.on?0:wetness,rain:raining,water:(spare>0||quality==='high')&&!fold.on&&deep<.5&&indoors<.5&&(upHill>0||!!valley.near()),sun:atmosphere.mat.uniforms.sunDir.value,light:atmosphere.mat.uniforms.sunCol.value,shafts:raining||deep>.05||fold.on?0:1-U.night.value,lights:shining=cityLights(real),lit:THREE.MathUtils.smoothstep(U.night.value,.12,.75)*(1-indoors*.7),rush:flight.on?(flight.burn&&!weapons.calm?.7:0):driving.rush});fold.undo();photos.drawn(renderer.domElement);frame++
 }
 // Everything the feature modules need from the engine.
 const E={groundAt,makeCarModel:(...a)=>makeCarModel(...a),prepare:o=>prepare(renderer,o,camera,scene,lampPool),covered:v=>inTunnel(v.x,v.y,v.z)>.3,releaseParked:()=>releaseParked(),claim:(p,yes)=>claim(p,yes),planter,bench,floorAt:(...a)=>floorAt(...a),nearness:(x,z)=>nearness(x,z),jolt(k){if(!weapons.calm)weapons.shake=Math.max(weapons.shake,k)},
