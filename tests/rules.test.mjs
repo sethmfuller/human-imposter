@@ -431,3 +431,13 @@ import {across as onStreet,ROAD as WEAR,LANE as RUT,PITCH} from '../dist/wear.js
 test('wear knows where the streets are',()=>{
  for(const n of[-3,0,2]){assert.equal(onStreet(n*PITCH,n*PITCH),null,'the middle of a block');assert.deepEqual(onStreet(n*PITCH+27,n*PITCH),{a:0,way:'z'});assert.deepEqual(onStreet(n*PITCH,n*PITCH+27+RUT),{a:onStreet(0,27+RUT).a,way:'x'});assert.ok(onStreet(n*PITCH+27,n*PITCH-27).crossing)}
  assert.ok(Math.abs(onStreet(0,27+RUT).a-RUT)<1e-9);assert.equal(onStreet(27+6.2,0),null);assert.ok(WEAR.includes(RUT.toFixed(2)))});
+
+import {Forecast,DRY,WETS,flash,thunderAfter,bolt} from '../dist/storm.js';
+test('the weather changes by itself, and lasts as long when the player changes it',()=>{
+ let n=0;const f=new Forecast(()=>[.5,.2,.9][n++%3]),seen=[];let t=0;for(let i=0;i<6000;i++){const k=f.step(1);if(k)seen.push([k,i-t]),t=i}
+ assert.ok(seen.length>4);seen.forEach(([k],i)=>assert.equal(k!=='dry',i%2===0,'rain and dry weather take turns'));
+ for(const[k,long]of seen.slice(1)){const[a,b]=k==='dry'?WETS:DRY;assert.ok(long>=a-1&&long<=b+1,k+' after '+long)}
+ f.turn('storm');assert.equal(f.step(WETS[0]-1),null);assert.equal(f.step(WETS[1]),'dry')});
+test('lightning flashes twice at most, and thunder comes later',()=>{
+ let peaks=0;for(let i=1;i<400;i++){const a=flash((i-1)/200),b=flash(i/200),c=flash((i+1)/200);assert.ok(b<=1);if(b>a&&b>=c)peaks++}assert.ok(peaks<=2);assert.equal(flash(-1),0);assert.equal(flash(2),0);assert.ok(Math.abs(thunderAfter(686)-2)<1e-9);
+ let s=7;const L=bolt(()=>(s=s*16807%2147483647)/2147483647);assert.ok(L.length>=26);assert.equal(L[0][1],150);assert.ok(Math.min(...L.map(p=>p[3]))<1e-6&&Math.min(...L.map(p=>p[3]))>-1e-6)});

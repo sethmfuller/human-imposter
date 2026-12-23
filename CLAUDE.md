@@ -9,6 +9,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/game.js`: the core (world generation, chunk streaming, collision, controls, player driving, lifts, destruction/repair, clock and weather, UI wiring, animation loop). Lines are dense and long, so find code with `grep -n "function name(" dist/game.js` instead of paging through it.
 - `dist/gfx.js`: procedural materials, `Atmosphere` (sun, sky and environment by hour) and `Post` (ambient occlusion, bloom, tone mapping; quality `auto`/`low`/`high`).
 - `dist/nightlights.js`: the city after dark. `light()`, `choose()` and `carLights()` (pure: what shines, and which lights are drawn) and `NightLights` (lights the finished picture from its depth).
+- `dist/storm.js`: weather. `Forecast`, `flash()`, `thunderAfter()` and `bolt()` (pure: when it rains, and lightning) and `Storm` (drops, splashes, clouds closing, lightning).
 - `dist/wear.js`: what years of traffic do to streets. `across()` (pure: where on a street a place is), `ROAD` and `PAVE` (GLSL for asphalt and pavement) and `worn()` (chipped paint).
 - `dist/water.js`: rivers and pools. `sheet()` (pure: a grid that knows how deep the water is), `sheetGeometry()`, `waterMaterial()` and `WAKES` (where the boats are).
 - `dist/skyline.js`: the city beyond the loaded blocks. `boxes()` and `ring()` (pure) and `Skyline`.
@@ -353,6 +354,13 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `wetness` (game.js) rises within seconds of rain and dries slowly; it is `U.wet` in the shaders. `raining` only says whether drops fall.
 - `soaked()` in `gfx.js` puts puddles on `road` and `pave` and writes how much a spot mirrors into the picture's alpha, as a negative number. `Post` follows rays from there (`mirror`). Other opaque materials must leave alpha alone.
 - `Post.render()` also draws sun shafts (`shafts`) and speed blur (`rush`). All three are off on Low quality.
+
+### Weather
+- `raining` and `heavy` (game.js) are the weather people react to and switch at once; `storm.cloud` and `storm.fury` (0 to 1) follow within seconds and are what the sky, the fog and the light use. Change the weather with `setWeather(kind)` only: `dry`, `shower` or `storm`.
+- `Forecast` changes it by itself, but not with `#dev`, so that tests stay dry. In tests `dev.wet(true, 'storm')` closes the clouds at once and `dev.storm.hit(metres)` makes lightning.
+- Drops and splashes are moved by the shader. `Storm.look()` draws the fixed city from above into a small picture of heights, every few metres, and nothing falls below it. Something new that keeps rain off and is not in a chunk's group must be added to `solid` in `drawRain()`.
+- They must leave the picture's alpha alone (`keep`), because puddles store there how much they mirror.
+- Lightning is at most two flashes, seconds apart from the next, and off with reduced motion. Keep it that way: flicker can cause seizures.
 
 ### Worn streets
 - `soaked()` calls `roadWear()` and `paveWear()` for whatever lies flat and uses `road` or `pave`. They draw from the place in the city alone, so wear is the same in every world, is not a part and is never saved.

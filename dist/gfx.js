@@ -315,7 +315,7 @@ const C=h=>new THREE.Color(h);
 //        hour  zenith    horizon   fog       sun      sunI hemi env  exposure night
 const KEYS=[[0,0x070d1f,0x1b2740,0x141c2c,0x9db4e6,.55,.30,.55,1.25,1],[4.8,0x0a1228,0x26304a,0x1a2336,0x9db4e6,.5,.30,.55,1.25,1],[6,0x3b5a8c,0xf0a878,0x9a8a90,0xffa468,1.4,.40,.8,1.12,.5],[7.5,0x3f7fbe,0xf2d3ae,0xc6c0b6,0xffcf9c,3.1,.5,.95,1.0,0],[10,0x2f78c2,0xc4dcea,0xbccbd2,0xfff0d8,4.1,.55,1,.94,0],[15,0x2f78c2,0xc6dbe4,0xbfcaca,0xffeccd,4.0,.55,1,.95,0],[17.6,0x426fae,0xf6c690,0xc7ac96,0xffbe80,3.3,.48,.95,1.02,0],[19,0x3a4680,0xff8d54,0x9c7470,0xff8648,1.7,.40,.8,1.12,.45],[20.2,0x121b3c,0x59466a,0x342f48,0x9db4e6,.35,.32,.6,1.22,.95],[24,0x070d1f,0x1b2740,0x141c2c,0x9db4e6,.55,.30,.55,1.25,1]].map(k=>({h:k[0],zen:C(k[1]),hor:C(k[2]),fog:C(k[3]),sun:C(k[4]),sunI:k[5],hemi:k[6],env:k[7],exp:k[8],night:k[9]}));
 const SKY_V='varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
-const SKY_F=`varying vec3 vP;uniform float time,rain,night,estate,city,eye;uniform vec3 haze;uniform sampler2D clouds;uniform vec3 zen,hor,sunDir,sunCol,ground;
+const SKY_F=`varying vec3 vP;uniform float time,rain,night,estate,city,eye,fury,flash;uniform vec3 haze;uniform sampler2D clouds;uniform vec3 zen,hor,sunDir,sunCol,ground;
 float hash(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*3.);}float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);}
 float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=mat2(1.6,1.2,-1.2,1.6)*p;a*=.5;}return v;}
 void main(){vec3 d=normalize(vP);float h=max(0.,d.y);float g=dot(zen,vec3(.33)),g2=dot(hor,vec3(.33));vec3 z=mix(zen,vec3(g*.9),rain*.75),o=mix(hor,vec3(g2*.55),rain*.8);vec3 c=mix(o,z,pow(h,.45));float s=max(0.,dot(d,sunDir));
@@ -329,7 +329,7 @@ float cl;
 {float el=asin(clamp(d.y,0.,1.))/1.5708;vec2 q=texture2D(clouds,vec2(atan(d.z,d.x)/6.2832+time*.00035,el)).rg;float day=1.-night;
 cl=q.r*smoothstep(0.,.05,h)*(1.-rain);vec3 dark=mix(z,o,.45)*mix(.75,.62,day)+sunCol*.05,lit_=sunCol*mix(.10,.98,day)+o*.28;
 vec3 cc=mix(dark,lit_,smoothstep(.18,.95,q.g))*(1.+.55*pow(s,8.)*day);c=mix(c,cc,cl*.96);
-if(rain>.01){vec2 p=d.xz/(h+.22)*1.1+vec2(time*.010,time*.004);float n=fbm(p),n2=fbm(p*2.3+n);c=mix(c,vec3(g2*.5)*vec3(.94,.97,1.)*(.62+.75*mix(n,n2,.45)),rain*smoothstep(0.,.12,h)*.92);cl=max(cl,rain);}}
+if(rain>.01){vec2 p=d.xz/(h+.22)*1.1+vec2(time*.010,time*.004);float n=fbm(p),n2=fbm(p*2.3+n);c=mix(c,vec3(g2*.5)*vec3(.94,.97,1.)*(.62+.75*mix(n,n2,.45))*(1.-fury*.62*smoothstep(.25,.75,n2+.12))+vec3(.75,.82,1.)*flash*(.25+1.1*n*n2),rain*smoothstep(0.,.12,h)*.92);cl=max(cl,rain);}}
 #else
 vec2 p=d.xz/(h+.16)*1.5+vec2(time*.006,time*.002);float n=fbm(p),n2=fbm(p+sunDir.xz*.22);float cov=mix(.50,.30,rain);cl=smoothstep(cov,cov+.24,n)*smoothstep(.0,.16,h);float li=clamp(.62+(n-n2)*2.6,.15,1.25);vec3 cc=(sunCol*.55*(1.-night*.8)+o*.55)*li;cc=mix(cc,vec3(g2*.45),rain*.9);c=mix(c,cc,cl*.88);
 #endif
@@ -351,21 +351,22 @@ gl_FragColor=vec4(c,1.);}`;
 export class Atmosphere{
  constructor(renderer,scene,scans={}){
   this.scene=scene;this.renderer=renderer;this.state={};
-  this.mat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,defines:scans.clouds?{PHOTO:''}:{},uniforms:{haze:{value:C(0)},city:{value:1},eye:{value:0},clouds:{value:scans.clouds||null},time:U.time,rain:{value:0},estate:{value:0},night:U.night,zen:{value:C(0)},hor:{value:C(0)},sunDir:{value:new THREE.Vector3(0,1,0)},sunCol:{value:C(0xffffff)},ground:{value:C(0x565450)}},vertexShader:SKY_V,fragmentShader:SKY_F});
+  this.mat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,defines:scans.clouds?{PHOTO:''}:{},uniforms:{haze:{value:C(0)},city:{value:1},eye:{value:0},clouds:{value:scans.clouds||null},time:U.time,rain:{value:0},fury:{value:0},flash:{value:0},estate:{value:0},night:U.night,zen:{value:C(0)},hor:{value:C(0)},sunDir:{value:new THREE.Vector3(0,1,0)},sunCol:{value:C(0xffffff)},ground:{value:C(0x565450)}},vertexShader:SKY_V,fragmentShader:SKY_F});
   const g=new THREE.SphereGeometry(390,32,20);this.sky=new THREE.Mesh(g,this.mat);this.sky.renderOrder=-100;this.sky.frustumCulled=false;scene.add(this.sky);
   this.envScene=new THREE.Scene();this.envScene.add(new THREE.Mesh(g,this.mat));this.pmrem=new THREE.PMREMGenerator(renderer);this.lastEnv=-99;this.rain=0
  }
  // Blend the two nearest keyframes, then aim the sun (or the moon after dusk).
+ // raining: how far the clouds have closed, 0 to 1; fury: a thunderstorm, 0 to 1; flash: lightning.
  // estate: how much of the embassy's hill the player is in, 0 to 1. The air is clearer there.
- update(hour,raining,lights,indoors=0,estate=0){
-  let i=0;while(i<KEYS.length-2&&KEYS[i+1].h<=hour)i++;const a=KEYS[i],b=KEYS[i+1],t=(hour-a.h)/(b.h-a.h),mix=(x,y)=>x+(y-x)*t,u=this.mat.uniforms,W=raining?1:0,s=this.state;
-  u.zen.value.lerpColors(a.zen,b.zen,t);u.hor.value.lerpColors(a.hor,b.hor,t);u.sunCol.value.lerpColors(a.sun,b.sun,t);u.rain.value=W;
+ update(hour,raining,lights,indoors=0,estate=0,fury=0,flash=0){
+  let i=0;while(i<KEYS.length-2&&KEYS[i+1].h<=hour)i++;const a=KEYS[i],b=KEYS[i+1],t=(hour-a.h)/(b.h-a.h),mix=(x,y)=>x+(y-x)*t,u=this.mat.uniforms,W=raining,s=this.state;
+  u.zen.value.lerpColors(a.zen,b.zen,t);u.hor.value.lerpColors(a.hor,b.hor,t);u.sunCol.value.lerpColors(a.sun,b.sun,t);u.rain.value=W;u.fury.value=fury;u.flash.value=flash;
   const night=mix(a.night,b.night);U.night.value=Math.max(night,W*.22);U.day.value=1-night*.97;U.wet.value=W;U.rain.value=W;u.city.value=1;u.ground.value.set(0x5a5852).multiplyScalar(.06+.9*U.day.value*(1-W*.4));
   const up=hour>5.6&&hour<19.7,an=(hour-5.6)/14.1*Math.PI;if(up)u.sunDir.value.set(Math.cos(an),Math.max(.05,Math.sin(an)*.92),.46).normalize();else u.sunDir.value.set(-.42,.72,.5).normalize();
-  this.scene.fog.color.lerpColors(a.fog,b.fog,t);if(W)this.scene.fog.color.lerp(C(0x6f7a80).multiplyScalar(.12+U.day.value*.8),.75);this.scene.fog.density=W?.0088:.0040-.0015*estate;u.estate.value=estate;u.haze.value.copy(this.scene.fog.color);
-  lights.sun.color.copy(u.sunCol.value);lights.sun.intensity=mix(a.sunI,b.sunI)*(W?.22:1);lights.hemi.intensity=(mix(a.hemi,b.hemi)+.35+night*.35)*(W?.95:1);lights.hemi.color.copy(u.zen.value).lerp(C(0xffffff),.72).lerp(C(0xfff0dc),indoors*.85);lights.hemi.intensity*=1+indoors*(.9+night*.5);
-  this.scene.environmentIntensity=mix(a.env,b.env)*.8*(1-indoors*.55);s.exposure=mix(a.exp,b.exp)*(W?1.3:1.22)*(1-night*.38);s.night=night;
-  if(Math.abs(hour-this.lastEnv)>.3||W!==this.rain){this.lastEnv=hour;this.rain=W;const old=this.rt;this.rt=this.pmrem.fromScene(this.envScene,.01,.1,800);this.scene.environment=this.rt.texture;old?.dispose()}
+  this.scene.fog.color.lerpColors(a.fog,b.fog,t);if(W)this.scene.fog.color.lerp(C(0x6f7a80).multiplyScalar(.12+U.day.value*.8),.75*W).multiplyScalar(1-.35*fury);const clear=.0040-.0015*estate;this.scene.fog.density=clear+(.0088+.0030*fury-clear)*W;u.estate.value=estate;u.haze.value.copy(this.scene.fog.color);
+  lights.sun.color.copy(u.sunCol.value);lights.sun.intensity=mix(a.sunI,b.sunI)*(1-.78*W);lights.hemi.intensity=(mix(a.hemi,b.hemi)+.35+night*.35)*(1-.05*W)*(1-.30*fury)+flash*2.2;lights.hemi.color.copy(u.zen.value).lerp(C(0xffffff),.72).lerp(C(0xfff0dc),indoors*.85);lights.hemi.intensity*=1+indoors*(.9+night*.5);
+  this.scene.environmentIntensity=mix(a.env,b.env)*.8*(1-indoors*.55)*(1-.25*fury)+flash*.8*(1-indoors*.6);s.exposure=mix(a.exp,b.exp)*(1.22+.08*W)*(1-night*.38);s.night=night;
+  if(!flash&&(Math.abs(hour-this.lastEnv)>.3||Math.abs(W-this.rain)>.24||W!==this.rain&&(W===0||W===1))){this.lastEnv=hour;this.rain=W;const old=this.rt;this.rt=this.pmrem.fromScene(this.envScene,.01,.1,800);this.scene.environment=this.rt.texture;old?.dispose()}
   return s
  }
 }

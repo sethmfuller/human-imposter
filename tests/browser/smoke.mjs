@@ -32,6 +32,9 @@ try{
   await page.evaluate(()=>{window.was={...imposter.position};dev.fly(true);dev.go(-20,-122,-.7,-5,-.1);const q=document.querySelector('#quality');q.value='high';q.onchange()});
   await page.waitForFunction(()=>{let wet=false;dev.scene.traverse(o=>{wet||=!!o.geometry?.attributes.aDepth&&o.material===dev.mats.river&&!!o.material.envMap});return wet&&dev.post.final.uniforms.wet.value===1&&dev.wakes.every(w=>w.x<1e5)});
   await page.evaluate(()=>{const q=document.querySelector('#quality');q.value='low';q.onchange();dev.fly(false);dev.go(19.4,12,0,.16)});await page.waitForFunction(()=>dev.post.final.uniforms.wet.value===0)});
+ await step('a thunderstorm comes, stays out of houses and goes',async()=>{
+  await page.evaluate(()=>{dev.wet(true,'storm');dev.storm.from.x=1e9;dev.storm.hit(100)});await page.waitForFunction(()=>dev.storm.power===1&&dev.storm.group.visible&&dev.storm.curtains.every(c=>c.geometry.instanceCount>100)&&dev.storm.from.x<1e8&&!dev.storm.late.length);
+  await page.evaluate(()=>dev.wet(false));await page.waitForFunction(()=>!dev.storm.group.visible&&dev.post.final.uniforms.wet.value===0)});
  await step('pauses, looks through the menu and resumes',async()=>{
   const view=()=>page.evaluate(()=>document.querySelector('#menu [data-view]:not(.hidden)').dataset.view),open=()=>page.evaluate(()=>!document.querySelector('#menu').classList.contains('hidden')),mission=()=>page.evaluate(()=>dev.cover.mission.id);
   await page.evaluate(()=>document.querySelector('#menuBtn').click());assert.equal(await view(),'main');
