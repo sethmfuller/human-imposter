@@ -127,7 +127,7 @@ Shots, explosions, a fight, or a car on the pavement. They run, and they remembe
 
 A few of them still wear the face they were first given. You will find those around [[plaza|Sunbreak Plaza]].`,{pic:'residents',see:['bob','wardens','gossip','customs']});
 add('people','wardens','Wardens','The police, more or less. They are looking for something human, and they are terribly polite about it.',`
-You find wardens on patrol, in police cars, at banks, at the prison and wherever something important is. They stand taller than residents, with antennae, a helmet and a radio.
+You find wardens on patrol, in police cars, at banks, at the prison and wherever something important is. They stand taller than residents, with a peaked cap, a baton and a radio.
 
 ## When you are exposed
 The nearest wardens come running and a car follows. Every few seconds more arrive, up to fourteen. They shoot, they ram your car, and they look into hiding places near the spot where they last saw you. Stay out of everybody's sight for eight seconds and they lose you.
@@ -422,7 +422,7 @@ Look at something small and press \`E\` to take it. Hold the mouse button (or \`
 
 ## What it does
 - **Glass and pottery shatter.** Bottles, cups, plates, vases, lamps and monitors break where they hit.
-- **It hurts.** A bottle to the head knocks a resident out. Wardens wear helmets, so use something heavier.
+- **It hurts.** A bottle to the head knocks a resident out. Wardens have harder heads, so use something heavier.
 - **It breaks windows**, and flies on through them.
 - **It makes noise.** [[wardens|Wardens]] nearby go to see what that was. Throw a bottle round the corner, then walk past the empty post.
 
