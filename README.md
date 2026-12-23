@@ -73,7 +73,7 @@ A soldier who goes down is wounded: press **E** beside them, or let a comrade he
 
 Their army sits in Camp Cordial, across the river north of the plaza. Dressed as a warden you can walk in; the command building wants an officer's uniform. Steal the plans and codes, sabotage the tanks, and take the core of the shield that covers the city. The war table lists what is done.
 
-When you are ready, or not, give the signal at the war table. Five places have to be taken. Your reserve replaces those who fall; when nobody is left, the invasion has failed, but what you stole stays stolen. Once the city is yours, sit down at the mayor's desk in City Hall and govern it. The residents stay loyal to the old council, so keep an eye on the unrest, and on your own troopers.
+When you are ready, or not, give the signal at the war table. Five places have to be taken. Each one is good for something, and they come back for it, so leave guards behind. General Vorn defends the last one. Your reserve replaces those who fall. You can call a retreat; when nobody is left, the invasion has failed, but what you stole stays stolen. Once the city is yours, sit down at the mayor's desk in City Hall and govern it. The residents stay loyal to the old council, so keep an eye on the unrest, and on your own troopers.
 
 You have 100 health. Wardens shoot during a chase, and moving cars hurt: both cost health, which returns after a few seconds without harm. At zero you wake up in the embassy without the money you carried. Wardens patrol on foot and beside parked police cars; if you drive away they get in and follow. Your own car kills anybody you hit at speed, and people notice.
 

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {Cover,OFFENCES,shuffled,Infiltration} from '../dist/infiltration.js';
 import {CUSTOMS,MISSIONS,missionAt,resume,bookmark,alienName,LINES} from '../dist/culture.js';
 import {Campaign,PLANS,CROWDED} from '../dist/campaign.js';
-import {PLACES as FRONTS,guards,armour,chance,assault,standing} from '../dist/war.js';
+import {PLACES as FRONTS,guards,armour,chance,assault,standing,repel,wave,placeOf} from '../dist/war.js';
 import {Rule,DECREES,STYLES,rebels,TRUE,FALSE,RULED} from '../dist/reign.js';
 import {CAMPS,POINTS,campAt,zone} from '../dist/base.js';
 import {USES,assignUse} from '../dist/purposes.js';
@@ -23,7 +23,7 @@ import {BLOCK,buildEmbassy,embassyLayout,embassySpawn} from '../dist/embassy.js'
 import {onGrounds,gatePost,around,inEstate,street,heightAt,hitGround,DRIVE,HEART,HILL,AREA,EDGE} from '../dist/estate.js';
 import {valleyOf,valleyRow,subwayLine,stationBlock,roadV,roadTurn,roadY,bridge,groundAt,solidAt,walled,seeThrough,street as anyStreet,trainAt,trainNear,SPACING,PLATFORM,hitGround as groundHit} from '../dist/ground.js';
 import {estateLayout,buildGrounds} from '../dist/scenery.js';
-import {SPEECHES,moment,lasts,assembling,GATHER,START,LATEST} from '../dist/address.js';
+import {GLOAT,SPEECHES,moment,lasts,assembling,GATHER,START,LATEST} from '../dist/address.js';
 import {lay,loud,SONGS,BLEND,REST as SILENCE} from '../dist/music.js';
 import {review,keep,MAX} from '../dist/photo.js';
 import {OUTFITS,excused,Disguise,gossip,MAX_PAPERS} from '../dist/disguise.js';
@@ -336,7 +336,7 @@ test('what is found out in the base decides the battle, and a failed invasion co
  const w=new Campaign();assert.equal(w.limit(16),CROWDED);assert.ok(w.shield);assert.equal(w.tanks(),3);assert.ok(w.mark('tanks0'));assert.ok(!w.mark('tanks0'),'only once');assert.ok(!w.mark('nonsense'));assert.equal(w.tanks(),2);assert.ok(!w.ready('tanks'));w.mark('tanks1');w.mark('tanks2');assert.ok(w.ready('tanks'));
  const few=w.troops();w.mark('cells0');assert.ok(w.troops()>few);const g=w.garrison(9);w.mark('codes');assert.ok(w.garrison(9)<g);w.mark('core');w.mark('plans');assert.ok(w.shield,'it holds until the signal');w.phase='war';assert.ok(!w.shield);assert.equal(w.limit(16),16);
  const back=new Campaign(JSON.parse(JSON.stringify(w.pack())));assert.deepEqual(back.pack(),w.pack());w.fail();assert.ok(w.shield&&w.phase==='quiet'&&w.has('codes')&&w.has('plans')&&!w.has('core')&&w.tanks()===1);
- assert.deepEqual(new Campaign({done:['x','core','core'],phase:'odd',reserve:-4}).pack(),{done:['core'],phase:'quiet',taken:[],tries:0,reserve:0,rule:null})});
+ assert.deepEqual(new Campaign({done:['x','core','core'],phase:'odd',reserve:-4}).pack(),{done:['core'],phase:'quiet',taken:[],tries:0,reserve:0,rule:null,guard:{},general:false,gloat:false})});
 test('everything to do in the base is inside its house, and every plan can be finished there',()=>{
  for(const q of POINTS){const c=CAMPS.find(c=>c.id===q.camp);assert.ok(c,q.id);assert.ok(Math.abs(q.at[0])<14&&q.at[1]>-13.5&&q.at[1]<c.z1,q.id)}
  for(const k in PLANS)assert.equal(POINTS.filter(q=>q.id===k||q.id.startsWith(k)&&/^\d$/.test(q.id.slice(k.length))).length,PLANS[k].n,k);
@@ -355,3 +355,11 @@ test('governing: every decree has a kind way out, unrest settles by the way of g
  const r=new Rule();r.unrest=60;for(let i=0;i<4000;i++)r.tick(1);assert.ok(Math.abs(r.unrest-STYLES.light.rest)<.1);r.style='firm';for(let i=0;i<4000;i++)r.tick(1);assert.ok(Math.abs(r.unrest-STYLES.firm.rest)<.1);
  const kind=new Rule(),hard=new Rule({style:'firm'});for(const d of DECREES){const by=(f)=>d.options.reduce((b,o,i)=>f(o[1],d.options[b][1])?i:b,0);kind.sign(by((a,b)=>a<b));hard.sign(by((a,b)=>a>b))}assert.ok(kind.unrest<10&&!kind.revolt);assert.ok(hard.unrest>90);assert.ok(kind.quiet()&&!kind.quiet(),'said once');
  assert.deepEqual(new Rule(JSON.parse(JSON.stringify(hard.pack()))).pack(),hard.pack());assert.ok(rebels(0)>=2&&rebels(100)>rebels(20)&&rebels(100)<=7);assert.ok(!TRUE.some(l=>FALSE.includes(l)));for(const S of RULED)assert.ok(START+lasts(S)/60<14)});
+
+test('they come back: guards hold a place sometimes, nobody never does, and codes make the attack smaller',()=>{
+ let seed=11;const r=()=>(seed=(seed*16807)%2147483647)/2147483647,rate=(k,n)=>{let h=0;for(let i=0;i<600;i++){const o=repel(k,n,r);assert.ok(o.lost>=0&&o.lost<=k);if(!o.held)assert.equal(o.lost,k);h+=o.held}return h/600};
+ assert.equal(rate(0,3),0);assert.ok(rate(2,5)>.45&&rate(2,5)<.9);assert.ok(rate(4,5)>rate(2,5)&&rate(2,3)>rate(2,8));assert.ok(wave(4,false)>wave(1,false)&&wave(4,true)<wave(4,false));assert.equal(placeOf('gate').id,'gate');for(const p of FRONTS)assert.ok(p.bonus)});
+test('a retreat keeps what a defeat loses, and only a defeat is boasted about',()=>{
+ const make=()=>{const w=new Campaign();for(const k of['core','key','tanks0','cells0','plans'])w.mark(k);w.phase='war';w.taken=['plaza'];w.guard={plaza:2};w.general=true;return new Campaign(JSON.parse(JSON.stringify(w.pack())))},a=make(),b=make();assert.deepEqual(a.guard,{plaza:2});a.fail(true);b.fail();
+ for(const w of[a,b]){assert.equal(w.phase,'quiet');assert.deepEqual([w.taken,w.guard,w.general,w.has('core'),w.has('plans')],[[],{},false,false,true])}
+ assert.ok(a.has('key')&&a.has('cells0')&&a.has('tanks0')&&!a.gloat);assert.ok(!b.has('key')&&!b.has('cells0')&&b.gloat);for(const S of GLOAT)assert.ok(START+lasts(S)/60<14)});

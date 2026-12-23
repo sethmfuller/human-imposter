@@ -62,9 +62,9 @@ export class Capture{
  tend(dt){
   const E=this.E,S=this.squad,L=this.wounded,up=S.up;for(const p of up)if(p.tend&&(!L.includes(p.tend)||p.target))p.tend=null;
   for(const p of L){
-   const w=p.wound;if(p===this.helping){if(dist(p,E.player)>REACH+.4||E.getVehicle())this.helping=null;else w.help+=dt/HELP}
-   let by=up.find(q=>q.tend===p);if(!by&&S.quiet>1.2){by=nearest(up.filter(q=>!q.tend&&!q.target&&Math.abs(q.y-p.y)<3&&!q.unarmed),p,40);if(by){by.tend=p;by.path=null;by.re=0}}
-   if(by&&dist(by,p)<1.5)w.help+=dt/(HELP*1.5)*(TEAMS[by.team].doctor||1);if(w.help>=1){if(this.helping===p)this.helping=null;this.raise(p);E.notify(p.name+' is back on their feet');continue}
+   const w=p.wound;if(p===this.helping){if(dist(p,E.player)>REACH+.4||E.getVehicle())this.helping=null;else w.help+=dt/HELP*(E.battle.on&&E.battle.mine('prison')?2:1)}
+   let by=up.find(q=>q.tend===p);const fast=E.battle.on&&E.battle.mine('prison')?2:1;/* the Guest House is their hospital now */if(!by&&S.quiet>1.2){by=nearest(up.filter(q=>!q.tend&&!q.target&&Math.abs(q.y-p.y)<3&&!q.unarmed),p,40);if(by){by.tend=p;by.path=null;by.re=0}}
+   if(by&&dist(by,p)<1.5)w.help+=fast*dt/(HELP*1.5)*(TEAMS[by.team].doctor||1);if(w.help>=1){if(this.helping===p)this.helping=null;this.raise(p);E.notify(p.name+' is back on their feet');continue}
    // Somebody is with them: they hang on. Otherwise time runs out; a leader gets up alone in the end.
    if(w.seize>0||by||this.helping===p)continue;w.left-=dt;if(w.left>0)continue;
    if(p.leader){this.raise(p,30);S.say('up',true,p.team)}else{p.wound=null;p.until=E.life.t;this.killed(p);E.notify(p.name+' did not make it')}
@@ -76,7 +76,7 @@ export class Capture{
   const E=this.E,L=this.wounded,W=E.life.people.filter(w=>w.warden&&w.state==='hunt');
   for(const w of W)if(w.seize&&(w.foe||w.ride||!L.includes(w.seize))){w.seize=null;w.aim=0}
   for(const p of L){
-   if(onGrounds(p.x,p.z,E.CELL)||E.basement.inside(p))continue;let by=W.find(w=>w.seize===p);if(!by){by=nearest(W.filter(w=>!w.foe&&!w.ride&&!w.seize&&!w.up&&!(w.stun>0)&&Math.abs(w.y-p.y)<3),p,45);if(by){by.seize=p;by.path=null}}
+   if(onGrounds(p.x,p.z,E.CELL)||E.basement.inside(p))continue;let by=W.find(w=>w.seize===p);if(!by){by=nearest(W.filter(w=>!w.foe&&!w.boss&&!w.ride&&!w.seize&&!w.up&&!(w.stun>0)&&Math.abs(w.y-p.y)<3),p,45);if(by){by.seize=p;by.path=null}}
    if(by){by.bored=0;if(dist(by,p)<1.45&&!(by.stun>0)){p.wound.seize+=dt;by.act='kneel';if(p.wound.seize>=SEIZE)this.arrest(p,by)}else p.wound.seize=Math.max(0,p.wound.seize-dt)}else p.wound.seize=0
   }
  }
@@ -103,7 +103,7 @@ export class Capture{
    p.ph+=p.v*dt*TAU/(1.42*p.scale);p.y+=(E.floorAt(p.x,p.z,p.y,p.y)-p.y)*Math.min(1,dt*14);return
   }
   if(p.state==='caged'){const c=this.wagon;if(!c)return;const H=VEHICLES.truck.hold,i=this.aboard.indexOf(p),[x,z]=fromCar(c,(i%2?1:-1)*.42,H.front+.5+Math.floor(i/2)*.75);Object.assign(p,{x,z,y:(c.y||0)+H.floor,yaw:c.yaw+(i%2?-1:1)*Math.PI/2,act:'captive'});return}
-  if(p.state==='cell'){p.act=p.no2%3===0?'idle':p.no2%3===1?'watchStand':'captive';if(p.talk>0||p.dist<5)p.yaw+=angle(Math.atan2(E.player.x-p.x,E.player.z-p.z)-p.yaw)*Math.min(1,dt*3)}
+  if(p.sentry){p.act='rifle';return}if(p.state==='cell'){p.act=p.no2%3===0?'idle':p.no2%3===1?'watchStand':'captive';if(p.talk>0||p.dist<5)p.yaw+=angle(Math.atan2(E.player.x-p.x,E.player.z-p.z)-p.yaw)*Math.min(1,dt*3)}
  }
  jail(p){const i=this.captives.indexOf(p);if(i>=0)this.captives.splice(i,1);this.army.jail(p);this.E.life.remove(p);this.save()}
  // The player leaves the field, by choice or not: whoever cannot walk stays behind.
@@ -196,7 +196,7 @@ export class Capture{
   if(this.desk()){const me=E.cover.me;if(!me.papers){E.sound('bad');E.notify('You need forged papers for this');return true}me.papers--;E.cover.saveMe();this.pass=PASS;const r=E.life.people.find(q=>q.role==='Registrar'&&q.state!=='down');if(r)r.talk=4;E.caption({name:r?.name||'Registrar',what:'Delighted',line:pick(LINES.desk)},6);this.release(this.ch.cells.map(c=>c.i),true);return true}
   if(this.lock)return true;const d=this.pass<=0&&this.door();if(d){this.lock={c:d,t:0,tick:0};return true}return false
  }
- talk(p){return{name:p.name,what:p.state==='cell'?'In prison':'Under arrest',line:pick(p.state==='cell'?p.leader?LINES.leader:LINES.cell:LINES.captive)}}
+ talk(p){if(p.sentry)return{name:p.name,what:'On guard',line:pick(['Nothing to report. Somebody brought me a cushion.','They walk past and tut. It is working on me.','All quiet. An old one saluted the flagpole, then said sorry to it.'])};return{name:p.name,what:p.state==='cell'?'In prison':'Under arrest',line:pick(p.state==='cell'?p.leader?LINES.leader:LINES.cell:LINES.captive)}}
  // Where to go for the captured: the wagon, or the prison.
  point(){if(this.wagon&&this.job.state!=='come'&&this.captives.length)return{x:this.wagon.x,y:3.4+(this.wagon.y||0),z:this.wagon.z,name:'Prison wagon'};const c=this.captives.find(p=>p.state==='captive');return c?{x:c.x,y:2.2+c.y,z:c.z,name:c.name}:null}
  // ---------- Frame ----------

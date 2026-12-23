@@ -55,7 +55,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/campaign.js`: `Campaign` (pure, saved): how far the war is: `phase`, what was stolen or sabotaged (`PLANS`), places taken, the reserve.
 - `dist/base.js`: Camp Cordial on blocks -1,-5 to 1,-5, hand-made and the same in every world. `zone()` (pure) and `Base` (what can be done there, trespassing, the general).
 - `dist/shield.js`: `Shield`, the dome over the city and how it falls.
-- `dist/war.js`: the invasion. `PLACES`, `guards()`, `armour()`, `chance()`, `assault()` and `standing()` (pure) and `War` (defenders, tanks, landing, squads far away, defeat, victory).
+- `dist/war.js`: the invasion. `PLACES`, `guards()`, `armour()`, `chance()`, `assault()`, `repel()` and `standing()` (pure) and `War` (defenders, tanks, landing, squads far away, attacks on what is held, General Vorn, retreat, defeat, victory).
 - `dist/reign.js`: after the victory. `Rule`, `DECREES` and `rebels()` (pure) and `Reign` (the desk, risings, the alien among the troopers, revolt).
 - `dist/prison.js`: the prison on block -5,0, hand-made and the same in every world: outer wall, cells, reception, guard room. `CELLS`, `berth()`, `inYard()` and `forbidden()` are pure.
 - `dist/scenery.js`: what the hill looks like: `Estate` (land, driveway, water, rocks, mist) and `buildGrounds()` (outer wall, gate, trees, lamps).
@@ -184,6 +184,10 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - Defenders exist only while the player is within `NEAR` of a place (`battle.posts`); elsewhere they are only a number (`left()`). They are wardens with a `post`, where they stand until `alert`.
 - Squads sent to a place far away leave the scene (`battle.away`) and `assault()` decides. Whoever comes back is in `battle.coming`. Count both as present (`battle.absent`), or they are replaced twice.
 - In the invasion troopers come from `war.reserve`; before and after it they are always replaced. `standing()` decides when it is lost.
+- `battle.threat` is an attack on a place the player holds, or on `GATE`; after the victory, on the prison. `siege()` runs it: the attackers are people while the player is near, otherwise `decide()` asks `repel()`. A place's `id` is also the key in `war.guard`, the troopers left there (`station()`), who are drawn by `watchmen()`.
+- What holding a place is good for is asked with `battle.mine(id)`; its text is `bonus` in `PLACES`. `battle.open` says whether the player can land somewhere, `battle.tanks(id)` whether a tank stands there.
+- General Vorn (`p.boss`: hits left) defends the last place (`last()`). `Life.down()` asks `strike()` first; at zero they surrender (`p.yields`) and `war.general` is set. Squads cannot take the last place alone.
+- `fail(true)` is a retreat, `fail()` a defeat. `war.gloat` makes the next noon speech one of `GLOAT`.
 - Rockets of enemy tanks are `hostile`: they wound soldiers and never kill them at once.
 - A `Rule` moves by itself to the `rest` of its style. Decrees are taken in order; every one needs an option that calms.
 - `p.mole` marks the alien among the troopers. Talking to a trooper then opens a question with `mole: true`; `Infiltration.answer()` hands it to `Reign.accuse()`.

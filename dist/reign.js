@@ -34,6 +34,7 @@ export class Rule{
 // How many rise up at once.
 export const rebels=unrest=>Math.max(2,Math.min(7,Math.round(1+unrest/14)));
 
+const FREE=[260,380]; // seconds until they try to free General Vorn
 const DESK={x:0,z:12.3},EVERY=75,RISING=[150,240],PATIENCE=170,MOLE=[110,200],SLIP=170; // seconds between decrees, between risings, until a rising has gone on too long, until an alien joins the squads, and until they do harm
 const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)],$=id=>document.getElementById(id);
 // What the alien in uniform says, and what the others say. Each of them has more than one line, so it pays to ask again.
@@ -45,9 +46,9 @@ export const RULED=[
 ];
 
 export class Reign{
- constructor(E){this.E=E;this.rule=new Rule(E.war.rule);this.wait=20;this.t=rnd(60,100);this.rising=null;this.mole=null;this.moleT=rnd(...MOLE);this.slow=0}
+ constructor(E){this.E=E;this.rule=new Rule(E.war.rule);this.wait=20;this.t=rnd(60,100);this.rising=null;this.mole=null;this.moleT=rnd(...MOLE);this.slow=0;this.free=rnd(...FREE)}
  get on(){return this.E.war.phase==='won'}
- get riot(){return!!this.rising?.L.length}
+ get riot(){return!!this.rising?.L.length||!!this.E.battle.threat?.up}
  start(){this.rule=new Rule();this.wait=15;this.t=rnd(...RISING);this.save()}
  save(){this.E.war.rule=this.on?this.rule.pack():null;this.E.saveWar()}
  reset(){this.rule=new Rule();this.rising=null;this.mole=null;this.wait=20}
@@ -60,13 +61,15 @@ export class Reign{
  after(){this.save();if(this.rule.quiet())setTimeout(()=>this.E.caption({name:'The mayor',what:'In a small voice',line:'It is quiet. Nobody has told them to be. I think they like it here.'},7),1200)}
  // ---------- Risings ----------
  rise(){
-  const E=this.E,det=[...E.chunks.values()].filter(c=>c.detail&&!c.l.estate&&!c.l.valley);if(!det.length||onGrounds(E.player.x,E.player.z,E.CELL)||E.basement.inside())return false;const L=[];for(let i=0,n=rebels(this.rule.unrest);i<n;i++){const w=E.life.spawnWarden();if(w)L.push(Object.assign(w,{name:w.name,role:'Resistance',warden:true,post:null}))}if(!L.length)return false;
+  const E=this.E,det=[...E.chunks.values()].filter(c=>c.detail&&!c.l.estate&&!c.l.valley);if(!det.length||onGrounds(E.player.x,E.player.z,E.CELL)||E.basement.inside())return false;const L=[];for(let i=0,n=rebels(this.rule.unrest)+(E.war.general?0:2);i<n;i++){const w=E.life.spawnWarden();if(w)L.push(Object.assign(w,{name:w.name,role:'Resistance',warden:true,post:null}))}if(!L.length)return false;
   this.rising={L,t:0};E.sound('alarm');E.notify('A rising! '+L.length+' of the old wardens are in the street');E.caption({name:L[0].name,what:'Resistance',line:'For the council! And for the queue!'},5);return true
  }
  riots(dt){
   const E=this.E,r=this.rising;r.L=r.L.filter(w=>!w.dead&&w.state!=='down');r.t+=dt;if(!r.L.length){this.rising=null;this.t=rnd(...RISING);this.rule.add(-9);E.sound('good');E.notify('The rising is over. The city calms down');this.after();return}
   if(r.t>PATIENCE){for(const w of r.L)E.life.dismiss(w);this.rising=null;this.t=rnd(...RISING);this.rule.add(14);E.sound('bad');E.notify('The rising went on too long. Others have begun to join in');this.save()}
  }
+ // They have marched on the prison, where General Vorn is. ok: whether they were stopped (war.js).
+ held(ok){const E=this.E;this.free=rnd(...FREE)*1.5;if(ok){this.rule.add(-10);E.caption({name:'General Vorn',what:'From the cell',line:'Did they bring my megaphone? No? Then I am glad you won.'},5.5)}else{E.war.general=false;this.rule.add(22);E.notify('General Vorn is free, and leads the resistance')}this.after()}
  // ---------- One of them among us ----------
  seekMole(dt){
   const E=this.E,S=E.squad;if(this.mole&&!S.members.includes(this.mole)){this.mole.mole=false;this.mole=null;this.moleT=rnd(...MOLE)}
@@ -85,11 +88,12 @@ export class Reign{
  // ---------- Frame ----------
  update(dt){
   if(!this.on)return;const E=this.E;this.rule.tick(dt);const was=this.wait;this.wait-=dt;if(was>0&&this.wait<=0)E.notify('A new matter waits on your desk in City Hall');
-  if(this.rising)this.riots(dt);else if((this.t-=dt)<=0&&!this.rise())this.t=15;this.seekMole(dt);
+  if(E.war.general&&!this.rising&&!E.battle.threat&&(this.free-=dt)<=0)E.battle.threaten('prison',rebels(this.rule.unrest)+2);
+  if(this.rising)this.riots(dt);else if(!E.battle.threat&&(this.t-=dt)<=0&&!this.rise())this.t=15;this.seekMole(dt);
   E.battle.settle(dt);if(this.rule.revolt)this.revolt();if((this.slow-=dt)<=0){this.slow=5;this.save()}
  }
  // They take part of the city back, and it has to be won again.
  revolt(){
-  const E=this.E,c=E.war,lost=['hall',pick(PLACES.filter(p=>p.id!=='hall')).id];if(this.rising)for(const w of this.rising.L)E.life.dismiss(w);this.rising=null;this.mole=null;c.phase='war';c.taken=PLACES.map(p=>p.id).filter(id=>!lost.includes(id));c.reserve=8;c.mark('core');for(const k of['tanks0','tanks1','tanks2'])c.mark(k);c.rule=null;this.rule=new Rule();E.battle.posts={};E.saveWar();E.sound('alarm');E.notify('Revolt! They have taken back City Hall and '+PLACES.find(p=>p.id===lost[1]).name)
+  const E=this.E,c=E.war,lost=['hall',pick(PLACES.filter(p=>p.id!=='hall')).id];if(this.rising)for(const w of this.rising.L)E.life.dismiss(w);this.rising=null;this.mole=null;c.phase='war';c.taken=PLACES.map(p=>p.id).filter(id=>!lost.includes(id));c.reserve=8;c.mark('core');for(const k of['tanks0','tanks1','tanks2'])c.mark(k);c.rule=null;c.guard={};c.general=false;this.rule=new Rule();E.battle.clear();E.saveWar();E.sound('alarm');E.notify('Revolt! They have taken back City Hall and '+PLACES.find(p=>p.id===lost[1]).name)
  }
 }

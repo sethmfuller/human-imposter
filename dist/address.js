@@ -9,6 +9,8 @@ export const SPEECHES=[
  ['My fellow persons! I have a paper. It says: "Smile here." There.','The buses ran on time today. Nobody was in them, but they were very punctual.','I have cut a ribbon. It was a good ribbon. It has been replaced.','To whoever left flowers at the statue: it has three arms, and it could not hold them. We are looking into a fourth.','Remember: the hat goes on the head, and the soup does not.','Thank you. You may now make the hand noise.'],
  ['Dear neighbours! I shall be brief. I have practised being brief for nine hours.','The Office of Normal Behaviour reports that behaviour was normal.','Umbrellas are for rain. This was voted on. It was close.','There are rumours of a real human among us. Please do not stare. If it is true, offer them a chair.','I mean: report them! And then the chair.','Long live the city, and whoever it belongs to!']
 ];
+// After an invasion that failed.
+export const GLOAT=[['Citizens! We have won! I am told there was a war.','General Vorn has written this part. It says: "I was magnificent."','Some humans came to visit. They were asked to leave, and did not, and then did.','Several of them are staying in the Guest House. They like the soup. They have not said so.','The sky is back on. Please do not touch it.','If you see a human, be kind, and tell everybody at once. Thank you. We are safe.']];
 const reading=s=>Math.max(3.4,1.4+s.length*.052);
 // What happens t seconds into a speech: {line, clap}, with line -1 before the first one, or null once it is over.
 export function moment(lines,t){
@@ -46,7 +48,7 @@ export class Address{
   const m=this.mayor();if(m?.state==='down')return this.end(true);
   if(this.life.people.some(p=>p.spot?.crowd&&p.state==='act'&&p.fear>0)||this.alarm)return this.end(true);
   this.fill(dt,rain);if(this.state==='gather')this.lectern(true);
-  if(this.state==='gather'){if(m?.podium&&m.state==='act'&&(this.extra?this.crowd().filter(p=>p.state==='act').length>=FEW:hour>=START)){this.state='speak';this.t=0;this.line=-1;this.clap=false;const S=E.reign.on?RULED:SPEECHES;let i;do i=Math.floor(Math.random()*S.length);while(i===this.last);this.last=i;this.speech=S[i]}else if(!this.extra&&hour>=LATEST)this.end();return}
+  if(this.state==='gather'){if(m?.podium&&m.state==='act'&&(this.extra?this.crowd().filter(p=>p.state==='act').length>=FEW:hour>=START)){this.state='speak';this.t=0;this.line=-1;this.clap=false;const S=E.war.gloat?GLOAT:E.reign.on?RULED:SPEECHES;if(E.war.gloat){E.war.gloat=false;E.saveWar()}let i;do i=Math.floor(Math.random()*S.length);while(i===this.last&&S.length>1);this.last=i;this.speech=S[i]}else if(!this.extra&&hour>=LATEST)this.end();return}
   if(!m)return this.end();
   this.t+=dt;const now=moment(this.speech,this.t);if(!now)return this.end();const d=this.near(),loud=this.heard(d);
   if(now.line!==this.line){this.line=now.line;const s=this.speech[now.line];if(d<LISTEN&&loud>.1)E.caption({name:m.name,what:'Speaking to the city',line:s},reading(s)+.4);this.babble=0}
