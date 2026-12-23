@@ -2,7 +2,7 @@
 // Everything is placed through the engine's part()/shape() helpers, so furniture collides, breaks and repairs like the rest.
 import {fortify} from './heist.js';
 import {pane} from './aquarium.js';
-import {dressRoom} from './rooms.js';import {tiny} from './upholstery.js';import {PICTURES,hue} from './art.js';import {MUSEUM_ITEMS,canvas,curate} from './museum.js';import {CLINIC_ITEMS,hospitalBed,equip} from './clinic.js';import {OFFICE_ITEMS,workplace,working,officeChair,clutter} from './offices.js';import {show} from './film.js';import {HOTEL_ITEMS,furnishHotel} from './hotel.js';import {HOMES,HOME_ITEMS,livedIn,covers} from './homes.js';
+import {dressRoom} from './rooms.js';import {tiny} from './upholstery.js';import {PICTURES,hue} from './art.js';import {MUSEUM_ITEMS,canvas,curate} from './museum.js';import {CLINIC_ITEMS,hospitalBed,equip} from './clinic.js';import {OFFICE_ITEMS,workplace,working,officeChair,clutter} from './offices.js';import {show} from './film.js';import {HOTEL_ITEMS,furnishHotel} from './hotel.js';import {CIVIC_ITEMS,furnishSchool,furnishPolice} from './civic.js';import {HOMES,HOME_ITEMS,livedIn,covers} from './homes.js';
 const W3=[0xf2ede2,0xe9dfcc,0xdfe4dc,0xe6dcd2,0xd9e0e4];
 // use: label, opening hours, sign colours, ground plan, upper-floor plan, names
 export const USES={
@@ -172,7 +172,7 @@ export const ITEMS={
  vitrine:['Display case',1.4,1.4,.8,(I,r)=>{I.b(0,.04,0,1.36,.08,.76,0x1f2326,'plain');I.b(0,.44,0,1.4,.74,.8,0x2f4a4c,'paint');I.b(0,.825,0,1.42,.03,.82,0xc9a24a,'chrome');I.b(0,.85,0,1.32,.03,.72,0x8a2430,'fabric');I.g('f_vase',-.42,1.05,0,.24,.36,.24,0xc07a44,'ceramic');I.g('x_ring',-.42,1.09,0,.235,.235,3,0x2a1c14,'plain',Math.PI/2);for(let i=0;i<7;i++)I.g('ball',Math.cos(i*.9)*.11,.885,Math.sin(i*.9)*.09,.05,.045,.05,i%2?0xc9a24a:0x3a8a86,'chrome');I.g('f_bowl',.02,.93,-.20,.20,.10,.20,0xc9a24a,'chrome');I.g('f_pot',.44,.98,0,.24,.24,.24,0x3a6a7a,'ceramic');for(const k of[-1,1])I.g('x_ring',.44+k*.13,1.0,0,.12,.14,1.4,0x3a6a7a,'ceramic');I.b(0,1.12,0,1.36,.54,.76,0xffffff,'glass');I.tag(['Three Pots and Some Beads','Found under a house. The humans above did not know about them. They do not know about us either.']);I.spot('look',0,.9,2,{front:0})},{fc:.9}],
  seats:['Theatre seats',3.4,.95,.75,(I)=>{for(let i=0;i<6;i++){const x=-1.42+i*.57;I.b(x,.42,.02,.48,.12,.46,0x8c1f2a,'fabric');I.b(x,.72,-.24,.48,.56,.09,0x8c1f2a,'fabric');I.b(x+.285,.52,0,.05,.14,.44,0x2a1a14,'wood');I.spot('watch',x,.04,0,{h:.49,front:.62})}I.b(0,.18,0,3.3,.36,.12,0x2a1a14,'metal')},{fc:.45}],
  bigstage:['Theatre stage',7,4,3.4,(I,r)=>{const w=I.w;I.b(0,.40,0,w,.8,3.4,0x4a3020,'planks');for(const k of[-1,1])I.b(k*(w/2-.5),2.3,1.1,1.0,3.0,.30,0x8c1420,'fabric');I.b(0,3.6,1.15,w,.6,.34,0x8c1420,'fabric');I.b(0,2.2,-1.6,w,2.9,.05,0x2b4a63,'plain');I.g('ball',w*.22,2.9,-1.55,.9,.9,.04,0xffe9a8,'neon');for(const[x,a,role]of[[-1.2,'sing','Actor'],[0,'dance','Dancer'],[1.3,'gesture','Actor']])I.spot(a,x,.4,0,{y:.8,front:2.0,staff:1,role})},{fc:1}],
- cell:['Holding cell',2.6,2.5,2.4,(I)=>{for(let i=0;i<14;i++)I.g('cyl',-1.25+i*.192,1.25,1.15,.035,2.5,.035,0x6b7276,'metal');for(const y of[.1,1.3,2.45])I.b(0,y,1.15,2.6,.06,.06,0x6b7276,'metal');I.b(0,.45,-.85,2.2,.12,.6,0x8c9194,'metal');I.b(0,1.25,-1.16,2.6,2.5,.06,0xb9b7ae,'concrete')},{fc:.8}],
+ cell:['Holding cell',2.6,2.5,2.4,(I)=>{for(let i=0;i<14;i++)I.g('cyl',-1.25+i*.192,1.25,1.15,.035,2.5,.035,0x6b7276,'metal');for(const y of[.1,1.3,2.45])I.b(0,y,1.15,2.6,.06,.06,0x6b7276,'metal');I.b(0,.45,-.85,2.2,.12,.6,0x8c9194,'metal');I.b(0,1.25,-1.16,2.6,2.5,.06,0xb9b7ae,'concrete');for(const s of[-1,1]){I.b(s*1.27,1.25,0,.06,2.5,2.32,0xb9b7ae,'concrete');I.b(s*.95,.22,-.85,.08,.42,.5,0x6b7276,'metal')}I.b(0,2.47,0,2.6,.06,2.34,0x6b7276,'metal');I.b(-.62,.55,-.85,.9,.09,.56,0x5a6a72,'fabric');I.b(-.98,.63,-.85,.26,.08,.40,0xd8d8d0,'fabric');I.b(.10,1.15,1.19,.10,.18,.05,0x2a2e31,'metal');I.b(0,2.38,-.6,.5,.04,.12,0xeaf2ff,'glow')},{fc:.8}],
  pole:['Fire pole',.6,4,.6,(I)=>{I.g('cyl',0,2.05,0,.08,4.1,.08,0xe0b84a,'chrome');I.g('cyl',0,.04,0,1.1,.06,1.1,0x26292b,'rubber')}],
  lockers:['Lockers',2.0,1.95,.5,(I,r)=>{const c=pk(r,[0x3a627e,0x8c2f2a,0x4f6a62]);for(let i=0;i<5;i++){I.b(-.8+i*.4,.97,0,.385,1.9,.48,c,'metal');for(let k=0;k<3;k++)I.b(-.8+i*.4,1.6+k*.06,.243,.22,.014,.008,0x15171a,'plain')}I.spot('stock',0,.75,2,{front:0})},{fc:.7}],
  carlift:['Car on lift',2.6,3.0,5.0,(I,r)=>{for(const k of[-1,1]){I.b(k*1.2,1.4,0,.22,2.8,.4,0x2c5c8c,'metal');I.b(k*.7,1.18,0,1.0,.10,.3,0xe0a030,'metal')}const t=pk(r,['sedan','suv','hatch']),c=pk(r,[0x8c2f2a,0x2f4a63,0xd8d9d6]);for(const[k,m]of[['paint','carPaint'],['glass','cglass'],['trim','vtrim'],['light','vlight']])I.g('v_'+t+'_'+k,0,1.24,0,1,1,1,k==='paint'?c:0xffffff,m);I.spot('overhead',0,1.0,2,{front:0,staff:1,role:'Mechanic'})},{thin:1}],
@@ -188,7 +188,7 @@ export const ITEMS={
 };
 
 // Two modules must not use the same name for a piece of furniture.
-for(const L of[HOME_ITEMS,MUSEUM_ITEMS,CLINIC_ITEMS,OFFICE_ITEMS,HOTEL_ITEMS])for(const[n,D]of Object.entries(L)){if(ITEMS[n])throw new Error('Furniture named twice: '+n);ITEMS[n]=D}
+for(const L of[HOME_ITEMS,MUSEUM_ITEMS,CLINIC_ITEMS,OFFICE_ITEMS,HOTEL_ITEMS,CIVIC_ITEMS])for(const[n,D]of Object.entries(L)){if(ITEMS[n])throw new Error('Furniture named twice: '+n);ITEMS[n]=D}
 
 // Builds one piece of furniture at (u,v) from the middle of the building, turned k quarter turns. Activity spots are added to `spots`.
 // A piece tilted by rx, ry, rz (applied as x, then y, then z, like three.js does), on furniture that is itself turned by a.
@@ -222,7 +222,7 @@ export function furnish(E,ch,b,f,y,h,slab){
   if(door!==undefined)rects.push(alongX?rect(door,c,1.2,2.0,1):rect(c,door,2.0,1.2,1))};
  const put=(kind,u,v,k=0,o={})=>{
   const D=ITEMS[kind],opt=D[5]||{},w=o.w??D[1],hgt=D[2],d=D[3],odd=k%2,ww=odd?d:w,dd=odd?w:d,a=k*Math.PI/2,co=Math.round(Math.cos(a)),si=Math.round(Math.sin(a)),X=o.room||[-hw,hw,-hd,hd];
-  if(u-ww/2<X[0]-.03||u+ww/2>X[1]+.03||v-dd/2<X[2]-.03||v+dd/2>X[3]+.03)return null;const me=rect(u,v,ww-.02,dd-.02,opt.ghost?1:0);if(hits(me))return null;
+  if(u-ww/2<X[0]-.03||u+ww/2>X[1]+.03||v-dd/2<X[2]-.03||v+dd/2>X[3]+.03)return null;const me=rect(u,v,ww-.02,dd-.02,opt.ghost?1:0);if(!opt.air&&hits(me))return null;
   const extra=[];for(const[q,s]of[[opt.fc,1],[opt.bc,-1]])if(q){const e=(d/2+q/2)*s,R=rect(u+e*si,v+e*co,odd?q:w*.7,odd?w*.7:q,1);if(hits(R))return null;extra.push(R)}
   if(!opt.ghost||opt.fc)rects.push(me);rects.push(...extra);
   return placeItem(E,ch,b,kind,u,v,k,{y,level:f,r:o.r||r,spots,o})};
@@ -284,7 +284,7 @@ export function furnish(E,ch,b,f,y,h,slab){
  (plans[f===0?U.ground:U.upper]||plans.office)();
  // Nobody hangs a picture in a window: such a painting stays a part, so that no number moves, but is put away.
  const windows=b.parts.filter(p=>p.inside&&p.level===f);for(const p of b.parts)if(p.level===f&&p.name==='Painting'&&covers(p,windows)){p.occupied=true;for(let i=spots.length;i--;)if(spots[i].p===p)spots.splice(i,1)}
- const plan=f===0?U.ground:U.upper;if(b.use==='hotel')furnishHotel(E,ch,b,{plan,f,h,hw,hd,lv,put,hug});if(plan==='lobby'||plan==='office')workplace(E,ch,b,{plan,f,h,hw,hd,lv,put});if(plan==='hospital'||plan==='ward')equip(E,ch,b,{f,h,hw,hd,lv,put,hug});if(plan==='museum')curate(E,ch,b,{f,y,h,hw,hd,lv,put});if(HOMES.has(plan))livedIn(E,ch,b,{f,y,h,rooms,walls,lamps,put,hug,slab,above:E.slabAbove(b,f)});
+ const plan=f===0?U.ground:U.upper;if(plan==='school')furnishSchool(E,ch,b,{f,h,hw,hd,lv,put,hug});if(plan==='police')furnishPolice(E,ch,b,{h,hw,hd,lv,put,hug});if(b.use==='hotel')furnishHotel(E,ch,b,{plan,f,h,hw,hd,lv,put,hug});if(plan==='lobby'||plan==='office')workplace(E,ch,b,{plan,f,h,hw,hd,lv,put});if(plan==='hospital'||plan==='ward')equip(E,ch,b,{f,h,hw,hd,lv,put,hug});if(plan==='museum')curate(E,ch,b,{f,y,h,hw,hd,lv,put});if(HOMES.has(plan))livedIn(E,ch,b,{f,y,h,rooms,walls,lamps,put,hug,slab,above:E.slabAbove(b,f)});
  dressRoom(E,ch,b,{plan:f===0?U.ground:U.upper,f,y,h,lamps,walls,above:E.slabAbove(b,f),slab});
  return spots
 }
