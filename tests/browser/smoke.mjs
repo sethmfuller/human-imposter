@@ -46,6 +46,11 @@ try{
   await page.evaluate(()=>{dev.go(10,-49,0,4.9);dev.settle()});await page.waitForFunction(()=>{const b=dev.chunks.get('0,-1').buildings.find(b=>b.use==='office');return b?.rooms[0]?.group&&b.rooms[1]?.group});
   const q=await page.evaluate(()=>{const b=dev.chunks.get('0,-1').buildings.find(b=>b.use==='office'),r=b.parts.find(p=>p.name==='Meeting room'&&p.y>4.6&&p.y<8),n=k=>b.rooms[1].batches.get(k)?.mesh.count||0;return{film:n('pane|film'),wall:b.parts.some(p=>p.name==='Living wall'),room:r&&!dev.blocked(r.x,4.9,r.z+1.9,.33),glass:r&&dev.blocked(r.x,4.9,r.z-2.25,.33)}});
   assert.ok(q.film>20&&q.wall&&q.room&&q.glass,JSON.stringify(q));await page.evaluate(()=>{dev.go(35,23,-.35,.16,.1);dev.settle()})});
+ await step('a hotel has a fountain, clocks that are right, and rooms with at most one bathtub',async()=>{
+  await page.evaluate(()=>{dev.go(-118,5,0,4.9);dev.settle()});await page.waitForFunction(()=>{const b=dev.chunks.get('-2,0')?.buildings.find(b=>b.use==='hotel');return b?.rooms[0]?.group&&b.rooms[1]?.group});
+  const q=await page.evaluate(()=>{const b=dev.chunks.get('-2,0').buildings.find(b=>b.use==='hotel'),P=b.parts,f=P.find(p=>p.name==='Lobby fountain'),T=P.filter(p=>p.name==='Bathtub'&&p.y>4.6&&p.y<8),n=P.filter(p=>p.name==='Room number'&&p.y>4.6&&p.y<8).length;
+   return{fountain:!!f&&dev.blocked(f.x,.2,f.z,.33),clocks:P.some(p=>p.name==='Key rack'||p.name==='Grandfather clock'),baths:T.length,rooms:n,close:T.some(p=>T.some(o=>o!==p&&Math.hypot(o.x-p.x,o.z-p.z)<2.2)),way:!dev.blocked(b.x,4.9,b.z+5,.33)}});
+  assert.ok(q.fountain&&q.clocks&&q.baths>1&&q.baths<=q.rooms&&!q.close&&q.way,JSON.stringify(q));await page.evaluate(()=>{dev.go(35,23,-.35,.16,.1);dev.settle()})});
  await step('the hospital has a scanner, an operating theatre and first aid',async()=>{
   await page.evaluate(()=>{dev.go(-52,9,0,4.9);dev.settle()});await page.waitForFunction(()=>{const b=dev.chunks.get('-1,0').buildings.find(b=>b.use==='hospital');return b?.rooms[0]?.group&&b.rooms[1]?.group});
   const q=await page.evaluate(()=>{const b=dev.chunks.get('-1,0').buildings.find(b=>b.use==='hospital'),n=(f,k)=>b.rooms[f].batches.get(k)?.mesh.count||0,p=b.parts.find(p=>p.aid&&p.y>4.6&&p.y<8);dev.pursuit.hurt(60);for(const w of dev.life.people)if(Math.hypot(w.x-p.x,w.z-p.z)<5)w.y-=50;

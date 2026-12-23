@@ -2,7 +2,7 @@
 // Everything is placed through the engine's part()/shape() helpers, so furniture collides, breaks and repairs like the rest.
 import {fortify} from './heist.js';
 import {pane} from './aquarium.js';
-import {dressRoom} from './rooms.js';import {tiny} from './upholstery.js';import {PICTURES,hue} from './art.js';import {MUSEUM_ITEMS,canvas,curate} from './museum.js';import {CLINIC_ITEMS,hospitalBed,equip} from './clinic.js';import {OFFICE_ITEMS,workplace,working,officeChair,clutter} from './offices.js';import {show} from './film.js';import {HOMES,HOME_ITEMS,livedIn,covers} from './homes.js';
+import {dressRoom} from './rooms.js';import {tiny} from './upholstery.js';import {PICTURES,hue} from './art.js';import {MUSEUM_ITEMS,canvas,curate} from './museum.js';import {CLINIC_ITEMS,hospitalBed,equip} from './clinic.js';import {OFFICE_ITEMS,workplace,working,officeChair,clutter} from './offices.js';import {show} from './film.js';import {HOTEL_ITEMS,furnishHotel} from './hotel.js';import {HOMES,HOME_ITEMS,livedIn,covers} from './homes.js';
 const W3=[0xf2ede2,0xe9dfcc,0xdfe4dc,0xe6dcd2,0xd9e0e4];
 // use: label, opening hours, sign colours, ground plan, upper-floor plan, names
 export const USES={
@@ -188,7 +188,7 @@ export const ITEMS={
 };
 
 // Two modules must not use the same name for a piece of furniture.
-for(const L of[HOME_ITEMS,MUSEUM_ITEMS,CLINIC_ITEMS,OFFICE_ITEMS])for(const[n,D]of Object.entries(L)){if(ITEMS[n])throw new Error('Furniture named twice: '+n);ITEMS[n]=D}
+for(const L of[HOME_ITEMS,MUSEUM_ITEMS,CLINIC_ITEMS,OFFICE_ITEMS,HOTEL_ITEMS])for(const[n,D]of Object.entries(L)){if(ITEMS[n])throw new Error('Furniture named twice: '+n);ITEMS[n]=D}
 
 // Builds one piece of furniture at (u,v) from the middle of the building, turned k quarter turns. Activity spots are added to `spots`.
 // A piece tilted by rx, ry, rz (applied as x, then y, then z, like three.js does), on furniture that is itself turned by a.
@@ -284,7 +284,7 @@ export function furnish(E,ch,b,f,y,h,slab){
  (plans[f===0?U.ground:U.upper]||plans.office)();
  // Nobody hangs a picture in a window: such a painting stays a part, so that no number moves, but is put away.
  const windows=b.parts.filter(p=>p.inside&&p.level===f);for(const p of b.parts)if(p.level===f&&p.name==='Painting'&&covers(p,windows)){p.occupied=true;for(let i=spots.length;i--;)if(spots[i].p===p)spots.splice(i,1)}
- const plan=f===0?U.ground:U.upper;if(plan==='lobby'||plan==='office')workplace(E,ch,b,{plan,f,h,hw,hd,lv,put});if(plan==='hospital'||plan==='ward')equip(E,ch,b,{f,h,hw,hd,lv,put,hug});if(plan==='museum')curate(E,ch,b,{f,y,h,hw,hd,lv,put});if(HOMES.has(plan))livedIn(E,ch,b,{f,y,h,rooms,walls,lamps,put,hug,slab,above:E.slabAbove(b,f)});
+ const plan=f===0?U.ground:U.upper;if(b.use==='hotel')furnishHotel(E,ch,b,{plan,f,h,hw,hd,lv,put,hug});if(plan==='lobby'||plan==='office')workplace(E,ch,b,{plan,f,h,hw,hd,lv,put});if(plan==='hospital'||plan==='ward')equip(E,ch,b,{f,h,hw,hd,lv,put,hug});if(plan==='museum')curate(E,ch,b,{f,y,h,hw,hd,lv,put});if(HOMES.has(plan))livedIn(E,ch,b,{f,y,h,rooms,walls,lamps,put,hug,slab,above:E.slabAbove(b,f)});
  dressRoom(E,ch,b,{plan:f===0?U.ground:U.upper,f,y,h,lamps,walls,above:E.slabAbove(b,f),slab});
  return spots
 }
