@@ -51,22 +51,6 @@ export class Colossus extends Hexapod{
   this.pose()
  }
 }
-// ---------- The city as far as he can see ----------
-// Beyond the loaded blocks: one tile and a few plain boxes for each, from the same plans. Only drawn from high up.
-const VIEW=11,BOXES=(VIEW*2+1)**2*4;
-class Horizon{
- constructor(E){
-  this.E=E;const c=document.createElement('canvas'),n=c.width=c.height=128,g=c.getContext('2d'),r=6/54*n;g.fillStyle='#b9bcb8';g.fillRect(0,0,n,n);g.fillStyle='#ffffff';g.fillRect(r,r,n-2*r,n-2*r);const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;
-  const tile=new THREE.PlaneGeometry(CELL,CELL).rotateX(-Math.PI/2),box=new THREE.BoxGeometry(1,1,1).translate(0,.5,0);this.tiles=new THREE.InstancedMesh(tile,new THREE.MeshStandardMaterial({map,roughness:.95}),(VIEW*2+1)**2);this.boxes=new THREE.InstancedMesh(box,new THREE.MeshStandardMaterial({roughness:.85}),BOXES);
-  this.group=new THREE.Group();for(const m of[this.tiles,this.boxes]){m.frustumCulled=false;m.count=0;m.setColorAt(0,new THREE.Color(1,1,1));this.group.add(m)}this.group.visible=false;E.scene.add(this.group);E.prepare(this.group)
- }
- show(yes,x,z){
-  this.group.visible=yes;if(!yes)return;const E=this.E,cx=Math.round(x/CELL),cz=Math.round(z/CELL),key=cx+','+cz+','+E.chunks.size+','+E.pending();if(key===this.key)return;this.key=key;const m=new THREE.Matrix4(),c=new THREE.Color();let t=0,b=0;
-  for(let i=cx-VIEW;i<=cx+VIEW;i++)for(let j=cz-VIEW;j<=cz+VIEW;j++){if(E.chunks.has(i+','+j)||Math.hypot(i-cx,j-cz)>VIEW+.4)continue;const X=i*CELL,Z=j*CELL,l=E.layoutAt(X,Z),green=l.park||l.valley||l.estate||l.embassy;
-   m.makeTranslation(X,l.estate||l.embassy?Math.max(-.1,E.groundAt(X,Z,90)-1):-.1,Z);this.tiles.setMatrixAt(t,m);this.tiles.setColorAt(t++,c.set(green?0x6f9150:0x8d8c84));for(const q of l.bs||[]){if(b>=BOXES||l.embassy)break;const h=E.roofOf(q);m.makeScale(q.w,h,q.d).setPosition(q.x,-.1,q.z);this.boxes.setMatrixAt(b,m);this.boxes.setColorAt(b++,c.set(q.color??0xb0a898))}}
-  this.tiles.count=t;this.boxes.count=b;for(const q of[this.tiles,this.boxes]){q.instanceMatrix.needsUpdate=true;q.instanceColor.needsUpdate=true}
- }
-}
 // ---------- Visits, climbing, riding ----------
 const SAY=['Upper Management is visiting the city today. Please look busy. Please do not be underneath.','Upper Management has asked where the ground floor went. It is where it always was.','Upper Management thanks you for your short stature.','Residents who have been stepped on may apply for a commendation.'];
 export class Giant{
@@ -110,10 +94,10 @@ export class Giant{
   this.drop();Object.assign(p,at||{x:f.x,y:.2,z:f.z},{vy:0,mx:0,mz:0,pitch:.1,grounded:true});this.want=20
  }
  // At once: whoever calls this takes care of the player.
- drop(){if(!this.on)return;const E=this.E;this.on=null;this.quake=null;this.ahead=0;document.body.classList.remove('giant');document.getElementById('touchAct').textContent='Punch';document.getElementById('touchMimic').textContent='Hold to mimic';E.selectTool(1);E.keys.clear();this.lens(.09,420);if(this.far)this.far.show(false);E.resetSky()}
+ drop(){if(!this.on)return;const E=this.E;this.on=null;this.quake=null;this.ahead=0;document.body.classList.remove('giant');document.getElementById('touchAct').textContent='Punch';document.getElementById('touchMimic').textContent='Hold to mimic';E.selectTool(1);E.keys.clear();this.lens(.09,420);this.far=false;E.resetSky()}
  lens(near,far){const C=this.E.camera;C.near=near;C.far=far;C.updateProjectionMatrix()}
  // The air, once per picture: from up here one can see further.
- air(sky){if(!this.on)return;const E=this.E,F=E.scene.fog,k=smooth(clamp((E.camera.position.y-20)/50));F.density=.004-.0019*k;sky.uniforms.ground.value.copy(F.color);(this.far||=new Horizon(E)).show(k>0,this.b.x,this.b.z)}
+ air(sky){if(!this.on)return;const E=this.E,F=E.scene.fog,k=smooth(clamp((E.camera.position.y-20)/50));F.density=.004-.0019*k;sky.uniforms.ground.value.copy(F.color);this.far=k>0}
  view(){if(this.riding)this.outside=!this.outside}
  // ---- Stamping: at what the middle of the view shows, as far as his leg reaches.
  stamp(){

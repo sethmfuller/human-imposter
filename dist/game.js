@@ -1,6 +1,7 @@
 import * as THREE from './three.module.min.js';
 import {makeMaterials,tune,Atmosphere,Post,U} from './gfx.js';
 import {light,carLights,choose,MAX} from './nightlights.js';
+import {Skyline,VIEW,FAR as FARTHEST} from './skyline.js';
 import {loadScans} from './scans.js';import {Probe} from './probe.js';import {masonry} from './masonry.js';import {sortCasters,limitShadow,prepare,samples} from './swift.js';
 import {Grass} from './grass.js';
 import {GLASS,gapAt} from './glass.js';
@@ -946,6 +947,11 @@ function aim(){const t=jobs.point()||capture.point()||battle.point()||cover.poin
 function waypoint(){const el=$('waypoint'),t=started&&!flight.high&&(cover.story&&!cover.cover.exposed||battle.on)&&!cover.question&&!command.on?aim():null;el.classList.toggle('hidden',!t);if(!t)return;
  mark3.set(t.x,t.y+.35,t.z).applyMatrix4(camera.matrixWorldInverse);const back=mark3.z>-.1;if(back)mark3.z=-.1;mark3.applyMatrix4(camera.projectionMatrix);let x=mark3.x,y=mark3.y;const m=Math.max(Math.abs(x)/.86,Math.abs(y)/.62);if(back||m>1){x/=m||1;y/=m||1}
  el.style.transform='translate('+((x+1)/2*innerWidth)+'px,'+((1-y)/2*innerHeight)+'px) translate(-50%,-50%)';$('waypointText').textContent=t.name+' · '+Math.round(Math.hypot(t.x-player.x,t.z-player.z))+' m'}
+// What is seen beyond the loaded blocks. Not where the city itself is hidden, or bent.
+let skyline=null;
+function skylineUpdate(){
+ const u=atmosphere.mat.uniforms,on=!fold.on&&!flight.high&&deep<.5;u.city.value=on?1-Math.max(deep,dug*.5):0;u.eye.value=Math.min(.11,Math.max(0,camera.position.y-6)/620);skyline?.show(on,player.x,player.z,giant.far&&giant.on?FARTHEST:VIEW)
+}
 let frame=0,last=performance.now(),smoothed=.02,lastLight='';
 function animate(now){
  requestAnimationFrame(animate);let elapsed=(now-last)/1000,dt=Math.min(.35,elapsed);last=now;smoothed=smoothed*.94+elapsed*.06;const real=dt;if(command.on)dt*=SLOW;
@@ -968,7 +974,7 @@ function animate(now){
  if(quality==='high'&&frame%2===0)renderer.shadowMap.needsUpdate=true;
  atmosphere.sky.position.copy(camera.position);shield.update(paused?0:real,camera.position,U.night.value,deep<.5&&indoors<.5&&!flight.high);grass.update(chunks,camera.position.x,camera.position.z,camera.rotation.y,quality==='low'||deep>.5?0:quality==='high'?1:spare?.4:0);
  if(quality!=='low'&&(spare>1||!probe.env||quality==='high'))probe.update(dt,camera.position,[grass.mesh,...camera.children,vehicle?.model].filter(Boolean));
- flight.air(paused?0:real,atmosphere.mat);giant.air(atmosphere.mat);if(flight.on)flight.draw();U.time.value=(now/1000)%3600;mats.water.normalMap.offset.set((now/9000)%1,(now/13000)%1);fold.apply();post.render(scene,camera,exposure,now/1000,{wet:fold.on?0:wetness,rain:raining,sun:atmosphere.mat.uniforms.sunDir.value,light:atmosphere.mat.uniforms.sunCol.value,shafts:raining||deep>.05||fold.on?0:1-U.night.value,lights:cityLights(real),lit:THREE.MathUtils.smoothstep(U.night.value,.12,.75)*(1-indoors*.7),rush:flight.on?(flight.burn&&!weapons.calm?.7:0):driving.rush});fold.undo();photos.drawn(renderer.domElement);frame++
+ flight.air(paused?0:real,atmosphere.mat);giant.air(atmosphere.mat);skylineUpdate();if(flight.on)flight.draw();U.time.value=(now/1000)%3600;mats.water.normalMap.offset.set((now/9000)%1,(now/13000)%1);fold.apply();post.render(scene,camera,exposure,now/1000,{wet:fold.on?0:wetness,rain:raining,sun:atmosphere.mat.uniforms.sunDir.value,light:atmosphere.mat.uniforms.sunCol.value,shafts:raining||deep>.05||fold.on?0:1-U.night.value,lights:cityLights(real),lit:THREE.MathUtils.smoothstep(U.night.value,.12,.75)*(1-indoors*.7),rush:flight.on?(flight.burn&&!weapons.calm?.7:0):driving.rush});fold.undo();photos.drawn(renderer.domElement);frame++
 }
 // Everything the feature modules need from the engine.
 const E={groundAt,prepare:o=>prepare(renderer,o,camera,scene,lampPool),covered:v=>inTunnel(v.x,v.y,v.z)>.3,releaseParked:()=>releaseParked(),claim:(p,yes)=>claim(p,yes),planter,bench,floorAt:(...a)=>floorAt(...a),nearness:(x,z)=>nearness(x,z),jolt(k){if(!weapons.calm)weapons.shake=Math.max(weapons.shake,k)},
@@ -1007,6 +1013,7 @@ try{lastCenter=chunkKey(coord(player.x),coord(player.z));currentChunk=layout(coo
  $('loading').classList.add('hidden');requestAnimationFrame(animate)}catch(e){console.error(e);$('loading').classList.add('hidden');$('error').classList.remove('hidden');$('error').textContent='The city could not be generated. Try reloading the page.'}
 flight=E.flight=new Flight(Object.assign(E,{keys,touch,audio:()=>audio||recorded.ctx,layoutAt:(x,z)=>layout(coord(x),coord(z)),roofOf:b=>(b.base??.2)+GF+FH*((b.n||2)-1)+1.4,resetSky(){setTime();lastCenter=''},photos}));
 fold=E.fold=new Fold(Object.assign(E,{EYE,hour:()=>hour,pending:()=>pendingChunks.length,restream(){lastCenter=''},thumbs:()=>matchMedia('(pointer:coarse)').matches,sky(a){atmosphere.sky.rotation.z=a;shield.dome.rotation.z=a}}));
+skyline=new Skyline({CELL,GF,FH,mats,scene,chunks,groundAt,layoutAt:E.layoutAt,pending:()=>pendingChunks.length,seed:()=>worldSeed,roofColor,roof:geo.prism});
 giant=E.giant=new Giant(Object.assign(E,{low:()=>quality==='low'}));
 window.imposter={get seed(){return worldSeed},get position(){return {...player}},get loadedBlocks(){return chunks.size},get explored(){return visited.size},get removed(){return storedDamage},get pending(){return pendingChunks.length},get people(){return life.people.length},get traffic(){return life.cars.length},get time(){return clockText()}};
 document.body.classList.toggle('story',cover.story);cover.render();

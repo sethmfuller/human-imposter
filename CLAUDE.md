@@ -9,6 +9,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/game.js`: the core (world generation, chunk streaming, collision, controls, player driving, lifts, destruction/repair, clock and weather, UI wiring, animation loop). Lines are dense and long, so find code with `grep -n "function name(" dist/game.js` instead of paging through it.
 - `dist/gfx.js`: procedural materials, `Atmosphere` (sun, sky and environment by hour) and `Post` (ambient occlusion, bloom, tone mapping; quality `auto`/`low`/`high`).
 - `dist/nightlights.js`: the city after dark. `light()`, `choose()` and `carLights()` (pure: what shines, and which lights are drawn) and `NightLights` (lights the finished picture from its depth).
+- `dist/skyline.js`: the city beyond the loaded blocks. `boxes()` and `ring()` (pure) and `Skyline`.
 - `dist/scans.js`: photographed surfaces, loaded before the city is built. `SURFACES` (names, and the metres one picture covers), `files()` (pure) and `loadScans()`. The pictures in `dist/assets/surfaces/` are made by `tools/pack_surfaces.py` from Poly Haven's (CC0).
 - `dist/probe.js`: `Probe`, pictures of the surroundings that cars, glass and polished stone reflect.
 - `dist/grass.js`: blades of grass near the camera. `patches()` and `minus()` (pure) and `Grass`.
@@ -61,7 +62,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/flight.js`: the player's ship. `fly()`, `lead()`, `chase()`, `blur()` and `record()` (pure) and `Flight` (boarding, camera, cannon, missiles, tractor beam, fighters, sea of clouds, display).
 - `dist/mothership.js`: what hangs above the clouds. `GATES`, `bend()`, `hits()`, `confine()`, `bump()` and `fire()` (pure) and `Mothership` (emitters, hatch, tunnel, reactor, escape).
 - `dist/fold.js`: the city folded into a tube at night. `bent()`, `refold()`, `polar()`, `place()` (pure), `bendShaders()` (every material follows) and `Fold` (the evening, crossing over, the golden birds).
-- `dist/giant.js`: Upper Management, a Bob of 110 metres. `foothold()`, `Strider`, `allowed()`, `visiting()` (pure), `Colossus` (his body), `Horizon` (the city beyond the loaded blocks) and `Giant` (visits, climbing, riding, stamping).
+- `dist/giant.js`: Upper Management, a Bob of 110 metres. `foothold()`, `Strider`, `allowed()`, `visiting()` (pure), `Colossus` (his body) and `Giant` (visits, climbing, riding, stamping).
 - `dist/prison.js`: the prison on block -5,0, hand-made and the same in every world: outer wall, cells, reception, guard room. `CELLS`, `berth()`, `inYard()` and `forbidden()` are pure.
 - `dist/scenery.js`: what the hill looks like: `Estate` (land, driveway, water, rocks, mist) and `buildGrounds()` (outer wall, gate, trees, lamps).
 - `dist/forms.js`: curved shapes for both (shells, discs, the great tree, the ship, pinnacles).
@@ -221,7 +222,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `Strider` plants the feet only in the middle of streets (`foothold()`), one group of three at a time. A stamp waits until all feet stand.
 - `giant.on` is `climb`, `ride` or `slide`. Then `move()` and `updateCamera()` only call `Giant`, and the player's position is the place on his body (`way()`, `along()`), so streaming follows. Whatever takes the player elsewhere calls `giant.drop()`.
 - Ordinary steps crush traffic and knock people out, but never damage parts. Only a stamp does, through `detonate()` and `wreck()`.
-- While the player is high up, `air()` thins the haze and shows `Horizon`: tiles and boxes from `layoutAt()`, wherever no block is loaded.
+- While the player is high up, `air()` thins the haze and sets `giant.far`, so that `Skyline` shows more blocks.
 - He comes between 15:00 and 18:00, never on the embassy's estate (`allowed()`) and not into the folded city. After the first ride H calls him. Saved under `human-imposter-giant-v1`.
 
 ### City Hall and the mayor
@@ -356,6 +357,11 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - They do not cast shadows and pass through walls, so keep a light's reach (`r`) short, and give it a direction where it hangs on a wall.
 - A new light outdoors goes through `addLight()` (set `.p` if it belongs to a part that can break), or `cityLights()` if it moves. Lights with `b` or `deep` are for rooms and the subway, and only use `lampPool`.
 - Off on Low quality, where the pool lights the street more strongly, in the folded city, underground and by day.
+
+### The horizon
+- Three layers follow each other: loaded blocks, then `Skyline` (tiles and boxes from `layoutAt()`, with the `far…` materials, so their windows light up at night), then towers painted on the sky by the `city` part of `SKY_F`. The haze (`haze`, the colour of the fog) hides where they meet, so whatever changes the fog's colour must reach the sky too.
+- `skylineUpdate()` hides both in the folded city, underground and above the clouds. `eye` lowers the painted towers as the camera rises.
+- `boxes()` repeats the shape of `simpleBuilding()`: change both together, or houses change shape when their block loads.
 
 ### Photographed surfaces, reflections and grass
 - `game.js` waits for `loadScans()`; the bar on the loading screen shows it. `makeMaterials(renderer, scans)` uses a scan where there is one and paints the surface otherwise, so the game also works without the pictures.

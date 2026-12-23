@@ -412,3 +412,9 @@ test('after dark only the nearest lights in view are drawn, and none pops in or 
 test('cars shine forwards, glow red behind, and a siren changes sides',()=>{
  const c={x:0,y:0,z:0,yaw:0},[head,tail]=carLights(c,4.5);assert.ok(head.z<-2&&head.dz<-.9&&head.cone>0);assert.ok(tail.z>2&&tail.cone===-1);
  assert.ok(carLights(c,4.5,[],{brake:true})[1].power>tail.power);const s=[0,1].map(blink=>carLights(c,4.5,[],{siren:true,blink})[2]);assert.ok(s[0].x*s[1].x<0);assert.notEqual(s[0].color,s[1].color)});
+
+import {boxes,ring,VIEW as BEYOND} from '../dist/skyline.js';
+test('houses beyond the loaded blocks are as tall as the real ones, and stand only where nothing is loaded',()=>{
+ for(const[style,n]of[['stone',4],['glass',3],['glass',10]]){const L=boxes(style,n,4.35,3.4);let y=0;for(const[a,h]of L){assert.ok(Math.abs(a-y)<1e-9);y=a+h}assert.ok(Math.abs(y-(4.35+(n-1)*3.4))<1e-9)}
+ assert.equal(boxes('glass',10,4.35,3.4).length,3);const near=(i,j)=>Math.max(Math.abs(i-2),Math.abs(j+1))<=3,R=ring(2,-1,BEYOND,near);
+ assert.ok(R.length>60);assert.ok(R.every(([i,j])=>!near(i,j)&&Math.hypot(i-2,j+1)<=BEYOND+.4));assert.equal(new Set(R.map(String)).size,R.length)});
