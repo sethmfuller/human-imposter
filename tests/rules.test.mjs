@@ -17,7 +17,7 @@ import {Gait,bend} from '../dist/legs.js';
 import {aroundCar,toCar} from '../dist/nav.js';
 import {Schedule,order,directions,follow,kerbs} from '../dist/crew.js';
 import {reach,inBed,overSide,REACH,SLOW,atDoors,intoHold} from '../dist/ride.js';import {VEHICLES,buildVehicle} from '../dist/models.js';import {pedal,steer,lap,legs,LAP,TOP,SPRINT,CRANK} from '../dist/bike.js';
-import {steaming,pressure,shed} from '../dist/air.js';import {cabin,panels,SEAT} from '../dist/coach.js';import {panes,paneOf,wheels,wheelAt,lean,limp} from '../dist/bodywork.js';import {beside} from '../dist/ride.js';import {work} from '../dist/heist.js';import {sway} from '../dist/weapons.js';
+import {steaming,pressure,shed} from '../dist/air.js';import {flocks,startle,steer as veer,pigeonGeometry} from '../dist/pigeons.js';import {cabin,panels,SEAT} from '../dist/coach.js';import {panes,paneOf,wheels,wheelAt,lean,limp} from '../dist/bodywork.js';import {beside} from '../dist/ride.js';import {work} from '../dist/heist.js';import {sway} from '../dist/weapons.js';
 import {contact,closing,ease,lanePose,CRASH} from '../dist/physics.js';
 import {BLOCK,buildEmbassy,embassyLayout,embassySpawn} from '../dist/embassy.js';
 import {onGrounds,gatePost,around,inEstate,street,heightAt,hitGround,DRIVE,HEART,HILL,AREA,EDGE} from '../dist/estate.js';
@@ -456,4 +456,13 @@ test('steam and leaves are the same in every visit, and stay near where they bel
  let n=0;for(let i=0;i<2000;i++){const x=i*7.13-900,z=i*3.77-400;assert.equal(steaming(x,z),steaming(x,z));n+=steaming(x,z)}assert.ok(n>600&&n<1000,'some manholes steam, most do not: '+n);
  assert.ok(pressure(3)>pressure(15)&&pressure(15,1)>pressure(15));for(let h=0;h<24;h++)assert.ok(pressure(h,1)<=1&&pressure(h)>0);
  const a=shed(10,-20,1,'full');assert.deepEqual(a,shed(10,-20,1,'full'));assert.ok(a.length>shed(10,-20,1,'few').length);for(const[x,z,k,t]of a){assert.ok(Math.hypot(x-10,z+20)<3);assert.ok(k>0&&k<1&&t>0&&t<1)}
+});
+
+test('pigeons gather in the same places, away from the road, and mind who comes near',()=>{
+ let corners=0;for(let i=-6;i<6;i++)for(let j=-6;j<6;j++){assert.deepEqual(flocks(i,j,true),flocks(i,j,true));corners+=flocks(i,j,false).take;
+  for(const park of[true,false])for(const q of flocks(i,j,park).list){assert.ok(Math.abs(q.x-i*54)<20&&Math.abs(q.z-j*54)<20,'on the block');assert.ok(q.n>=5&&q.n<=16);if(!park)assert.ok(Math.abs(q.x-i*54)>17&&Math.abs(q.z-j*54)>17,'on a corner')}}
+ assert.ok(corners>50&&corners<110);assert.equal(flocks(0,0,true).take,2);
+ assert.ok(startle(0)<1&&startle(1.5)<1.6&&startle(7)>5&&startle(60)<=11);
+ let v=[0,0,0];const one=veer(v,[10,0,0],2);assert.ok(Math.abs(one[0]-2)<1e-9);for(let i=0;i<9;i++)v=veer(v,[3,4,0],1);assert.deepEqual(v.map(q=>+q.toFixed(6)),[3,4,0]);
+ const g=pigeonGeometry(),n=g.attributes.position.count;for(const k of['normal','color','limb','open'])assert.equal(g.attributes[k].count,n);assert.ok(n/3<1500,'light enough for a flock: '+n/3);for(const k of['position','open'])assert.ok(g.attributes[k].array.every(Number.isFinite))
 });

@@ -11,6 +11,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/nightlights.js`: the city after dark. `light()`, `choose()` and `carLights()` (pure: what shines, and which lights are drawn) and `NightLights` (lights the finished picture from its depth).
 - `dist/storm.js`: weather. `Forecast`, `flash()`, `thunderAfter()` and `bolt()` (pure: when it rains, and lightning) and `Storm` (drops, splashes, clouds closing, lightning).
 - `dist/air.js`: what moves in the air of the streets. `steaming()`, `pressure()` and `shed()` (pure: which manholes steam and how much, where leaves land) and `Air` (steam, falling and fallen leaves).
+- `dist/pigeons.js`: pigeons in parks and on street corners. `flocks()`, `startle()` and `steer()` (pure: where they gather, how close somebody may come, turning in the air), `pigeonGeometry()` and `Pigeons` (pecking, taking off, circling, landing).
 - `dist/wear.js`: what years of traffic do to streets. `across()` (pure: where on a street a place is), `ROAD` and `PAVE` (GLSL for asphalt and pavement) and `worn()` (chipped paint).
 - `dist/water.js`: rivers and pools. `sheet()` (pure: a grid that knows how deep the water is), `sheetGeometry()`, `waterMaterial()` and `WAKES` (where the boats are).
 - `dist/skyline.js`: the city beyond the loaded blocks. `boxes()` and `ring()` (pure) and `Skyline`.
@@ -368,6 +369,12 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - Which manholes steam depends on their place alone (`ch.vents`), so nothing is drawn from the random stream and nothing is saved.
 - Steam uses the lamps and the colour of the air that `Storm.draw()` works out every frame (`storm.shared`), so `air.update()` runs after it. It must leave the picture's alpha alone, like rain (`keep`).
 - A tree's leaves are worked out once (`p.shed`), one tree per frame, with `floorAt()` for the ground and on top of the blades on lawns. An instance stands where the leaf lies; the shader brings it down from the crown. They are gone with their tree.
+
+### Pigeons
+- Flocks belong to detailed blocks (`ch.flocks`), at places that depend on the block alone. They are not parts, are never saved and cannot be hurt.
+- A bird is `ground`, `fly`, `land` or `away` (at night and in rain, or before it arrives). On the ground it only goes where `free()` says so. Parks have a round above the trees, street corners a narrow one above the crossing, so that nobody flies through houses.
+- `Life.scare()` also scares them; how close the player may come is `startle()`, by speed.
+- The mesh holds the folded wing as `position` and the spread one as `open`; the shader mixes them by `pose`.
 
 ### Worn streets
 - `soaked()` calls `roadWear()` and `paveWear()` for whatever lies flat and uses `road` or `pave`. They draw from the place in the city alone, so wear is the same in every world, is not a part and is never saved.
