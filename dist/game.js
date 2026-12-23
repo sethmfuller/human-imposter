@@ -2,7 +2,7 @@ import * as THREE from './three.module.min.js';
 import {makeMaterials,tune,Atmosphere,Post,U} from './gfx.js';
 import {light,carLights,choose,MAX} from './nightlights.js';
 import {Skyline,VIEW,FAR as FARTHEST} from './skyline.js';
-import {loadScans} from './scans.js';import {fit,lookInside,coat} from './coach.js';import {WAKES} from './water.js';import {Probe} from './probe.js';import {masonry} from './masonry.js';import {sortCasters,limitShadow,prepare,samples} from './swift.js';
+import {loadScans} from './scans.js';import {Air,steaming} from './air.js';import {fit,lookInside,coat} from './coach.js';import {WAKES} from './water.js';import {Probe} from './probe.js';import {masonry} from './masonry.js';import {sortCasters,limitShadow,prepare,samples} from './swift.js';
 import {Grass} from './grass.js';
 import {GLASS,gapAt} from './glass.js';
 import {VEHICLES,buildVehicle,foliage,pineLayer,pane,prism,pistolGeometry,machineGunGeometry,bazookaGeometry,rackBike} from './models.js';
@@ -166,7 +166,7 @@ function road(ch,l){
   for(let k=0;k<4;k++){box(ch,x+sx*(HALF-1.1-k*1.25),.022,z+sz*(HALF-7.6),.66,.014,3.0,0xe8dfca,null,'marking');box(ch,x+sx*(HALF-7.6),.023,z+sz*(HALF-1.1-k*1.25),3.0,.014,.66,0xe8dfca,null,'marking')}
   if(dc){box(ch,x+sx*19.8,.15,z+sz*18.5,1.4,.05,1.7,0xc7a85a,null,'concrete')}
  }
- if(dc){for(let i=0;i<4;i++){let px=x+pick(r,[-23,23]),pz=z+range(r,-16,16);shape(ch,px,.024,pz,.88,.045,.88,0x525c5d,'cyl','metal');shape(ch,px,.049,pz,.70,.013,.70,0x747c76,'cyl','metal');for(let j=0;j<3;j++)box(ch,px+(j-1)*.19,.059,pz,.06,.013,.47,0x465251,null,'metal')}}
+ if(dc){for(let i=0;i<4;i++){let px=x+pick(r,[-23,23]),pz=z+range(r,-16,16);if(steaming(px,pz))(ch.vents||=[]).push({x:px,y:.05,z:pz});shape(ch,px,.024,pz,.88,.045,.88,0x525c5d,'cyl','metal');shape(ch,px,.049,pz,.70,.013,.70,0x747c76,'cyl','metal');for(let j=0;j<3;j++)box(ch,px+(j-1)*.19,.059,pz,.06,.013,.47,0x465251,null,'metal')}}
 }
 function tree(ch,x,z,s=1,type='broad'){
  const r=ch.r,colors=type==='autumn'?[0xc98f3c,0xd6a648,0xb0722f,0xb9652f]:type==='maple'?[0x8c1f3c,0xa62a48,0x74203a,0xb8405c]:[0x587a3c,0x6c8f46,0x7f9f50,0x648741,0x4c6e37],y=.18;
@@ -734,7 +734,7 @@ function setTime(force=true){
 let exposure=1,spare=2;const LAMPLIGHT=new THREE.Color(0xffe9cc),MURK=new THREE.Color(0x1a1815);
 function skipTime(){const stops=[8,13,18.6,22];hour=stops.find(s=>s>hour+.2)??8;setTime();life.people.forEach(p=>{if(p.state==='act'&&p.until<1e8)p.until=Math.min(p.until,life.t+Math.random()*9)});for(const ch of chunks.values())for(const r of ch.sub)r.check=Math.random()*3;notify(clockText())}
 // Weather changes by itself (forecast) or when the player asks for it.
-const storm=new Storm(scene,renderer),forecast=new Forecast();let heavy=false,shining=[];
+const storm=new Storm(scene,renderer),air=new Air(scene,storm.shared),forecast=new Forecast();let heavy=false,shining=[];
 function setWeather(kind=raining?'dry':Math.random()<.5?'storm':'shower'){forecast.turn(kind);raining=kind!=='dry';heavy=kind==='storm';$('weatherBtn').textContent=!raining?'☀ Clear':heavy?'⚡ Storm':'☂ Rain';setTime()}
 const weatherNews=()=>notify(!raining?'Clear skies':heavy?'A storm is coming':'Rain moving in');
 function weather(dt){
@@ -743,7 +743,8 @@ function weather(dt){
 }
 function drawRain(dt){
  const dry=deep>.1||inTunnel(player.x,player.y,player.z)>.3||!!rides.on?.D.door||flight.high;
- storm.draw(dt,{camera,dry,shining,tone:scene.fog.color,flat:!fold.on,share:quality==='low'?.3:quality==='high'?1:spare?.7:.45,solid:raining||storm.power>0?[...[...chunks.values()].map(c=>c.group),estate.group]:[]})
+ storm.draw(dt,{camera,dry,shining,tone:scene.fog.color,flat:!fold.on,share:quality==='low'?.3:quality==='high'?1:spare?.7:.45,solid:raining||storm.power>0?[...[...chunks.values()].map(c=>c.group),estate.group]:[]});
+ air.update(dt,{chunks,eye:camera.position,share:quality==='low'?.4:quality==='high'||spare?1:.6,show:!dry&&deep<.5,hour,wet:wetness,storm:storm.fury,floor:(x,z,y)=>floorAt(x,z,y,y)})
 }
 function look(dx,dy,s=.0021){if(vehicle){driving.look(dx,dy,s);return}player.yaw-=dx*s;player.pitch=THREE.MathUtils.clamp(player.pitch-dy*s,-1.35,1.35)}
 function move(dt){
@@ -986,7 +987,7 @@ function animate(now){
  // Moving things cast real shadows on High; elsewhere they use soft contact shadows.
  if(quality==='high'&&frame%2===0)renderer.shadowMap.needsUpdate=true;
  atmosphere.sky.position.copy(camera.position);shield.update(paused?0:real,camera.position,U.night.value,deep<.5&&indoors<.5&&!flight.high);grass.update(chunks,camera.position.x,camera.position.z,camera.rotation.y,quality==='low'||deep>.5?0:quality==='high'?1:spare?.4:0);
- if(quality!=='low'&&(spare>1||!probe.env||quality==='high'))probe.update(dt,camera.position,[grass.mesh,...camera.children,vehicle?.model].filter(Boolean));
+ if(quality!=='low'&&(spare>1||!probe.env||quality==='high'))probe.update(dt,camera.position,[grass.mesh,air.group,...camera.children,vehicle?.model].filter(Boolean));
  flight.air(paused?0:real,atmosphere.mat);giant.air(atmosphere.mat);skylineUpdate();if(flight.on)flight.draw();U.time.value=(now/1000)%3600;mats.water.normalMap.offset.set((now/9000)%1,(now/13000)%1);drawRain(paused?0:real);fold.apply();post.render(scene,camera,exposure,now/1000,{wet:fold.on?0:wetness,rain:raining,water:(spare>0||quality==='high')&&!fold.on&&deep<.5&&indoors<.5&&(upHill>0||!!valley.near()),sun:atmosphere.mat.uniforms.sunDir.value,light:atmosphere.mat.uniforms.sunCol.value,shafts:raining||deep>.05||fold.on?0:1-U.night.value,lights:shining=cityLights(real),lit:THREE.MathUtils.smoothstep(U.night.value,.12,.75)*(1-indoors*.7),rush:flight.on?(flight.burn&&!weapons.calm?.7:0):driving.rush});fold.undo();photos.drawn(renderer.domElement);frame++
 }
 // Everything the feature modules need from the engine.
@@ -1031,4 +1032,4 @@ giant=E.giant=new Giant(Object.assign(E,{low:()=>quality==='low'}));
 window.imposter={get seed(){return worldSeed},get position(){return {...player}},get loadedBlocks(){return chunks.size},get explored(){return visited.size},get removed(){return storedDamage},get pending(){return pendingChunks.length},get people(){return life.people.length},get traffic(){return life.cars.length},get time(){return clockText()}};
 document.body.classList.toggle('story',cover.story);cover.render();
 // Testing hooks: only with #dev in the address.
-if(location.hash==='#dev')window.dev={wakes:WAKES,flight,fold,giant,get spare(){return spare},probe,grass,scans,climb,hide,jobs,photos,music,address,driving,getVehicle:()=>vehicle,bodywork,physics,bikes,rides,crew,subway,squad,capture,leaders,command,base,shield,battle,reign,get war(){return war},basement,valley,groundAt,floorAt,blocked,estate,heightAt,home,store,pursuit,heist,openAir,cover,weapons,recorded,sound,createChunk,disposeChunk,furnishFloor,setAlive,useTool,selectTool,interact,post,sun,lampPool,life,chunks,player,renderer,mats,layout,scene,camera,E,roomsUpdate,go(x,z,yaw=0,y=.16,pitch=0){giant.drop();Object.assign(player,{x,z,y,yaw,pitch,vy:0});lastCenter='';stream();while(pendingChunks.length&&pendingChunks[0].d<=1.5){const n=pendingChunks.shift(),o=chunks.get(n.k);if(o)disposeChunk(o);chunks.set(n.k,createChunk(n.ix,n.iz,n.detail))}roomsUpdate(0,true)},time(h){hour=h;setTime();for(const ch of chunks.values())for(const r of ch.sub)r.check=0},rain:setWeather,storm,wet(on,kind='shower'){if(raining!==on||on&&heavy!==(kind==='storm'))setWeather(on?kind:'dry');storm.cloud=wetness=on?1:0;storm.fury=heavy?1:0;setTime()},settle(){while(pendingChunks.length){const n=pendingChunks.shift(),o=chunks.get(n.k);if(o)disposeChunk(o);chunks.set(n.k,createChunk(n.ix,n.iz,n.detail))}},fly(v){fly=v},enter:()=>{const c=findCar();if(c)enterCar(c);return !!c},keys};
+if(location.hash==='#dev')window.dev={wakes:WAKES,flight,fold,giant,get spare(){return spare},probe,grass,air,scans,climb,hide,jobs,photos,music,address,driving,getVehicle:()=>vehicle,bodywork,physics,bikes,rides,crew,subway,squad,capture,leaders,command,base,shield,battle,reign,get war(){return war},basement,valley,groundAt,floorAt,blocked,estate,heightAt,home,store,pursuit,heist,openAir,cover,weapons,recorded,sound,createChunk,disposeChunk,furnishFloor,setAlive,useTool,selectTool,interact,post,sun,lampPool,life,chunks,player,renderer,mats,layout,scene,camera,E,roomsUpdate,go(x,z,yaw=0,y=.16,pitch=0){giant.drop();Object.assign(player,{x,z,y,yaw,pitch,vy:0});lastCenter='';stream();while(pendingChunks.length&&pendingChunks[0].d<=1.5){const n=pendingChunks.shift(),o=chunks.get(n.k);if(o)disposeChunk(o);chunks.set(n.k,createChunk(n.ix,n.iz,n.detail))}roomsUpdate(0,true)},time(h){hour=h;setTime();for(const ch of chunks.values())for(const r of ch.sub)r.check=0},rain:setWeather,storm,wet(on,kind='shower'){if(raining!==on||on&&heavy!==(kind==='storm'))setWeather(on?kind:'dry');storm.cloud=wetness=on?1:0;storm.fury=heavy?1:0;setTime()},settle(){while(pendingChunks.length){const n=pendingChunks.shift(),o=chunks.get(n.k);if(o)disposeChunk(o);chunks.set(n.k,createChunk(n.ix,n.iz,n.detail))}},fly(v){fly=v},enter:()=>{const c=findCar();if(c)enterCar(c);return !!c},keys};

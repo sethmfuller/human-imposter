@@ -28,8 +28,8 @@ const PIECES=140;
 // ---------- Drawing ----------
 const AREA=72,SIZE=288,TOP=230,LAMPS=8; // metres and points of the picture from above, and how many lamps light the rain
 // Alpha of the picture says how much a place mirrors, so the rain must leave it alone.
-const keep={transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendEquation:THREE.AddEquation,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor};
-const COVER=`uniform sampler2D cover;uniform vec4 at;
+export const keep={transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendEquation:THREE.AddEquation,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor};
+export const COVER=`uniform sampler2D cover;uniform vec4 at;
 float roof(vec2 p){vec2 q=(p-at.xy)/${AREA}.+.5;if(q.x<0.||q.y<0.||q.x>1.||q.y>1.)return at.w;return texture2D(cover,vec2(q.x,1.-q.y)).r;}
 uniform vec4 lamps[${LAMPS}];uniform vec3 shine[${LAMPS}];
 vec3 lit(vec3 p){vec3 c=vec3(0.);for(int i=0;i<${LAMPS};i++){float d=length(p-lamps[i].xyz)/max(.1,lamps[i].w);c+=shine[i]*max(0.,1.-d)*max(0.,1.-d);}return c;}`;
@@ -87,14 +87,14 @@ gl_FragColor=vec4(tone*1.15+vC,min(1.,a)*(1.-t)*vA*.55);}`});bendOwn(splash);thi
  draw(dt,{camera,solid,shining,tone,dry,share,flat}){
   const eye=camera.position,on=this.power>.01&&!dry;this.group.visible=on;
   if(this.fresh){this.fresh=false;this.shape(camera)}this.bolt.visible=this.strike<.5&&!dry&&this.light.userData.on;this.light.opacity=Math.min(1,flash(this.strike)*2);
+  this.shared.eye.value.copy(eye);this.shared.tone.value.copy(tone).multiplyScalar(1.45).addScalar(.015+this.flash*.9);
+  // The nearest lamps light the drops around them, and the steam (see air.js).
+  for(let i=0;i<LAMPS;i++){const o=shining[i],L=this.shared.lamps.value[i],C=this.shared.shine.value[i];if(!o){L.set(0,-999,0,1);C.setScalar(0);continue}const l=o.l;L.set(l.x,l.y,l.z,Math.min(l.r,9));C.set(l.color).multiplyScalar(Math.min(1.4,l.power*.16)*o.k)}
   if(!on)return;
   this.seen+=dt;if(!flat)this.shared.at.value.set(1e6,0,0,-1e3);else if(Math.hypot(eye.x-this.from.x,eye.z-this.from.z)>5||this.seen>4||this.shared.at.value.x>1e5)this.look(solid,eye.x,eye.z);
   const gust=.6+.4*Math.sin(this.t*.31)*Math.sin(this.t*.83+1);this.wind.set(1.3+this.fury*3.4*gust,-FALL,.5+this.fury*1.3*gust);
-  this.shared.eye.value.copy(eye);this.shared.tone.value.copy(tone).multiplyScalar(1.45).addScalar(.015+this.flash*.9);
   this.curtains.forEach((m,i)=>{const u=m.material.uniforms,b=u.box.value,d=this.drift[i];d.addScaledVector(this.wind,dt);d.set(d.x%b.x,d.y%b.y,d.z%b.z);const f=v=>v-Math.floor(v);u.shift.value.set(f((d.x-eye.x)/b.x),f((d.y-eye.y)/b.y),f((d.z-eye.z)/b.z));u.fall.value.copy(this.wind);m.geometry.instanceCount=Math.round(m.most*share*this.power*(.55+.45*this.fury))});
   this.splash.geometry.instanceCount=flat?Math.round(this.splash.most*share*this.power*(.55+.45*this.fury)):0;const s=this.splash.material.uniforms;s.time.value=this.t%600;s.right.value.setFromMatrixColumn(camera.matrixWorld,0);
-  // The nearest lamps light the drops around them.
-  for(let i=0;i<LAMPS;i++){const o=shining[i],L=this.shared.lamps.value[i],C=this.shared.shine.value[i];if(!o){L.set(0,-999,0,1);C.setScalar(0);continue}const l=o.l;L.set(l.x,l.y,l.z,Math.min(l.r,9));C.set(l.color).multiplyScalar(Math.min(1.4,l.power*.16)*o.k)}
  }
  // A new way down, somewhere in front of the camera and behind the houses.
  shape(camera){
