@@ -21,7 +21,7 @@ import {Infiltration} from './infiltration.js';
 import {Weapons,FISTS,PISTOL,CHARGE,REPAIR,MACHINEGUN,BAZOOKA} from './weapons.js';import {Store} from './store.js';
 import {Sounds,Motor} from './audio.js';import {Music} from './music.js';import {Photos} from './photo.js';
 import {Menu} from './menu.js';import {Driving,HANDLING,drive,gears,scrape,across,rig} from './drive.js';import {glide,Leap,Eyes} from './stride.js';
-import {Pursuit} from './pursuit.js';
+import {Pursuit} from './pursuit.js';import {Storm,Forecast} from './storm.js';
 import {Heist,dollars} from './heist.js';
 const recorded=new Sounds(),music=new Music();
 const $=id=>document.getElementById(id), W=$('world');
@@ -599,7 +599,7 @@ function bang([len,a,b,vol,ta,tb,tv]){
 }
 function sound(mode,volume=1){
  try{audio ||=new (window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume();recorded.load(audio);
- if(mode==='applause'){applause(volume);return}if(recorded.play(mode,volume)||['load','collapse','carOpen','carClose'].includes(mode))return;if(BANGS[mode]){bang(BANGS[mode]);return}let t=audio.currentTime;
+ if(mode==='applause'){applause(volume);return}if(mode==='thunder'){thunder(volume);return}if(recorded.play(mode,volume)||['load','collapse','carOpen','carClose'].includes(mode))return;if(BANGS[mode]){bang(BANGS[mode]);return}let t=audio.currentTime;
  const cue=mode==='voice'?Array.from({length:5+Math.random()*5|0},(_,i)=>{const f=230+Math.random()*420;return['triangle',i*.085,f,f*(.6+Math.random()*.9),.075,.035]}):CUES[mode];
  if(cue){for(const[w,at,a,b,len,vol]of cue){const o=audio.createOscillator(),g=audio.createGain();o.type=w;o.frequency.setValueAtTime(a,t+at);o.frequency.exponentialRampToValueAtTime(b,t+at+len);g.gain.setValueAtTime(vol,t+at);g.gain.exponentialRampToValueAtTime(.0008,t+at+len);o.connect(g).connect(audio.destination);o.start(t+at);o.stop(t+at+len+.02)}return}
  let osc=audio.createOscillator(),gain=audio.createGain();if(mode==='honk'||mode==='step'){osc.type=mode==='honk'?'sawtooth':'sine';osc.frequency.value=mode==='honk'?392:70+Math.random()*25;gain.gain.setValueAtTime(mode==='honk'?.03:.028,t);gain.gain.exponentialRampToValueAtTime(.0008,t+(mode==='honk'?.38:.07));osc.connect(gain).connect(audio.destination);osc.start();osc.stop(t+.4);return}osc.type='sine';osc.frequency.setValueAtTime(440,t);osc.frequency.exponentialRampToValueAtTime(770,t+.25);gain.gain.setValueAtTime(.055,t);gain.gain.exponentialRampToValueAtTime(.001,t+.25);osc.connect(gain).connect(audio.destination);osc.start();osc.stop(t+.27)}catch{}
@@ -608,6 +608,11 @@ function sound(mode,volume=1){
 let ambience=null;
 // Two dozen pairs of hands, each at its own speed: short bursts of noise that begin one after another and die away.
 let hands=null;
+// Near thunder cracks first; far away only the rolling is left.
+function thunder(volume){
+ if(!hiss)bang([.02,200,100,.0009,0,0,0]);const t=audio.currentTime,len=3.5+Math.random()*2.5,part=(type,a,b,at,l,vol)=>{const s=audio.createBufferSource(),f=audio.createBiquadFilter(),g=audio.createGain();s.buffer=hiss;s.loop=true;f.type=type;f.frequency.setValueAtTime(a,t+at);f.frequency.exponentialRampToValueAtTime(b,t+at+l);g.gain.setValueAtTime(.0008,t+at);g.gain.exponentialRampToValueAtTime(vol,t+at+Math.min(.25,l*.1));g.gain.exponentialRampToValueAtTime(.0008,t+at+l);s.connect(f).connect(g).connect(audio.destination);s.start(t+at,Math.random());s.stop(t+at+l+.05)};
+ if(volume>.6)part('lowpass',3800,300,0,.7,.20*volume);part('lowpass',260,55,0,len,.75*volume);for(let i=0;i<3;i++)part('lowpass',170,50,.4+i*.8+Math.random()*.5,1.6,.5*volume*(1-i*.22))
+}
 function applause(volume){
  if(!hands){const r=audio.sampleRate,n=Math.round(r*4.4),d=(hands=audio.createBuffer(1,n,r)).getChannelData(0);for(let k=0;k<24;k++){const gap=.17+Math.random()*.10,own=.3+Math.random()*.7,stop=3.3+Math.random()*.9;for(let t=Math.random()*.9;t<stop;t+=gap*(.9+Math.random()*.2)){const a=Math.floor(t*r),v=own*(t>3?Math.max(0,(4.3-t)/1.3):1)*.22;for(let i=0;i<r*.03&&a+i<n;i++)d[a+i]+=(Math.random()*2-1)*v*Math.exp(-i/(r*.006))}}}
  const s=audio.createBufferSource(),f=audio.createBiquadFilter(),g=audio.createGain();s.buffer=hands;f.type='bandpass';f.frequency.value=1300;f.Q.value=.6;g.gain.value=.42*volume;s.connect(f).connect(g).connect(audio.destination);s.start()
@@ -718,7 +723,7 @@ let sunHour=-9,flight=null,fold=null,giant=null;
 let indoors=0,upHill=1; // how far the player is inside, and in the embassy's grounds, 0 to 1
 let deep=0,dug=0; // how far down in the subway, and in the road tunnel
 function setTime(force=true){
- const s=atmosphere.update(hour,raining,{sun,hemi},indoors,upHill),n=U.night.value;exposure=s.exposure;
+ const s=atmosphere.update(hour,storm.cloud,{sun,hemi},indoors,upHill,storm.fury,storm.flash*(1-deep)),n=U.night.value;exposure=s.exposure;
  // Down there it always looks the same: no sun, no sky, only lamps.
  if(deep>0||dug>0){const k=Math.max(deep,dug*.75),mix=THREE.MathUtils.lerp;sun.intensity*=1-k;hemi.intensity=mix(hemi.intensity,.62,k);hemi.color.lerp(LAMPLIGHT,k);scene.environmentIntensity=mix(scene.environmentIntensity,.10,k);exposure=mix(exposure,1.05,k);scene.fog.color.lerp(MURK,k)}
  mats.glow.emissiveIntensity=.7+n*1.5;mats.warm.emissiveIntensity=.7+n*1.7;mats.vlight.emissiveIntensity=.35+n*2.6;mats.screen.emissiveIntensity=.55+n*.4;mats.neon.emissiveIntensity=1.1+n*1.6;
@@ -728,10 +733,18 @@ function setTime(force=true){
 }
 let exposure=1,spare=2;const LAMPLIGHT=new THREE.Color(0xffe9cc),MURK=new THREE.Color(0x1a1815);
 function skipTime(){const stops=[8,13,18.6,22];hour=stops.find(s=>s>hour+.2)??8;setTime();life.people.forEach(p=>{if(p.state==='act'&&p.until<1e8)p.until=Math.min(p.until,life.t+Math.random()*9)});for(const ch of chunks.values())for(const r of ch.sub)r.check=Math.random()*3;notify(clockText())}
-function setWeather(){raining=!raining;$('weatherBtn').textContent=raining?'☂ Rain':'☀ Clear';setTime()}
-const rainN=340,rainPositions=new Float32Array(rainN*6),rainDrops=[];for(let i=0;i<rainN;i++)rainDrops.push({x:Math.random()*32-16,y:Math.random()*19,z:Math.random()*32-16});
-const rainGeo=new THREE.BufferGeometry();rainGeo.setAttribute('position',new THREE.BufferAttribute(rainPositions,3));const rainMesh=new THREE.LineSegments(rainGeo,new THREE.LineBasicMaterial({color:0xc7dbe2,transparent:true,opacity:.48,depthWrite:false}));rainMesh.frustumCulled=false;rainMesh.visible=false;scene.add(rainMesh);
-function updateRain(dt){const dry=deep>.1||inTunnel(player.x,player.y,player.z)>.3||!!rides.on?.D.door;rainMesh.visible=raining&&!dry;if(!raining||dry)return;for(let i=0;i<rainN;i++){let d=rainDrops[i];d.y-=dt*17;d.x+=dt*2.1;if(d.y<0){d.y+=19;d.x=Math.random()*32-16;d.z=Math.random()*32-16}if(d.x>16)d.x-=32;let k=i*6;rainPositions[k]=player.x+d.x;rainPositions[k+1]=player.y+d.y;rainPositions[k+2]=player.z+d.z;rainPositions[k+3]=player.x+d.x-.11;rainPositions[k+4]=player.y+d.y+.59;rainPositions[k+5]=player.z+d.z+.09}rainGeo.attributes.position.needsUpdate=true}
+// Weather changes by itself (forecast) or when the player asks for it.
+const storm=new Storm(scene,renderer),forecast=new Forecast();let heavy=false,shining=[];
+function setWeather(kind=raining?'dry':Math.random()<.5?'storm':'shower'){forecast.turn(kind);raining=kind!=='dry';heavy=kind==='storm';$('weatherBtn').textContent=!raining?'☀ Clear':heavy?'⚡ Storm':'☂ Rain';setTime()}
+const weatherNews=()=>notify(!raining?'Clear skies':heavy?'A storm is coming':'Rain moving in');
+function weather(dt){
+ if(started&&location.hash!=='#dev'){const kind=forecast.step(dt);if(kind){setWeather(kind);weatherNews()}}
+ const was=storm.cloud+storm.fury+storm.flash;storm.step(dt,{raining,heavy,calm:weapons.calm,thunder:far=>sound('thunder',Math.max(.15,1-far/1300)*(.35+.65*openAir()))});if(was!==storm.cloud+storm.fury+storm.flash)setTime(false)
+}
+function drawRain(dt){
+ const dry=deep>.1||inTunnel(player.x,player.y,player.z)>.3||!!rides.on?.D.door||flight.high;
+ storm.draw(dt,{camera,dry,shining,tone:scene.fog.color,flat:!fold.on,share:quality==='low'?.3:quality==='high'?1:spare?.7:.45,solid:raining||storm.power>0?[...[...chunks.values()].map(c=>c.group),estate.group]:[]})
+}
 function look(dx,dy,s=.0021){if(vehicle){driving.look(dx,dy,s);return}player.yaw-=dx*s;player.pitch=THREE.MathUtils.clamp(player.pitch-dy*s,-1.35,1.35)}
 function move(dt){
  if(!started||paused)return;
@@ -887,7 +900,7 @@ $('deposit').onclick=()=>{heist.deposit();$('closeSafe').focus()};$('closeSafe')
 $('cameraBtn').onclick=()=>{start();photos.open(true)};$('photoTake').onclick=()=>photos.take();$('photoClose').onclick=()=>photos.open(false);window.addEventListener('wheel',e=>{if(photos.on&&!paused)photos.wheel(e.deltaY);else if(command.on&&!paused)command.zoom(e.deltaY)},{passive:true});
 $('outfitBtn').onclick=()=>cover.change();$('journalBtn').onclick=()=>journal(true);$('closeJournal').onclick=()=>journal(false);
 $('resumeBtn').onclick=()=>leaveMenu();$('menuBtn').onclick=()=>showMenu();$('helpBtn').onclick=()=>showMenu('controls');$('missileBtn').onclick=()=>flight.missile();$('homeBtn').onclick=()=>{home();start()};$('resetBtn').onclick=resetWorld;
-$('timeBtn').onclick=skipTime;$('weatherBtn').onclick=()=>{setWeather();notify(raining?'Rain moving in':'Clear skies')};
+$('timeBtn').onclick=skipTime;$('weatherBtn').onclick=()=>{setWeather();weatherNews()};
 {const m=$('music'),say=()=>$('musicLevel').textContent=m.value>0?m.value+'%':'Off';m.value=Math.round(music.volume*100);m.oninput=()=>{music.set(m.value/100);say()};say()}
 $('quality').onchange=()=>{quality=$('quality').value;post.quality=quality;tune(mats,quality==='low');geo.leaf.setDrawRange(0,quality==='low'?28*6:quality==='high'?Infinity:40*6);spare=2;probe.set(quality!=='low');renderer.setPixelRatio(quality==='low'?.75:quality==='high'?Math.min(devicePixelRatio,1.75):Math.min(devicePixelRatio,1.25));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=quality!=='low';life.castShadows(quality==='high');scene.traverse(o=>{if(o.isMesh)for(const m of[o.material].flat())m.needsUpdate=true});renderer.shadowMap.needsUpdate=true;notify('Graphics quality: '+quality)};
 document.querySelectorAll('.tool').forEach(b=>b.onclick=()=>selectTool(+b.dataset.tool));
@@ -958,7 +971,7 @@ function animate(now){
  if(quality==='auto'&&frame>30&&frame%40===0&&smoothed>.024&&renderer.getPixelRatio()>.73){renderer.setPixelRatio(Math.max(.70,renderer.getPixelRatio()*.83));renderer.setSize(innerWidth,innerHeight)}
  // Still too slow: first the reflections of the surroundings stop being renewed, then the blades of grass go.
  else if(quality==='auto'&&frame>30&&frame%60===0&&smoothed>.026&&spare>0)spare--;
- if(!paused&&started){subway.update(dt);basement.update(Math.min(dt,.1));physics.update(Math.min(dt,.1))}let steps=Math.max(1,Math.ceil(dt/.036));for(let i=0;i<steps;i++)move(dt/steps);if(!paused&&started){fold.update(Math.min(dt,.1));giant.update(Math.min(dt,.1))}stream();if(!paused)soak(dt);updateCamera(real);hum();music.update(audio,{exposed:cover.story&&cover.cover.exposed,quiet:paused||!started});updateEffects(dt);updateRain(dt);
+ if(!paused&&started){subway.update(dt);basement.update(Math.min(dt,.1));physics.update(Math.min(dt,.1))}let steps=Math.max(1,Math.ceil(dt/.036));for(let i=0;i<steps;i++)move(dt/steps);if(!paused&&started){fold.update(Math.min(dt,.1));giant.update(Math.min(dt,.1))}stream();if(!paused)soak(dt);updateCamera(real);hum();music.update(audio,{exposed:cover.story&&cover.cover.exposed,quiet:paused||!started});updateEffects(dt);if(!paused)weather(dt);
  if(tool===MACHINEGUN&&!flight.on&&!giant.on&&!paused&&(keys.has('Fire')||keys.has('KeyF')))useTool();
  weapons.update(paused?0:Math.min(dt,.1),tool,started&&!paused&&!vehicle&&!bikes.on&&!photos.on&&!hide.on&&!climb.on&&!command.on&&!flight.on&&!giant.on);if(!paused)flight.update(Math.min(dt,.05));
  if(frame%7===0){mapUpdate();hintUpdate()}
@@ -974,7 +987,7 @@ function animate(now){
  if(quality==='high'&&frame%2===0)renderer.shadowMap.needsUpdate=true;
  atmosphere.sky.position.copy(camera.position);shield.update(paused?0:real,camera.position,U.night.value,deep<.5&&indoors<.5&&!flight.high);grass.update(chunks,camera.position.x,camera.position.z,camera.rotation.y,quality==='low'||deep>.5?0:quality==='high'?1:spare?.4:0);
  if(quality!=='low'&&(spare>1||!probe.env||quality==='high'))probe.update(dt,camera.position,[grass.mesh,...camera.children,vehicle?.model].filter(Boolean));
- flight.air(paused?0:real,atmosphere.mat);giant.air(atmosphere.mat);skylineUpdate();if(flight.on)flight.draw();U.time.value=(now/1000)%3600;mats.water.normalMap.offset.set((now/9000)%1,(now/13000)%1);fold.apply();post.render(scene,camera,exposure,now/1000,{wet:fold.on?0:wetness,rain:raining,water:(spare>0||quality==='high')&&!fold.on&&deep<.5&&indoors<.5&&(upHill>0||!!valley.near()),sun:atmosphere.mat.uniforms.sunDir.value,light:atmosphere.mat.uniforms.sunCol.value,shafts:raining||deep>.05||fold.on?0:1-U.night.value,lights:cityLights(real),lit:THREE.MathUtils.smoothstep(U.night.value,.12,.75)*(1-indoors*.7),rush:flight.on?(flight.burn&&!weapons.calm?.7:0):driving.rush});fold.undo();photos.drawn(renderer.domElement);frame++
+ flight.air(paused?0:real,atmosphere.mat);giant.air(atmosphere.mat);skylineUpdate();if(flight.on)flight.draw();U.time.value=(now/1000)%3600;mats.water.normalMap.offset.set((now/9000)%1,(now/13000)%1);drawRain(paused?0:real);fold.apply();post.render(scene,camera,exposure,now/1000,{wet:fold.on?0:wetness,rain:raining,water:(spare>0||quality==='high')&&!fold.on&&deep<.5&&indoors<.5&&(upHill>0||!!valley.near()),sun:atmosphere.mat.uniforms.sunDir.value,light:atmosphere.mat.uniforms.sunCol.value,shafts:raining||deep>.05||fold.on?0:1-U.night.value,lights:shining=cityLights(real),lit:THREE.MathUtils.smoothstep(U.night.value,.12,.75)*(1-indoors*.7),rush:flight.on?(flight.burn&&!weapons.calm?.7:0):driving.rush});fold.undo();photos.drawn(renderer.domElement);frame++
 }
 // Everything the feature modules need from the engine.
 const E={groundAt,prepare:o=>prepare(renderer,o,camera,scene,lampPool),covered:v=>inTunnel(v.x,v.y,v.z)>.3,releaseParked:()=>releaseParked(),claim:(p,yes)=>claim(p,yes),planter,bench,floorAt:(...a)=>floorAt(...a),nearness:(x,z)=>nearness(x,z),jolt(k){if(!weapons.calm)weapons.shake=Math.max(weapons.shake,k)},
@@ -1018,4 +1031,4 @@ giant=E.giant=new Giant(Object.assign(E,{low:()=>quality==='low'}));
 window.imposter={get seed(){return worldSeed},get position(){return {...player}},get loadedBlocks(){return chunks.size},get explored(){return visited.size},get removed(){return storedDamage},get pending(){return pendingChunks.length},get people(){return life.people.length},get traffic(){return life.cars.length},get time(){return clockText()}};
 document.body.classList.toggle('story',cover.story);cover.render();
 // Testing hooks: only with #dev in the address.
-if(location.hash==='#dev')window.dev={wakes:WAKES,flight,fold,giant,get spare(){return spare},probe,grass,scans,climb,hide,jobs,photos,music,address,driving,getVehicle:()=>vehicle,bodywork,physics,bikes,rides,crew,subway,squad,capture,leaders,command,base,shield,battle,reign,get war(){return war},basement,valley,groundAt,floorAt,blocked,estate,heightAt,home,store,pursuit,heist,openAir,cover,weapons,recorded,sound,createChunk,disposeChunk,furnishFloor,setAlive,useTool,selectTool,interact,post,sun,lampPool,life,chunks,player,renderer,mats,layout,scene,camera,E,roomsUpdate,go(x,z,yaw=0,y=.16,pitch=0){giant.drop();Object.assign(player,{x,z,y,yaw,pitch,vy:0});lastCenter='';stream();while(pendingChunks.length&&pendingChunks[0].d<=1.5){const n=pendingChunks.shift(),o=chunks.get(n.k);if(o)disposeChunk(o);chunks.set(n.k,createChunk(n.ix,n.iz,n.detail))}roomsUpdate(0,true)},time(h){hour=h;setTime();for(const ch of chunks.values())for(const r of ch.sub)r.check=0},rain:setWeather,wet(on){if(raining!==on)setWeather();wetness=on?1:0},settle(){while(pendingChunks.length){const n=pendingChunks.shift(),o=chunks.get(n.k);if(o)disposeChunk(o);chunks.set(n.k,createChunk(n.ix,n.iz,n.detail))}},fly(v){fly=v},enter:()=>{const c=findCar();if(c)enterCar(c);return !!c},keys};
+if(location.hash==='#dev')window.dev={wakes:WAKES,flight,fold,giant,get spare(){return spare},probe,grass,scans,climb,hide,jobs,photos,music,address,driving,getVehicle:()=>vehicle,bodywork,physics,bikes,rides,crew,subway,squad,capture,leaders,command,base,shield,battle,reign,get war(){return war},basement,valley,groundAt,floorAt,blocked,estate,heightAt,home,store,pursuit,heist,openAir,cover,weapons,recorded,sound,createChunk,disposeChunk,furnishFloor,setAlive,useTool,selectTool,interact,post,sun,lampPool,life,chunks,player,renderer,mats,layout,scene,camera,E,roomsUpdate,go(x,z,yaw=0,y=.16,pitch=0){giant.drop();Object.assign(player,{x,z,y,yaw,pitch,vy:0});lastCenter='';stream();while(pendingChunks.length&&pendingChunks[0].d<=1.5){const n=pendingChunks.shift(),o=chunks.get(n.k);if(o)disposeChunk(o);chunks.set(n.k,createChunk(n.ix,n.iz,n.detail))}roomsUpdate(0,true)},time(h){hour=h;setTime();for(const ch of chunks.values())for(const r of ch.sub)r.check=0},rain:setWeather,storm,wet(on,kind='shower'){if(raining!==on||on&&heavy!==(kind==='storm'))setWeather(on?kind:'dry');storm.cloud=wetness=on?1:0;storm.fury=heavy?1:0;setTime()},settle(){while(pendingChunks.length){const n=pendingChunks.shift(),o=chunks.get(n.k);if(o)disposeChunk(o);chunks.set(n.k,createChunk(n.ix,n.iz,n.detail))}},fly(v){fly=v},enter:()=>{const c=findCar();if(c)enterCar(c);return !!c},keys};
