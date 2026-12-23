@@ -28,6 +28,9 @@ try{
  await step('cars plan their way at every crossing',async()=>{const ok=await page.evaluate(()=>{const L=dev.life;for(let i=0;i<20*40;i++)L.update(.05,10,false);const c=L.cars.filter(c=>!c.way&&!c.unit&&!c.empty&&!c.turn);return[c.length,c.filter(c=>c.next!==undefined&&'SRL'.includes(c.move)).length]});assert.ok(ok[0]>3);assert.equal(ok[0],ok[1])});
  await step('shows the city beyond the loaded blocks',async()=>{await page.waitForFunction(()=>{const g=dev.scene.getObjectByName('Skyline');return g?.visible&&g.children.reduce((n,m)=>n+m.count,0)>200})});
  await step('lights the city after dark',async()=>{await page.evaluate(()=>{dev.time(22);const q=document.querySelector('#quality');q.value='high';q.onchange()});await page.waitForFunction(()=>dev.post.lights.geo.instanceCount>10&&dev.post.final.uniforms.lit.value===1);await page.evaluate(()=>{dev.time(10);const q=document.querySelector('#quality');q.value='low';q.onchange()})});
+ await step('mist lies in the streets at dawn and is gone at noon',async()=>{
+  const at=async h=>{await page.evaluate(h=>{dev.time(h);window.hazeFrame=dev.renderer.info.render.frame},h);await page.waitForFunction(()=>dev.renderer.info.render.frame>hazeFrame+30);return page.evaluate(()=>dev.post.final.uniforms.haze_.value.toArray())};
+  const dawn=await at(6.4),noon=await at(12);assert.ok(dawn[0]>.8&&dawn[1]>.5,dawn.join());assert.ok(noon[0]<.05&&noon[1]<.3,noon.join());await page.evaluate(()=>dev.time(10))});
  await step('a river mirrors its surroundings and boats leave a wake',async()=>{
   await page.evaluate(()=>{window.was={...imposter.position};dev.fly(true);dev.go(-20,-122,-.7,-5,-.1);const q=document.querySelector('#quality');q.value='high';q.onchange()});
   await page.waitForFunction(()=>{let wet=false;dev.scene.traverse(o=>{wet||=!!o.geometry?.attributes.aDepth&&o.material===dev.mats.river&&!!o.material.envMap});return wet&&dev.post.final.uniforms.wet.value===1&&dev.wakes.every(w=>w.x<1e5)});

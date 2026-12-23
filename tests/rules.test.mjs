@@ -17,7 +17,7 @@ import {Gait,bend} from '../dist/legs.js';
 import {aroundCar,toCar} from '../dist/nav.js';
 import {Schedule,order,directions,follow,kerbs} from '../dist/crew.js';
 import {reach,inBed,overSide,REACH,SLOW,atDoors,intoHold} from '../dist/ride.js';import {VEHICLES,buildVehicle} from '../dist/models.js';import {pedal,steer,lap,legs,LAP,TOP,SPRINT,CRANK} from '../dist/bike.js';
-import {steaming,pressure,shed} from '../dist/air.js';import {flocks,startle,steer as veer,pigeonGeometry} from '../dist/pigeons.js';import {cabin,panels,SEAT} from '../dist/coach.js';import {panes,paneOf,wheels,wheelAt,lean,limp} from '../dist/bodywork.js';import {beside} from '../dist/ride.js';import {work} from '../dist/heist.js';import {sway} from '../dist/weapons.js';
+import {steaming,pressure,shed} from '../dist/air.js';import {flocks,startle,steer as veer,pigeonGeometry} from '../dist/pigeons.js';import {mist,glow} from '../dist/haze.js';import {cabin,panels,SEAT} from '../dist/coach.js';import {panes,paneOf,wheels,wheelAt,lean,limp} from '../dist/bodywork.js';import {beside} from '../dist/ride.js';import {work} from '../dist/heist.js';import {sway} from '../dist/weapons.js';
 import {contact,closing,ease,lanePose,CRASH} from '../dist/physics.js';
 import {BLOCK,buildEmbassy,embassyLayout,embassySpawn} from '../dist/embassy.js';
 import {onGrounds,gatePost,around,inEstate,street,heightAt,hitGround,DRIVE,HEART,HILL,AREA,EDGE} from '../dist/estate.js';
@@ -465,4 +465,10 @@ test('pigeons gather in the same places, away from the road, and mind who comes 
  assert.ok(startle(0)<1&&startle(1.5)<1.6&&startle(7)>5&&startle(60)<=11);
  let v=[0,0,0];const one=veer(v,[10,0,0],2);assert.ok(Math.abs(one[0]-2)<1e-9);for(let i=0;i<9;i++)v=veer(v,[3,4,0],1);assert.deepEqual(v.map(q=>+q.toFixed(6)),[3,4,0]);
  const g=pigeonGeometry(),n=g.attributes.position.count;for(const k of['normal','color','limb','open'])assert.equal(g.attributes[k].count,n);assert.ok(n/3<1500,'light enough for a flock: '+n/3);for(const k of['position','open'])assert.ok(g.attributes[k].array.every(Number.isFinite))
+});
+
+test('mist gathers before sunrise, burns off, and gives way to rain',()=>{
+ assert.ok(mist(6)>.95);assert.equal(mist(12),0);assert.equal(mist(17),0);assert.ok(mist(23.9)>.2&&mist(23.9)<.4);assert.ok(Math.abs(mist(23.999)-mist(0))<.01,'no jump at midnight');
+ for(let h=0;h<24;h+=.05){assert.ok(Math.abs(mist(h+.05)-mist(h%24))<.06||h>23.9,'no jumps at '+h);assert.ok(mist(h,1)<=1&&mist(h,1)>=mist(h));assert.equal(mist(h,1,1),0)}
+ assert.ok(glow(.05)>.95&&glow(.9)<.2);assert.equal(glow(.05,1),0);assert.equal(glow(.05,0,1),0)
 });

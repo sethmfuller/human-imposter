@@ -10,6 +10,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/gfx.js`: procedural materials, `Atmosphere` (sun, sky and environment by hour) and `Post` (ambient occlusion, bloom, tone mapping; quality `auto`/`low`/`high`).
 - `dist/nightlights.js`: the city after dark. `light()`, `choose()` and `carLights()` (pure: what shines, and which lights are drawn) and `NightLights` (lights the finished picture from its depth).
 - `dist/storm.js`: weather. `Forecast`, `flash()`, `thunderAfter()` and `bolt()` (pure: when it rains, and lightning) and `Storm` (drops, splashes, clouds closing, lightning).
+- `dist/haze.js`: mist and haze. `mist()` and `glow()` (pure: how much, by hour, sun and weather) and `HAZE` (GLSL for the last step of the picture).
 - `dist/air.js`: what moves in the air of the streets. `steaming()`, `pressure()` and `shed()` (pure: which manholes steam and how much, where leaves land) and `Air` (steam, falling and fallen leaves).
 - `dist/pigeons.js`: pigeons in parks and on street corners. `flocks()`, `startle()` and `steer()` (pure: where they gather, how close somebody may come, turning in the air), `pigeonGeometry()` and `Pigeons` (pecking, taking off, circling, landing).
 - `dist/wear.js`: what years of traffic do to streets. `across()` (pure: where on a street a place is), `ROAD` and `PAVE` (GLSL for asphalt and pavement) and `worn()` (chipped paint).
@@ -364,6 +365,11 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - Drops and splashes are moved by the shader. `Storm.look()` draws the fixed city from above into a small picture of heights, every few metres, and nothing falls below it. Something new that keeps rain off and is not in a chunk's group must be added to `solid` in `drawRain()`.
 - They must leave the picture's alpha alone (`keep`), because puddles store there how much they mirror.
 - Lightning is at most two flashes, seconds apart from the next, and off with reduced motion. Keep it that way: flicker can cause seizures.
+
+### Mist and haze
+- Both are added in `Post`'s last step from the picture's depth, on every quality: mist is thin and low (it fills river valleys), haze is tall and only shows towards the sun. They come after the lamps' light on things and before the glow of the lamps in the air.
+- `hazy()` in `game.js` says how much. It must stay off where the picture's depth is not the flat city: underground, in the folded city and above the clouds.
+- They take their colour from the scene's fog and the sun, so keep those two in step with the sky. They only change what is drawn: nobody sees less because of them.
 
 ### Steam and leaves
 - Which manholes steam depends on their place alone (`ch.vents`), so nothing is drawn from the random stream and nothing is saved.
