@@ -49,7 +49,7 @@ export function buildValley(E,ch,l){
  }
  // ---------- The street along the edge ----------
  const zs=V.z+k*51,edge=[];E.shape(ch,l.x,-.008,zs,CELL,.01,6,ASPHALT,'tile','road');
- for(let t=-17;t<=17;t+=7)E.box(ch,l.x+t,.014,V.z+k*54,3.8,.015,.13,0xe9bb71,null,'plain');for(let t=-18;t<=18;t+=4.5)E.box(ch,l.x+t,.02,V.z+k*(54-4.65),3.8,.013,.10,0xcdd3c5,null,'plain');
+ for(let t=-17;t<=17;t+=7)E.box(ch,l.x+t,.014,V.z+k*54,3.8,.015,.13,0xe9bb71,null,'marking');for(let t=-18;t<=18;t+=4.5)E.box(ch,l.x+t,.02,V.z+k*(54-4.65),3.8,.013,.10,0xcdd3c5,null,'marking');
  const cross=s=>bridge(V,s>0?l.ix:l.ix-1),mouth=V.x0+216+432*Math.round((l.x-V.x0-216)/432),open=k>0&&Math.abs(mouth-l.x)<CELL;
  const pieces=(a,b,gap)=>{const L=[[a,b]];if(open){const[p,q]=[mouth-gap,mouth+gap];return L.flatMap(([a,b])=>[[a,Math.min(b,p)],[Math.max(a,q),b]]).filter(([a,b])=>b-a>.2)}return L};
  for(const[a,b]of pieces(l.x-(cross(-1)?21:27),l.x+(cross(1)?21:27),JUNCTION)){E.box(ch,(a+b)/2,.065,V.z+k*46,b-a,.15,4,0xbdb8ae,null,'pave');E.box(ch,(a+b)/2,.07,V.z+k*47.9,b-a,.16,.19,0xe7d6bf,null,'concrete');edge.push([a,b])}
@@ -64,7 +64,7 @@ export function buildValley(E,ch,l){
   const kind=cross(s);if(!kind)continue;const X=l.x+s*27,f=d=>X-s*d,name=(s<0?'w':'e');
   for(let i=0;i<16;i++){
    const v=k*(i*3+1.5),a=deckY(v-1.5),b=deckY(v+1.5),y=(a+b)/2,rx=-Math.atan2(b-a,3),z=V.z+v,bar=(d,h,w,t,c,mat,p=null,long=3.03)=>E.shape(ch,f(d),y+h,z,w,t,long,c,'box',mat,p,rx);
-   bar(3,-.25,6,.5,ASPHALT,'road');bar(7.2,-.09,2.4,.44,0xbdb8ae,'pave');bar(6.08,-.08,.18,.44,0xe7d6bf,'concrete');bar(8.25,-.5,.4,1.35,kind==='arch'?RED:kind==='stone'?STONE:WHITE,kind==='stone'?'ashlar':'metal');if(i%2)bar(.0,.012,.13,.012,0xe9bb71,'plain',null,2.2);if(i%2)bar(4.65,.012,.10,.012,0xcdd3c5,'plain',null,2.2);
+   bar(3,-.25,6,.5,ASPHALT,'road');bar(7.2,-.09,2.4,.44,0xbdb8ae,'pave');bar(6.08,-.08,.18,.44,0xe7d6bf,'concrete');bar(8.25,-.5,.4,1.35,kind==='arch'?RED:kind==='stone'?STONE:WHITE,kind==='stone'?'ashlar':'metal');if(i%2)bar(.0,.012,.13,.012,0xe9bb71,'marking',null,2.2);if(i%2)bar(4.65,.012,.10,.012,0xcdd3c5,'marking',null,2.2);
    put('bridge.'+name+i,()=>{const p=E.part(ch,'Bridge railing',f(8.25),y+.65,z,.25,1.25,3,STEEL,{kind:'prop'});if(kind==='stone'){bar(8.25,.55,.34,.95,STONE,'ashlar',p);bar(8.25,1.08,.5,.14,0xf0e3c8,'ashlar',p)}else{for(const h of[.45,.8,1.2])bar(8.25,h,.07,.06,kind==='arch'?RED:WHITE,'metal',p);for(const t of[-1.4,0])E.box(ch,f(8.25),y+.65,z+t,.09,1.2,.09,kind==='arch'?RED:WHITE,p,'metal')}});
    if(ch.detail&&i%5===2)put('bridge.lamp.'+name+i,()=>raised(ch,y+.02,()=>E.lamp(ch,f(7.6),z,s>0?0:Math.PI)))
   }
