@@ -1,0 +1,571 @@
+// The guide to the city: everything the game explains about itself, as articles. Pure data and small helpers; guide.js shows them.
+// Numbers come from the game's own tables, so they cannot go out of date. `covers` names what an article explains ('use:bank', 'vehicle:taxi'…):
+// tests/wiki.test.mjs fails when something in the game has no article. A new feature needs its article here, in the same commit.
+// Text: paragraphs are separated by an empty line; '## ' starts a heading, '- ' a list item, '1. ' a step; [[id]] or [[id|words]] links to an article; `E` is a key.
+import {USES} from './purposes.js';
+import {VEHICLES} from './models.js';
+import {HANDLING} from './drive.js';
+import {MISSIONS,CUSTOMS} from './culture.js';
+import {OUTFITS} from './disguise.js';
+import {GOODS} from './store.js';
+import {TEAMS} from './teams.js';
+import {PLACES as FRONTS} from './war.js';
+import {PLANS} from './campaign.js';
+import {STYLES,DECREES} from './reign.js';
+import {WEATHER} from './storm.js';
+import {KINDS} from './toss.js';
+import {WAGES,CUPS,STOPS} from './jobs.js';
+import {FUSE,MAX_CHARGES,MAX_ROCKETS,MAX_ROUNDS} from './weapons.js';
+import {SPEED as SHIP} from './flight.js';
+import {OFFENCES} from './infiltration.js';
+import {LOAD as SEATS,WAIT} from './relief.js';
+import {RELICS} from './museum.js';
+import {PICTURES} from './art.js';
+
+// The shelves of the guide, in order.
+export const SHELVES=[
+ {id:'start',name:'First steps',pic:'city',about:'What this is, and how to live through your first day.'},
+ {id:'story',name:'Story',pic:'b-library',about:'Every mission, with a hint for each.'},
+ {id:'people',name:'Characters',pic:'residents',about:'Who they are, and what they do when nobody is looking.'},
+ {id:'cover',name:'Staying undercover',pic:'outfits',about:'Suspicion, clothes, customs and hiding.'},
+ {id:'buildings',name:'Buildings',pic:'hall',about:'What is behind every door, and when it is open.'},
+ {id:'places',name:'Places',pic:'embassy',about:'The parts of the city that are the same in every world.'},
+ {id:'transport',name:'Transportation',pic:'v-taxi',about:'Cars, trains, bicycles, and things you should not ride.'},
+ {id:'gear',name:'Weapons and tools',pic:'gear',about:'What you can hold, throw, buy and blow up.'},
+ {id:'army',name:'Your army',pic:'squad',about:'The basement, the four squads, and getting them back.'},
+ {id:'war',name:'The invasion',pic:'invasion',about:'Their base, their shield, their city. Then yours.'},
+ {id:'city',name:'City life',pic:'pigeons',about:'Weather, money, repairs and birds.'},
+ {id:'secrets',name:'Secrets',pic:'fold',about:'Things you would rather find yourself.'}
+];
+const kmh=v=>Math.round(v*3.6)+' km/h',money=n=>'$'+n.toLocaleString('en-US');
+export const hours=([a,b])=>{if(b-a>=24)return'Day and night';const f=h=>{h%=24;return h===0?'midnight':h===12?'noon':(h%12)+(h<12?' am':' pm')};return f(a)[0].toUpperCase()+f(a).slice(1)+' to '+f(b)};
+const title=s=>s[0]+s.slice(1).toLowerCase().replace(/(^|[\s&.·-])([a-z])/g,(m,a,b)=>a+b.toUpperCase());
+const price=id=>money(GOODS.find(g=>g.id===id).price);
+
+const WEIGHT=Object.keys(KINDS).sort((a,b)=>KINDS[a].m-KINDS[b].m);
+const L=[],add=(shelf,id,name,lead,body,o={})=>L.push({shelf,id,name,lead,body:body.trim(),facts:[],covers:[],see:[],...o});
+
+// ---------- First steps ----------
+add('start','premise','You are the only human','The city looks like home. Everybody in it is an alien, living a human life as well as they can.',`
+The cafés, the traffic, the school run: all of it is a copy. The residents learned it from what people left behind, and they are proud of how well they do it. They have never met a human. They are fairly sure that humans have two arms.
+
+You wear a mask. As long as you behave the way they do, you are one of them. Run in the street, carry a gun or climb a building, and somebody will start counting your fingers.
+
+## Two ways to play
+- **Undercover** is the story: [[missions]], [[suspicion]], [[wardens]], and later a [[invasion|war]].
+- **Free roam** has no suspicion and no missions. You can fly with \`G\`, and nobody minds. Money, weapons and the city are the same.
+
+You can change between the two at any time in the pause menu, under Story and city.`,{see:['first-day','suspicion','missions']});
+add('start','first-day','Your first day','Ten minutes that will teach you most of what you need.',`
+1. Walk down the hill from [[embassy|your embassy]] and out of the gate. The city begins on the other side of the road.
+2. Talk to people with \`E\`. They think you are a neighbour.
+3. Stop a few steps from somebody and watch them. Your notebook (\`J\`) writes down what they do.
+4. Learn two [[customs]]. They will test you on them.
+5. Hold \`Q\` next to somebody busy to copy them. That calms everybody down.
+6. If it goes wrong, turn a corner, go through a door, or climb into a [[hiding|dumpster]].
+
+The first five missions are gentler: residents take longer to grow suspicious, fewer wardens come, and they are not armed yet. Start shooting and that is over.
+
+The marker on your screen shows where the mission is. The small map shows banks as $, weapons stores as W and the prison as P.`,{see:['controls','missions','suspicion']});
+add('start','controls','Controls','The keys that matter most. The full list is in the pause menu.',`
+- \`W A S D\` walk or drive, \`Shift\` run, \`Space\` jump or handbrake
+- \`E\` does whatever the hint in the middle of the screen says: talk, open, climb, ride, buy, pick up
+- \`1\` to \`6\` choose a [[weapons|weapon or tool]], click or \`F\` uses it
+- \`Q\` mimics a resident, \`T\` changes [[outfits|clothes]], \`J\` opens the notebook
+- \`Z\`, \`X\`, \`V\` tell your [[squads|soldiers]] to follow, hold or attack; \`B\` chooses a squad, \`M\` opens the [[command-view]]
+- \`K\` calls [[ship|your ship]], \`P\` takes out the camera, \`Esc\` pauses
+
+On a phone or tablet, the left circle walks, dragging looks around, and buttons appear for everything else.`,{see:['first-day','throwing']});
+add('start','death','Health, and waking up at home','You can be hurt. You cannot be gone.',`
+Gunfire, traffic and falls cost health. Five seconds without harm and it begins to come back. A first aid cabinet in a [[b-hospital|hospital]] fills it at once.
+
+If your health runs out, or a warden gets hold of you, you wake up at [[embassy|the embassy]]. In the story you lose the cash you were carrying and the uniform you were wearing. What is in your safe stays there, and so do your weapons.
+
+A fall of one storey is free. Eight are not.`,{see:['money','wardens','embassy']});
+
+// ---------- Story ----------
+add('story','missions','The missions','Fourteen missions with one question behind them: why would anybody build a city like this?'.replace('Fourteen',MISSIONS.length===14?'Fourteen':String(MISSIONS.length)),`
+They come one after another. The panel on the left says what to do now, and the marker shows where.
+
+${MISSIONS.map(m=>'- [[m-'+m.id+'|'+m.title+']]').join('\n')}
+
+After the last one, assignments go on for ever: search a building, record new behaviours, pass more tests.
+
+Searching means standing still while nobody looks. If somebody turns round, wait, or hold \`Q\`.`,{see:['first-day','customs','endings']});
+const HINTS={
+ words:'Anybody will do. Residents who sit or wait have the most time.',
+ watching:'Keep somebody in the middle of the view from four or five steps away. Three different activities are needed, so look into a shop window too.',
+ manners:'Customs are mentioned in passing. Keep talking to different people until two of them have.',
+ mimic:'Stand next to somebody who is busy, let go of the walking keys, and hold `Q` until the bar is full.',
+ shelf:'The library is open from eight. Go when it is quiet, and choose a moment when nobody faces you.',
+ payroll:'Offices are the one place where Bobs work. They have six legs, but only two eyes. An evening visit is easier: after eight the office is closed, and being there at all is suspicious.',
+ permit:'Take a number, then ask at the first and the third counter, then go upstairs to [[mayor|the mayor]]. City Hall is open from eight to six.',
+ speech:'Around noon is the great speech, but [[mayor|the mayor]] will speak whenever you turn up during the day. Hold `Q` when the others clap.',
+ smalltalk:'People you talk to sometimes ask a question back. The answers are in your notebook, under [[customs]].',
+ bedside:'The files are behind the ward. A [[outfits|medic\'s coat]] makes searching a hospital perfectly normal.',
+ poster:'The police station never closes. Wardens inside only see what is in front of them.',
+ truck:'Break something with a [[charges|charge]], leave, and wait nearby. When the crew is busy, open the back of their truck and climb in.',
+ room:'The museum is open from nine to seven. The room is at the back.',
+ form:'The archivists leave at six. The guard walks a round: wait until they turn away. A [[outfits|civil servant\'s suit]] excuses you from all of it.',
+ signal:'There is no wrong answer. There are two [[endings]].'
+};
+for(const m of MISSIONS)add('story','m-'+m.id,m.title,m.brief,`
+## How to do it
+${HINTS[m.id]||'Follow the marker.'}${m.steps?'\n\n'+m.steps.map((s,i)=>(i+1)+'. '+s.goal).join('\n'):''}`,{covers:['mission:'+m.id],hidden:'missions',facts:[['Mission',(MISSIONS.indexOf(m)+1)+' of '+MISSIONS.length],['Kind',{talk:'Talk',observe:'Watch',learn:'Learn customs',mimic:'Mimic',check:'Pass tests',intel:'Search',choice:'Decide',applaud:'Applaud',errand:'City Hall',ride:'Stow away'}[m.kind]||m.kind],...(m.use?[['Where',USES[m.use].label]]:[]),...(m.n&&m.kind!=='ride'?[['How many',m.n+(m.kind==='mimic'?' seconds':'')]]:[])],see:['missions',...(m.use&&USES[m.use].open?['b-'+m.use]:[])]});
+
+// ---------- Characters ----------
+add('people','residents','Residents','They work, shop, queue, walk the dog and go to bed. All of it is practice.',`
+Every resident has a home, a job or an errand, and a favourite thing to do. They go to work in the morning, sit in cafés they do not drink in, and wait for buses with great dedication. When it rains they hurry inside, and are sorry for your loss.
+
+They come with three shapes of head, all sorts of growths, and sometimes a tail. On a day off they choose their own clothes, which is why nobody matches.
+
+## What they notice
+They only see what is in front of them and not behind a wall. In rain and fog they see less far. Whatever they saw, they pass on: see [[gossip]].
+
+## What scares them
+Shots, explosions, a fight, or a car on the pavement. They run, and they remember what you wore.
+
+A few of them still wear the face they were first given. You will find those around [[plaza|Sunbreak Plaza]].`,{pic:'residents',see:['bob','wardens','gossip','customs']});
+add('people','wardens','Wardens','The police, more or less. They are looking for something human, and they are terribly polite about it.',`
+You find wardens on patrol, in police cars, at banks, at the prison and wherever something important is. They stand taller than residents, with antennae, a helmet and a radio.
+
+## When you are exposed
+The nearest wardens come running and a car follows. Every few seconds more arrive, up to fourteen. They shoot, they ram your car, and they look into hiding places near the spot where they last saw you. Stay out of everybody's sight for eight seconds and they lose you.
+
+## When something happens
+They hear shots, explosions, fights and breaking glass, and go to look. A warden who finds a colleague on the ground calls for help. If there is a battle in the street, everybody in earshot joins in.
+
+## When they fall
+A warden needs two shots to the body, or one to the head. Nobody appears out of thin air to replace them: after a while a [[carrier|troop carrier]] drives up and drops off new ones. Until then the post is empty. That is worth knowing.
+
+Wardens do not enter the embassy's grounds, and they do not follow you into the [[subway]].`,{pic:'warden',facts:[['Needs','Two shots, or one to the head'],['Most in a chase','14'],['Lose them in','8 seconds unseen']],see:['suspicion','carrier','hiding','police-car']});
+add('people','bob','Bob','A businessman with six legs, two long arms and two short ones. There is one in nearly every office.',`
+Bobs do the paperwork of the city. They read, sign, stamp and walk up walls of filing cabinets, and nobody has ever asked them what the company makes.
+
+They are residents like any other, so they can see you. They also walk around whatever stands in their way instead of stopping, which is unsettling the first time.
+
+There is a very, very large one. See [[management]].`,{pic:'bob',see:['b-office','management','residents']});
+add('people','mayor','The mayor','Elected by everybody, unopposed, every year. Signs everything. Even the napkins.',`
+The mayor works in [[hall|City Hall]] during office hours: at the desk, at the window, in front of the mirror. You can walk up and talk.
+
+## The noon speech
+Every day around noon a crowd gathers in front of City Hall. The mayor speaks, and everybody claps at the right moments. So should you: hold \`Q\`. Standing in the crowd with your hands down is an offence.
+
+A shot or an explosion ends the speech at once.
+
+After a war the speech is different. It depends on who won.`,{pic:'mayor',facts:[['Found at','City Hall, 8 to 6'],['Speech','Around noon, every day']],covers:['offence:silent'],see:['hall','m-speech','governing']});
+add('people','housekeepers','The Housekeepers','Whatever you break is whole again an hour later. These are the people who do that.',`
+Leave a damaged block alone for about twenty seconds and a truck sets out. The crew climbs down, one of them points, two of them carry, and the third hammers, because humans did. Pieces fly back into place until the building is as it was.
+
+- They never repair around you. Stay in a building and it stays broken.
+- Fewer workers mean slower work.
+- Big repairs get wardens as guards.
+- They do not come to [[embassy|your hill]]. What you break there, you repair yourself.
+
+Their truck is a good place to [[truck|hide]].`,{pic:'crew',see:['truck','destruction','m-truck']});
+add('people','vorn','General Vorn','Commander of the alien army. Has never lost a battle, or been in one.',`
+General Vorn is in the command building of [[base|Camp Cordial]], beside a desk covered in medals. In an officer's uniform you can salute and be told how the war is going. It is going splendidly.
+
+In the [[invasion]] the general defends the last place in person, and takes a good deal of convincing. Then they surrender, and ask for a receipt.`,{pic:'vorn',see:['base','invasion','prison']});
+add('people','team','Your team','Four leaders, and the faceless troopers who follow them.',`
+${TEAMS.map(t=>'- [['+t.id+'|'+t.leader+']], '+t.what.toLowerCase()+': '+t.about).join('\n')}
+
+Troopers wear sealed helmets with a band in the colour of their squad. A lost trooper is replaced. A leader is never killed, only taken to [[prison|prison]], from where you can fetch them.`,{see:['squads','basement']});
+const WHO={okafor:['Calm, dry, and the first to come through the beam. Okafor has done worse things than this before breakfast.','Pull the odd book in the office of the embassy. Okafor arrives with the first beam.'],
+ kowalski:['Enormous, gentle, and fond of the six-legged dogs. Hums.','Tiny\'s beam went wrong and ended in a cell of [[prison|the Guest House]]. Open it.'],
+ vex:['Far too happy about explosions. Everybody in the station took Vex for a statue.','Go down to the platform of Subway Square, just south of City Hall, and talk to the statue that breathes.'],
+ marlowe:['Takes notes about the aliens in the middle of a battle.','Marlowe queues at the permit office in [[hall|City Hall]], and has since Tuesday, which does not exist.']};
+for(const t of TEAMS)add('people',t.id,t.leader,WHO[t.id][0],`
+${t.about}
+
+## Where to find ${t.short}
+${WHO[t.id][1]}`,{pic:t.id==='okafor'?'okafor':'trooper',covers:['team:'+t.id],hidden:'team',facts:[['Rank',t.rank],['Squad',t.what],['Soldiers',String(t.size)],['Health',t.hp[0]+', troopers '+t.hp[1]],...(t.rocket?[['Carries','Rockets']]:[]),...(t.doctor?[['Helps up','Twice as fast']]:[])],see:['squads','wounded','team']});
+
+// ---------- Undercover ----------
+add('cover','suspicion','Suspicion','The bar at the top left: how close they are to counting your fingers.',`
+It rises while somebody watches you do something odd, and sinks by itself when nobody does. At the top you are **exposed**, and [[wardens]] come.
+
+## What makes it rise
+Some things count for as long as somebody watches:
+${Object.values(OFFENCES).filter(o=>o.rate>=3).sort((a,b)=>b.rate-a.rate).slice(0,9).map(o=>'- '+o.label).join('\n')}
+
+Others count once, when they happen:
+${Object.values(OFFENCES).filter(o=>o.hit).sort((a,b)=>b.hit-a.hit).map(o=>'- '+o.label).join('\n')}
+
+## What makes it sink
+- Being out of sight
+- Holding \`Q\` near somebody busy
+- An answer that fits their [[customs]]
+- A shift at one of the [[jobs]], done as badly as everybody else does it
+
+More witnesses make everything count more. Bad weather makes them see less far.`,{covers:Object.keys(OFFENCES).map(k=>'offence:'+k),see:['wardens','outfits','customs','hiding']});
+add('cover','customs','Customs','Eight things every resident knows, and no human does.',`
+Residents let them slip in conversation, and your notebook keeps them. Later they ask, to see whether you are who you say. Answers are chosen with \`1\` to \`3\`.
+
+The eight of them:
+${CUSTOMS.map(c=>'- '+c.note).join('\n')}
+
+A right answer calms everybody nearby. A wrong one is remembered.`,{covers:CUSTOMS.map(c=>'custom:'+c.id),spoiler:true,see:['suspicion','m-manners','m-smalltalk']});
+add('cover','mimic','Mimicking','When in doubt, do what they do.',`
+Stand near somebody who is busy, let go of the walking keys and hold \`Q\`. You copy whatever they are doing, and suspicion sinks quickly.
+
+It works during applause, in queues and in parks. It does not work with a gun in your hand.`,{see:['suspicion','mayor']});
+add('cover','outfits','Clothes and uniforms','The right coat opens more doors than a charge.',`
+A uniform excuses things that would otherwise be suspicious. Take one off somebody who lies on the ground, or buy one in a [[b-clothes|clothing store]]. \`T\` changes clothes: do it where nobody looks.
+
+${Object.values(OUTFITS).map(o=>'- **'+o.name+'**: '+({'Hi-vis vest':'tools in your hand, buildings after closing, climbing',"Medic's coat":'searching a hospital or clinic, at any hour',"Civil servant's suit":'the records of City Hall, files in offices and banks',"Warden's uniform":'the prison and the army base, but not its command building',"Officer's uniform":'all of the army base','Tourist shirt and sandals':'people stare a third less'}[o.name]||'')).join('\n')}
+
+## Colleagues
+Whoever really has that job may come up and ask you something only a colleague would know. A wrong answer, and nobody believes the uniform for a while.
+
+## Papers and envelopes
+Forged papers answer one question for you. A thick envelope is for the next warden who catches you, who then has seen nothing.
+
+A gun in your hands is never excused. If you are caught, the wardens keep the uniform, unless the embassy has a tailor.`,{pic:'outfits',covers:Object.keys(OUTFITS).map(k=>'outfit:'+k).concat('good:tourist','good:suit','good:papers','good:envelope'),facts:[['Suit',price('suit')],['Tourist shirt',price('tourist')],['Forged papers',price('papers')],['Thick envelope',price('envelope')]],see:['gossip','b-clothes','base','prison']});
+add('cover','gossip','Gossip','What one of them saw, the next one knows.',`
+A witness remembers what you did and what you wore, and tells whoever they meet. After a while people you have never seen recognise you.
+
+They recognise the clothes, not the face. Change them where nobody looks and you are somebody else. Five minutes later the city has forgotten anyway.`,{see:['outfits','suspicion']});
+add('cover','hiding','Hiding places','Dumpsters, wardrobes, lockers. They smell of nothing at all, because the residents wash their rubbish.',`
+Press \`E\` at one of them to climb in, and again to get out. Nobody sees you there.
+
+If they saw you climb in, it does not help. In a chase the wardens open the hiding places nearest to where they last saw you, one after another. Pick one round the corner, not the first one.
+
+The back of a [[truck]] and the bed of a pickup work too: lie down with \`C\`.`,{see:['wardens','truck','roofs']});
+add('cover','roofs','Fire escapes and roofs','The quickest way out of a street is up.',`
+Many flat-roofed buildings have a ladder at the back. Press \`E\`, climb with \`W\`, and run across the roofs. Climbing is an offence if somebody sees it, except in a hi-vis vest.
+
+Wardens never jump. To follow you to the next roof they have to take the lift down and up again.
+
+Jumping down one storey is free. More than that hurts, and an explosion can take a piece out of the ladder.`,{covers:['offence:climb'],see:['hiding','death']});
+add('cover','jobs','Undercover jobs','Honest work. The trick is to be as bad at it as everybody else.',`
+## A shift in the café
+Go behind the counter of a [[b-cafe|café]] and press \`E\`. Hold to pour, let go near the line. ${CUPS} cups make a shift.
+
+## The number 14 bus
+Get on at a bus stop and drive the route: ${STOPS} stops, doors with \`F\`. Being a little late is the custom.
+
+Work done well enough calms people. Work done **perfectly** pays more and makes them wonder what you are.`,{pic:'bus',facts:[['A good cup',money(WAGES.cafe.good[0])],['A perfect cup',money(WAGES.cafe.perfect[0])],['A good stop',money(WAGES.bus.good[0])],['A perfect stop',money(WAGES.bus.perfect[0])]],covers:['job:cafe','job:bus'],see:['money','suspicion','v-bus']});
+
+// ---------- Buildings ----------
+const HOUSE={
+ cafe:['People meet here to hold hot bean water.','Baristas draw leaves in the foam and have never seen one do that. Tables on the pavement, cups on every table, and a counter where you can [[jobs|work a shift]].'],
+ bakery:['It smells almost right.','Ovens, shelves of bread and a queue from six in the morning. Bread is mostly used for looking at, and for feeding pigeons.'],
+ restaurant:['They order, they wait, they thank the plate.','A dining room in front and a kitchen behind. The chefs taste nothing and season everything.'],
+ aquarium:['A tunnel under the sea, columns of jellyfish, and total silence.','Residents love it here. There are no bars or night clubs in this city: they tried one, and found it loud. Walk through the ocean tunnel, or put a hand in the touch pool.'],
+ bookshop:['Books, sorted by colour.','Tall shelves, a reading corner and a very comfortable chair. History ends rather suddenly.'],
+ records:['Music, for looking at.','Crates of records and headphones. Nobody has told them that the sound comes out of the other side.'],
+ grocery:['Everything a human kitchen needs, and nobody knows what for.','Shelves of cans and boxes, fruit in heaps, cold drinks. Most of it can be [[throwing|picked up]].'],
+ clothes:['The place for a new you.','Buy a suit, a tourist shirt, [[outfits|forged papers]] or a thick envelope at the counter. The last two are not on display.'],
+ weapons:['Humans kept these beside the bed, so somebody has to sell them.','Machine gun, bazooka, rounds, rockets and charges. Cash only, open all night, and marked W on the map. See [[weapons]].'],
+ flowers:['The most honest shop in the city: they really like flowers.','Buckets of flowers inside and out. The birds approve.'],
+ barber:['Hair is optional. The chair is not.','Residents without hair come for the conversation.'],
+ laundromat:['They wash clean clothes, and watch.','Rows of machines, open until midnight, and one of the quieter places to wait out a chase.'],
+ arcade:['Flashing cabinets and serious faces.','They play to lose, because they read that humans mostly did.'],
+ clinic:['For small things: plasters, advice, a warm hand.','A counter, a waiting room and a treatment room. A [[outfits|medic\'s coat]] works here.'],
+ hospital:['There is nobody ill in it. They are practising.','An operating theatre, a body scanner, wards on every floor and X-rays of people with feelers. **First aid cabinets** on the walls heal you completely: press `E`.'],
+ gym:['Weights are lifted here, and put back.','Treadmills, benches and mats, from five in the morning. Nobody has become stronger.'],
+ office:['Every salary slip says: PRACTICE.','Lobbies with living walls, meeting rooms, phone booths and a desk for everybody. There is something on every screen, and usually [[bob|a Bob]] behind one.'],
+ bank:['A vault, two guards, a few cameras, and more money than anybody here has a use for.','## Robbing it\nThe vault is in the back room. Crack the lock with `E` (nine seconds, and stay close), or set a [[charges|charge]]. Damage to the vault rings the alarm, and then everybody comes.\n\nCameras count as witnesses: shoot them out. The guards only see what is in front of them. Each rack holds between $2,000 and $6,000. Bring it home: see [[money]].'],
+ hotel:['They come here to sleep in a bed that is not theirs.','A lobby with a fountain and a chandelier, clocks for several cities, and rooms with a bathtub and somebody\'s suitcase.'],
+ apartments:['Lifts, doormats, and somebody humming.','Kitchens, sofas, coats by the door. People really live here: come back in the evening. In a lift, one hums.'],
+ house:['A garden, a fireplace, a laid table.','They got nearly everything right. The family pictures show the family looking at the family pictures.'],
+ school:['Lesson one: how to hold a pencil. Lesson two: why.','Classrooms with planets, a volcano, and a model of a human with its organs in alphabetical order.'],
+ library:['Where they learned it all.','Shelves over several floors, reading desks, a very quiet librarian. One shelf ends in the middle of a sentence.'],
+ museum:['Human civilisation, explained with great confidence.',`${PICTURES.length} oil paintings, a dinosaur, a whole human living room, and ${RELICS.length} everyday objects with labels that are wrong about all of them. Press \`E\` to read one. One room is closed to the public.`],
+ theatre:['The curtain goes up at two.','Rows of seats and a stage. They applaud the curtain.'],
+ police:['The people looking for you.','Cells, a dispatch desk, a case board with a drawing of a human. It has three arms and a tail.'],
+ fire:['There has never been a fire. They are ready.','A red engine behind the shutters, a pole, and rows of boots. The shutters can be raised with `E`.'],
+ factory:['It makes things that go to the warehouse.','Machines and conveyor belts, loud from six to ten.'],
+ warehouse:['It stores things for the factory.','Racks, crates and a forklift. Dark corners and lockers: a good place to disappear.'],
+ garage:['They repair cars that work.','A car on a lift, a tool wall and another set of shutters.']
+};
+for(const k in HOUSE)add('buildings','b-'+k,USES[k].label,HOUSE[k][0],HOUSE[k][1],{pic:'b-'+k,covers:['use:'+k],facts:[['Open',hours(USES[k].open)],...(['house'].includes(k)?[]:[['Names',USES[k].names.slice(0,3).map(title).join(', ')]])],see:[...({cafe:['jobs'],clothes:['outfits'],weapons:['weapons'],hospital:['death'],bank:['money','charges'],office:['bob','m-payroll'],library:['m-shelf'],museum:['m-room'],police:['wardens','m-poster']}[k]||[]),'opening']});
+add('buildings','opening','Doors, lifts and opening hours','Every building can be entered. Not every hour is a good one.',`
+Doors open with \`E\`; the doors of shops slide open by themselves. Glass can be broken, and a big enough hole in a window can be jumped through.
+
+After closing the lights go down and the staff goes home. Being inside then is suspicious, unless your [[outfits|clothes]] explain it.
+
+A lift goes one floor up each time you press \`E\`, and from the roof back to the street.`,{covers:['offence:closed'],see:['roofs','b-apartments']});
+
+// ---------- Places ----------
+add('places','districts','The city and its districts','It has no edge. Walk on, and there is more of it.',`
+The city is built from a number, the city number in the pause menu. The same number always gives the same city. Six kinds of district take turns: brick lofts, glass towers, garden suburbs, industry, market streets and old stone.
+
+Parks, plazas and playgrounds lie between them. River valleys cross the city from west to east.
+
+Some places are the same in every city: [[embassy]], [[plaza]], [[hall]], [[prison]] and [[base]].`,{pic:'city',see:['valley','subway','skyline']});
+add('places','embassy','The embassy','Your headquarters, on a hill south of the city. Officially it represents a country nobody has looked up.',`
+You start here, and you wake up here when things go wrong. Wardens do not come in: this is foreign soil.
+
+- **The office** has a safe for your [[money]], a mirror for clothes, and one odd book.
+- **The weapons room** has a crate that refills your [[charges]] for free.
+- **The forecourt** has cars. Take one; there will be another.
+- **The pad** behind the house is for [[ship|your ship]].
+
+## Improvements
+Bought at the safe:
+${GOODS.filter(g=>g.shop==='embassy').map(g=>'- **'+g.name+'**, '+money(g.price)+'. '+g.text).join('\n')}`,{pic:'embassy',covers:['use:embassy',...GOODS.filter(g=>g.shop==='embassy').map(g=>'good:'+g.id)],see:['basement','money','ship']});
+add('places','basement','The basement','There is one odd book in the office. It is about sunflowers.',`
+Pull it, and part of the floor goes down into the hill, with you on it.
+
+Below is a chamber with a console and columns of light. The beam brings your [[team|soldiers]] from Earth, one squad for every leader you have found. The war table shows who is missing, what you have done in their [[base]], and has the button that [[invasion|starts the war]].`,{pic:'basement',see:['squads','invasion','embassy']});
+add('places','plaza','Sunbreak Plaza','The middle of the city, with a statue of a human. It has three arms.',`
+Benches, pigeons, a fountain and the entrance to [[subway|the subway]] nearby. The residents who still wear their first faces live around here.
+
+[[hall|City Hall]] is on the other side of the street. In the [[invasion]] this is one of the five places to take.`,{pic:'plaza',covers:['front:plaza'],see:['hall','subway','invasion']});
+add('places','hall','City Hall','Take a number. You are number 4,000,000,017.',`
+A tower with a clock that is right, a public hall, a permit office, a council chamber and the office of [[mayor|the mayor]] up the stairs.
+
+- The council sits twice a day. It agrees.
+- The records room behind the permit office is private, and guarded.
+- At noon there is a speech in front of the building.
+
+After a victory the mayor's desk is yours: see [[governing]].`,{pic:'hall',covers:['use:cityhall','front:hall','offence:records'],facts:[['Open',hours(USES.cityhall.open)],['Where','Across from the plaza']],see:['mayor','m-permit','m-form']});
+add('places','prison','The Guest House','The prison. The guests are asked every morning how they slept.',`
+Five blocks west of the plaza, marked P on the map: an outer wall, a yard, a reception, a guard room and rows of cells. Captured [[wounded|soldiers]] end up here.
+
+## Getting them out
+- **By force**: blow the wall, open the cells with \`E\`, and run.
+- **By paper**: in a warden's uniform, stamp a transfer order at the reception. For a while everybody believes that the prisoners walking behind you belong there.
+- **By order**: send a squad from the war table. It can go wrong.`,{pic:'prison',covers:['use:prison','front:prison','offence:cells'],see:['wounded','wagon','kowalski']});
+add('places','base','Camp Cordial','Their army base. They learned about armies from films, and wash the tanks daily.',`
+Three blocks across the river, north of the plaza: barracks, command and motor pool. A [[outfits|warden's uniform]] gets you through the gate. The command building wants an officer's, which hangs in the barracks.
+
+## What to do there
+Everything you steal or spoil makes the [[invasion]] easier. In any order, all in one visit or over many:
+${Object.values(PLANS).map(p=>'- **'+p.title+(p.n>1?' ('+p.n+')':'')+'**: '+p.war[0].toLowerCase()+p.war.slice(1)).join('\n')}
+
+The shield core needs a key. It is on a desk.`,{pic:'base',covers:['use:camp','front:motor','front:command','offence:base','offence:command','offence:sabotage',...Object.keys(PLANS).map(k=>'plan:'+k)],see:['vorn','shield','outfits','v-tank']});
+add('places','valley','River valleys','Below the streets: a river, a winding road, a tunnel, and boats.',`
+Every few blocks a valley cuts across the city. Some streets cross it on bridges, the others end at a railing. A road winds along the bottom and dives through a tunnel, and it is the best road in the city for driving too fast.
+
+At dawn, mist lies in it.`,{pic:'valley',see:['driving','boats','weather']});
+add('places','subway','The subway','A train every little while, and no wardens at all.',`
+Look for a square with stairs going down. Trains run under the streets in both directions and stop at every station.
+
+Walk in while the doors are open and stand where you like: the train carries you along. **Your soldiers come with you.** They get on through the same doors, stand around you during the ride, and get off when you do. The doors wait a moment for those who are late.
+
+Wardens do not go down, so the stairs are a way out of a chase. Do not stand on the tracks.`,{pic:'subway',covers:['vehicle:train'],see:['plaza','squads','wardens']});
+add('places','skyline','Beyond','Towers on the horizon, and what is above the clouds.',`
+What you see in the distance is really there. The city goes on in every direction, and the lights in the far windows are lit by the same clock.
+
+Above the clouds something hangs that the residents do not mention. You need [[ship|a ship]] to get there.`,{see:['ship','mothership','districts']});
+
+// ---------- Transport ----------
+add('transport','driving','Driving','Walk up to a parked car and press `E`. Nobody locks anything.',`
+\`W\` and \`S\` drive and brake, \`A\` and \`D\` steer, \`Space\` is the handbrake: the back slides out, and you go round the corner sideways. In the rain everything grips less.
+
+- Cars take damage: windows break, tires burst and pull you to one side.
+- Hitting people is a serious offence. Slowly, they step aside.
+- Under fire, drivers leave their cars and run. Then there is a car for you.
+- A car stops bullets better than you do.
+
+## Which car?
+A hatchback turns best, a [[police-car|police car]] is fastest, a [[v-truck|truck]] stops for nothing.`,{pic:'v-sedan',see:['valley','police-car','v-taxi','bikes']});
+const CAR={sedan:['Car','What most people drive to a job they invented.','Good at everything, best at nothing.'],hatch:['Hatchback','Small, light, and round the corner before anybody notices.','The best grip of all the ordinary cars.'],suv:['SUV','For a family of four, or a Bob.','Heavier than a car, and slower to change its mind.'],pickup:['Pickup','You can drive it, or ride in the back of somebody else\'s.','Climb onto the bed with `E` while it waits at a light, and lie down with `C`. Sitting up there is only mildly suspicious.'],van:['Van','Delivers things from the warehouse to the factory.','Slow, tall, and it leans.'],taxi:['Taxi','It is always free, because nobody knows where to go.','Drives like the car it is.'],
+ fire:['Fire engine','Red, long, and never needed.','You see them behind the shutters of a [[b-fire|fire station]].']};
+for(const k in CAR)add('transport','v-'+k,CAR[k][0],CAR[k][1],CAR[k][2],{pic:'v-'+k,covers:['vehicle:'+k],facts:[['Top speed',kmh(HANDLING[k].top)],['Seats',VEHICLES[k].H>2.2?'Up front':'Four'],['Length',VEHICLES[k].L.toFixed(1)+' m']],see:['driving']});
+add('transport','v-bus','Bus','The number 14. It is late.',`
+Residents wait for it with great dedication. You can drive it yourself: get in at a bus stop and start a [[jobs|shift]].`,{pic:'bus',covers:['vehicle:bus'],facts:[['Top speed',kmh(HANDLING.bus.top)],['Length',VEHICLES.bus.L.toFixed(1)+' m']],see:['jobs','subway']});
+add('transport','truck','Hiding in a truck','Trucks have doors at the back, and drivers who do not look round.',`
+When a truck stops at a light, open the back with \`E\` and climb in. Inside, nobody can see you, and it takes you away from wherever you were.
+
+If somebody saw you break in, the truck will be stopped and searched. The first warden opens the door.
+
+The truck of [[housekeepers|the Housekeepers]] is the most interesting one.`,{pic:'v-truck',covers:['vehicle:truck','offence:breakin','offence:ride'],see:['m-truck','hiding','v-truck']});
+add('transport','v-truck','Truck','Slow to start, slower to stop.',`Other cars get out of the way, one way or the other. The hold is empty: see [[truck]].`,{pic:'v-truck',facts:[['Top speed',kmh(HANDLING.truck.top)],['Length',VEHICLES.truck.L.toFixed(1)+' m']],see:['truck','driving']});
+add('transport','police-car','Police cars','Two wardens, a siren, and the best engine in town.',`
+They patrol, they answer alarms, and in a chase they try to ram you. If you stop, the crew gets out; if you drive off, they run back to the car.
+
+They follow the roads. Sharp turns, alleys and the [[valley|valley road]] shake them off. While the crew stands around, the car is open.`,{pic:'v-police',covers:['vehicle:police'],facts:[['Top speed',kmh(HANDLING.police.top)],['Crew','Two wardens']],see:['wardens','driving']});
+add('transport','carrier','Troop carriers','A dark green truck full of fresh wardens, for an empty post.',`
+When wardens at a bank, a gate or on patrol have been taken out, their post stays empty. About a minute later a carrier leaves with replacements. It drives through the traffic like everybody else, stops at the kerb, and they climb down and walk to their places.
+
+- Shoot at it or burst a tire, and they climb out right there, looking for you.
+- Blow it up, and nobody arrives. The next one takes longer.
+- In the [[invasion]] the same trucks bring reinforcements to a battle.`,{pic:'carrier',facts:[['Sets out after',WAIT+' quiet seconds'],['Seats',String(SEATS)]],see:['wardens','invasion','destruction']});
+add('transport','wagon','The armoured wagon','For guests of the Guest House.',`
+When wardens arrest one of your [[wounded|soldiers]], this truck comes to fetch them and drives to [[prison|the prison]]. It really drives there, so it can be stopped on the way: block it, or shoot the tires. \`E\` at the back frees everybody inside.`,{pic:'v-truck',see:['wounded','prison']});
+add('transport','v-tank','Tank','Theirs. Washed daily.',`
+Three stand in the motor pool of [[base|Camp Cordial]]. Put sugar in the tank before the war and they stay there. You can also simply drive off with one: click fires the gun.
+
+In the [[invasion]] they guard the plaza, command and City Hall. It takes several rockets to stop one, and General Vorn is very attached to them.`,{pic:'v-tank',covers:['vehicle:tank'],facts:[['Top speed',kmh(HANDLING.tank.top)]],see:['base','bazooka','invasion']});
+add('transport','bikes','Bicycles','Quiet, quick, and nobody asks where you are going.',`
+Take one from a rack with \`E\`. Doing it while somebody looks is an offence, though a small one. \`F\` rings the bell.
+
+Residents ride round their block, always the same way, and wave at nobody.`,{pic:'bikes',covers:['offence:bike'],see:['driving','valley']});
+add('transport','boats','Boats','They go up and down the river. Nobody has seen one arrive.',`You find them in every [[valley|river valley]]. They leave a wake, and are for looking at.`,{see:['valley']});
+add('transport','ship','Your ship','It stands on the pad behind the embassy. The residents think it is a sculpture.',`
+Press \`E\` below it to beam up. Once you have flown it, \`K\` calls it wherever there is open sky.
+
+- \`W A S D\` fly, \`Space\` and \`C\` up and down, \`Shift\` boosts
+- Click fires the cannon, \`R\` a missile
+- \`Q\` is the tractor beam: it lifts people and cars. Go high up to drop them
+
+Fighters come if you make trouble. Fly up through the clouds and you will see where from: [[mothership]].`,{pic:'ship',covers:['vehicle:ship'],facts:[['Speed',kmh(SHIP.ahead)],['Boost',kmh(SHIP.boost)]],see:['mothership','embassy']});
+
+// ---------- Gear ----------
+add('gear','weapons','Weapons and tools','Six slots, two of them empty until you can afford it.',`
+- \`1\` **Fists** knock out whoever is close
+- \`2\` **Pistol**, with ammunition that never runs out
+- \`3\` [[charges|Explosive charges]]
+- \`4\` **Repair**, which puts back what you broke
+- \`5\` **Machine gun**, from a [[b-weapons|weapons store]]
+- \`6\` [[bazooka|Bazooka]], from the same place
+
+Bullets hurt people and break glass. Only explosions damage buildings. Carrying any of this in the open is an offence, so put it away with \`1\`.
+
+You can also use whatever is lying around: see [[throwing]].`,{pic:'gear',covers:['good:mg','good:rounds','offence:tool','offence:shot'],facts:[['Machine gun',price('mg')],['100 rounds',price('rounds')],['Most rounds',String(MAX_ROUNDS)]],see:['throwing','charges','b-weapons']});
+add('gear','throwing','Picking things up and throwing them','Cups, bottles, plants, books, monitors, chairs, bins. If it is small, it flies.',`
+Look at something small and press \`E\` to take it. Hold the mouse button (or \`F\`) to aim: dots show where it will land. The longer you hold, the further it goes. \`E\` puts it down again.
+
+## What it does
+- **Glass and pottery shatter.** Bottles, cups, plates, vases, lamps and monitors break where they hit.
+- **It hurts.** A bottle to the head knocks a resident out. Wardens wear helmets, so use something heavier.
+- **It breaks windows**, and flies on through them.
+- **It makes noise.** [[wardens|Wardens]] nearby go to see what that was. Throw a bottle round the corner, then walk past the empty post.
+
+Heavy things do not fly far, but they arrive. Throwing things while people watch makes them wonder.
+
+## What you can take
+${Object.keys(KINDS).map(k=>k.toLowerCase()).join(', ').replace(/^./,c=>c.toUpperCase())}.
+
+Bottles and cans stand beside litter bins and benches, neatly, because the residents have seen that humans do that.`,{pic:'throwing',covers:['offence:throw',...Object.keys(KINDS).map(k=>'thing:'+k)],facts:[['Lightest',WEIGHT[0]],['Heaviest',WEIGHT.at(-1)]],see:['wardens','suspicion','b-grocery']});
+add('gear','charges','Explosive charges','Put one down, walk away, and do not look back. Or do.',`
+A charge sticks to whatever is in front of you and goes off after ${FUSE} seconds. It takes out everything within four metres, and three well-placed ones bring down any building.
+
+You carry up to ${MAX_CHARGES}. The crate in the weapons room of [[embassy|the embassy]] refills them for free; a store sells them too.`,{pic:'explosion',covers:['good:charge','offence:destroy'],facts:[['Fuse',FUSE+' seconds'],['You carry',String(MAX_CHARGES)],['In a store',price('charge')]],see:['destruction','b-bank']});
+add('gear','bazooka','Bazooka','One rocket at a time. Blows a hole in anything.',`
+The rocket goes exactly where you look. It stops a [[v-tank|tank]], opens a wall and empties a street, and the whole street knows where it came from.`,{covers:['good:bazooka','good:rockets'],facts:[['Price',price('bazooka')],['A rocket',price('rockets')],['You carry',MAX_ROCKETS+' rockets']],see:['weapons','v-tank']});
+add('gear','destruction','Breaking buildings','Every wall, floor, pillar and window in the city is a real piece.',`
+Take away enough of what holds a building up and it comes down, floor by floor. Rubble tumbles, cars are thrown, and dust hangs in the street.
+
+It does not last. [[housekeepers|The Housekeepers]] put everything back. You can do it yourself with the repair tool, or all at once with Restore world.
+
+People talk about it. In their version, it fell down by itself.`,{pic:'explosion',see:['charges','housekeepers']});
+add('gear','camera','Camera','`P` takes it out. Click takes the picture, the wheel zooms.',`
+Pictures are kept in your notebook, with a note about who is in them and what they are doing. Anything you photograph counts as recorded for missions like [[m-watching|People watching]].
+
+A camera is not suspicious. They all have one, and photograph the same bridge.`,{see:['m-watching','controls']});
+
+// ---------- Army ----------
+add('army','squads','Leading soldiers','They do what you say, and they say what they think of it.',`
+- \`Z\` follow me
+- \`X\` hold here
+- \`V\` attack what is in the middle of the view
+- \`B\` chooses which squad listens; choose again for all of them
+
+They follow you through doors, up lifts, over bridges and [[subway|onto trains]]. Whoever is left behind catches up. They step out of your line of fire and do not shoot through each other, or through you.
+
+Undercover, walking with soldiers in the open tells everybody what you are.`,{pic:'squad',covers:['offence:army'],see:['team','command-view','wounded']});
+add('army','command-view','Command view','`M` lifts you above the city, while time crawls.',`
+Click a squad to choose it, a place to send it there, an enemy to attack. \`W A S D\` moves the view and the wheel zooms.
+
+Squads can be sent to places far away during the [[invasion]]. What happens there is worked out without you, and they are honest about it on the radio.`,{see:['squads','invasion']});
+add('army','wounded','Wounded and captured','A soldier who goes down is not dead yet.',`
+Stand next to them and press \`E\` to help them up. You have about forty seconds. Doc Marlowe's squad does it twice as fast.
+
+If a [[wardens|warden]] gets there first, the soldier is arrested, led away, and driven to [[prison|the prison]] in the [[wagon]]. All three are moments when you can do something about it.
+
+If time runs out a trooper dies and is replaced. A leader gets up again. Explosions kill at once.`,{see:['prison','wagon','marlowe']});
+
+// ---------- War ----------
+add('war','invasion','The invasion','You decide when. Ready or not.',`
+Give the signal at the war table in [[basement|the basement]]. The mask comes off, and the city knows.
+
+## Five places
+${FRONTS.map(p=>'- **'+p.name+'**: '+p.bonus[0].toLowerCase()+p.bonus.slice(1)).join('\n')}
+
+Beat the defenders and hold the place. Send squads to one while you fight for another. They will come back for what you took, so leave two troopers on guard.
+
+## Winning
+The last place is defended by [[vorn|General Vorn]] in person, and squads cannot take it without you.
+
+## Losing
+Fallen troopers are replaced from a reserve, and the reserve ends. If nobody is left standing, it is lost, but not for good: you keep your money, your weapons and most of what you stole. A retreat in time keeps everybody who can walk.`,{pic:'invasion',covers:FRONTS.map(p=>'front:'+p.id),see:['base','shield','governing','command-view']});
+add('war','shield','The shield','The faint shimmer over the city. Residents say it keeps the weather in.',`
+A tower in [[base|Camp Cordial]] holds it up. While it stands, the beam can only keep a few of your soldiers in the city, and you have to walk to every battle.
+
+Rig its core before the war, with the key from the desk, and it cracks across the whole sky when you give the signal. Then the beam can set you down anywhere.`,{see:['base','invasion','basement']});
+add('war','governing','Governing','You won. Now there is something on your desk.',`
+The [[mayor|mayor]]'s desk in [[hall|City Hall]] is yours. Every now and then somebody brings a decree: ${DECREES.length} of them, and each has an answer that calms people and one that pays.
+
+- **${STYLES.light.name}**: calmer, ${money(STYLES.light.tax)} for every decree
+- **${STYLES.firm.name}**: angrier, ${money(STYLES.firm.tax)} for every decree
+
+If unrest climbs, there are risings to stop. At a hundred they take City Hall back.
+
+The resistance also tries to free [[vorn|General Vorn]], and one of your troopers may not be who the helmet says. Talk to them. Now you are the one counting fingers.`,{covers:Object.keys(STYLES).map(k=>'style:'+k),see:['mayor','hall','invasion']});
+
+// ---------- City life ----------
+add('city','weather','Weather','It does what it wants. You cannot change it, and neither can they.',`
+Clear skies turn to clouds, clouds to rain or a storm, and sometimes fog rolls in from the river. Every change is announced by the sky before it arrives.
+
+- **Rain** makes streets wet: puddles mirror the lights and cars slide. Residents hurry indoors.
+- **Storms** bring lightning and thunder. Count the seconds.
+- **Fog** hides you. Residents, wardens and cameras see much less far, and so do you.
+- **Clear nights** are when [[fold|strange things]] happen.
+
+Bad weather is good weather for a [[b-bank|bank]].`,{pic:'weather',covers:Object.keys(WEATHER).map(k=>'weather:'+k),facts:Object.values(WEATHER).map(w=>[w.name,Math.round(w.span[0]/60)+' to '+Math.round(w.span[1]/60)+' min']).map(([a,b])=>[a,b.replace('1 to 2','1 to 2')]),see:['time','suspicion','driving']});
+add('city','time','Day and night','A minute passes every second.',`
+Shops open and close, people go home, lamps and neon signs come on at dusk. The button with the clock skips to the next part of the day.
+
+Mist lies in the streets at dawn. Around six in the evening everything is golden for a while.
+
+- **Morning**: bakeries first, then offices
+- **Noon**: [[mayor|the speech]]
+- **Afternoon**: between three and six, sometimes, [[management|a visitor]]
+- **Night**: few witnesses, closed doors`,{see:['opening','weather']});
+add('city','money','Money','Cash is what you carry. The safe is what you keep.',`
+Wardens who catch you take your cash. What is in the safe at [[embassy|the embassy]] is yours for good, even in a new city.
+
+## How to get some
+- Rob a [[b-bank|bank]]: the most, and the most trouble
+- Work [[jobs|a shift]]: a little, and it calms people
+- [[governing|Govern]] with a firm hand
+
+## What to spend it on
+Weapons, [[outfits|clothes and papers]], and improvements of the embassy.`,{covers:['offence:steal','offence:vault'],see:['b-bank','embassy','jobs']});
+add('city','animals','Dogs and pigeons','The dogs have six legs. The pigeons are pigeons, as far as anybody knows.',`
+Residents walk dogs because humans did. The dogs do not mind.
+
+Pigeons gather in parks and on corners. Run at them and they clatter off, circle, and land again. Residents thank them: they report upward. See [[customs]].`,{pic:'pigeons',see:['customs','residents']});
+
+// ---------- Secrets ----------
+add('secrets','endings','The two endings','What the ships will hear.',MISSIONS.at(-1).choices.map(c=>'## '+c.text+'\n'+c.end).join('\n\n')+'\n\nEither way the city goes on, and so do you.',{spoiler:true,see:['m-signal','missions']});
+add('secrets','management','Upper Management','A Bob. A hundred and ten metres of him.',`
+Between three and six in the afternoon he sometimes walks through the city, in the middle of the streets, one careful foot after another. He never comes near your hill.
+
+When he stands still, go to one of his feet and press \`E\`. Climb with \`W\`, and hold \`Space\` when he notices you. On his hat, you steer. Click stamps.
+
+After the first ride, \`H\` calls him.`,{pic:'management',spoiler:true,covers:['vehicle:giant'],see:['bob','time']});
+add('secrets','fold','The folded city','On some nights the street in front of you goes up, and over your head.',`
+Between ten in the evening and three in the morning, away from the embassy, the city is put away: loudspeakers announce it, and the streets curl up until they close over your head. You have to be outdoors and on foot.
+
+While it is folded you weigh next to nothing. Walk on, and you go all the way round; hold \`Space\`, and you float across to the houses above, where down is the other way.
+
+Seven golden birds fly in the middle. Bring them all back and you can fold the city yourself, with \`O\`.`,{pic:'fold',spoiler:true,see:['time','skyline']});
+add('secrets','mothership','The mothership','It hangs above the clouds. Everybody knows. Nobody looks up.',`
+Take [[ship|your ship]] straight up. Shoot the shield emitters around the rim until the hatch opens, fly into the tunnel, mind the gates, and find the reactor.
+
+Then leave. Quickly. The fire is faster than it looks at first.
+
+Your best time is remembered, and so is the ship, which gets a new coat of paint.`,{pic:'mothership',spoiler:true,see:['ship','skyline']});
+
+// Articles that have no picture of their own borrow one.
+const BORROW={premise:'residents','first-day':'plaza',controls:'v-sedan',death:'b-hospital',missions:'b-library','m-words':'residents','m-watching':'b-cafe','m-manners':'b-restaurant','m-mimic':'plaza','m-permit':'hall','m-speech':'mayor','m-smalltalk':'residents','m-truck':'crew','m-form':'hall','m-signal':'city',team:'squad',customs:'residents',mimic:'plaza',gossip:'residents',hiding:'b-warehouse',roofs:'city',opening:'b-hotel',districts:'city',skyline:'city',boats:'valley',driving:'valley',wagon:'v-truck',bazooka:'explosion',camera:'plaza','command-view':'squad',wounded:'trooper',shield:'base',governing:'hall',time:'city',money:'b-bank',endings:'mothership',suspicion:'warden',jobs:'b-cafe'};
+for(const a of L)a.pic=BORROW[a.id]||a.pic||(a.id.startsWith('m-')?'b-'+MISSIONS.find(m=>'m-'+m.id===a.id).use:null);
+export const ARTICLES=L;
+export const byId=Object.fromEntries(L.map(a=>[a.id,a]));
+// The articles of a shelf. Those that belong to another article (each mission, each leader) are listed too, but after the rest.
+export const onShelf=id=>L.filter(a=>a.shelf===id);
+// Text without its marks, for searching and for the short lines in lists.
+export const plain=s=>s.replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g,'$2').replace(/\[\[([^\]]+)\]\]/g,(m,id)=>byId[id]?.name||id).replace(/[*`]|^#+ |^- |^\d+\. /gm,'');
+// Best matches first: the name counts most, then the lead, then the text.
+export function find(q,list=L){
+ const words=q.toLowerCase().split(/\s+/).filter(Boolean);if(!words.length)return[];
+ return list.map(a=>{const n=a.name.toLowerCase(),l=plain(a.lead).toLowerCase(),b=(a.text||=plain(a.body).toLowerCase()+' '+a.facts.flat().join(' ').toLowerCase());let s=0;for(const w of words){const k=n===w?12:n.startsWith(w)?9:n.includes(w)?6:l.includes(w)?3:b.includes(w)?1:0;if(!k)return null;s+=k}return{a,s}}).filter(Boolean).sort((x,y)=>y.s-x.s).map(r=>r.a)
+}
+// Links in an article: every id that [[…]] or `see` points to.
+export const links=a=>[...new Set([...(a.lead+a.body).matchAll(/\[\[([^\]|]+)/g)].map(m=>m[1]).concat(a.see))];

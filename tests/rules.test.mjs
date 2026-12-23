@@ -335,7 +335,7 @@ test('a rescue is likelier with more soldiers and a leader, never certain, and n
  assert.equal(chances(1,true),0);assert.ok(chances(2,false)<chances(4,false)&&chances(4,false)<chances(4,true));assert.ok(chances(20,true)<1);
  const team=[{name:'Sergeant Okafor',leader:true},{name:'A'},{name:'B'},{name:'C'}];let q=5;const r=()=>(q=q*16807%2147483647)/2147483647;let won=0;for(let i=0;i<400;i++){const o=raid(team,r);won+=o.won;assert.equal(o.back.length+o.jailed.length+o.dead.length,4);assert.ok(!o.dead.some(p=>p.leader));if(o.won)assert.equal(o.jailed.length,0)}assert.ok(Math.abs(won/400-chances(4,true))<.08)});
 const jail=(detail=true)=>{const l=prisonLayout(54,{name:'Market Quarter'}),ch={key:PRISON.key,detail,l,parts:[],floors:[],colliders:[],buildings:[],r:()=>.5,ns:'',nsCount:0},none=()=>{};
- const E={rand:s=>()=>((s=Math.imul(s^s>>>15,2246822507)+1|0)>>>0)/4294967296,part(ch,name,x,y,z,w,h,d,color,o={}){const p={id:ch.key+':'+(ch.ns?ch.ns+ch.nsCount++:ch.parts.length),name,x,y,z,w,h,d,b:o.b,solid:o.solid!==false};ch.parts.push(p);return p},shape:none,box:none,collider:none,sign:none,addLight:none,hangDoor:none};
+ const E={rand:s=>()=>((s=Math.imul(s^s>>>15,2246822507)+1|0)>>>0)/4294967296,part(ch,name,x,y,z,w,h,d,color,o={}){const p={id:ch.key+':'+(ch.ns?ch.ns+ch.nsCount++:ch.parts.length),name,x,y,z,w,h,d,b:o.b,entries:[],solid:o.solid!==false};ch.parts.push(p);return p},shape:none,box:none,collider:none,sign:none,addLight:none,hangDoor:none};
  const b=buildPrison(E,ch,l);ch.spots=b.fit?.()||[];return ch};
 test('the prison has a cell for every prisoner, pieces with names of their own, and room to stand in front of each cell',()=>{
  for(const detail of[true,false]){const ch=jail(detail),ids=ch.parts.map(p=>p.id);assert.equal(new Set(ids).size,ids.length);assert.ok(ids.every(i=>i.startsWith(PRISON.key+':prison/')),ids.find(i=>!i.startsWith(PRISON.key+':prison/')));assert.ok(ch.parts.every(p=>Math.max(Math.abs(p.x-ch.l.x)+p.w/2,Math.abs(p.z-ch.l.z)+p.d/2)<19))}
@@ -576,4 +576,36 @@ test('classrooms fill the front of a school, two of them upstairs if it is wide'
  for(const f of[0,1])for(const[a,b,c,d]of classrooms(10,11,-6,f))assert.ok(a>=-10&&b<=10&&a<b&&c>-6&&d===11);
  const[A,B]=classrooms(10,11,-6,1);assert.ok(A[1]<B[0]);for(const k of Object.keys(CIVIC_ITEMS))assert.equal(ITEMS[k],CIVIC_ITEMS[k]);
  assert.equal(new Set(FILMS).size,FILMS.length);for(const n of FILMS)for(const v of[0,.5,1])assert.equal(shown(show(n,v)),n);
+});
+import {Roster,LOAD as SEATS,WAIT as GAP,SETBACK} from '../dist/relief.js';import {berth as rideAt,aboardX,doorway as trainDoor} from '../dist/subway.js';import {KINDS as THINGS,kindOf,sort as sortThing,force as windUp,speed as thrown,outcome,arc,GRAVITY} from '../dist/toss.js';
+import {SHOTS,glide as drift,standing as standingAt} from '../dist/title.js';import {parse as wikiText,pieces} from '../dist/guide.js';
+// ---------- Stationed wardens, soldiers on the train, throwing, the title page and the wiki ----------
+test('a taken out warden leaves a gap until a carrier brings another',()=>{
+ const r=new Roster();for(let i=0;i<3;i++)r.miss('0,0','p'+i,'spot');assert.ok(r.empty('0,0','p1'));assert.equal(r.short('spot'),3);assert.equal(r.due(),null);
+ r.t=GAP-1;assert.equal(r.due(),null);r.t=GAP;assert.equal(r.due(),'0,0');assert.equal(r.due(()=>false),null);
+ r.miss('0,0','p3','beat');assert.equal(r.due(),null,'a new loss starts the wait again');r.t+=GAP;const l=r.load('0,0',3);assert.equal(l.length,3);assert.equal(r.short('beat'),1);
+ r.back('0,0',l);assert.equal(r.short('spot'),3);r.t+=GAP;assert.equal(r.due(),null,'one that was stopped takes longer');r.t+=SETBACK-GAP;assert.equal(r.due(),'0,0');assert.ok(SEATS>=4&&SETBACK>GAP);r.forget('0,0');assert.equal(r.short('spot'),0)
+});
+test('soldiers stand apart inside the train and get on through a door',()=>{
+ const at=Array.from({length:12},(_,i)=>rideAt(i));for(const[i,a]of at.entries()){assert.ok(Math.hypot(...a)>1);for(const b of at.slice(0,i))assert.ok(Math.hypot(a[0]-b[0],a[1]-b[1])>.45,i+'')}
+ for(const x of[-500,0,137])for(const u of[-300,-12,0,9,400]){const p=aboardX(x,x+u);assert.ok(Math.abs(p-x)<=19);if(Math.abs(u)<18)assert.equal(p,x+u);assert.ok(Math.abs(trainDoor(x,x+u)-x)<20)}
+});
+test('small things are known by their shape, and big ones are left alone',()=>{
+ const e=(o)=>({upright:true,low:.8,...o});assert.equal(kindOf(e({geo:'cyl',mat:'ceramic',w:.09,d:.09,h:.1})),'Cup');assert.equal(kindOf(e({geo:'cyl',mat:'ceramic',w:.24,d:.24,h:.015})),'Plate');assert.equal(kindOf(e({geo:'bottle',mat:'x',w:.09,d:.09,h:.3})),'Bottle');
+ assert.equal(kindOf(e({geo:'cyl',mat:'ceramic',w:.09,d:.09,h:.1,low:0})),null);assert.equal(kindOf(e({geo:'box',mat:'wood',w:2,d:1,h:.8})),null);
+ const l=sortThing([{geo:'cyl',mat:'ceramic',w:.24,d:.24,h:.015,x:0,z:0,low:.8,upright:true},{geo:'ball',mat:'plain',w:.1,d:.1,h:.1,x:.02,z:0,low:.82,upright:true},{geo:'box',mat:'wood',w:2,d:1,h:.05,x:0,z:0,low:.75,upright:true}]);assert.deepEqual(l,[{name:'Plate',list:[0,1]}],'what lies on a plate goes along')
+});
+test('throws: longer holds go further, heavy things hurt more, helmets help',()=>{
+ assert.ok(windUp(0)<windUp(.4)&&windUp(5)===1);assert.ok(thrown(.5,1)>thrown(.5,.4));assert.ok(thrown(.15,1)>=thrown(9,1));
+ assert.equal(outcome(.5,16,{head:true}),'out');assert.notEqual(outcome(.5,14,{head:true,warden:true}),'nothing');assert.equal(outcome(.1,6),'nothing');assert.equal(outcome(THINGS['Office chair'].m,thrown(9,1),{warden:true}),'out');
+ const a=arc([0,1.6,0],[10,2,0],20,.05);assert.equal(a.length,20);assert.ok(a.at(-1)[1]<1.6&&Math.abs(a.at(-1)[0]-10)<1e-9);const v=2-GRAVITY*1;assert.ok(v<0);for(const k in THINGS)assert.ok(THINGS[k].m>0&&THINGS[k].noise>=0,k)
+});
+test('the title camera cuts in the dark and never jumps',()=>{
+ const all=SHOTS.reduce((a,s)=>a+s.secs,0);let p=drift(0);assert.equal(p.dark,0);for(let t=.05;t<all*2;t+=.05){const q=drift(t);if(q.i===p.i)assert.ok(Math.hypot(...q.at.map((v,i)=>v-p.at[i]))<.4,'at '+t);else assert.ok(p.dark>.9&&q.dark>.9,'cut at '+t);p=q}
+ assert.deepEqual(drift(3,true),drift(90,true));assert.ok(!SHOTS[0].stand,'the streets are not there yet');
+ assert.equal(standingAt({mission:0}).button,'Go undercover');assert.match(standingAt({mission:2}).line,/3 of/);assert.match(standingAt({mission:99}).line,/told/)
+});
+test('the wiki reads its own text',()=>{
+ assert.deepEqual(wikiText('One.\n\n## Two\n- a\n- b\n\n1. c'),[{kind:'p',text:'One.'},{kind:'h3',text:'Two'},{kind:'ul',items:['a','b']},{kind:'ol',items:['c']}]);
+ assert.deepEqual(pieces('Press `E` near [[b-bank|a bank]] or **run**').map(q=>q.kind+':'+q.text),['text:Press ','kbd:E','text: near ','link:a bank','text: or ','b:run'])
 });

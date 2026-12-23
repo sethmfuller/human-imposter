@@ -18,9 +18,18 @@ try{
  browser=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});page=await browser.newPage({viewport:{width:400,height:250}});await page.addInitScript(thin);page.setDefaultTimeout(120000);/* without a graphics card, shaders can take most of a minute, in whichever step first shows them */
  page.on('pageerror',e=>errors.push(e.stack||e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
  await step('loads',open);
+ await step('shows the title page and the wiki',async()=>{
+  assert.ok(await page.evaluate(()=>dev.title.on&&!dev.guide.open));await page.evaluate(()=>document.querySelector('#wikiBtn').click());assert.ok(await page.evaluate(()=>dev.guide.open));
+  await page.fill('#wikiSearch','bank');await page.keyboard.press('Enter');assert.equal(await page.evaluate(()=>dev.guide.at),'b-bank');assert.match(await page.evaluate(()=>document.querySelector('.wiki-side').textContent),/9 am to 5 pm/);
+  await page.keyboard.press('Escape');assert.ok(await page.evaluate(()=>!dev.guide.open&&dev.title.on));
+  await page.evaluate(()=>document.querySelector('[data-menu=settings]').click());await page.keyboard.press('Escape');assert.ok(await page.evaluate(()=>document.querySelector('#menu').classList.contains('hidden')&&dev.title.on))});
  await step('starts the story',async()=>{await page.evaluate(()=>document.querySelector('#playBtn').click());await page.waitForFunction(()=>dev.cover.story);assert.equal(await page.evaluate(()=>dev.cover.mission.id),'words')});
  await step('walks',async()=>{const at=()=>page.evaluate(()=>({...imposter.position})),a=await at();await page.evaluate(()=>dev.keys.add('KeyW'));await page.waitForFunction(({x,z})=>Math.hypot(imposter.position.x-x,imposter.position.z-z)>1.5,a);await page.evaluate(()=>dev.keys.delete('KeyW'))});
  await step('fills the city with people and traffic',async()=>{await page.evaluate(()=>{dev.time(10);dev.go(19.4,12,0,.16)});await page.waitForFunction(()=>imposter.people>20&&imposter.traffic>0)});
+ await step('throws a bottle, which shatters',async()=>{
+  await page.evaluate(()=>{const T=dev.toss;for(const c of dev.chunks.values())for(const q of c.small||[])if(!T.held&&q.name==='Bottle'&&!q.gone)T.pick({s:T.middle(q)});if(!T.held)throw new Error('no bottle anywhere');dev.keys.add('Fire')});
+  await page.waitForFunction(()=>{dev.toss.press();return dev.toss.pressing&&dev.toss.power>.2});await page.evaluate(()=>dev.keys.delete('Fire'));
+  await page.waitForFunction(()=>!dev.toss.held&&dev.physics.pieces.some(d=>d.thing?.name==='Bottle'));await page.waitForFunction(()=>!dev.physics.pieces.some(d=>d.thing?.name==='Bottle'))});
  await step('talks to two residents, which completes the first mission',async()=>{
   for(let n=0;n<2;n++){await page.waitForFunction(()=>{const d=dev,p=d.life.people.find(p=>!p.used&&!p.warden&&!p.mayor&&!p.room&&!p.bike&&!p.still&&p.fear<=0&&['act','pause','walk'].includes(p.state)&&!d.blocked(p.x,p.y+.05,p.z+1.4,.33));if(!p){for(const q of d.life.people)if(q.used===1)q.used=0;return false}p.used=1;d.go(p.x,p.z+1.4,0,p.y);p.dist=1.4;if(d.life.talkTarget()!==p)return false;const s=document.querySelector('#speech').classList;s.remove('show');d.interact();if(!s.contains('show'))return false;p.used=2;return true}) // a door may be nearer than the person; what is said goes away again, so it is checked right here
   }

@@ -9,7 +9,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/game.js`: the core (world generation, chunk streaming, collision, controls, player driving, lifts, destruction/repair, clock and weather, UI wiring, animation loop). Lines are dense and long, so find code with `grep -n "function name(" dist/game.js` instead of paging through it.
 - `dist/gfx.js`: procedural materials, `Atmosphere` (sun, sky and environment by hour) and `Post` (ambient occlusion, bloom, tone mapping; quality `auto`/`low`/`high`).
 - `dist/nightlights.js`: the city after dark. `light()`, `choose()` and `carLights()` (pure: what shines, and which lights are drawn) and `NightLights` (lights the finished picture from its depth).
-- `dist/storm.js`: weather. `Forecast`, `flash()`, `thunderAfter()` and `bolt()` (pure: when it rains, and lightning) and `Storm` (drops, splashes, clouds closing, lightning).
+- `dist/storm.js`: weather. `WEATHER` (the kinds, how long each lasts and what follows it), `wet()`, `sight()`, `Forecast`, `flash()`, `thunderAfter()` and `bolt()` (pure: when it rains, and lightning) and `Storm` (drops, splashes, clouds closing, lightning).
 - `dist/haze.js`: mist and haze. `mist()` and `glow()` (pure: how much, by hour, sun and weather) and `HAZE` (GLSL for the last step of the picture).
 - `dist/neon.js`: neon signs of the shops. `NEON` (picture, word and colour per use), `strokes()`, `design()`, `burning()` and `hang()` (pure: the tubes of a sign, when it is lit, where it goes) and `Neon`.
 - `dist/air.js`: what moves in the air of the streets. `steaming()`, `pressure()` and `shed()` (pure: which manholes steam and how much, where leaves land) and `Air` (steam, falling and fallen leaves).
@@ -42,6 +42,8 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/heist.js`: money. `Wallet` (pure), `fortify()` (the vault in every bank), `buildSafe()` (the player's safe) and `Heist` (cracking, taking, depositing, cameras, alarm).
 - `dist/pursuit.js`: what can hurt the player. `Health`, `route()`, `impact()` and `aimChance()` (pure) and `Pursuit` (wardens' gunfire, police cars, patrols, traffic hitting the player).
 - `dist/crew.js`: the Housekeepers' repair crew. `Schedule`, `order()` and `directions()` (pure) and `Crew` (truck, workers, flying pieces).
+- `dist/relief.js`: new wardens for empty posts. `Roster` (pure: who is missing where, and when somebody sets out) and `Relief` (the troop carrier, climbing out).
+- `dist/toss.js`: small things to pick up and throw. `KINDS`, `kindOf()`, `sort()`, `force()`, `speed()`, `outcome()` and `arc()` (pure), `litter()` (bottles and cans on the street) and `Toss` (taking, aiming, throwing, breaking, hitting).
 - `dist/ride.js`: riding along with traffic. `reach()`, `inBed()`, `overSide()`, `atDoors()` and `intoHold()` (pure) and `Rides` (climbing on, being carried, hopping off, being out of sight).
 - `dist/coach.js`: what a car looks like up close. `cabin()` and `panels()` (pure: the room behind the windows, and the seams), `fit()` (hands both to the shaders), `lookInside()` (the cabin behind the glass) and `coat()` (seams, metal flakes, road dirt).
 - `dist/drive.js`: the player's car. `HANDLING` (per type), `drive()`, `gears()`, `slide()`, `across()` and `scrape()` (pure), `rig()` (turning wheels, brake lamps) and `Driving` (camera, lean, tire marks, smoke).
@@ -54,6 +56,9 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/audio.js`: `Sounds`, the recorded effects and background loops, with their volumes, and `Motor`, the recorded engine and tires of the player's car, whose pitch follows the speed. `sound()` in `game.js` plays these and falls back to its generated cues. Files are cut from the raw library (`assets/sounds/`, not in git) by `tools/pack_sounds.py`; the safe, bullets on metal and the bursting tire are computed by `tools/make_sounds.py`, which needs no library.
 - `dist/music.js`: the songs. `lay()` and `loud()` (pure: when each song of a set plays, and how loud) and `Music`. A set is every song in `SONGS`, blended over `BLEND` seconds, then `REST` seconds of silence. Pausing and chases hold it (a chase has its own loop in `ambient()`). The MP3s in `dist/assets/music/` are made from `assets/music/` by `tools/pack_music.py`, which makes them equally loud; the recordings stop abruptly, so all fades happen here.
 - `dist/photo.js`: photo mode (P). `review()` and `keep()` (pure) and `Photos` (who is in the picture, taking it, the notebook's pages). Pictures are saved under `human-imposter-photos-v1`. While it is open, `body.photo` hides the interface and tools do nothing; anything a picture shows counts as recorded (`Infiltration.noted()`).
+- `dist/title.js`: the title page. `SHOTS`, `glide()` and `standing()` (pure: the camera's way, and how far the player is) and `Title`.
+- `dist/wiki.js`: what the game wiki says: `SHELVES`, `ARTICLES`, `find()`, `links()` and `plain()`. Data only; numbers come from the game's own tables.
+- `dist/guide.js`: the wiki on the screen. `parse()` and `pieces()` (pure) and `Guide` (shelves, articles, search, the way back).
 - `dist/menu.js`: the pause menu. `Menu` shows one view of `#menu` at a time (`main`, `controls`, `settings`, `game`), handles Back, arrow keys and tabs, and asks twice before what cannot be undone (`confirm()`). Keep `main` a short list: a new setting goes in a view, a new key in one of the three tabs, and what E does near something is said by the hint there, not here.
 - `dist/disguise.js`: what the player pretends to be (pure): `OUTFITS`, `excused()`, `Disguise` (clothes, forged papers, envelopes, improvements of the embassy) and `gossip()`.
 - `dist/hide.js`: hiding places. `rounds()` (pure) and `Hide` (climbing in, wardens looking inside).
@@ -66,7 +71,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/estate.js`: the hill the embassy stands on (pure, no Three.js): where it is, the height of the ground, the driveway, and which streets it interrupts.
 - `dist/ground.js`: what is solid, everywhere (pure, no Three.js): streets, the hill, river valleys with their winding road, tunnel and bridges, and the subway with its timetable. `street()` here says which streets exist.
 - `dist/valley.js`: what the valleys look like (`buildValley()`) and `Valley` (boats, traffic on the winding road).
-- `dist/subway.js`: `buildEntrance()` (the square with the stairs) and `Subway` (stations, tunnels, trains, passengers).
+- `dist/subway.js`: `buildEntrance()` (the square with the stairs), `berth()`, `aboardX()` and `doorway()` (pure: where soldiers stand on a train and get in) and `Subway` (stations, tunnels, trains, passengers).
 - `dist/basement.js`: what is under the embassy. `call()` (pure: when the lift goes) and `Basement` (the odd book, the lift in the office floor, the chamber, the console, the columns of light).
 - `dist/soldier.js`: `soldierGeometry()`: the simple armour, worn only while the models are missing, and the rifle.
 - `dist/squad.js`: what soldiers do. `slot()`, `inLine()`, `stepAside()`, `choose()` and `rival()` (pure) and `Squad` (orders of each squad, following, fighting, radio, the panel).
@@ -90,6 +95,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/life.js`: the `Life` class: people, jobs, routines, dialogue, dogs, traffic and signals.
 - `dist/legs.js`: walking on six legs. `Gait` (pure: where feet stand, which may step) and `bend()` (two-bone IK).
 - `dist/resident.js`: modelled residents, from unrigged meshes in `dist/assets/`. `Model` is one shared design: it builds skin weights at load from a table in `DESIGNS` (`TOURIST`, `SARA`, `WARDEN`, `BOB`, `OFFICIAL`, `TROOPER`, `OKAFOR`). `Resident` is one body in the scene (bones, colours, eyelids, jaw, antenna springs). `Crowd` lends bodies to the nearest people.
+- `tools/shoot_guide.mjs`: takes the pictures of the wiki inside the game, into `dist/assets/guide/`.
 - `tools/repair_bob.py`: run before packing Bob. The generated mesh had no rear thighs; this rebuilds the rear legs from the front ones. Then pack with `--colours`.
 - `tools/pack_resident.py`: turns a generated GLB into the three files the game loads (`name.glb`, `name-mid.glb`, `name-far.glb`).
 - `dist/culture.js`: story data only: names, skin tones, dialogue, `CUSTOMS`, `MISSIONS` and `missionAt()`.
@@ -108,6 +114,19 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 `npm test` runs the rule tests in `tests/` with Node's test runner; run one with `node --test --test-name-pattern="chase" tests/rules.test.mjs`. `npm run smoke` plays the first minutes in a real browser (`tests/browser/smoke.mjs`); it needs Playwright with Chromium, and also runs on GitHub. Add a step there for a feature that touches the engine. There is no linter or build step. To verify a gameplay change, run the server and load the page in a browser. `window.imposter` exposes read-only debug getters (seed, player position, loaded blocks, explored blocks, removed pieces, pending chunks, people, traffic, time). Loading the page with `#dev` also exposes `window.dev`, with teleport (`go`), clock (`time`), weather (`rain`) and engine internals for testing.
 
 ## Architecture
+
+### The game wiki: keep it up to date
+- **Every feature the player can notice belongs in the wiki, in the same commit.** Write or change its article in `dist/wiki.js`. When a rule changes, search the articles for what they say about it.
+- `covers` names what an article explains (`use:bank`, `vehicle:taxi`, `offence:throw`…). `tests/wiki.test.mjs` fails when a building use, vehicle, mission, outfit, article of a shop, squad, place of the invasion, kind of weather, thing to throw or offence has no article. For a new table of that sort, add its line to the test.
+- Take numbers from the game's tables (`price()`, `hours()`, `kmh()`), never type them. Give a surprise `spoiler: true`: it is only told on request.
+- An article needs a `pic`: a scene of that name in `tools/shoot_guide.mjs` (`node tools/shoot_guide.mjs name`), or the picture of another article in `BORROW`.
+- While the wiki is open, `animate()` stops at once. Its keys never reach the game. `#wiki/<id>` in the address opens an article.
+
+### The title page
+- `#welcome` is the title page. While `title.on` is set, the camera follows `SHOTS` and `move()` does nothing. `title.pose` holds the camera still for pictures and tests.
+- It begins at the embassy, where the game will start, so that nothing has to load at the first click. `title.streets` makes `desiredChunks()` load the blocks around `CITY` as well; the shots with `stand` are left out until those are there. `E.standAt()` moves the player there meanwhile, because people and traffic exist around the player, and `leave()` brings them back.
+- Phones, Low quality and reduced motion stay at the embassy; with reduced motion the camera stands still.
+- Blocks seen from there do not count as visited.
 
 ### Deterministic generation
 - `worldSeed` is the root of all generation. `hash(x, z, seed)` and `rand(seed)` produce deterministic per-chunk random streams.
@@ -272,6 +291,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - The land, road, tunnel and everything in the subway cannot be damaged. Railings, arches, pylons, trees and lamps are parts, named with `named(…, 'valley')`.
 - Cars have a height `c.y` and a `slope`. Those on the winding road have `c.way` and are moved by `Valley.drive()`. `life.hit()` takes a height, so cars under a bridge do not touch those on it.
 - Stations and tunnels are not chunks but `sets` (`E.newSet()`), which `localChunks()` adds to the city's blocks. `Subway.update()` runs before `move()`, so a train carries the player along.
+- Soldiers ride along: with the player aboard, `lead()` sends them to the nearest door and `board()` gives each a place (`berth()`) that moves with the train. The doors wait up to `HOLD` seconds for whoever is still coming (`waits()`), and they get off when the player does.
 - Passengers are people with `p.still`: they never walk, plan a path or flee. Wardens do not go down, so the subway is a way to escape.
 - `deep` and `dug` (game.js) replace daylight by lamplight underground; from the platforms the city is not drawn.
 - `rivers: 1` in the world save means it knows both; `load()` drops older damage in the blocks they replaced.
@@ -329,6 +349,23 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - Steel doors have two phases, moved by `work()` (pure): `w` turns the wheel and draws the bolts, then `t` swings the door; shutting is the reverse. The safe's panel appears only once its door is open, because it pauses the game.
 - An entry with `off` set is not drawn (money that is not there). Move or hide single entries with `E.place(e)`.
 
+### Posts, troop carriers and wardens who notice
+- A warden at a post or on a beat has `p.stand`. When one is taken out, `Relief.lost()` notes the gap and nobody may appear there by themselves (`relief.empty()`), until a carrier (`c.carrier`, a truck like the crew's) has driven up and somebody has walked there (`p.homing`). Anything that places guards must ask `relief.empty()`.
+- `relief.bring(ch, n, make)` sends a carrier with anybody; the invasion uses it for reinforcements. A carrier that is shot at stops and they climb out there.
+- Whatever makes noise calls `life.scare()` (shots, blasts) or `life.rouse(x, z, r)` (breaking glass, a thing that lands). Wardens in earshot go and look (`p.alarm`); whoever sees a fight or a colleague on the ground joins (`alert()`, `muster()`). Shooting at one makes the others fight back (`pursuit.provoke()`), also in free roam.
+- Never add wardens to a fight out of thin air near the player: use the ones there are, or a carrier.
+
+### Throwing
+- `Toss` finds single pieces inside furniture by their shape (`kindOf()`), so a new cup or vase can be taken without doing anything. What cannot be told by its shape is wrapped in `I.as(name, () => …)` in its item. Things of `KINDS` with `whole` are parts, taken with `E.claim()`.
+- A piece that was taken is an entry with `off` and `taken`; repairing brings it back. Whole parts return when the player is far away. None of it is saved.
+- What flies belongs to the physics engine (`physics.toss()`), or falls by itself without it. Frail things end in `smash()`; `outcome()` says what it does to somebody. Thrown things break glass, never parts.
+- Bottles and cans on the street are `ch.small`; their places come from a hash of the block, never from its random stream.
+- While something is held (`toss.held`) the weapons are put away and `useTool()` goes to `Toss`.
+
+### Walls and what drives or walks along them
+- A place for a car is asked with `fits()` (its whole outline), not `blocked()`. `wedged()` says whether a car stands in something, `unstick()` pushes it out of a wall it only just touches; use it after anything that puts a car down.
+- Cars keep their distance bumper to bumper by their outlines, and people keep half their width from walls: paths go through `TIGHT` cells only when there is no other way.
+
 ### The repair crew
 - `setAlive()` and `breakPane()` call `crew.damaged()`. After `QUIET` seconds without new damage on a block (and no chase), `dispatch()` sends a truck. One job at a time: `drive`, `work`, `pack`.
 - The truck is ordinary traffic with `works`, `steer(k)` (its turn at each crossing) and `park` (where to stop); `Life.drive()` moves it until it is `parked`. Afterwards `leave()` makes it normal traffic.
@@ -373,8 +410,10 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `Post.render()` also draws sun shafts (`shafts`) and speed blur (`rush`). All three are off on Low quality.
 
 ### Weather
-- `raining` and `heavy` (game.js) are the weather people react to and switch at once; `storm.cloud` and `storm.fury` (0 to 1) follow within seconds and are what the sky, the fog and the light use. Change the weather with `setWeather(kind)` only: `dry`, `shower` or `storm`.
-- `Forecast` changes it by itself, but not with `#dev`, so that tests stay dry. In tests `dev.wet(true, 'storm')` closes the clouds at once and `dev.storm.hit(metres)` makes lightning.
+- `raining` and `heavy` (game.js) are the weather people react to and switch at once; `storm.cloud` and `storm.fury` (0 to 1) follow within seconds and are what the sky, the fog and the light use. The kinds are the keys of `WEATHER`; ask `wet()` whether one is rain.
+- **The player cannot change the weather**, and nothing in the game may offer it: only `Forecast` (and `dev`) calls `setWeather()`. It follows the table `WEATHER`, so clouds gather before it rains; the kind and the time left are in the world save (`weather`).
+- In rain and fog residents, wardens and cameras see less far: whatever asks how far somebody sees multiplies it by `G.sight()`.
+- `Forecast` does not run with `#dev`, so that tests stay dry. In tests `dev.wet(true, 'storm')` closes the clouds at once and `dev.storm.hit(metres)` makes lightning.
 - Drops and splashes are moved by the shader. `Storm.look()` draws the fixed city from above into a small picture of heights, every few metres, and nothing falls below it. Something new that keeps rain off and is not in a chunk's group must be added to `solid` in `drawRain()`.
 - They must leave the picture's alpha alone (`keep`), because puddles store there how much they mirror.
 - Lightning is at most two flashes, seconds apart from the next, and off with reduced motion. Keep it that way: flicker can cause seizures.

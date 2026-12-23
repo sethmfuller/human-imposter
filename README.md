@@ -16,7 +16,9 @@ Alternatively, run `python3 -m http.server 8000 --directory dist`.
 
 ## Source layout
 
-- `dist/index.html` — game HUD, welcome screen, controls
+- `dist/index.html` — game HUD, title page, wiki, controls
+- `dist/title.js` — the title page and its camera
+- `dist/wiki.js`, `dist/guide.js` — the game wiki: its articles, and how they are shown
 - `dist/style.css` — interface styles
 - `dist/game.js` — world generation, streaming, collision, controls, driving, damage, repair and weather
 - `dist/weapons.js` — fists, pistol, explosive charges and restocking, machine gun and bazooka
@@ -38,6 +40,8 @@ Alternatively, run `python3 -m http.server 8000 --directory dist`.
 - `dist/giant.js` — Upper Management, and riding on his hat
 - `dist/flight.js`, `dist/mothership.js` — the player's ship, its beam, weapons and dogfights, and what hides above the clouds
 - `dist/capture.js`, `dist/prison.js` — wounded and captured soldiers, the armoured wagon, and the prison they are taken to
+- `dist/relief.js` — troop carriers that bring new wardens to empty posts
+- `dist/toss.js` — small things to pick up and throw
 - `dist/crew.js` — the alien repair crew that puts damaged blocks back together
 - `dist/bodywork.js` — what bullets do to cars: broken windows, flat tires, holes
 - `dist/glass.js` — windows that shatter when shot
@@ -59,8 +63,16 @@ Run `npm run check` to check the JavaScript syntax and `npm test` to test the ga
 
 ## Playing
 
-- **Go undercover:** a story of 11 missions, then endless assignments. Residents notice running, jumping, weapons, attacks, trespassing and wrong answers. If you are exposed, get out of sight.
+The title page leads to the **game wiki**, which explains every character, building, vehicle, weapon and mission. It is also in the pause menu, and `#wiki` at the end of the address opens it directly.
+
+- **Go undercover:** a story of 15 missions, then endless assignments. Residents notice running, jumping, weapons, attacks, trespassing and wrong answers. If you are exposed, get out of sight.
 - **Free roam:** the same city with no suspicion, plus flight.
+
+Anything small can be picked up with **E** and thrown: hold the button to aim, let go to throw. Cups, bottles, vases and monitors shatter, a hit on the head knocks people out, and the noise draws wardens away from their posts.
+
+Wardens who are taken out are not replaced by magic. Their post stays empty until a troop carrier has driven up with new ones, and it can be stopped on the way. Wardens in earshot of a fight join it.
+
+The weather changes by itself: clear, cloudy, rain, storms and fog. In rain and fog nobody sees as far.
 
 Weapons stores (marked **W** on the map) sell a machine gun (**5**, hold to keep firing) for $6,000 and a bazooka (**6**) for $15,000, plus rounds, rockets and charges. They only take the cash you carry; the safe in the embassy lets you take money out. Bought guns are yours for good, even after being caught or in a new world.
 

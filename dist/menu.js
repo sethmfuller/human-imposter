@@ -5,7 +5,7 @@ export class Menu{
  constructor(){
   this.root=$('menu');this.view=HOME;this.armed=null;
   for(const b of this.root.querySelectorAll('[data-open]'))b.onclick=()=>this.show(b.dataset.open);
-  for(const b of this.root.querySelectorAll('.pause-back'))b.onclick=()=>this.back();
+  for(const b of this.root.querySelectorAll('.pause-back'))b.onclick=()=>{if(!this.back())this.close?.()};
   this.tabs=[...this.root.querySelectorAll('[role=tab]')];for(const t of this.tabs)t.onclick=()=>this.tab(t);
   this.root.addEventListener('keydown',e=>this.key(e));
  }
@@ -20,7 +20,8 @@ export class Menu{
   ((view===HOME&&page.querySelector(`[data-open="${from}"]`))||page.querySelector('button')).focus();
  }
  // One step back; false when there is none, so the menu itself should close.
- back(){if(this.view===HOME)return false;this.show(HOME);return true}
+ // From the title page every view opens by itself, so there is none behind it.
+ back(){if(this.view===HOME||this.root.classList.contains('idle'))return false;this.show(HOME);return true}
  tab(t){for(const o of this.tabs){const on=o===t;o.setAttribute('aria-selected',on);o.tabIndex=on?0:-1;$(o.getAttribute('aria-controls')).classList.toggle('hidden',!on)}t.focus()}
  key(e){
   const t=e.target,step={ArrowDown:1,ArrowRight:1,ArrowUp:-1,ArrowLeft:-1}[e.code];if(!step)return;

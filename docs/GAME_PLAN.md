@@ -11,11 +11,14 @@
 - The embassy: a hand-made hub on a hill south of the city, with a driveway down to the gate, where the player always starts
 - Endless city: six districts, 29 building uses, furnished floors, traffic, weather, day and night
 - River valleys below street level, with a winding road, a road tunnel, street bridges and boats
-- A subway with stations, a timetable and trains to ride; wardens do not follow the player down
+- A title page with a live camera flight over the city, and a game wiki with every character, building, vehicle and mission, tested for completeness
+- A subway with stations, a timetable and trains to ride, together with your soldiers; wardens do not follow the player down
+- Small things to pick up and throw: glass shatters, noise distracts, a bottle to the head knocks out
+- Posts of wardens that stay empty until a troop carrier brings new ones, and wardens who come when they hear or see a fight
 - Alien residents: three head shapes, growths, tails, six-legged pets, jobs and daily routines
 - Disguise: suspicion depends on what residents can actually see; wardens chase you when you are exposed
 - Loop: talk, observe, mimic, learn customs, pass checks, search buildings
-- An 11-mission story with two endings, then endless assignments
+- A 15-mission story with two endings, then endless assignments
 - Weapons: fists and a pistol that knock people out, and a limited supply of charges that bring buildings down
 - Disguises: uniforms taken off people who lie down or bought in clothing stores, forged papers, envelopes for wardens, residents who remember and gossip, and dumpsters and wardrobes to hide in
 - Fire escapes on flat-roofed buildings, jumps from roof to roof, and wardens who have to take the lift
@@ -31,7 +34,7 @@
 - A realistic look: photographed surfaces and clouds (loaded while the game starts), live reflections in cars and glass, blades of grass, fuller trees, smoother cars and film-like colours
 - A lit city at night: every street lamp, headlight, siren, signal and shop sign lights the street and glows in the air
 - A horizon: the city goes on beyond the loaded blocks, down to hazy towers whose windows light up at night
-- Weather that changes by itself: showers and thunderstorms with splashes, drops lit by street lamps, lightning and thunder; roofs and awnings keep you dry
+- Weather that changes by itself, and that nobody can choose: clear, cloudy, fog, showers and thunderstorms with splashes, drops lit by street lamps, lightning and thunder; roofs and awnings keep you dry
 - Cars worth a close look: seats, steering wheel and drivers behind the glass, seams, metal flakes and road dirt on the paint, and lamps set into the body
 - Neon signs over the pavement and in shop windows, lit by opening hours
 - Mist that lies in the streets and river valleys at dawn, and haze that glows towards a low sun
