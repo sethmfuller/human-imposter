@@ -22,6 +22,7 @@ import {pane as tankPane} from '../dist/aquarium.js';
 import {puff,tiny} from '../dist/upholstery.js';
 import {tongue} from '../dist/hearth.js';
 import {HOMES as LIVED,HOME_ITEMS,wallsOf,covers} from '../dist/homes.js';
+import {FILMS,show,shown,beat,treat,REST_AID,CLINIC_ITEMS} from '../dist/clinic.js';
 import {PICTURES,hue,which,crop} from '../dist/art.js';
 import {RELICS,spine,reading,MUSEUM_ITEMS} from '../dist/museum.js';
 import {cabin,panels,SEAT} from '../dist/coach.js';import {panes,paneOf,wheels,wheelAt,lean,limp} from '../dist/bodywork.js';import {beside} from '../dist/ride.js';import {work} from '../dist/heist.js';import {sway} from '../dist/weapons.js';
@@ -544,4 +545,12 @@ test('a label is read from in front of it, and only by who looks at it',()=>{
 test('a tilted piece leans the same way however its furniture stands',()=>{
  const rot=([x,y,z],v)=>{let[a,b,c]=v;[a,b]=[a*Math.cos(z)-b*Math.sin(z),a*Math.sin(z)+b*Math.cos(z)];[a,c]=[a*Math.cos(y)+c*Math.sin(y),c*Math.cos(y)-a*Math.sin(y)];[b,c]=[b*Math.cos(x)-c*Math.sin(x),b*Math.sin(x)+c*Math.cos(x)];return[a,b,c]};
  for(const r of[[.4,0,0],[Math.PI/2,0,0],[-.5,.3,.7],[0,1,.2],[.2,0,1.4]])for(let k=0;k<4;k++)for(const v of[[1,0,0],[0,1,0],[0,0,1]]){const a=k*Math.PI/2,p=rot(turned(...r,a),v),q=rot([0,a,0],rot(r,v));p.forEach((x,i)=>assert.ok(Math.abs(x-q[i])<1e-6,r+' '+k+' '+v+' '+p+' '+q))}
+});
+test('a screen shows what it was given, and residents have two hearts',()=>{
+ for(const n of FILMS)for(const v of[0,.4,1])assert.equal(shown(show(n,v)),n);
+ const peaks=[];for(let i=1;i<999;i++){const[a,b,c]=[i-1,i,i+1].map(k=>beat(k/1000));if(b>.4&&b>a&&b>=c)peaks.push(i/1000)}assert.equal(peaks.length,2);assert.ok(Math.abs(beat(.3)-beat(4.3))<1e-9);
+ for(const[n,w,h,d]of Object.values(CLINIC_ITEMS))assert.ok(n&&w>0&&h>0&&d>0);
+});
+test('a first aid point helps whoever is hurt, but not twice in a row',()=>{
+ assert.equal(treat(40,100,1e9),'help');assert.equal(treat(100,100,1e9),'well');assert.equal(treat(40,100,REST_AID-1),'empty');assert.equal(treat(40,100,REST_AID+1),'help');
 });
