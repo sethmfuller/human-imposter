@@ -99,6 +99,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/freeway.js`: the elevated highway (pure, no Three.js). `freeLine()`, `freeRow()`, `exitLine()`, `rampOf()` (where it runs, which blocks have ramps), `PATH`, `along()`, `onRamp()` (the way down), `freeSolids()`, `upOn()`, `nextExit()` and `follow()` (how drivers keep their distance).
 - `dist/overpass.js`: what the highway looks like and who drives on it. `buildHighway()` (deck, walls, pillars, ramps, signs, what goes on underneath) and `Freeway` (traffic, exits, where police cars come from).
 - `dist/music.js`: the songs. `lay()` and `loud()` (pure: when each song of a set plays, and how loud) and `Music`. A set is every song in `SONGS`, blended over `BLEND` seconds, then `REST` seconds of silence. Pausing and chases hold it (a chase has its own loop in `ambient()`). The MP3s in `dist/assets/music/` are made from `assets/music/` by `tools/pack_music.py`, which makes them equally loud; the recordings stop abruptly, so all fades happen here.
+- `dist/hud.js`: the display while playing. `tidy()`, `visible()` (when a part is shown), `bearing()`, `rim()`, `pick()`, `sector()`, `arc()`, `Feed`, `roll()`, `reach()` and `hint()` (pure) and `Hud` (radar, wheel of tools, messages, banners, threats). Its styles are in `dist/hud.css`.
 - `dist/photo.js`: photo mode (P). `review()` and `keep()` (pure) and `Photos` (who is in the picture, taking it, the notebook's pages). Pictures are saved under `human-imposter-photos-v1`. While it is open, `body.photo` hides the interface and tools do nothing; anything a picture shows counts as recorded (`Infiltration.noted()`).
 - `dist/title.js`: the title page. `SHOTS`, `glide()` and `standing()` (pure: the camera's way, and how far the player is) and `Title`.
 - `dist/wiki.js`: what the game wiki says: `SHELVES`, `ARTICLES`, `find()`, `links()` and `plain()`. Data only; numbers come from the game's own tables.
@@ -180,6 +181,15 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - Take numbers from the game's tables (`price()`, `hours()`, `kmh()`), never type them. Give a surprise `spoiler: true`: it is only told on request.
 - An article needs a `pic`: a scene of that name in `tools/shoot_guide.mjs` (`node tools/shoot_guide.mjs name`), or the picture of another article in `BORROW`.
 - While the wiki is open, `animate()` stops at once. Its keys never reach the game. `#wiki/<id>` in the address opens an article.
+
+### The display
+- `E.hud`. A part with the class `fade` is shown while `visible()` says so: after a change (`HOLD` seconds), when it matters, or while Tab is held (`peek`). Call `hud.touch(id)` to show one for a moment. No boxes, no logos, no key lists: a key belongs in a hint, a lesson or the menu.
+- Messages go through `notify()`; they queue in `Feed`. What the display shows anyway (the place, the tool in the hands) needs none. Large words are for `banner()`: exposed and mission complete, little else.
+- The radar's city is painted by `cityMap()` once in a while, north up, and turned by CSS; `blips()` in `game.js` lists what moves. A mark with `rim` waits at the edge. Letters go into `names`, so that they stay upright.
+- `pursuit.hurt(n, why, from)` with a place points at it. `hud.hit()` marks a shot that met somebody.
+- While `hud.wheel` is open time runs at a fifth, and `look()` steers the wheel. `canArm()` says when it may open; elsewhere Tab only shows everything.
+- `#targetHint` is written through `hud.hint.textContent`; a text that begins with a key and ` · ` gets a key cap.
+- `#game[data-hud]` is the mode, `--hs` the size. On touch the radar is at the top, because thumbs need the lower corners.
 
 ### Language
 - The game has no profanity, no foul language, nothing sexual, and never uses God's name in vain. This holds for every text: dialogue, wiki, names, signs, comments. `tests/town.test.mjs` reads all modules for it; extend the list there rather than working around it.

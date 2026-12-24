@@ -1,0 +1,170 @@
+/* What stands on the screen while playing (hud.js). No boxes where words and shapes are enough: they stand on the picture with a shadow of their own.
+   --hs is the size the player has chosen. Parts with .fade come and go by data-on; nothing blinks. */
+#game{--hs:1;--shade:0 1px 2px #000b,0 0 7px #000a;--ink2:#e3e9e5}
+.hud-left,.hud-right,.hud-map,.vehicle-hud,.hotbar,.target-hint,.banner,.vehicle-help{zoom:var(--hs);text-shadow:var(--shade)}
+body:not(.playing) :is(.hud-left,.hud-right,.hud-map,.hotbar,#threat,.vehicle-help){display:none}
+.fade{opacity:0;visibility:hidden;transition:opacity .35s,visibility 0s .35s}
+.fade[data-on=true]{opacity:1;visibility:inherit;transition:opacity .16s}
+
+/* ---------- Upper right: the hour, money, suspicion, soldiers ---------- */
+.hud-right{position:absolute;top:20px;right:24px;display:flex;flex-direction:column;align-items:flex-end;gap:7px;text-align:right;pointer-events:none;z-index:2}
+.hud-clock{display:flex;align-items:center;gap:12px;font-size:15px;font-weight:700;color:var(--ink2)}
+.hud-clock button{pointer-events:auto;background:none;padding:6px 0;text-shadow:inherit;font-weight:800;font-variant-numeric:tabular-nums;color:#fff}
+.hud-clock .hud-round{position:relative;width:34px;height:34px;padding:0;display:grid;place-items:center;border-radius:50%;background:#0d191ca8;font-size:15px}
+#phoneBadge{position:absolute;top:-4px;right:-5px;min-width:17px;padding:0 4px;border-radius:9px;background:var(--danger);color:#fff;font:700 11px/17px Inter,sans-serif;text-shadow:none}
+.purse{display:flex;flex-direction:column;align-items:flex-end;position:relative}
+.purse b{font-size:27px;line-height:1.05;font-weight:850;letter-spacing:-.4px;color:#b9f08f;font-variant-numeric:tabular-nums}
+.purse span{font-size:13px;color:var(--ink2)}
+.delta{position:absolute;right:calc(100% + 11px);top:5px;white-space:nowrap;font-style:normal;font-size:17px;font-weight:800;font-variant-numeric:tabular-nums;opacity:0}
+.delta.up{color:#b9f08f}.delta.down{color:#ff9384}
+.delta.show{animation:delta 4.6s ease-out}
+@keyframes delta{0%{opacity:0;transform:translateY(8px)}6%,75%{opacity:1;transform:none}100%{opacity:0}}
+/* Five eyes that open one after the other. */
+.cover{display:flex;flex-direction:column;align-items:flex-end;color:var(--alien)}
+.eyes{--eye:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'%3E%3Cpath fill-rule='evenodd' d='M1 10Q15-7 29 10 15 27 1 10zM15 4a6 6 0 1 0 .01 0zM15 7.200a2.800 2.800 0 1 1-.01 0z'/%3E%3C/svg%3E");width:160px;height:21px;margin-bottom:3px;background:#0b1518a6;-webkit-mask:var(--eye) 0 0/32px 21px repeat-x;mask:var(--eye) 0 0/32px 21px repeat-x}
+.eyes i{display:block;width:0;height:100%;background:currentColor;transition:width .2s}
+.eyes{background:#dfe9e455}
+.cover b{font-size:16px;font-weight:800}
+.cover small{font-size:13px;font-weight:600;color:var(--ink2)}
+.cover[data-level="1"]{color:#eee37a}.cover[data-level="2"]{color:#ffb25e}.cover[data-level="3"],.cover[data-level="4"]{color:#ff7a66}
+.outfit{pointer-events:auto;margin-top:4px;padding:3px 0;background:none;font-size:13px;font-weight:650;color:var(--ink2);text-shadow:inherit}
+.hud-right .squad{position:static;margin-top:6px;text-align:left;text-shadow:none}
+
+/* ---------- Upper left: what to do ---------- */
+.hud-left{position:absolute;top:22px;left:24px;width:300px;display:flex;flex-direction:column;align-items:flex-start;gap:12px;pointer-events:none;z-index:2}
+.mission{display:flex;flex-direction:column;align-items:flex-start;padding-left:12px;border-left:4px solid var(--accent)}
+.mission b{font-size:20px;line-height:1.15;font-weight:850;letter-spacing:-.2px}
+.mission small{margin-top:3px;font-size:15px;line-height:1.35;font-weight:600;color:var(--ink2)}
+.mission .bar{width:190px;height:5px;margin-top:8px;background:#0b1518a6}
+.mission button{pointer-events:auto;margin-top:8px;padding:2px 0;background:none;font-size:13px;font-weight:650;color:var(--ink2);text-shadow:inherit}
+/* The goal stays when the rest of it has gone, unless only what matters is shown. */
+#game:not([data-hud=min]) .mission{opacity:1;visibility:inherit}
+#game:not([data-hud=min]) .mission>*{transition:opacity .35s}
+#game:not([data-hud=min]) .mission:not([data-on=true])>:is(b,button,.bar){display:none}
+#game:not([data-hud=min]) .mission:not([data-on=true]){border-left-width:3px;opacity:.88}
+.lesson{margin:0;padding:11px 14px;font-size:15px;line-height:1.42;font-weight:550;color:#12201c;text-shadow:none;background:var(--accent);border-radius:4px 12px 12px 12px}
+.hud-left .front{position:static;text-shadow:none}
+
+/* ---------- Lower left: the radar, and beside it messages and places ---------- */
+.hud-map{--r:208px;position:absolute;left:24px;bottom:24px;display:flex;align-items:flex-end;gap:16px;pointer-events:none;z-index:2}
+.radar{position:relative;flex:none;width:var(--r);height:var(--r)}
+.radar-face{position:absolute;inset:4.500%;overflow:hidden;border-radius:50%;background:#405753;box-shadow:0 0 0 2px #0d191ccc,0 6px 22px #0007}
+.radar-face:after{content:'';position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 0 22px #0a1518b8}
+#map{position:absolute;left:50%;top:50%;width:calc(var(--r)*1.308);height:calc(var(--r)*1.308);margin:calc(var(--r)*-.654);transform-origin:50% 50%}
+#marks{position:absolute;left:50%;top:50%;width:calc(var(--r)*1.1154);height:calc(var(--r)*1.1154);margin:calc(var(--r)*-.5577)}
+.health,.breath{position:absolute;inset:0}
+:is(.health,.breath,.dial) path{fill:none;stroke-linecap:round}
+.radar svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.radar .back{stroke:#0b1518bf;stroke-width:9}
+.radar .fill{stroke:#8fe09a;stroke-width:5.500;stroke-dasharray:calc(var(--v,100)*1px) 1000px;transition:stroke-dasharray .15s}
+.health .ghost{stroke:#ffe3a6;stroke-width:5.500;stroke-dasharray:calc(var(--v,100)*1px) 1000px;transition:stroke-dasharray .7s .45s}
+.health.low .fill{stroke:var(--danger)}
+.health b{position:absolute;left:-2px;bottom:1px;min-width:30px;padding:2px 6px;border-radius:10px;background:#0b1518d9;font-size:13px;font-weight:800;text-align:center;text-shadow:none;font-variant-numeric:tabular-nums;opacity:0;transition:opacity .35s}
+.health[data-on=true] b{opacity:1}.health.low b{color:#ff9384}
+.health em{position:absolute;bottom:-3px;right:26px;font-style:normal;font-size:13px;color:#ffd98a}#restMark{right:8px;bottom:9px}
+.breath{opacity:0;transition:opacity .3s}.breath.on{opacity:1}
+.breath .fill{stroke:#9fd8e8}.breath.out .fill{stroke:#ffb35c}
+.hud-beside{display:flex;flex-direction:column;gap:9px;max-width:min(400px,34vw);padding-bottom:8px}
+#notice{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+#notice p{margin:0;padding:8px 13px;border-left:3px solid var(--accent);border-radius:2px 8px 8px 2px;background:#0d191cd4;font-size:15px;line-height:1.35;font-weight:600;text-shadow:none;animation:note .22s ease-out}
+#notice p.old{animation:none}#notice b{color:var(--accent)}
+@keyframes note{from{opacity:0;transform:translateX(-14px)}}
+.where b{display:block;font-size:22px;line-height:1.1;font-weight:850;letter-spacing:.2px;text-transform:capitalize}
+.where span{font-size:15px;font-weight:600;color:var(--ink2)}
+
+/* ---------- Lower right: what is in the hands, or how fast ---------- */
+.hotbar{position:absolute;right:24px;bottom:24px;display:flex;gap:4px;z-index:2}
+.hotbar .key{position:absolute;left:0;right:0;top:-19px;text-align:center;font-size:13px;font-weight:800;color:var(--ink2)}
+.tool{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;width:66px;height:62px;padding:0;color:#f3f5f0;background:#0d191cb8;border-radius:8px;text-shadow:none}
+.hotbar .tool>span:last-child{display:none}
+.tool.active{width:92px;background:#f4ca83;color:#17242a}
+.hotbar[data-on=true] .tool.active>span:last-child{display:block;font-size:12px;font-weight:750}
+#game:has(#wheel:not(.hidden)) :is(.hotbar,.target-hint){display:none}
+.tool-icon{font-size:27px;line-height:1.2}.tool-icon svg{display:block}
+.ammo{position:absolute;right:7px;bottom:4px;font-size:13px;font-weight:850;font-variant-numeric:tabular-nums}
+.ammo.empty{color:#ff8a78}.tool.active .ammo.empty{color:#a3200f}
+/* After a moment only the one in use is left, and nothing at all for bare hands. */
+.hotbar:not([data-on=true]) .tool:not(.active),.hotbar:not([data-on=true]) .key{display:none}
+.hotbar:not([data-on=true]) .tool.active{background:none;color:#fff;width:auto;min-width:74px;filter:drop-shadow(0 1px 2px #000b) drop-shadow(0 0 5px #0008)}
+.hotbar:not([data-on=true]) .tool.active .tool-icon{transform:scale(1.35);transform-origin:50% 70%}
+.hotbar:not([data-on=true]) .tool.active .ammo{position:static;font-size:19px;line-height:1.1;order:2;margin-top:7px}
+.hotbar.idle:not([data-on=true]){visibility:hidden}
+.vehicle-hud{position:absolute;right:24px;bottom:24px;pointer-events:none;z-index:2}
+#vehicleHud{width:176px;height:176px;display:grid;justify-items:center;align-content:center;border-radius:50%;background:radial-gradient(circle,#0d191cb0 55%,#0d191c00 71%)}
+#vehicleHud.hidden{display:none}
+.dial{position:absolute;inset:0;width:100%;height:100%}
+.dial .back{stroke:#0b1518bf;stroke-width:14}.dial .red{stroke:#ff5a4466;stroke-width:8;stroke-linecap:butt}
+.dial .fill{stroke:#f4ca83;stroke-width:8;stroke-dasharray:calc(var(--v,0)*1px) 1000px;stroke-linecap:butt}
+#vehicleHud b{font-size:50px;line-height:.95;font-weight:850;letter-spacing:-2px;font-variant-numeric:tabular-nums}
+#vehicleHud small{font-size:12px;font-weight:750;color:var(--ink2)}
+#gear{height:17px;font-style:normal;font-size:15px;line-height:17px;font-weight:800;color:var(--accent)}
+.fuel{position:absolute;bottom:18px;display:flex;align-items:center;gap:6px;width:76px;color:#e8eee9}
+.fuel i{flex:1;height:5px;border-radius:3px;background:#ffffff38;overflow:hidden}
+#vehicleHud .fuel b{display:block;height:100%;width:0;background:currentColor;border-radius:3px;font-size:0}
+.fuel.low{color:#ff8a6a}.fuel.hidden{display:none}
+.vehicle-help{position:absolute;left:50%;bottom:30px;transform:translateX(-50%);max-width:46vw;padding:8px 15px;border-radius:8px;background:#0d191cc9;font-size:14px;font-weight:650;text-align:center;text-shadow:none;pointer-events:none}
+.ride-hud{right:auto;left:50%;bottom:26px;transform:translateX(-50%);display:flex;align-items:center;gap:9px;padding:7px 9px 7px 16px;border-radius:10px;background:#0d191cc9;white-space:nowrap;text-shadow:none}
+.ride-hud.hidden{display:none}.ride-hud b{font-size:20px;font-variant-numeric:tabular-nums}.ride-hud small{font-size:12px}.ride-hud span{font-size:14px;font-weight:650}
+.ride-hud button{pointer-events:auto}
+
+/* ---------- The middle ---------- */
+#reticle{position:absolute;left:50%;top:50%;width:0;height:0;display:none;pointer-events:none;--c:#fff;--g:7px}
+body.playing #reticle{display:block}body.driving #reticle,#game:has(#wheel:not(.hidden)) #reticle{display:none}
+#reticle span{position:absolute;left:-2.500px;top:-2.500px;width:5px;height:5px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1px #0007;transition:transform .12s}
+#reticle i{position:absolute;display:none;background:var(--c);box-shadow:0 0 0 1px #0007}
+#reticle i:nth-child(1){left:-1px;top:calc(var(--g)*-1 - 9px);width:2px;height:9px}#reticle i:nth-child(2){left:-1px;top:var(--g);width:2px;height:9px}
+#reticle i:nth-child(3){top:-1px;left:calc(var(--g)*-1 - 9px);height:2px;width:9px}#reticle i:nth-child(4){top:-1px;left:var(--g);height:2px;width:9px}
+#reticle:is([data-tool="2"],[data-tool="5"],[data-tool="6"]) i{display:block}
+#reticle[data-tool="5"]{--g:12px}#reticle[data-tool="6"]{--g:19px}
+#reticle:is([data-tool="2"],[data-tool="5"]) span{width:3px;height:3px;left:-1.500px;top:-1.500px}
+#reticle.hit{--c:#ffd58a}#reticle.hit span{transform:scale(1.5)}
+#reticle:after{content:'';position:absolute;left:-15px;top:-15px;width:30px;height:30px;opacity:0;background:linear-gradient(45deg,transparent 47%,var(--m,#fff) 47% 53%,transparent 53%),linear-gradient(-45deg,transparent 47%,var(--m,#fff) 47% 53%,transparent 53%);-webkit-mask:radial-gradient(circle,transparent 6px,#000 7px);mask:radial-gradient(circle,transparent 6px,#000 7px)}
+#reticle.met:after{animation:met .34s ease-out}#reticle.out{--m:#ff5a44}
+@keyframes met{0%{opacity:1;transform:scale(1.35)}40%{opacity:1;transform:none}100%{opacity:0}}
+#threat{position:absolute;left:50%;top:50%;width:420px;height:420px;margin:-210px;pointer-events:none}
+.target-hint{position:absolute;left:50%;top:calc(50% + 34px);transform:translateX(-50%);display:none;align-items:center;gap:9px;max-width:min(560px,80vw);padding:7px 14px 7px 8px;border-radius:9px;background:#0d191cd4;font-size:15px;pointer-events:none;text-shadow:none}
+.target-hint.show{display:flex}.target-hint i{width:0;overflow:hidden;white-space:pre;margin-right:-9px}
+.target-hint b{font-weight:750;white-space:nowrap}.target-hint small{font-size:13px;color:#c9d3ce;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.target-hint kbd{min-width:27px;height:27px;margin:0;padding:0 7px;display:grid;place-items:center;border:0;border-radius:6px;background:#f5f5ef;color:#142024;font-size:14px;font-weight:850}
+.target-hint:not(:has(kbd)){padding-left:14px}
+.banner{position:absolute;left:0;right:0;top:19%;display:flex;flex-direction:column;align-items:center;gap:4px;padding:0 20px;text-align:center;pointer-events:none;opacity:0;transition:opacity .4s;z-index:3}
+.banner.show{opacity:1;transition:opacity .15s}
+.banner b{font-size:min(58px,9vw);line-height:1;font-weight:900;letter-spacing:-1.500px;color:#f8f4e6}
+.banner span{font-size:18px;font-weight:650;color:var(--ink2)}
+.banner.good b{color:#b9f08f}.banner.bad b{color:#ff6a54}
+
+/* ---------- The wheel ---------- */
+.wheel{position:absolute;inset:0;z-index:1;display:grid;place-items:center;background:radial-gradient(circle,#0a1518a8,#0a151866);pointer-events:none}
+.wheel.hidden{display:none}
+.wheel-face{position:relative;width:420px;height:420px;flex:none;zoom:var(--hs)}
+.wheel svg#wheelArt{position:absolute;inset:0;width:100%;height:100%}
+#wheelArt path{fill:#14242aeb;stroke:#ffffff24;stroke-width:1}
+#wheelArt path.on{fill:#f4ca83;stroke:none}
+.pick{position:absolute;display:flex;flex-direction:column;align-items:center;gap:3px;transform:translate(-50%,-50%);width:100px;font-size:14px;font-weight:700;text-align:center;color:#eef2ee}
+.pick.on{color:#17242a}.pick .tool-icon{font-size:30px}
+.pick .ammo{position:static;order:3;font-size:14px}.pick.on .ammo.empty{color:#a3200f}
+.wheel-mid{position:absolute;left:50%;top:50%;width:160px;transform:translate(-50%,-50%);text-align:center;text-shadow:var(--shade)}
+.wheel-mid b{display:block;font-size:19px;font-weight:850}.wheel-mid small{display:block;margin-top:4px;font-size:13px;line-height:1.35;color:#d4ddd8}
+
+/* ---------- Things that come up in the lower middle ---------- */
+.job,body.driving .job{left:50%;transform:translateX(-50%);bottom:26px}
+.play.racing{bottom:auto}
+.speech{bottom:92px}
+#game:has(.job:not(.hidden):not(.racing)) .speech,#game:has(.ride-hud:not(.hidden)) .speech{bottom:178px}
+.tally{margin:14px 0 6px}
+
+@media(max-height:620px),(max-width:900px){.hud-map{--r:150px}.hud-left{width:236px}.mission b{font-size:17px}.mission small,.lesson{font-size:14px}#vehicleHud{width:138px;height:138px}#vehicleHud b{font-size:38px}.fuel{bottom:12px}.purse b{font-size:22px}}
+/* Thumbs need the lower corners, so the radar moves up and the hands go to the middle. */
+@media(pointer:coarse){
+ body.playing #touchControls{display:block}.target-hint kbd,.outfit kbd,.mission kbd{display:none}.target-hint{padding-left:14px}
+ .hud-map{--r:116px;left:14px;top:12px;bottom:auto;align-items:flex-start;gap:12px}.hud-left{top:138px;left:14px;width:200px}.hud-right{top:10px;right:14px}
+ .hud-beside{max-width:250px;padding:4px 0 0;flex-direction:column-reverse}.where b{font-size:16px}.where span,#notice p{font-size:13px}#notice p{padding:6px 10px}
+ .hud-clock .hud-round{width:42px;height:42px}
+ .hotbar{right:auto;left:50%;transform:translateX(-50%);bottom:12px}.hotbar.idle:not([data-on=true]){visibility:visible;opacity:.8}.hotbar:not([data-on=true]) .tool.active .tool-icon{transform:none}
+ #vehicleHud{right:auto;left:50%;transform:translateX(-50%);bottom:8px;width:112px;height:112px}#vehicleHud b{font-size:31px}.fuel{bottom:8px;width:58px}.vehicle-help{display:none}
+ .wheel{pointer-events:auto}.wheel-face{zoom:min(1,calc(100vh/440px),calc(100vw/440px))}
+ .speech,#game:has(.job:not(.hidden):not(.racing)) .speech{bottom:96px;max-width:min(430px,calc(100vw - 330px))}
+}
+@media(pointer:coarse) and (max-width:650px){.speech,#game:has(.job:not(.hidden):not(.racing)) .speech{bottom:300px;max-width:none}.hud-right .squad{width:150px}.hud-beside{max-width:150px}}
+@media(pointer:coarse) and (max-height:500px){#game:has(#radio:not(.hidden)) .lesson,#game:has(#speech.show) .lesson{visibility:hidden}.touch-actions{bottom:14px;display:grid;grid-template-columns:1fr 1fr;width:250px;gap:7px}.touch-actions button{width:auto;margin:0}#joystick{bottom:24px}.mission>button{display:none}.lesson{position:fixed;left:50%;top:104px;transform:translateX(-50%);width:270px;padding:8px 12px}.hud-right{gap:3px}}
+@media(prefers-reduced-motion:reduce){#notice p,.delta.show,#reticle.met:after{animation-duration:.01s}.delta.show{animation:hold 4.6s}#reticle.met:after{animation:hold .34s}.radar path,.fade,.banner{transition:none!important}@keyframes hold{0%,95%{opacity:1}100%{opacity:0}}}

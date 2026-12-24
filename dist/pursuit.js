@@ -69,12 +69,13 @@ export class Pursuit {
     // Cars with their siren on. Traffic pulls over for them.
     get sirens() { return this.units.filter(c => c.siren) }
     // ---------- Harm ----------
-    hurt(n, why) { if (this.health.hurt(n)) this.E.die(why); this.render() }
+    // from: [x, z], where it came from; the display points there.
+    hurt(n, why, from) { if (from && n > 0) this.E.hud?.struck(...from); if (this.health.hurt(n)) this.E.die(why); this.render() }
     // Somebody on foot in front of a moving car is thrown aside.
     struck() {
         const E = this.E, pl = E.player; if (this.spared > 0 || E.getVehicle() || E.rides.on) return; const c = E.life.hit(pl.x, pl.z, .4, pl.y), n = c ? impact(c.v) : 0; if (!n) return;
         const [u, v] = toCar(c, pl.x, pl.z); if (v > -c.L / 2 + 1.2) return; const side = u < 0 ? -1 : 1, s = Math.sin(c.yaw), q = Math.cos(c.yaw), k = Math.min(9, c.v * .75);
-        this.spared = 1; E.knock(-s * k + q * side * 3, -q * k - s * side * 3); c.v *= .3; E.sound('punch', 1.6); this.hurt(n, 'car'); E.bikes.on?.kind && E.bikes.fall(0)
+        this.spared = 1; E.knock(-s * k + q * side * 3, -q * k - s * side * 3); c.v *= .3; E.sound('punch', 1.6); this.hurt(n, 'car', [c.x, c.z]); E.bikes.on?.kind && E.bikes.fall(0)
     }
     // ---------- Police cars ----------
     add(x, z, yaw, o = {}) { const V = VEHICLES.police, c = { type: 'police', unit: true, x, z, yaw, v: 0, L: V.L, W: V.W, color: new THREE.Color(0xf0f0ee), stuck: 0, pitch: 0, brake: false, turn: null, crew: [], hold: 0, back: 0, bump: 0, siren: false, leaving: false, gun: rnd(1, 3), ...o }; this.units.push(c); this.E.life.cars.push(c); return c }
@@ -123,7 +124,7 @@ export class Pursuit {
         if (!E.fits({ ...c, yaw }, c.x, c.z, c.yaw)) c.yaw = yaw; const fx = -Math.sin(c.yaw), fz = -Math.cos(c.yaw), x = c.x + fx * c.v * dt, z = c.z + fz * c.v * dt, nose = [-.8, 0, .8].map(u => fromCar({ x, z, yaw: c.yaw }, u, (c.v < 0 ? 1 : -1) * c.L / 2)), into = o => nose.some(([a, b]) => { const [u, v] = toCar(o, a, b); return Math.abs(u) < o.W / 2 + .05 && Math.abs(v) < o.L / 2 + .05 });
         c.bump = Math.max(0, c.bump - dt); let wall = false;
         if (own && into(own)) { // the player's car, with or without the player in it
-            const along = veh ? -(Math.sin(veh.yaw) * fx + Math.cos(veh.yaw) * fz) * veh.speed : 0, hit = c.v - along; if (veh && hit > 2 && c.bump <= 0) { c.bump = 1; veh.speed += hit * .35 * Math.sign(-(Math.sin(veh.yaw) * fx + Math.cos(veh.yaw) * fz)); E.sound('punch', 1.4); this.hurt(Math.min(14, 2 + hit * .8), 'ram'); if (hit > CRASH && E.physics.ready) { E.physics.crash(c, veh, null, hit); return } } c.v = Math.min(c.v, Math.max(0, along - 1)); if (!veh) c.stuck += dt
+            const along = veh ? -(Math.sin(veh.yaw) * fx + Math.cos(veh.yaw) * fz) * veh.speed : 0, hit = c.v - along; if (veh && hit > 2 && c.bump <= 0) { c.bump = 1; veh.speed += hit * .35 * Math.sign(-(Math.sin(veh.yaw) * fx + Math.cos(veh.yaw) * fz)); E.sound('punch', 1.4); this.hurt(Math.min(14, 2 + hit * .8), 'ram', [c.x, c.z]); if (hit > CRASH && E.physics.ready) { E.physics.crash(c, veh, null, hit); return } } c.v = Math.min(c.v, Math.max(0, along - 1)); if (!veh) c.stuck += dt
         } else if (wall = !E.fits(c, x, z)) { c.v = 0; c.stuck += dt }
         // Other cars stop them for a moment; after that they squeeze past.
         else if (c.stuck < 1.2 && E.life.cars.some(o => o !== c && Math.hypot(o.x - x, o.z - z) < 9 && into(o))) { c.v *= .4; c.stuck += dt }
@@ -173,7 +174,7 @@ export class Pursuit {
     }
     fire(x, y, z, d, driving = false) {
         const E = this.E, pl = E.player, veh = E.getVehicle(), hit = Math.random() < aimChance(d, this.speed()) * (driving ? .6 : 1); E.sound('shot', .6 * E.nearness(x, z),[x, z]); E.life.rouse(x, z, EARSHOT);
-        if (E.weapons.incoming(x, y, z, pl.x, pl.y + (veh ? .95 : 1.25), pl.z, hit)) this.hurt(veh ? BULLET_CAR : BULLET, 'shot')
+        if (E.weapons.incoming(x, y, z, pl.x, pl.y + (veh ? .95 : 1.25), pl.z, hit)) this.hurt(veh ? BULLET_CAR : BULLET, 'shot', [x, z])
     }
     // ---------- Frame ----------
     reset() { for (const c of this.units.slice()) this.remove(c); this.health.fill(); this.feud = 0; this.spared = 0; this.render() }
@@ -193,6 +194,6 @@ export class Pursuit {
     }
     render() {
         const h = this.health, n = Math.ceil(h.value), low = Math.max(0, 1 - h.value / 45), glow = Math.min(1, Math.max(h.flash * .8, low * .75)).toFixed(2), key = n + '|' + glow; if (key === this.shown) return; this.shown = key;
-        $('healthFill').style.width = n + '%'; $('healthValue').textContent = n; $('health').classList.toggle('low', n <= 35); $('hurt').style.opacity = glow
+        $('health').style.setProperty('--v', n); $('healthValue').textContent = n; $('health').setAttribute('aria-label', 'Health ' + n); $('health').classList.toggle('low', n <= 35); $('hurt').style.opacity = glow
     }
 }
