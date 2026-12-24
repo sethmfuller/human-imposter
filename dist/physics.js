@@ -91,7 +91,7 @@ export class Physics{
  // Two cars have met: n points from a to b.
  crash(a,b,n,hard){
   const E=this.E,x=b?(a.x+b.x)/2:a.x-Math.sin(a.yaw)*2,z=b?(a.z+b.z)/2:a.z-Math.cos(a.yaw)*2,y=(a.y||0)+.7;this.release(a);if(b)this.release(b);if(n&&b){this.tip(a,-n.nx,-n.nz,hard*.5);this.tip(b,n.nx,n.nz,hard)}
-  const own=E.getVehicle(),k=E.nearness(x,z),back=!b&&a.speed<0?-1:1;E.bodywork.dent(a,b?x:a.x+(x-a.x)*back,b?z:a.z+(z-a.z)*back,hard);if(b)E.bodywork.dent(b,x,z,hard);E.sound('punch',Math.min(1.8,.5+hard*.09)*k);E.puff(x,y,z,.7+hard*.05,4);if(own&&(a===own||b===own)){if(b)E.drivers?.struck(a===own?b:a,hard);E.jolt(Math.min(.8,hard*.035));own.crash=1.5;if(b)E.cover.event('crash',x,z)}
+  const own=E.getVehicle(),k=E.nearness(x,z),back=!b&&a.speed<0?-1:1;E.bodywork.dent(a,b?x:a.x+(x-a.x)*back,b?z:a.z+(z-a.z)*back,hard);if(b)E.bodywork.dent(b,x,z,hard);if(hard>7)E.onlookers?.see('crash',x,z,a===own?b||a:a);E.sound('punch',Math.min(1.8,.5+hard*.09)*k);E.puff(x,y,z,.7+hard*.05,4);if(own&&(a===own||b===own)){if(b)E.drivers?.struck(a===own?b:a,hard);E.jolt(Math.min(.8,hard*.035));own.crash=1.5;if(b)E.cover.event('crash',x,z)}
  }
  // A hard blow in direction x, z also lifts a car a little and tips it that way; heavy ones hardly notice.
  tip(c,x,z,hard){if(hard<9)return;const b=this.wrecks.get(c).body,k=Math.min(1,(hard-9)/14)*Math.min(1,1400/b.mass()),v=b.linvel(),w=b.angvel();b.setLinvel({x:v.x,y:v.y+k*3.2,z:v.z},true);b.setAngvel({x:w.x+z*k*2.4,y:w.y,z:w.z-x*k*2.4},true)}

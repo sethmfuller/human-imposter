@@ -26,13 +26,13 @@ export class Services{
  get closed(){const E=this.E;return this.calm||E.atWar||!!E.flight?.on||!!E.fold?.on||E.player.y<-3}
  // ---------- Who needs help ----------
  // Life.down() tells. Those indoors on the ground floor are fetched too.
- call(p){if(this.closed||p.soldier||p.bike||p.six||p.mayor||p.y>1.4||p.y<-1||p.ch?.l.valley||p.ch?.l.estate||!p.ch||this.sick.length>7)return;p.help=this.E.life.t;this.sick.push(p)}
+ call(p){if(this.closed||p.soldier||p.bike||p.six||p.mayor||p.y>1.4||p.y<-1||p.ch?.l.valley||p.ch?.l.estate||!p.ch||this.sick.length>7)return;p.help=this.E.life.t;this.sick.push(p);if(p.y<.6&&!p.room)this.E.onlookers.see('hurt',p.x,p.z,p)}
  awaits(p){return p.help!==undefined&&this.sick.includes(p)&&(this.job?.list.includes(p)||this.E.life.t-p.help<PATIENCE)}
  // The physics engine and Physics.tidy() ask before they take a car away.
  keeps(c){if(this.closed||c.unit||c.enemy||c.race||c.wagon||c.carrier||c.type==='tank'||c.way||(c.y||0)>1||(c.y||0)<-1)return false;let o=this.cars.find(o=>o.c===c);if(!o){if(this.cars.length>5)return false;this.cars.push(o={c,t:0})}return this.tow?.o===o||o.t<PATIENCE}
  // ---------- The ambulance ----------
  send(){
-  const E=this.E,L=E.life,pl=E.player,p=this.sick.find(p=>L.t-p.help>5&&!p.fear);if(!p)return;const ch=E.chunkAt(p.x,p.z);if(!ch?.detail){this.sick.splice(this.sick.indexOf(p),1);return}
+  const E=this.E,L=E.life,pl=E.player,p=this.sick.find(p=>L.t-p.help>5&&E.onlookers.told(p));if(!p)return;const ch=E.chunkAt(p.x,p.z);if(!ch?.detail){this.sick.splice(this.sick.indexOf(p),1);return}
   const park=E.crew.bay(ch,[p]),c=park&&E.crew.arrive(park,'ambulance',0xf1f0ea);if(!c){this.rest=4;return}
   Object.assign(c,{siren:true,cruise:13.5});this.job={c,ch,park,state:'come',t:0,list:order(this.sick.filter(q=>q.ch===p.ch),p.x,p.z),hands:[],aboard:0};if(Math.hypot(p.x-pl.x,p.z-pl.z)<70)E.notify('Somebody has called an ambulance')
  }

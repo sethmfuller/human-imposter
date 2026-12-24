@@ -6,7 +6,7 @@ import {EVENTS} from './race.js';import {value,THREE_FROM,WORD} from './hoops.js
 import {USES} from './purposes.js';
 import {TRADES,EXTRAS,WAITS,LIMIT} from './business.js';
 import {TOPS,LEGS,HAIR,BEARDS} from './look.js';
-import {BEDS,HELP as CARE} from './services.js';import {PRESS,EXTRA,STORIES} from './paper.js';import {SAID,GIFTS} from './feed.js';import {SCENES} from './scenes.js';import {LOOSE,NAMES,engine} from './dents.js';import {MOTOS,FALL} from './moto.js';import {STATIONS} from './radio.js';import {STAGES,PRICE,FINISH,RIMS,SPACES,COMFORT} from './tuning.js';import {SIGHTS,WAYS,CREW,REST as REST_CAPER} from './caper.js';import {DAILY_POSTS,VOUCH} from './phone.js';
+import {EVENTFUL} from './onlookers.js';import {BEDS,HELP as CARE} from './services.js';import {PRESS,EXTRA,STORIES} from './paper.js';import {SAID,GIFTS} from './feed.js';import {SCENES} from './scenes.js';import {LOOSE,NAMES,engine} from './dents.js';import {MOTOS,FALL} from './moto.js';import {STATIONS} from './radio.js';import {STAGES,PRICE,FINISH,RIMS,SPACES,COMFORT} from './tuning.js';import {SIGHTS,WAYS,CREW,REST as REST_CAPER} from './caper.js';import {DAILY_POSTS,VOUCH} from './phone.js';
 import {FAVOURS,HOURS as TIME} from './favours.js';
 import {VEHICLES} from './models.js';
 import {HANDLING} from './drive.js';
@@ -692,6 +692,17 @@ If unrest climbs, there are risings to stop. At a hundred they take City Hall ba
 The resistance also tries to free [[vorn|General Vorn]], and one of your troopers may not be who the helmet says. Talk to them. Now you are the one counting fingers.`,{covers:Object.keys(STYLES).map(k=>'style:'+k),see:['mayor','hall','invasion']});
 
 // ---------- City life ----------
+add('city','onlookers','When something happens','Nobody saw it. Everybody has an opinion.',`
+An accident, an argument between two drivers or an explosion draws a crowd. Everybody who comes has a part, and nobody has to hand them out:
+
+- the first one **calls for help**. The [[services|ambulance]] only sets off once that call is over;
+- the second one **kneels down** beside whoever is hurt, and says encouraging things;
+- some **film it**. You will find it on [[blink|Blink]];
+- the rest stand around, point, and know better.
+
+When the paramedics arrive, they step aside and leave a way free. Drivers who go past slow down to look. After that it takes a few seconds until everybody has remembered an appointment.
+
+A crowd looks at what has happened, and not at you. That is worth knowing, whoever caused it.`,{pic:'onlookers',covers:Object.keys(EVENTFUL).map(k=>'crowd:'+k),see:['services','scenes','suspicion']});
 add('city','weather','Weather','It does what it wants. You cannot change it, and neither can they.',`
 Clear skies turn to clouds, clouds to rain or a storm, and sometimes fog rolls in from the river. Every change is announced by the sky before it arrives.
 
