@@ -27,6 +27,7 @@
 - Residents talk to each other about their own day, families, shops and the paper, and can be overheard: banks, shops for sale, forgotten envelopes, lost leaders, customs. *(done)*
 - Witnesses and inspectors: they ask who saw you, hang up a sketch that fits your look, wait where you like to be, and give up in time. *(done)*
 - Physical damage: walls chip, wood splinters, blasts leave soot, furniture tips over, cars knock down signs, bins and hydrants, and residents put things back up. *(done)*
+- Petrol stations between the blocks, a tank that empties slowly, mud from parks and wet streets, and a car wash with brushes that follow the car.
 - Bodies that fall by their own weight, according to what hit them and what is in the way
 - Games and sports: street races against others through real traffic, basketball with a real ball and the game HUMAN, fishing in the river valleys, three playable arcade machines
 - Shops to buy: real stock and staff, orders or loads fetched by van, prices, stars, questions from the staff

@@ -81,6 +81,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/talk.js`: residents who talk to each other. `CHATS`, `TIPS`, `dialogue()` and `seconds()` (pure: what they say, and which line gives something away) and `Talk` (finds two near each other, subtitles, what the player learns, the envelope).
 - `dist/detective.js`: inspectors. `GRAVE`, `TRAITS`, `traits()`, `recall()`, `likeness()`, `words()` and `Case` (pure: which deeds are looked into, what witnesses remember, how much somebody looks like the sketch, how a case goes cold) and `Detective` (sends the inspector, asks, draws, hangs the sketch on lamp posts, waits where the player likes to be).
 - `dist/scars.js`: holes, soot and things that go over. `matter()`, `MATTER`, `room()`, `topples()`, `kick()`, `paint()`, `HEAVY` and `STREET` (pure: what a surface is made of and what a bullet does to it, when something tips, how heavy it is) and `Scars` (marks, flying chips, hydrants that spout, what cars and runners knock over).
+- `dist/fuel.js`: what a car needs. `TANK`, `burn()`, `power()`, `dirt()`, `muddy()`, `start()`, `brushes()` and `pumpAt()` (pure: petrol, mud, how high the brush hangs, which pump somebody stands at), `station()` (builds a petrol station) and `Upkeep` (filling up, the car wash, leaking pumps, the gauge).
 - `dist/music.js`: the songs. `lay()` and `loud()` (pure: when each song of a set plays, and how loud) and `Music`. A set is every song in `SONGS`, blended over `BLEND` seconds, then `REST` seconds of silence. Pausing and chases hold it (a chase has its own loop in `ambient()`). The MP3s in `dist/assets/music/` are made from `assets/music/` by `tools/pack_music.py`, which makes them equally loud; the recordings stop abruptly, so all fades happen here.
 - `dist/photo.js`: photo mode (P). `review()` and `keep()` (pure) and `Photos` (who is in the picture, taking it, the notebook's pages). Pictures are saved under `human-imposter-photos-v1`. While it is open, `body.photo` hides the interface and tools do nothing; anything a picture shows counts as recorded (`Infiltration.noted()`).
 - `dist/title.js`: the title page. `SHOTS`, `glide()` and `standing()` (pure: the camera's way, and how far the player is) and `Title`.
@@ -520,6 +521,13 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `Toss.topple()` is the only way something goes over: it asks `topples()`, takes the thing out of its furniture (`take()`) and hands it to the physics engine. Nothing goes over while somebody sits on it.
 - `toss.down` lists what lies about. After a while a resident nearby puts it back (`upright()`, `restore()`); otherwise it is back once the player is far away.
 - `ram()` runs before the player's car asks for walls, so what is in `STREET` never stops a car that is fast enough. Only the player's car knocks things over. A street light goes dark because its light belongs to the part.
+
+### Petrol, mud and the car wash
+- A petrol station is a strip of the kind `fuel` in `plan.js`: some strips became one by their own number, so the others stay what they were. `fuel: 1` in the world save means it knows them. The northern or western block builds all of it (`ch.station`); the other one only calls `keep()`.
+- `v.care` holds `fuel` (0 to 1) and `mud` (-1 just washed, 0 as most cars, 1 all over). It goes wherever `harm` and `tune` go, except that a car kept in a garage comes back full and clean. Ask `upkeep.of(v)`: it makes the numbers for a car that has none.
+- An empty tank never stops a car (`power()`), and types without an entry in `TANK` never run dry. Keep it a small errand.
+- Mud and foam are drawn by `coat()` from `userData.muck` of the player's model. While `upkeep.busy`, `move()` takes no steering.
+- The brushes are plain meshes in the block's group; pumps, walls and roof are parts. A pump that is shot twice, or blown up, goes off through `detonate()`.
 
 ### Throwing
 - `Toss` finds single pieces inside furniture by their shape (`kindOf()`), so a new cup or vase can be taken without doing anything. What cannot be told by its shape is wrapped in `I.as(name, () => …)` in its item. Things of `KINDS` with `whole` are parts, taken with `E.claim()`.

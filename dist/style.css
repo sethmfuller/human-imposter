@@ -184,3 +184,4 @@ body.phoning .map-wrap,body.phoning .bottom-right{visibility:hidden}@media(max-w
 #sport #sportScreen{display:block;width:auto;height:auto;max-width:100%;max-height:max(180px,calc(100vh - 300px));margin:0 auto}#sport #sportScreen[hidden]{display:none}
 
 .sketch{display:block;width:150px;margin:6px 0 14px;border:1px solid #0006;box-shadow:0 2px 8px #0005;transform:rotate(-1.2deg)}
+.fuel{display:flex;align-items:center;gap:7px;margin:4px auto 2px;width:132px;color:var(--accent)}.fuel i{flex:1;height:5px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden}.fuel b{display:block;height:100%;width:0;background:currentColor;border-radius:3px}.vehicle-hud .fuel b{font-size:0;line-height:0}.fuel.low{color:#ff8a6a}.fuel.hidden{display:none}

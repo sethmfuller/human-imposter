@@ -16,7 +16,7 @@ export function grow(n,r){
  const i=Math.min(...L.map(c=>c[0])),j=Math.min(...L.map(c=>c[1]));return L.map(c=>[c[0]-i,c[1]-j])
 }
 // What lies between two blocks where there is no street.
-export const KINDS=['green','promenade','market','alley','court','parking','basin'];
+export const KINDS=['green','promenade','market','alley','court','parking','basin','fuel'];
 const MIXED={garden:['green','green','green','court','promenade'],glass:['promenade','promenade','basin','green','market'],industrial:['parking','alley','alley','parking','court'],stone:['promenade','basin','green','alley','market'],loft:['alley','alley','market','court','green'],color:['market','market','alley','promenade','court']};
 
 const MANY=20000,at=(x,z)=>(x+32768)*65536+z+32768;
@@ -50,6 +50,8 @@ export class Plan{
  between(ix,iz,s){
   if(!this.side(ix,iz,s))return null;const[a,b]=SIDES[s],first=a+b>0,x=first?ix:ix+a,z=first?iz:iz+b,along=a?1:2,x2=x+(a?1:0),z2=z+(a?0:1);
   const list=MIXED[this.kind(x,z)]||MIXED.color;let kind=list[Math.floor(noise(this.seed,x,z,along,77)*list.length)];if(this.park(x,z)||this.park(x2,z2))kind=kind==='basin'?kind:'green';
+  // Some became petrol stations: cars must be able to drive in at both ends.
+  else if(noise(this.seed,x,z,along,83)<(kind==='parking'?.6:kind==='basin'||kind==='green'?.12:.26)&&!this.inner(x,z)&&!(a?this.inner(x,z-1):this.inner(x-1,z)))kind='fuel';
   return{kind,first,r:(...k)=>noise(this.seed,x,z,along,...k)}
  }
  // Four blocks round a place where no street runs at all.
