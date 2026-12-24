@@ -1,4 +1,4 @@
-tourist.glb, tourist-mid.glb, tourist-far.glb
+tourist.glb, tourist-mid.glb, tourist-far.glb, tourist-crowd.glb, tourist-stand.glb
   Concept image: concepts/Quirky Alien Tourist Professor.png, made for this project with an image generator.
   3D model: generated from that image with Microsoft TRELLIS.2 (https://huggingface.co/microsoft/TRELLIS.2-4B, MIT license),
   original file concepts/trellis2-1797895062905.glb.
@@ -6,11 +6,11 @@ tourist.glb, tourist-mid.glb, tourist-far.glb
   34,000, 10,000 and 3,000 with tools/pack_resident.py. The mid and far files have no texture; the game paints them.
   The files are plain, unrigged meshes. ../resident.js adds the skeleton when it loads.
 
-sara.glb, sara-mid.glb, sara-far.glb
+sara.glb, sara-mid.glb, sara-far.glb, sara-crowd.glb, sara-stand.glb
   Concept image: assets/characters/sara/Gemini_Generated_Image_752c9b492d74d686.jpeg, made for this project with an image generator.
   3D model: assets/characters/sara/sara.glb, generated from that image. Changes: as above, from 97,266 triangles.
 
-warden.glb, warden-mid.glb, warden-far.glb
+warden.glb, warden-mid.glb, warden-far.glb, warden-crowd.glb, warden-stand.glb
   Concept image: assets/characters/warden/Gemini_Generated_Image_2bf0705cd30fa15b.jpeg, made for this project with an image generator.
   3D model: assets/characters/warden/trellis2-1797898678512.glb, generated from that image. Changes: as above. The game paints the teeth and eyes.
 

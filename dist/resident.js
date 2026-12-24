@@ -245,7 +245,7 @@ const features=({lip,brow,up=0,gain=1})=>`{ float S=uFace.x*${gain.toFixed(2)}+$
   transformed.y+=m*S*(corner*.0105-(1.-corner)*.0025);transformed.x+=sd*m*corner*(S*.004-uFace.y*.013);transformed.z+=m*(1.-smoothstep(0.,.035,ax))*uFace.y*.007;
   float b=on*smoothstep(${(brow-.020).toFixed(4)},${(brow-.006).toFixed(4)},position.y)*smoothstep(${(brow+.030).toFixed(4)},${(brow+.014).toFixed(4)},position.y)*smoothstep(.115,.095,ax),inner=smoothstep(.066,.018,ax);
   transformed.y+=b*(uFace.z*.0075+uFace.w*(inner*.0125-.0040)); }`;
-function surface(M,src,u,photo){const jaw=M.jaw?.map(v=>v.toFixed(4)),R=M.lid.toFixed(4),points=!!M.colours&&!src,W=M===TOURIST||M===SARA?tailor(M):null;
+export function surface(M,src,u,photo){const jaw=M.jaw?.map(v=>v.toFixed(4)),R=M.lid.toFixed(4),points=!!M.colours&&!src,W=M===TOURIST||M===SARA?tailor(M):null;
  const m=new THREE.MeshStandardMaterial(photo||points?{roughness:.75,metalness:0,side:THREE.DoubleSide,vertexColors:points}:{map:src.map,roughnessMap:src.roughnessMap,roughness:1,metalness:0});m.defines.SNOW_BODY='';
  m.onBeforeCompile=s=>{Object.assign(s.uniforms,u,{uDay:U.day});if(photo)s.uniforms.uPhoto={value:photo};
   s.vertexShader='varying vec3 vRest,vRestN;uniform float uTalk;uniform vec2 uLap;uniform vec4 uFace,uBuild;\n'+(W?'uniform float uKit;'+W.define:'')+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
@@ -282,11 +282,18 @@ export class Model{
  constructor(table){this.table=table;this.index={};this.names=[];const T=table;for(const n in T.centre)this.name(n);for(const s of['_l','_r'])for(const n in T.side)this.name(n+s)}
  name(n){this.index[n]=this.names.length;this.names.push(n)}
  async load(renderer){
-  const{GLTFLoader}=await import('./addons/loaders/GLTFLoader.js'),L=new GLTFLoader(),files=await Promise.all(['','-mid','-far'].map(v=>L.loadAsync(new URL('./assets/'+this.table.file+v+'.glb',import.meta.url).href)));
-  this.levels=[];for(const[i,f]of files.entries()){let mesh;f.scene.updateMatrixWorld(true);f.scene.traverse(o=>{if(o.isMesh)mesh=o});const g=mesh.geometry;g.applyMatrix4(mesh.matrixWorld);if(this.table.unit)g.scale(this.table.unit,this.table.unit,this.table.unit);g.translate(this.table.aside||0,this.table.lift??LIFT,0);await skinWeights(g,this.table,this.index,[5,2,1][i],this.table.later?6:Infinity);this.levels.push(g);if(!i){this.source=mesh.material;if(this.source.map)this.source.map.anisotropy=8}await new Promise(r=>setTimeout(r))}
+  this.levels=await this.meshes(['','-mid','-far'],[5,2,1],this.table.later?6:Infinity,m=>{this.source=m;if(m.map)m.map.anisotropy=8});
   this.lips=lips(this.levels[0].attributes.position,this.table);
   if(!this.table.colours)this.photo=city.still(()=>photograph(renderer,this.levels[0],this.source.map));return this
  }
+ // The files with these endings, each standing on the ground and with its bones. passes: how often the weights are smoothed.
+ async meshes(ends,passes,budget,first){
+  const{GLTFLoader}=await import('./addons/loaders/GLTFLoader.js'),L=new GLTFLoader(),files=await Promise.all(ends.map(v=>L.loadAsync(new URL('./assets/'+this.table.file+v+'.glb',import.meta.url).href))),out=[];
+  for(const[i,f]of files.entries()){let mesh;f.scene.updateMatrixWorld(true);f.scene.traverse(o=>{if(o.isMesh)mesh=o});const g=mesh.geometry;g.applyMatrix4(mesh.matrixWorld);if(this.table.unit)g.scale(this.table.unit,this.table.unit,this.table.unit);g.translate(this.table.aside||0,this.table.lift??LIFT,0);await skinWeights(g,this.table,this.index,passes[i],budget);out.push(g);if(!i)first?.(mesh.material);await new Promise(r=>setTimeout(r))}
+  return out
+ }
+ // Two lighter meshes yet, for people far away and in the stands (throng.js).
+ async lighten(){return this.light=await this.meshes(['-crowd','-stand'],[1,0],Infinity)}
 }
 
 // ---------- The resident ----------
@@ -525,14 +532,15 @@ export class Mayor extends Hexapod{
 // ---------- The crowd ----------
 const kind=t=>t.six?Hexapod:t.mayor?Mayor:t.rifle?Trooper:Resident;
 export class Crowd{
- constructor(scene,renderer){this.scene=scene;this.renderer=renderer;this.models=[];this.loaded=false;this.used=new Map();this.failed=false;this.near=60;this.max=36;this.full=4;this.casts=false}
+ constructor(scene,renderer){this.scene=scene;this.renderer=renderer;this.models=[];this.loaded=false;this.used=new Map();this.failed=false;this.near=40;this.max=36;this.full=4;this.casts=false}
  get ready(){return this.loaded}
  // A design that fails to load leaves a gap in `models`; its wearers keep the simple body.
  load(){return this.first=this.bring(false)}
- async bring(later){for(const[i,t]of DESIGNS.entries())if(!!t.later===later)try{const m=await new Model(t).load(this.renderer);m.free=[];if(this.prepare){const r=new(kind(t))(this.scene,m);await this.prepare(r.group);m.free.push(r)}this.models[i]=m}catch(e){this.failed=true;console.warn('Modelled residents unavailable; using the simple bodies instead.',e)}this.loaded=this.models.some(m=>m)}
+ async bring(later){for(const[i,t]of DESIGNS.entries())if(!!t.later===later)try{const m=await new Model(t).load(this.renderer);m.free=[];if(this.prepare){const r=new(kind(t))(this.scene,m);await this.prepare(r.group);m.free.push(r)}this.models[i]=m;this.throng?.add(i,m,this.prepare).catch(e=>console.warn('Everybody far away has a simple body.',e))}catch(e){this.failed=true;console.warn('Modelled residents unavailable; using the simple bodies instead.',e)}this.loaded=this.models.some(m=>m)}
  // The soldiers' models only come once the player has found the basement. `waiting` is true until they are here, or have failed.
  fetch(){if(this.waiting===undefined){this.waiting=true;(this.first||Promise.resolve()).then(()=>this.bring(true)).finally(()=>this.waiting=false)}}
  castShadows(on){this.casts=on}
+ // Whoever is left over, or farther away, is drawn by throng.js.
  // The simple body has two legs, so anybody with six (p.six) is always lent one, right after the wardens.
  // `list` holds {p,d} for everybody in view. The nearest get a body; the rest are drawn simply.
  lend(list){

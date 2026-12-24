@@ -6,12 +6,26 @@
 Writes dist/assets/<name>.glb (close up), <name>-mid.glb and <name>-far.glb. The lighter two are bare shapes:
 the game paints them with pictures it takes of the first one, because generated models have texture seams everywhere
 and seams stop a mesh from being simplified. With --colours they carry the texture as one colour per point instead, for
-bodies whose parts hide each other from the front and the back. Needs ImageMagick (`magick`) and gltfpack (`npx --yes gltfpack`, or set GLTFPACK).
+bodies whose parts hide each other from the front and the back.
+
+  python3 tools/pack_resident.py --crowd tourist sara warden
+
+makes <name>-crowd.glb and <name>-stand.glb out of <name>-far.glb, for people far away and in the stands (throng.js). Needs ImageMagick (`magick`) and gltfpack (`npx --yes gltfpack`, or set GLTFPACK).
 """
 import json, os, pathlib, shlex, struct, subprocess, sys, tempfile
 from array import array
 
 SIZES = {'': 34000, '-mid': 10000, '-far': 3000}  # triangles
+CROWD = {'-crowd': (.32, .05), '-stand': (.13, .2)}  # share of the triangles of -far, and how far the shape may give
+
+def lighter(names):
+    out = pathlib.Path(__file__).resolve().parent.parent / 'dist' / 'assets'
+    pack = shlex.split(os.environ.get('GLTFPACK', 'npx --yes gltfpack'))
+    for name in names:
+        for suffix, (share, error) in CROWD.items():
+            target = out / f'{name}{suffix}.glb'
+            subprocess.run([*pack, '-i', out / f'{name}-far.glb', '-o', target, '-noq', '-si', str(share), '-se', str(error), '-sv', *(['-sa'] if error > .1 else [])], check=True)
+            print(f'{target.name}: {target.stat().st_size / 1e3:.0f} kB')
 
 def colours(doc, body, only, raw, tmp):
     """The texture's colour at every point, as the square root of linear light: eight bits are too few for dark cloth otherwise,
@@ -87,6 +101,8 @@ def main(src, name, bake=False):
             print(f'{target.name}: {target.stat().st_size / 1e6:.2f} MB')
 
 if __name__ == '__main__':
+    if '--crowd' in sys.argv:
+        lighter([a for a in sys.argv[1:] if a != '--crowd']); sys.exit()
     args = [a for a in sys.argv[1:] if a != '--colours']
     if len(args) != 2:
         sys.exit(__doc__)

@@ -10,6 +10,7 @@ import {Bearing,turning,heading} from './bearing.js';
 import {pose,walk,run,soldierArms,boundArms,carryArms,towArms,propArms,PROP,SEATED,J,N} from './poses.js';
 import {U} from './gfx.js';
 import {Crowd,MAYOR} from './resident.js';
+import {Throng} from './throng.js';
 import {casual} from './wardrobe.js';
 import {postId} from './relief.js';
 import {soldierGeometry,RIFLE_MUZZLE,BLUE} from './soldier.js';
@@ -29,7 +30,7 @@ const HEAR=1.8,ALARM=15,LIE=40; // how much further wardens hear than others are
 const GUN=1.35,CYCLE=27,RUNOVER=3.5; // seconds for all lights; metres per second from which a car kills
 export class Life{
  constructor(E){
-  this.E=E;this.people=[];this.cars=[];this.hour=12;this.t=0;this.rain=false;this.queue=[];this.slow=0;this.speech=null;this.max=270;this.crowd=new Crowd(E.scene,E.renderer);this.crowd.prepare=E.prepare;this.crowd.load();
+  this.E=E;this.people=[];this.cars=[];this.hour=12;this.t=0;this.rain=false;this.queue=[];this.slow=0;this.speech=null;this.max=270;this.crowd=new Crowd(E.scene,E.renderer);this.crowd.prepare=E.prepare;this.throng=this.crowd.throng=new Throng(E.scene);this.crowd.load();
   const S=E.scene,G=peopleGeometry(),std=(o={})=>new THREE.MeshStandardMaterial({roughness:.82,defines:{STANDARD:'',NOSNOW:''},...o}),cloth=std(),skin=std({roughness:.42,vertexColors:true}),face=std({vertexColors:true,roughness:.10}),hair=std({roughness:.62}),hard=std({roughness:.4,metalness:.2});
   const mk=(g,m,n,shadow=true)=>{const q=new THREE.InstancedMesh(g,m,n);q.instanceMatrix.setUsage(THREE.DynamicDrawUsage);q.setColorAt(0,new THREE.Color(1,1,1));q.instanceColor.setUsage(THREE.DynamicDrawUsage);q.count=0;q.frustumCulled=false;q.userData.casts=shadow;q.castShadow=false;q.receiveShadow=true;S.add(q);return q};
   const n=this.max;this.M={torso:mk(G.torso,cloth,n*2),torsoF:mk(G.torsoF,cloth,n*2),pelvis:mk(G.pelvis,cloth,n),skirt:mk(G.skirt,cloth,n),head0:mk(G.head0,skin,n),head1:mk(G.head1,skin,n),head2:mk(G.head2,skin,n),face0:mk(G.face0,face,n,false),face1:mk(G.face1,face,n,false),face2:mk(G.face2,face,n,false),antennae:mk(G.antennae,hair,n),crest:mk(G.crest,hair,n),tendrils:mk(G.tendrils,hair,n),frill:mk(G.frill,hair,n),tail:mk(G.tail,hair,n),hat:mk(G.hat,cloth,n),uarm:mk(G.uarm,cloth,n*2),farm:mk(G.farm,cloth,n*2),hand:mk(G.hand,skin,n*2,false),thigh:mk(G.thigh,cloth,n*2),shin:mk(G.shin,cloth,n*2),shoe:mk(G.shoe,hard,n*2),box:mk(G.box,hard,900),cyl:mk(G.cyl,hard,500),ball:mk(G.ball,hard,120),umbrella:mk(new THREE.ConeGeometry(.56,.26,10,1,true).translate(0,.13,0),std({side:THREE.DoubleSide}),80),dog:mk(G.dog,hair,24),dogleg:mk(G.dogleg,hair,144)};
@@ -50,7 +51,7 @@ export class Life{
   this.m=Array.from({length:14},()=>new THREE.Matrix4());this.l=new THREE.Matrix4();this.eu=new THREE.Euler();this.col=new THREE.Color();this.view=new THREE.Matrix4();this.fr=new THREE.Frustum();this.sph=new THREE.Sphere(new THREE.Vector3(),1.6)
  }
  // Moving bodies may only enter the shadow map when it is refreshed continuously; otherwise they would leave ghosts.
- castShadows(on){this.crowd.castShadows(on);for(const q of[...Object.values(this.M),...Object.values(this.V).flat()])q.castShadow=on&&q.userData.casts}
+ castShadows(on){this.crowd.castShadows(on);this.throng.casts=on;for(const q of[...Object.values(this.M),...Object.values(this.V).flat()])q.castShadow=on&&q.userData.casts}
  // ---------- People ----------
  // o.who: somebody from the census. They look the same every time, in whatever they wear, because every number is drawn in the same order. o.same does that for people without an entry there.
  person(o){
@@ -474,7 +475,7 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
   const seen=[];for(const p of this.people){
    const camd=Math.hypot(p.x-cam.position.x,p.z-cam.position.z);if(camd>92||p.still&&cam.position.y>.5||!p.still&&cam.position.y<-8&&p.y>-3&&E.player.y<-9||p.hide)continue;if(p.room&&p.room.f>0&&Math.abs(cam.position.y-p.y-1.5)>4&&(p.room.b.n>3||camd>40))continue;if(p.room?.group&&!p.room.group.visible)continue;this.sph.center.set(p.x,p.y+.9,p.z);if(!this.fr.intersectsSphere(this.sph))continue;seen.push({p,d:camd})
   }
-  this.crowd.lend(seen);
+  this.crowd.lend(seen);this.throng.begin();
   for(const{p,d:camd}of seen){
    const moving=p.state==='walk'||p.state==='crossing'||(p.state==='hunt'||p.state==='escort'||p.soldier&&(p.state==='squad'||p.state==='captive')||p.state==='beam'&&(p.job||p.guide||p.game))&&p.v>.1,o=p.to;if(moving){o.fill(0);p.state==='hunt'||p.soldier&&p.v>3.4||p.fear>0||p.jog&&!p.room?run(o,p.ph,1):walk(o,p.ph,(p.speed-1.1)*1.2);if(p.soldier)p.unarmed?boundArms(o):soldierArms(o,0)}else if(p.bike&&p.bike.kind){pose(o,p.act,0,0)}else if(p.act==='cycle'){pose(o,'cycle',p.crank,0);if(E.bikes.halt>0)o[J.nod]=-.95}else pose(o,p.talk>0&&!SEATED.has(p.act)?'chat':p.act,this.t+p.seed,p.seed);if((p.load||p.hold)&&p.state!=='down')carryArms(o);else if(p.tow&&p.state!=='down')towArms(o);else if(p.prop&&p.state==='beam')propArms(o,p.prop,this.t+p.seed);
    const umb=this.rain&&!p.works&&!p.soldier&&p.state!=='down'&&!p.room&&!p.bike&&p.y<.3&&!p.kid&&!p.pram&&!p.fear&&!SEATED.has(p.act);if(umb){o[J.RP]=.75;o[J.RE]=1.65;o[J.RY]=.2;o[J.RR]=.08}
@@ -500,13 +501,16 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
   // The player, for a film that somebody else is making. They must not see their own back.
   this.filmed=false;if(E.outside?.in)E.outside.draw(this,dt);
   this.own=null;if(!E.outside?.in&&E.phone?.clips.sees()){const r=this.you||=Object.assign(E.bikes.figure(),{skin:new THREE.Color(0xc58f6c),eye:new THREE.Color(0x3a2a20),hair:new THREE.Color(0x3b2a1e)}),pl=E.player,was=new Map();for(const k in this.M)was.set(this.M[k],this.M[k].count);Object.assign(r,{x:pl.x,y:pl.y,z:pl.z,yaw:pl.yaw+Math.PI});pl.pace>.5?walk(r.cur,this.t*7,(pl.pace-1.1)*.6):pose(r.cur,'idle',this.t,0);this.body(r,r.cur,3,false);this.filmed=!!this.crowd.of(r);this.own=[];for(const[q,n]of was)if(q.count>n)this.own.push([q,n,q.count])}
-  for(const k in this.M){const q=this.M[k];q.visible=q.count>0;q.instanceMatrix.needsUpdate=true;q.instanceColor.needsUpdate=true}for(const t in this.V)for(const q of this.V[t]){if(q.geometry.attributes.aGone)q.geometry.attributes.aGone.needsUpdate=q.geometry.attributes.aSit.needsUpdate=true;else q.geometry.attributes.aDentA.needsUpdate=q.geometry.attributes.aDentB.needsUpdate=true;q.visible=q.count>0;q.instanceMatrix.needsUpdate=true;q.instanceColor.needsUpdate=true}this.shown(false)
+  this.throng.end();for(const k in this.M){const q=this.M[k];q.visible=q.count>0;q.instanceMatrix.needsUpdate=true;q.instanceColor.needsUpdate=true}for(const t in this.V)for(const q of this.V[t]){if(q.geometry.attributes.aGone)q.geometry.attributes.aGone.needsUpdate=q.geometry.attributes.aSit.needsUpdate=true;else q.geometry.attributes.aDentA.needsUpdate=q.geometry.attributes.aDentB.needsUpdate=true;q.visible=q.count>0;q.instanceMatrix.needsUpdate=true;q.instanceColor.needsUpdate=true}this.shown(false)
  }
+ // One pose for the bones of `by`, and nothing drawn.
+ model(p,c,by){const n=this.M.blob.count;this.body(p,c,999,false,by);this.M.blob.count=n}
  // The rear doors of a truck. open: 0 shut, 1 wide open.
  doors(m,open,dark){const H=VEHICLES.truck.hold,w=H.wide/2,h=H.high,y=H.floor+h/2-.02;for(const k of[-1,1]){const g=this.local(this.m[1],m,k*w,y,H.door+.02,0,k*open*1.95,0);this.prim('box',g,-k*w/2,0,0,w-.015,h,.05,dark?0x3a464f:0xdedbd2);this.prim('box',g,-k*(w-.10),0,.035,.035,h*.96,.03,0x70767a);this.prim('box',g,-k*(w-.20),-.25,.05,.20,.05,.04,0x33383b);this.prim('box',g,-k*w/2,0,-.03,w-.06,h-.1,.012,0x8a7150)}}
- body(p,c,camd,umb){
-  // The modelled resident uses the same joints; only what is drawn differs. Far away it falls back to the simple body.
-  const own=this.crowd.of(p),put=own?()=>{}:p.soldier?(n,m)=>{const q=ARMOUR[n];if(q)this.put(q,m,WHITE)}:(n,m,c)=>this.put(n,m,c);if(own)own.begin(p);
+ // by: bones to pose instead (throng.js).
+ body(p,c,camd,umb,by){
+  // The modelled resident uses the same joints; only what is drawn differs. Far away it is one of many (throng.js); the simple body is for when the models are missing.
+  const own=by||this.crowd.of(p)||this.throng.of(p,camd),put=own?()=>{}:p.soldier?(n,m)=>{const q=ARMOUR[n];if(q)this.put(q,m,WHITE)}:(n,m,c)=>this.put(n,m,c);if(own)own.begin(p);
   const M=this.m,R=p.state==='down'&&p.rag||null,on=!!R?.on,flip=p.state==='down'?p.fall:1,bed=p.state==='down'?.02:p.spot?.h||.5,s=p.scale,sit=SEATED.has(p.act)&&p.state==='act'&&p.spot?.h||(SEATED.has(p.act)&&p.spot?.h?p.spot.h*Math.min(1,(p.k??1)*1.6):0),lie=c[J.lie],root=M[0];
   // Hips: standing height, or on the seat, or level with the mattress.
   const stand=.922*s,hip=sit?Math.max(.12,(sit+.085)):stand+c[J.drop]*s;this.eu.set(-lie*Math.PI/2,0,0);

@@ -2,6 +2,7 @@
 // Match, kick(), roll() and clockOf() are pure and tested in tests/. Football shows a match, through E, the engine helpers from game.js: players, ball, board, crowd.
 import * as THREE from './three.module.min.js';
 import {MIDDLE,PITCH,GOAL,GRASS,OUT,seats,standAt} from './stadium.js';import {turning} from './bearing.js';
+import {build} from './builds.js';
 export const HALF=80,BREAK=9,BALL=.13;                          // seconds of a half (45 minutes on the board) and of the break; how big the ball is
 const PULL=9.8,RUN=6.2,JOG=3.4,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),TAU=Math.PI*2;
 // Where everybody belongs, for a team that plays towards +x: parts of the half pitch.
@@ -99,8 +100,8 @@ export class Football{
   add(new THREE.CapsuleGeometry(.155,.30,4,10),0,.74,-.02,0);add(new THREE.SphereGeometry(.125,12,9).scale(1,1.12,1),0,1.17,.01,1);for(const k of[-1,1]){add(new THREE.SphereGeometry(.05,6,5).scale(.6,1.4,.8),k*.135,1.18,0,1);add(new THREE.CylinderGeometry(.010,.012,.16,5).rotateZ(-k*.4),k*.06,1.36,0,1);add(new THREE.SphereGeometry(.026,6,5),k*.095,1.44,0,3);add(new THREE.CapsuleGeometry(.075,.32,3,8),k*.09,.50,.20,2,Math.PI/2);add(new THREE.CapsuleGeometry(.055,.32,3,8),k*.09,.24,.40,2);add(new THREE.CapsuleGeometry(.042,.26,3,7),k*.19,.86,.03,4+(k>0?.5:0));add(new THREE.CapsuleGeometry(.036,.22,3,7),k*.12,.76,.20,5+(k>0?.5:0),1.25)}
   const n=parts.reduce((a,g)=>a+g.attributes.position.count,0),geo=new THREE.BufferGeometry();for(const[k,s]of[['position',3],['normal',3],['part',1]]){const a=new Float32Array(n*s);let o=0;for(const p of parts){a.set(p.attributes[k].array,o);o+=p.attributes[k].array.length}geo.setAttribute(k,new THREE.BufferAttribute(a,s))}
   const all=[],num=k=>{const x=Math.sin(k*127.1+3.7)*43758.5453;return x-Math.floor(x)};let i=0;for(const a of[-1,1])for(const b of[-1,1])for(const[u,v,y,yaw,side,r]of seats()){i++;const home=a<0;if(num(i)<.80-.36*Math.exp(-Math.hypot(u-(side==='z'?0:AXIS),v)*.03)&&num(i+.5)<.9)all.push([MIDDLE.x+a*u,.16+y,MIDDLE.z+b*v,side==='z'?(b>0?Math.PI:0):(a>0?-Math.PI/2:Math.PI/2),num(i*1.7),home])}
-  this.sitting=all;const mesh=this.fans=new THREE.InstancedMesh(geo,this.cloth=new THREE.MeshStandardMaterial({roughness:.85}),all.length),m=new THREE.Matrix4(),tone=new Float32Array(all.length*3),SKIN=[0x8fd0a0,0xb79be0,0xe0a27a,0x8fc4dc,0xd9d08a,0xe08fa8],WEAR=[0xd8d2c4,0x3f7a5a,0x7a4a9a,0xe0a52c,0x2a2e33,0xb8a48a],C=new THREE.Color(),skin=new Float32Array(all.length*3);
-  all.forEach(([x,y,z,yaw,r,home],i)=>{const s=.92+r*.14;m.makeRotationY(yaw);m.scale(new THREE.Vector3(s,s,s));m.setPosition(x,y,z);mesh.setMatrixAt(i,m);C.set(r*37%1<.55?TEAMS[home?0:1].shirt:WEAR[Math.floor(r*71%1*6)]);tone.set([C.r,C.g,C.b],i*3);C.set(SKIN[Math.floor(r*53%1*6)]);skin.set([C.r,C.g,C.b],i*3)});geo.setAttribute('wear',new THREE.InstancedBufferAttribute(tone,3));geo.setAttribute('skin',new THREE.InstancedBufferAttribute(skin,3));geo.setAttribute('own',new THREE.InstancedBufferAttribute(Float32Array.from(all,o=>o[4]+(o[5]?2:0)),1));
+  this.sitting=all;this.wear=[];const mesh=this.fans=new THREE.InstancedMesh(geo,this.cloth=new THREE.MeshStandardMaterial({roughness:.85}),all.length),m=new THREE.Matrix4(),tone=new Float32Array(all.length*3),SKIN=[0x8fd0a0,0xb79be0,0xe0a27a,0x8fc4dc,0xd9d08a,0xe08fa8],WEAR=[0xd8d2c4,0x3f7a5a,0x7a4a9a,0xe0a52c,0x2a2e33,0xb8a48a],C=new THREE.Color(),skin=new Float32Array(all.length*3);
+  all.forEach(([x,y,z,yaw,r,home],i)=>{const s=.92+r*.14;m.makeRotationY(yaw);m.scale(new THREE.Vector3(s,s,s));m.setPosition(x,y,z);mesh.setMatrixAt(i,m);C.set(r*37%1<.55?TEAMS[home?0:1].shirt:WEAR[Math.floor(r*71%1*6)]);tone.set([C.r,C.g,C.b],i*3);C.set(SKIN[Math.floor(r*53%1*6)]);skin.set([C.r,C.g,C.b],i*3);this.wear.push([tone[i*3],tone[i*3+1],tone[i*3+2],...skin.slice(i*3,i*3+3)])});geo.setAttribute('wear',new THREE.InstancedBufferAttribute(tone,3));geo.setAttribute('skin',new THREE.InstancedBufferAttribute(skin,3));geo.setAttribute('own',new THREE.InstancedBufferAttribute(Float32Array.from(all,o=>o[4]+(o[5]?2:0)),1));
   this.u={uT:{value:0},uJoy:{value:new THREE.Vector2()},uClap:{value:0}};this.cloth.onBeforeCompile=s=>{Object.assign(s.uniforms,this.u);
    s.vertexShader='attribute float part;attribute float own;attribute vec3 wear;attribute vec3 skin;uniform float uT,uClap;uniform vec2 uJoy;varying vec3 vWear;\n'+s.vertexShader.replace('#include <begin_vertex>',`vec3 transformed=position;
  float me=fract(own),home=step(1.5,own),joy=mix(uJoy.y,uJoy.x,home),up=smoothstep(me*.5,me*.5+.35,joy),beat=uT*(6.+me*2.)+me*40.;
@@ -111,6 +112,13 @@ export class Football{
  transformed.y+=hop;transformed.x+=sin(uT*(.6+me)+me*30.)*.012*step(.6,position.y);`);
    s.fragmentShader='varying vec3 vWear;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.rgb*=vWear;')};
   mesh.frustumCulled=false;mesh.receiveShadow=true;this.g.add(mesh)
+ }
+ // As soon as the models are there, they are residents like everybody else (throng.js).
+ real(){
+  const T=this.E.life.throng;if(this.stands||!T.designs[0]||!T.designs[1])return;const m=new THREE.Matrix4(),v=new THREE.Vector3(),C=(r,g,b)=>new THREE.Color(r,g,b),EYES=[0xd98a10,0x6fae3a,0x3a9ab0,0xc25a3a].map(h=>new THREE.Color(h)),SHORTS=[0x2a3550,0x6a5a44,0x23262a,0x7a7466].map(h=>new THREE.Color(h));
+  this.stands=T.stands(this.E,this.g,this.sitting.map(([x,y,z,yaw,r,home],i)=>{const k=.92+r*.14,w=this.wear[i],shirt=C(w[0],w[1],w[2]),b=build(r*100,{});m.makeRotationY(yaw);m.scale(v.set(k,k,k));m.setPosition(x,y,z);
+   return{m:m.toArray(),me:r,home,look:r*19%1<.5?1:0,off:this.sitting[i].off,skin:C(w[3],w[4],w[5]),top:shirt,bottom:SHORTS[Math.floor(r*91%1*4)],hair:shirt.clone().lerp(C(1,1,1),.35),eye:EYES[Math.floor(r*67%1*4)],print:r*37%1<.55?1:Math.floor(r*83%1*5),build:b}}));
+  this.fans.visible=false
  }
  write(next=''){
   const g=this.canvas.getContext('2d'),m=this.m;g.fillStyle='#0a0d0f';g.fillRect(0,0,1024,384);g.textAlign='center';g.textBaseline='middle';
@@ -124,13 +132,13 @@ export class Football{
   const ref=this.ref={x:2,z:-3,v:0,to:0,act:'idle'},q=L.person({role:'Footballer',six:0});q.top.set(0x17191b);q.sleeve.copy(q.top);q.bottom.set(0x17191b);q.number=0;this.join(q,ref);this.said=6;this.write();this.shown=-1
  }
  join(q,p){Object.assign(q,{hat:null,over:null,coat:null,skirt:null,print:0,extra:0,kid:false});const[x,z]=this.at(p.x,p.z);Object.assign(q,{x,z,y:GRASS,yaw:p.yaw||0,state:'beam',act:'idle',game:this,jog:true,bag:null,dog:null,ball:p,ch:this.E.chunkAt(MIDDLE.x-1,MIDDLE.z+1),room:null,sport:true});this.people.push(q)}
- stop(){const L=this.E.life;for(const p of this.people)if(L.people.includes(p)){p.game=p.ball=null;p.jog=false;if(p.state==='beam')L.remove(p)}this.people=[];for(const p of this.fanList||[])if(L.people.includes(p)&&p.state==='beam')L.remove(p);this.fanList=[];this.m=null;if(this.g){this.write();this.fans.visible=false}}
+ stop(){const L=this.E.life;for(const p of this.people)if(L.people.includes(p)){p.game=p.ball=null;p.jog=false;if(p.state==='beam')L.remove(p)}this.people=[];for(const p of this.fanList||[])if(L.people.includes(p)&&p.state==='beam')L.remove(p);this.fanList=[];this.m=null;if(this.g){this.write();this.fans.visible=false;if(this.stands)this.stands.group.visible=false}}
  // Real residents on the seats round the player, so that nobody drawn is ever close.
  fill(){
   const E=this.E,L=E.life,pl=E.player,h=standAt(pl.x-MIDDLE.x,pl.z-MIDDLE.z),L0=this.fanList||=[];for(const p of L0.slice())if(!L.people.includes(p)||p.state!=='beam')L0.splice(L0.indexOf(p),1);else if(Math.hypot(p.x-pl.x,p.z-pl.z)>16&&!L.inView(p)){L.remove(p);L0.splice(L0.indexOf(p),1);this.show(p.seat,true)}
   if(h===null&&!this.inside)return;let n=0;for(let i=0;i<this.sitting.length&&n<2&&L0.length<20&&L.people.length<L.max-4;i++){const s=this.sitting[i],d=Math.hypot(s[0]-pl.x,s[2]-pl.z);if(d>9||s.off)continue;const p=L.person({six:0,kid:s[4]<.12});p.top.set(TEAMS[s[5]?0:1].shirt);Object.assign(p,{x:s[0]+Math.sin(s[3])*.08,y:s[1],z:s[2]+Math.cos(s[3])*.08,yaw:s[3],state:'beam',act:'watch',spot:{h:.46,x:s[0],y:s[1],z:s[2]},seat:i,dist:d,ch:E.chunkAt(pl.x,pl.z),room:null,bag:null,dog:null,game:null,fan:s[5]?0:1});L0.push(p);this.show(i,false);n++}
  }
- show(i,on){const s=this.sitting[i];if(!s)return;s.off=!on;const m=new THREE.Matrix4();if(on){const k=.92+s[4]*.14;m.makeRotationY(s[3]);m.scale(new THREE.Vector3(k,k,k));m.setPosition(s[0],s[1],s[2])}else m.makeScale(0,0,0);this.fans.setMatrixAt(i,m);this.fans.instanceMatrix.needsUpdate=true}
+ show(i,on){const s=this.sitting[i];if(!s)return;s.off=!on;this.stands?.show(i,on);const m=new THREE.Matrix4();if(on){const k=.92+s[4]*.14;m.makeRotationY(s[3]);m.scale(new THREE.Vector3(k,k,k));m.setPosition(s[0],s[1],s[2])}else m.makeScale(0,0,0);this.fans.setMatrixAt(i,m);this.fans.instanceMatrix.needsUpdate=true}
  say(){const L=(this.fanList||[]).filter(p=>Math.hypot(p.x-this.E.player.x,p.z-this.E.player.z)<8);if(!L.length)return;const p=L[Math.floor(Math.random()*L.length)];this.E.caption({name:p.name,what:'Watching the football',line:NOISE[Math.floor(Math.random()*NOISE.length)]},3.4)}
  // Whoever gets to the ball may kick it, invited or not.
  foot(){
@@ -139,16 +147,16 @@ export class Football{
  }
  // Returns 'over' on the frame the match ends, or 'goal' if the player put it in while nobody played.
  update(dt){
-  const E=this.E,m=this.m;let end=null;if(!this.near()){if(this.g)this.g.visible=false;return m?this.far(dt):null}this.make();this.g.visible=true;this.u.uT.value+=dt;this.kicked??=0;
+  const E=this.E,m=this.m;let end=null;if(!this.near()){if(this.g)this.g.visible=false;return m?this.far(dt):null}this.make();this.g.visible=true;this.u.uT.value+=dt;if(this.stands)this.stands.u.uT.value=this.u.uT.value;this.kicked??=0;
   const b=m?m.ball:this.lone||={x:0,y:BALL,z:0,vx:0,vy:0,vz:0};if(E.life&&!m){const n=Math.ceil(dt/.02);if(Math.abs(b.vx)+Math.abs(b.vz)+b.vy>.02||b.y>BALL)for(let i=0;i<n;i++)roll(b,dt/n);if(Math.abs(b.x)>PITCH.x&&!b.in){if(Math.abs(b.z)<GOAL.half&&b.y<GOAL.high){b.in=true;b.vx*=.2;b.vz*=.2;end='goal';this.back=3}}if(Math.abs(b.x)>PITCH.x+1.05&&b.in||Math.abs(b.x)>PITCH.x+2.5||Math.abs(b.z)>PITCH.z+3){b.vx=b.vz=0;this.back??=2}if(this.back>0&&(this.back-=dt)<=0){this.lone=null;this.back=undefined}}
-  this.foot();this.fans.visible=!!m;
+  this.foot();if(m)this.real();this.fans.visible=!!m&&!this.stands;if(this.stands){this.stands.group.visible=!!m;if(m)this.stands.update(E.player.x,E.player.z)}
   if(m){
    for(const e of m.step(Math.min(dt,.06))){const[x,z]=this.at(m.ball.x,m.ball.z),n=E.nearness(x,z);
     if(e[0]==='kick')E.sound('punch',.30*n,[x,z,.3]);else if(e[0]==='whistle')E.sound('whistle',.8*n,[MIDDLE.x,MIDDLE.z,1.5]);
     else if(e[0]==='goal'){this.joy[e[1]]=1;this.joy[1-e[1]]=.25;this.heat=1;E.sound('applause',1.3*E.nearness(E.player.x,E.player.z)*(this.inside?1:.4),[MIDDLE.x,MIDDLE.z,4]);if(this.near(70))E.notify('It is in the net! '+TEAMS[0].name+' '+m.score[0]+' · '+TEAMS[1].name+' '+m.score[1]);this.write()}
     else if(e[0]==='save'){this.heat=.8;E.sound('applause',.5*n,[x,z,2])}else if(e[0]==='half'){this.write()}else if(e[0]==='over'){this.write();end='over'}}
    const min=clockOf(m);if(min!==this.shown){this.shown=min;this.write()}
-   for(let i=0;i<2;i++)this.joy[i]=Math.max(0,this.joy[i]-dt*.16);this.heat=Math.max(.12,this.heat-dt*.10);this.u.uJoy.value.set(this.joy[0],this.joy[1]);this.u.uClap.value=this.heat>.55?1:0;
+   for(let i=0;i<2;i++)this.joy[i]=Math.max(0,this.joy[i]-dt*.16);this.heat=Math.max(.12,this.heat-dt*.10);this.u.uJoy.value.set(this.joy[0],this.joy[1]);this.u.uClap.value=this.heat>.55?1:0;if(this.stands){this.stands.u.uJoy.value.copy(this.u.uJoy.value);this.stands.u.uClap.value=this.u.uClap.value}
    const ref=this.ref,rx=m.ball.x*.8,rz=m.ball.z*.7-4.5,l=Math.hypot(rx-ref.x,rz-ref.z);ref.v=l<1.2?0:Math.min(4.4,l);if(ref.v){ref.x+=(rx-ref.x)/l*ref.v*dt;ref.z+=(rz-ref.z)/l*ref.v*dt}ref.to=ref.v>.4?Math.atan2(rx-ref.x,rz-ref.z):Math.atan2(m.ball.x-ref.x,m.ball.z-ref.z);
    for(const q of this.people){const p=q.ball;if(q.state!=='beam'||!p)continue;const[x,z]=this.at(p.x,p.z);q.x=x;q.z=z;q.y=GRASS;q.v=p.v;q.speed=Math.max(1.2,p.v);q.ph+=p.v*dt*TAU/(2.3*q.scale);q.yaw=turning(q.yaw,p.to||0,dt,10,9);q.act=p.act;q.dist=Math.hypot(x-E.player.x,z-E.player.z)}
    for(const p of this.fanList||[])p.act=this.joy[p.fan]>.3?'cheer':this.heat>.55?'clap':'watch';
