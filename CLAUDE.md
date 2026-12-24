@@ -105,6 +105,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/feed.js`: what residents post on Blink (pure). `SAID` (per kind of news), `DAILY`, `CAPTIONS`, `feed()`, `won()` and `captions()`.
 - `dist/phone.js`: the phone. `trace()` (the way along the streets), `bearing()` and `Diary` (pure: the player's posts and followers), `Clips` (short films by witnesses) and `Phone` (key N, its apps).
 - `dist/favours.js`: what residents ask the player to do. `FAVOURS`, `able()`, `offer()`, `words()` and `options()` (pure) and `Favours` (asking, the marker, handing over).
+- `dist/scenes.js`: what happens in the street. `SCENES`, `fitting()`, `next()`, `deal()` and `directions()` (pure) and `Scenes` (finding room and passers-by, acting it out, what comes of it).
 - `dist/legs.js`: walking on six legs. `Gait` (pure: where feet stand, which may step) and `bend()` (two-bone IK).
 - `dist/resident.js`: modelled residents, from unrigged meshes in `dist/assets/`. `Model` is one shared design: it builds skin weights at load from a table in `DESIGNS` (`TOURIST`, `SARA`, `WARDEN`, `BOB`, `OFFICIAL`, `TROOPER`, `OKAFOR`). `Resident` is one body in the scene (bones, colours, eyelids, jaw, antenna springs). `Crowd` lends bodies to the nearest people.
 - `tools/shoot_guide.mjs`: takes the pictures of the wiki inside the game, into `dist/assets/guide/`.
@@ -172,6 +173,13 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - One at a time, in `favours.on`, saved under `human-imposter-favours-v1` with the grudges that were settled (`census.peace`). People are kept by their `id` and may be anywhere: `where()` finds their body, or the door of the building they are in.
 - A question with `run(i)` in `cover.question` is answered by that function, in free roam too. Use it for new conversations with choices.
 - What can be asked must be possible: `able()` decides. A new favour needs an entry in `FAVOURS`, a case there and in `offer()`, and a `step`.
+
+### Street scenes
+- One at a time, in `scenes.on` (`happen` in `game.js`), never saved, and with `#dev` never by itself (`calm`). `begin(kind)` starts one.
+- The cast are ordinary passers-by with `p.scene` and `p.place` (where to stand, what to do). `Life.think()` and `arrive()` hand them to `Scenes.think()`; `let()` gives them back. Whoever is needed besides comes from out of sight.
+- `step` is `come` (they walk there), `wait`, for the bag `run` and `back`, for the wallet `lies` and `have`, then `end`.
+- A new scene is an entry in `SCENES` with a `cast` and `cases`; every case needs one way each of `good`, `odd` and `bad`. A test checks it, and that the wiki covers it.
+- The car that gives up is ordinary traffic with a calm `bail`; `mend()` puts it back into its lane.
 
 ### The title page
 - `#welcome` is the title page. While `title.on` is set, the camera follows `SHOTS` and `move()` does nothing. `title.pose` holds the camera still for pictures and tests.

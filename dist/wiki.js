@@ -3,7 +3,7 @@
 // tests/wiki.test.mjs fails when something in the game has no article. A new feature needs its article here, in the same commit.
 // Text: paragraphs are separated by an empty line; '## ' starts a heading, '- ' a list item, '1. ' a step; [[id]] or [[id|words]] links to an article; `E` is a key.
 import {USES} from './purposes.js';
-import {PRESS,EXTRA,STORIES} from './paper.js';import {SAID,GIFTS} from './feed.js';import {DAILY_POSTS,VOUCH} from './phone.js';
+import {PRESS,EXTRA,STORIES} from './paper.js';import {SAID,GIFTS} from './feed.js';import {SCENES} from './scenes.js';import {DAILY_POSTS,VOUCH} from './phone.js';
 import {FAVOURS,HOURS as TIME} from './favours.js';
 import {VEHICLES} from './models.js';
 import {HANDLING} from './drive.js';
@@ -617,6 +617,22 @@ Sometimes a resident cannot find the way out. You hear about it in the street. G
 
 ## Afterwards
 Fire never brings down a wall. It breaks windows, leaves soot, and burns what the shop had to sell, so the shelves are [[supply|empty]] until a van comes. The next morning it is in [[paper|the paper]].`,{pic:'fires',see:['b-fire','v-fire','friends','paper','death']});
+add('city','scenes','Things that happen in the street','Nobody planned it. Several people are now standing around it.',`
+Every minute or two something happens near you, and the passers-by get drawn into it. A purple mark on the map shows where. Walk up and press \`E\`.
+
+${Object.values(SCENES).map(S=>'- '+S.name).join('\n')}
+
+## What you can do
+- **Help.** They thank you, often with money, and think better of you. The newspaper may mention it.
+- Say what **one of them would say**. It solves nothing, and nobody has ever looked more at home. That calms suspicion the most.
+- **Make it worse**, by saying what a human would. They notice.
+- **Do nothing.** After a while they settle it among themselves.
+
+## Catching whoever took the bag
+Run after them and press \`E\` when you are close. They give it back at once, and are proud of having been chased. There is no need to hit anybody, and those who see it will not understand it either. Then bring the bag to its owner. You could also keep it. They would believe you.
+
+## Showing the way
+Look at the compass or at the map of your [[phone]] before you answer. They will go wherever you point.`,{pic:'scenes',covers:Object.keys(SCENES).map(k=>'scene:'+k),see:['phone','favours','residents','suspicion']});
 add('city','phone','Your phone','A small window that everybody looks into, so as not to look at each other.',`
 Press \`N\` or the button at the top. The city goes on while you hold it, so do not read it in the middle of a road. \`N\` puts it away again.
 

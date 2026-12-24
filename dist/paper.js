@@ -18,6 +18,7 @@ export const STORIES={
  death:{w:5,name:'Deaths',head:['{Who} Has Stopped'],text:['{Who}, {role}, was hit by a car, and did not get up afterwards. Those who practise being people were reminded that it includes this. The family has asked for soup.'],said:['We had tickets for Thursday.']},
  speech:{w:3,name:'Speeches of the mayor',head:['Mayor Speaks, Crowd Claps In Time','Mayor: “{line}”'],text:['At noon the mayor addressed the city from the steps. “{line}” The crowd clapped for exactly as long as the instructions say.'],said:['I understood the part where we clap.']},
  mended:{w:3,name:'Repairs',head:['It Never Happened, Say Housekeepers'],text:['The Housekeepers have put back {n} pieces of the city. We asked what had been broken. They asked what we meant. We thank them for this interview.'],said:['The wall is back. I had begun to like the view.']},
+ street:{w:3,name:'Small things in the street',head:['Resident Helped, Reasons Unclear','Something Went Right Near {Place}'],text:['{line}'],said:['They did not want anything for it. I have reported that as well.','I would have helped, but I was busy watching.']},
  hurt:{w:2,name:'People in hospital',head:['{N} In Hospital, Being Brave About It'],text:['{N} of us had to be taken to hospital after being hit by somebody. Visiting hours are from the first grape to the last.'],said:['They asked where it hurts. I had not known that I can choose.']}
 };
 // How a story ends, by what is known about it.

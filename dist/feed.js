@@ -14,6 +14,7 @@ export const SAID={
  death:{w:6,text:['{Who} was hit by a car. We are standing here with flowers. Nobody knows what the flowers do, but it helps.'],talk:['I am bringing soup.','They always held the door for me. Even when I was far away.','I did not know that we could.']},
  speech:{w:4,text:['The mayor said: “{line}” I clapped until it hurt, as instructed.','“{line}” I have had this printed on a cushion.'],talk:['I cried. Out of one eye, but still.','What does it mean?','Do not ask what it means.']},
  mended:{w:4,text:['There was a hole here. Now there is a wall here. I miss the hole.','The Housekeepers have put back {n} pieces. They would not tell me of what.'],talk:['What hole?','Correct answer.','They missed a bit. Never mind. They did not.']},
+ street:{w:5,text:['Somebody HELPED somebody near {place}. I looked it up. It is allowed.','A thing went wrong near {place} and then it went right again. I was there for both.'],talk:['Did they fill in a form?','I am helping my neighbour right now. They have asked me to stop.','With which hand?']},
  hurt:{w:4,text:['Somebody hit somebody near {place}. With the end of an arm!','Visiting my colleague in hospital. I have brought one grape.'],talk:['With an ARM?','Is that what the knuckles are for?','One grape is plenty.']},
 };
 // What fills the rest of the day. {shop} is where the writer works.

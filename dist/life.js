@@ -102,6 +102,7 @@ export class Life{
  go(p,x,z,then){p.path=null;p.state='plan';p.goal=[x,z];p.then=then;this.queue.push(p)}
  toSpot(p,s){if(p.spot)p.spot.used=null;p.spot=s;s.used=p;this.go(p,s.ax,s.az,'spot')}
  think(p){
+  if(p.scene)return this.E.scenes.think(p);
   if(p.brigade)return this.E.fire.think(p);if(p.trapped){p.state='act';p.act='cough';p.until=1e9;return}if(p.star&&!(p.fear>0))return this.starThink(p);if(p.mayor)return this.mayorThink(p);if(p.haul)return this.E.town.haul(p);if(p.leaving)return this.leaveThink(p);if(p.homing)return this.homeThink(p);if(p.patrol)return this.beatThink(p);if(p.works){p.fear=0;return this.E.crew.think(p)}
   p.act='idle';const r=p.room;
   if(p.fear>0){p.fear=0}
@@ -122,7 +123,7 @@ export class Life{
   const s=rnd(-18,18),k=Math.random()<.5?19.6:-19.6;Math.random()<.5?this.go(p,ch.l.x+s,ch.l.z+k,'think'):this.go(p,ch.l.x+k,ch.l.z+s,'think')
  }
  arrive(p){
-  const t=p.then;p.then=null;
+  const t=p.then;p.then=null;if(p.scene)return this.E.scenes.think(p);
   if(t==='spot'&&p.spot){const s=p.spot;if(s.p&&!s.p.alive){s.used=null;p.spot=null;return this.think(p)}if(s.b){p.room=s.b.rooms[s.f];if(!p.role)p.role=null}p.state='settle';p.k=0;p.sx=p.x;p.sz=p.z;return}
   if(t==='brigade')return this.E.fire.arrived(p);if(t==='gawk'&&p.gawk)return this.E.fire.gawk(p);if(t==='door')return this.E.town.atDoor(p);if(t==='haul'&&p.haul)return this.E.town.hauled(p);if(t==='lift'&&p.next&&'vanish'in p.next){const n=p.next;p.next=null;return this.E.town.lifted(p,n)}
   if(t==='lift'&&p.next){const{room,spot}=p.next;p.next=null;if(room.gone){return this.think(p)}p.room=room;p.y=room.y;p.spot=spot;this.go(p,spot.ax,spot.az,'spot');return}
@@ -366,7 +367,7 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
  }
  halt(c,dt){
   const b=c.bail,E=this.E;c.v=Math.max(0,c.v-9.5*dt);c.brake=true;{const x=c.x-Math.sin(c.yaw)*c.v*dt,z=c.z-Math.cos(c.yaw)*c.v*dt;if(c.v&&!E.fits(c,x,z))c.v=0;else{c.x=x;c.z=z}}c.pitch+=((c.v?-.022:0)-c.pitch)*Math.min(1,dt*6);if(c.v>0||(b.t-=dt)>0)return;
-  if(b.left>0){if(!b.out)E.sound('carOpen',E.nearness(c.x,c.z));this.jumpOut(c,b.out++);b.left--;b.t=b.left?.45:.6;return}
+  if(b.left>0){if(!b.out)E.sound('carOpen',E.nearness(c.x,c.z));{const p=this.jumpOut(c,b.out++);b.calm?.(p)}b.left--;b.t=b.left?.45:.6;return}
   c.bail=null;c.brake=false;c.pitch=0;c.parked=true;c.empty={carColor:c.color.getHex()};c.age=0
  }
  // i: 0 the driver, on the left; everybody else on the right. Buses let everybody out on the right.
@@ -420,7 +421,7 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
    const k=p.act==='cycle'?1:Math.min(1,dt*(moving?16:9)),c=p.cur;for(let i=0;i<N;i++)c[i]+=(o[i]-c[i])*k;this.body(p,c,camd,umb)
   }
   {const r=E.giant?.climber();if(r){const k=Math.sin(r.t)*r.hang,c=r.cur;pose(c,'idle',this.t,0);if(r.hang){c[J.LP]=2.5+k*.45;c[J.RP]=2.5-k*.45;c[J.LE]=c[J.RE]=.35;c[J.lP]=.55-k*.4;c[J.rP]=.55+k*.4;c[J.lK]=c[J.rK]=.9}this.body(r,c,Math.hypot(r.x-cam.position.x,r.z-cam.position.z),false)}}
-  {const r=E.bikes.on&&E.bikes.rider;if(r){pose(r.cur,'cycle',r.crank,0);this.body(r,r.cur,Math.hypot(r.x-cam.position.x,r.z-cam.position.z),false)}}
+  E.scenes?.draw(this,this.m[0]);{const r=E.bikes.on&&E.bikes.rider;if(r){pose(r.cur,'cycle',r.crank,0);this.body(r,r.cur,Math.hypot(r.x-cam.position.x,r.z-cam.position.z),false)}}
   const Y=.045;for(const c of this.cars){const cy=c.y||0;if(cy>-1&&E.player.y<-9)continue;this.sph.center.set(c.x,cy+1,c.z);this.sph.radius=5.5;const vis=this.fr.intersectsSphere(this.sph);this.sph.radius=1.6;if(!vis&&Math.hypot(c.x-cam.position.x,c.z-cam.position.z)>45)continue;const m=E.bodywork.matrix(c,this.m[0]);
    const V=this.V[c.type];for(let i=0;i<4;i++){const q=V[i],n=q.count;if(n>=16)continue;m.toArray(q.instanceMatrix.array,n*16);if(i===0)c.color.toArray(q.instanceColor.array,n*3);else {q.instanceColor.array.fill(1,n*3,n*3+3);if(c.armour&&E.CARMATS[i][0]==='trim')q.instanceColor.array.set([.27,.33,.40],n*3)}if(i===1){q.geometry.attributes.aGone.array[n]=c.harm?.gone||0;q.geometry.attributes.aSit.array[n]=c.empty?0:(c.look??=Math.random()*.9)+(c.unit?Math.min(2,c.crew.length):c.look>.6?2:1)}q.count=n+1}
    E.bodywork.draw(this,c,m,c.unit?Math.min(2,c.crew.length):0);if(c.type==='truck')this.doors(m,c.door||0,c.armour);

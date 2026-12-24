@@ -14,6 +14,7 @@
 - River valleys below street level, with a winding road, a road tunnel, street bridges and boats
 - A title page with a live camera flight over the city, and a game wiki with every character, building, vehicle and mission, tested for completeness
 - Fires with a brigade that puts them out, hydrants for the player, and people to lead out
+- Things that happen in the street, in which passers-by get involved and the player can help, or not
 - A phone with a network where residents post and film what really happened, contacts, and a map with directions
 - A newspaper that reports what really happened in the city, with photographs, extras and small advertisements
 - Favours: residents who like the player ask for parcels, shopping, peace and pictures
