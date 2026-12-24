@@ -10,6 +10,7 @@
 
 - The embassy: a hand-made hub on a hill south of the city, with a driveway down to the gate, where the player always starts
 - Endless city: six districts, 29 building uses, furnished floors, traffic, weather, day and night
+- A plan for the streets of every world: blocks that grew together, with markets, courts, alleys and green strips in between, houses in ever new positions, and hills in parks
 - River valleys below street level, with a winding road, a road tunnel, street bridges and boats
 - A title page with a live camera flight over the city, and a game wiki with every character, building, vehicle and mission, tested for completeness
 - Fires with a brigade that puts them out, hydrants for the player, and people to lead out

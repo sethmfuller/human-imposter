@@ -16,7 +16,8 @@ import {Flight} from './flight.js';import {Fold} from './fold.js';import {Giant}
 import {BLOCK as EMBASSY,buildEmbassy,embassyLayout,embassySpawn} from './embassy.js';
 import {HALL,hallLayout,buildHall,Clock} from './cityhall.js';import {Address} from './address.js';
 import {onGrounds,inEstate,heightAt,gatePost,EDGE,DRIVE} from './estate.js';
-import {groundAt,walled,hitGround,seeThrough,inTunnel,below,valleyOf,valleyRow,stationBlock,bridge,along,roadV,roadY,riverV,subwayLine,LINE_COLOR,PORTAL,WATER,inShaft} from './ground.js';
+import {groundAt,street,walled,hitGround,seeThrough,inTunnel,below,valleyOf,valleyRow,stationBlock,bridge,along,roadV,roadY,riverV,subwayLine,LINE_COLOR,PORTAL,WATER,inShaft} from './ground.js';
+import {lay} from './ground.js';import {Plan,SIDES,arrange,yards,hill,rise,stream as numbers} from './plan.js';import {between,strideAt,yard,buildHill,BASE as LAWN} from './quarter.js';
 import {Valley,valleyLayout,buildValley} from './valley.js';import {Subway,buildEntrance,HOLE} from './subway.js';import {Basement} from './basement.js';import {Squad} from './squad.js';import {Command,SLOW} from './command.js';import {Leaders,PLACES} from './leaders.js';import {TEAMS} from './teams.js';import {PRISON,prisonLayout,buildPrison} from './prison.js';import {Capture} from './capture.js';import {campAt,campLayout,buildCamp,Base,CAMPS} from './base.js';import {Campaign,PLANS} from './campaign.js';import {Shield} from './shield.js';import {War,PLACES as FRONTS} from './war.js';import {Reign,STYLES} from './reign.js';
 import {Estate,estateLayout,buildGrounds,bordersCity,bollard} from './scenery.js';
 import {Infiltration} from './infiltration.js';
@@ -50,12 +51,16 @@ const rand=(seed)=>{let a=seed>>>0;return ()=>{a+=0x6D2B79F5;let t=a;t=Math.imul
 function hash(x,z,s=worldSeed){let h=Math.imul(x,0x9e3779b1)^Math.imul(z,0x85ebca6b)^s;h=Math.imul(h^(h>>>16),0x7feb352d);h=Math.imul(h^(h>>>15),0x846ca68b);return (h^(h>>>16))>>>0}
 function pick(r,a){return a[Math.floor(r()*a.length)]}function range(r,a,b){return a+(b-a)*r()}function coord(v){return Math.floor((v+HALF)/CELL)}function chunkKey(x,z){return x+','+z}
 function notify(message){$('notice').textContent=message;$('notice').classList.add('show');clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('notice').classList.remove('show'),2600)}
-function save(now){clearTimeout(saveTimer);const f=()=>{try{localStorage.setItem('human-imposter-world-v1',JSON.stringify({seed:worldSeed,removed:[...removed].map(([k,v])=>[k,[...v]]),visited:[...visited],claimed:[],discovered:[...discovered],embassy:2,stores:1,tanks:1,rivers:1,hall:1,prison:1,base:1,charges:weapons.supply.left,vaults:heist.pack(),weather:forecast.pack()}))}catch{}};if(now===true)f();else saveTimer=setTimeout(f,250)}
+// Which streets were built, for this world's seed (plan.js). The blocks round the plaza keep the shape they were given by hand.
+let plan;const byHand=(x,z)=>Math.abs(x)+Math.abs(z)<2||x===HALL.ix&&z===HALL.iz||x===PRISON.ix&&z===PRISON.iz||!!campAt(x,z);
+const isPark=(x,z)=>x===0&&z===0||!byHand(x,z)&&rand(hash(x,z))()<.11;
+function survey(){plan=new Plan(worldSeed,{special:byHand,kind:(x,z)=>district(x,z).kind,park:isPark});lay({closed:(a,l,i)=>plan.closed(a,l,i),hill:(x,z)=>layout(x,z).height||null})}survey();
+function save(now){clearTimeout(saveTimer);const f=()=>{try{localStorage.setItem('human-imposter-world-v1',JSON.stringify({seed:worldSeed,removed:[...removed].map(([k,v])=>[k,[...v]]),visited:[...visited],claimed:[],discovered:[...discovered],embassy:2,stores:1,tanks:1,rivers:1,hall:1,prison:1,base:1,streets:1,charges:weapons.supply.left,vaults:heist.pack(),weather:forecast.pack()}))}catch{}};if(now===true)f();else saveTimer=setTimeout(f,250)}
 function load(){try{let o=JSON.parse(localStorage.getItem('human-imposter-world-v1')||localStorage.getItem('sunbreak-world-v3')||'null');
  // v2 worlds keep their seed and exploration; their removed-piece IDs refer to geometry that no longer exists.
- if(!o){o=JSON.parse(localStorage.getItem('sunbreak-world-v2')||'null');if(o)o.removed=[]}if(o){worldSeed=Number(o.seed)||79091;savedCharges=o.charges;savedVaults=o.vaults;savedWeather=o.weather;oldStores=!o.stores;oldTanks=!o.tanks;
+ if(!o){o=JSON.parse(localStorage.getItem('sunbreak-world-v2')||'null');if(o)o.removed=[]}if(o){worldSeed=Number(o.seed)||79091;survey();savedCharges=o.charges;savedVaults=o.vaults;savedWeather=o.weather;oldStores=!o.stores;oldTanks=!o.tanks;
  // Up to version 1 the embassy stood on block 0,1 (none at all before that), and its hill was part of the city. Pieces removed there no longer exist.
- const moved=k=>{const[a,b]=k.split(',').map(Number);return o.embassy!==2&&(k==='0,1'||inEstate(a,b))||!o.rivers&&(valleyRow(b)||stationBlock(a,b))||!o.hall&&k===HALL.key||!o.prison&&k===PRISON.key||!o.base&&!!campAt(a,b)}; // the same for blocks that became river valleys and subway squares, and for City Hall's
+ const moved=k=>{const[a,b]=k.split(',').map(Number);return o.embassy!==2&&(k==='0,1'||inEstate(a,b))||!o.rivers&&(valleyRow(b)||stationBlock(a,b))||!o.hall&&k===HALL.key||!o.prison&&k===PRISON.key||!o.base&&!!campAt(a,b)||!o.streets&&!plan.fixed(a,b)}; // the same for blocks that became river valleys and subway squares, for City Hall's, and for all that were laid out anew when the city lost its grid
  for(const [k,v] of o.removed||[])if(!moved(k))removed.set(k,new Set(v));for(const v of o.visited||[])visited.add(v);for(const v of o.discovered||[])discovered.add(v)}}catch{}}load();$('worldSeed').value=worldSeed;
 // Weapons stores took the place of some apartment buildings, aquariums that of all bars: the damage saved on those ground floors belongs to other furniture.
 function clearStores(){for(const[k,v]of removed)for(const b of layout(...k.split(',').map(Number)).bs)if(oldStores&&b.use==='weapons'||oldTanks&&b.use==='aquarium')for(const id of v)if(id.startsWith(k+':r'+b.i+'.0.'))v.delete(id);damageCount();save()}
@@ -123,8 +128,14 @@ function makeLayout(ix,iz){
   else if(r()<.48){for(let i=0;i<3;i++)bs.push(mk((i-1)*13,range(r,-2,1),range(r,10.7,12),range(r,25,31),pick(r,t.floors)))}
   else {bs.push(mk(-10,-1,range(r,16,18.5),range(r,22,30),pick(r,t.floors)));bs.push(mk(10,range(r,0,3),range(r,16,18.5),range(r,18,28),pick(r,t.floors)))}
  }
- bs.forEach((b,i)=>{b.lotZ=b.z-z;b.i=i;assignUse(b,i,ix,iz,b.style,hash);if(b.style==='stone')b.trim=carved(b.color,b.trim)});
- return {ix,iz,x,z,theme:t,park,bs,landmark:ix===0&&iz===0?'Sunbreak Plaza':pick(r,landmarks)}
+ bs.forEach((b,i)=>{b.i=i;assignUse(b,i,ix,iz,b.style,hash);if(b.style==='stone')b.trim=carved(b.color,b.trim)});
+ // The plan of the city: sides without a street, buildings moved about on their plot, open corners, and parks that are hills. It has numbers of its own, so who lives where stays the same.
+ const l={ix,iz,x,z,theme:t,park,bs,landmark:ix===0&&iz===0?'Sunbreak Plaza':pick(r,landmarks)};if(!plan.fixed(ix,iz)){
+  for(const s in SIDES){const q=plan.between(ix,iz,s);if(q)(l.sides||={})[s]=q}if(l.sides){l.inner=(i,j)=>plan.inner(ix+i,iz+j);l.stride=strideAt(l)}
+  if(bs.length){const reach=s=>l.sides?.[s]?.kind==='alley'?24.4:'ns'.includes(s)?17.4:18.9;arrange(bs,x,z,{e:reach('e'),w:reach('w'),n:reach('n'),s:reach('s')},numbers(worldSeed,ix,iz,91));l.yards=yards(bs,x,z)}
+  if(park){const q=numbers(worldSeed,ix,iz,92);if(q()<.5){const H=l.hill=hill(q);l.level=(u,v)=>{const h=rise(H,u,v);return h>.01?LAWN+h:.155};l.height=(a,b)=>{const h=rise(H,a-x,b-z);return h>.01?LAWN+h:0}}}
+ }
+ for(const b of bs)b.lotZ=b.z-z;return l
 }
 // Broken panes are saved with the removed parts, as the part's ID and which of its panes it is.
 const paneId=e=>e.p.id+'~'+e.p.entries.filter(q=>GLASS.has(q.batch.mat)).indexOf(e);
@@ -150,7 +161,7 @@ function wallRoad(ch,l){
  }
 }
 function road(ch,l){
- let x=l.x,z=l.z,r=ch.r,dc=ch.detail;
+ let x=l.x,z=l.z,r=ch.r,dc=ch.detail;const S=l.sides||{};
  // A subway square has an opening for the stairs: everything flat is laid around it. pieces(size) gives [x, z, width, depth].
  const H=l.station&&dc?HOLE:null,pieces=s=>{const h=s/2;return H?[[x,z+(H.z0-h)/2,s,H.z0+h],[x,z+(H.z1+h)/2,s,h-H.z1],[x+(H.x0-h)/2,z+(H.z0+H.z1)/2,H.x0+h,H.z1-H.z0],[x+(H.x1+h)/2,z+(H.z0+H.z1)/2,h-H.x1,H.z1-H.z0]]:[[x,z,s,s]]};
  for(const[a,b,w,d]of pieces(CELL))shape(ch,a,-.008,b,w,.01,d,0x74767a,'tile','road');
@@ -158,17 +169,17 @@ function road(ch,l){
  for(const[a,b,w,d]of pieces(LOT)){box(ch,a,.05,b,w,.13,d,0xbeb8a7,null,'concrete');floor(ch,a,.065,b,w,.15,d,0xd5c9b0,'concrete')}
  for(const[a,b,w,d]of pieces(LOT-.3))shape(ch,a,.146,b,w,1,d,0xbdb8ae,'tile','pave');
  for(const s of [-1,1]){
-  box(ch,x+s*(LOT/2-.10),.155,z,.19,.16,LOT,0xe7d6bf,null,'concrete');box(ch,x,.156,z+s*(LOT/2-.10),LOT,.16,.19,0xe7d6bf,null,'concrete');
+  const u=!S[s>0?'e':'w'],v=!S[s>0?'s':'n'];if(u)box(ch,x+s*(LOT/2-.10),.155,z,.19,.16,LOT,0xe7d6bf,null,'concrete');if(v)box(ch,x,.156,z+s*(LOT/2-.10),LOT,.16,.19,0xe7d6bf,null,'concrete');
   // road lanes and faded dashed yellow centerline
-  for(let t=-17;t<=17;t+=7){box(ch,x+s*HALF,.012,z+t,.13,.014,3.8,0xe9bb71,null,'marking');box(ch,x+t,.014,z+s*HALF,3.8,.015,.13,0xe9bb71,null,'marking')}
-  for(let t=-18;t<=18;t+=4.5){box(ch,x+s*(HALF-4.65),.019,z+t,.10,.013,3.8,0xcdd3c5,null,'marking');box(ch,x+t,.020,z+s*(HALF-4.65),3.8,.013,.10,0xcdd3c5,null,'marking')}
+  for(let t=-17;t<=17;t+=7){if(u)box(ch,x+s*HALF,.012,z+t,.13,.014,3.8,0xe9bb71,null,'marking');if(v)box(ch,x+t,.014,z+s*HALF,3.8,.015,.13,0xe9bb71,null,'marking')}
+  for(let t=-18;t<=18;t+=4.5){if(u)box(ch,x+s*(HALF-4.65),.019,z+t,.10,.013,3.8,0xcdd3c5,null,'marking');if(v)box(ch,x+t,.020,z+s*(HALF-4.65),3.8,.013,.10,0xcdd3c5,null,'marking')}
  }
  // zebra crossings span each block's half of the intersection, with ramps at curb.
  for(let sx of [-1,1])for(let sz of [-1,1]){
-  for(let k=0;k<4;k++){box(ch,x+sx*(HALF-1.1-k*1.25),.022,z+sz*(HALF-7.6),.66,.014,3.0,0xe8dfca,null,'marking');box(ch,x+sx*(HALF-7.6),.023,z+sz*(HALF-1.1-k*1.25),3.0,.014,.66,0xe8dfca,null,'marking')}
+  for(let k=0;k<4;k++){if(!S[sx>0?'e':'w'])box(ch,x+sx*(HALF-1.1-k*1.25),.022,z+sz*(HALF-7.6),.66,.014,3.0,0xe8dfca,null,'marking');if(!S[sz>0?'s':'n'])box(ch,x+sx*(HALF-7.6),.023,z+sz*(HALF-1.1-k*1.25),3.0,.014,.66,0xe8dfca,null,'marking')}
   if(dc){box(ch,x+sx*19.8,.15,z+sz*18.5,1.4,.05,1.7,0xc7a85a,null,'concrete')}
  }
- if(dc){for(let i=0;i<4;i++){let px=x+pick(r,[-23,23]),pz=z+range(r,-16,16);if(steaming(px,pz))(ch.vents||=[]).push({x:px,y:.05,z:pz});shape(ch,px,.024,pz,.88,.045,.88,0x525c5d,'cyl','metal');shape(ch,px,.049,pz,.70,.013,.70,0x747c76,'cyl','metal');for(let j=0;j<3;j++)box(ch,px+(j-1)*.19,.059,pz,.06,.013,.47,0x465251,null,'metal')}}
+ if(dc){for(let i=0;i<4;i++){let px=x+pick(r,[-23,23]),pz=z+range(r,-16,16);if(S[px>x?'e':'w'])continue;if(steaming(px,pz))(ch.vents||=[]).push({x:px,y:.05,z:pz});shape(ch,px,.024,pz,.88,.045,.88,0x525c5d,'cyl','metal');shape(ch,px,.049,pz,.70,.013,.70,0x747c76,'cyl','metal');for(let j=0;j<3;j++)box(ch,px+(j-1)*.19,.059,pz,.06,.013,.47,0x465251,null,'metal')}}
 }
 function tree(ch,x,z,s=1,type='broad'){
  const r=ch.r,colors=type==='autumn'?[0xc98f3c,0xd6a648,0xb0722f,0xb9652f]:type==='maple'?[0x8c1f3c,0xa62a48,0x74203a,0xb8405c]:[0x587a3c,0x6c8f46,0x7f9f50,0x648741,0x4c6e37],y=.18;
@@ -216,28 +227,32 @@ function car(ch,x,z,color,angle=0,type='sedan'){
  for(const[k,m]of CARMATS)shape(ch,x,.02,z,1,1,1,k==='paint'?color:0xffffff,'v_'+type+'_'+k,m,p,0,angle)
 }
 const CARCOLORS=[0x8c2a24,0x27405c,0xc9ccce,0xf0f0ec,0x1c1f22,0x5a6266,0x2f4a3c,0xb08a4a,0x3f6f8c,0x6b2230];
+// Whether a building or a yard stands within m metres of a place.
+const built=(l,x,z,m=.6)=>l.bs.some(b=>Math.abs(x-b.x)<b.w/2+m&&Math.abs(z-b.z)<b.d/2+m)||!!l.yards?.some(b=>Math.abs(x-b.x)<b.w/2&&Math.abs(z-b.z)<b.d/2);
 function streetProps(ch,l){
- const {x,z,theme}=l,r=ch.r;
+ const {x,z,theme}=l,r=ch.r,S=l.sides||{},lit=(sx,sz)=>!l.inner?.(sx>0?0:-1,sz>0?0:-1);
  // Blocks further away have no lamp posts, but their streets are lit all the same.
- if(!ch.detail){for(const sx of[-1,1])for(const sz of[-1,1]){addLight(ch,x+sx*18.97,4.2,z+sz*7.8);addLight(ch,...mast(x+sx*20.6,z+sz*20.6,sx,sz));ch.lights.at(-1).dim=true}return}
+ if(!ch.detail){for(const sx of[-1,1])for(const sz of[-1,1]){addLight(ch,x+sx*18.97,4.2,z+sz*7.8);if(!lit(sx,sz))continue;addLight(ch,...mast(x+sx*20.6,z+sz*20.6,sx,sz));ch.lights.at(-1).dim=true}return}
  const q=rand(hash(l.ix,l.iz,1234)),home=theme.kind==='garden',ind=theme.kind==='industrial';
  const types=ind?['van','pickup','truck','sedan']:home?['suv','hatch','sedan','pickup']:['sedan','hatch','suv','sedan','taxi','van'];
  const parked=(px,pz,a)=>{const t=pick(q,types);car(ch,px,pz,t==='taxi'?0xe0a81e:t==='van'||t==='truck'?pick(q,[0xf0f0ec,0xc9ccce,0x27405c]):pick(q,CARCOLORS),a+(q()<.5?0:Math.PI),t)};
  for(let sx of [-1,1])for(let sz of [-1,1]){
   let tx=x+sx*19.2,tz=z+sz*14.6;
-  if(!l.park){tree(ch,tx,tz,range(r,.72,1.13),home?(r()<.5?'autumn':'broad'):r()<.13?'pine':'broad');box(ch,tx,.15,tz,1.7,.04,1.7,0x5d4a38,null,'concrete')}
-  lamp(ch,x+sx*20.0,z+sz*7.8,sx>0?0:Math.PI);traffic(ch,x+sx*20.6,z+sz*20.6,sx,sz)
+  if(!l.park&&!built(l,tx,tz,.2)){tree(ch,tx,tz,range(r,.72,1.13),home?(r()<.5?'autumn':'broad'):r()<.13?'pine':'broad');box(ch,tx,.15,tz,1.7,.04,1.7,0x5d4a38,null,'concrete')}
+  if(!built(l,x+sx*20,z+sz*7.8,.3))lamp(ch,x+sx*20.0,z+sz*7.8,(sx>0?0:Math.PI)+(S[sx>0?'e':'w']&&S[sx>0?'e':'w'].kind==='alley'?Math.PI:0));
+  // A signal stands at the corner for whoever comes towards it, if there is a street to come from.
+  if(sx<0?sz>0?street('z',l.ix-1,l.iz+1):street('x',l.iz-1,l.ix-1):sz<0?street('z',l.ix,l.iz-1):street('x',l.iz,l.ix+1))if(!built(l,x+sx*20.6,z+sz*20.6,.3))traffic(ch,x+sx*20.6,z+sz*20.6,sx,sz)
  }
  // Kerbside parking on all four sides, clear of the crossings.
- for(const s of [-1,1]){for(const t of [-10.5,-3.6,3.3,10.2])if(q()<.52)parked(x+s*22.25,z+t,0);for(const t of [-9.8,-2.6,4.6,11])if(q()<.45)parked(x+t,z+s*22.25,Math.PI/2)}
+ for(const s of [-1,1]){if(!S[s>0?'e':'w'])for(const t of [-10.5,-3.6,3.3,10.2])if(q()<.52)parked(x+s*22.25,z+t,0);if(!S[s>0?'s':'n'])for(const t of [-9.8,-2.6,4.6,11])if(q()<.45)parked(x+t,z+s*22.25,Math.PI/2)}
  if(!l.park){
-  bin(ch,x+19.6,z+11.4);hydrant(ch,x-20.2,z+11.3);if(!l.civic)bin(ch,x-13,z-19.9);
-  bench(ch,x-19.9,z+3.5,Math.PI/2);if(!home)bench(ch,x+19.9,z-3.2,-Math.PI/2);
-  const f=[()=>shelter(ch,x+q()*4-2,z+20.0),()=>cart(ch,x+9,z+19.4,q),()=>bikeRack(ch,x-9,z+19.6,q),()=>postbox(ch,x+13.5,z+19.9),()=>news(ch,x-15.5,z+19.9),()=>phone(ch,x+20,z+1)];
+  const on=(a,b,make,m)=>{if(!built(l,a,b,m))make(ch,a,b)};on(x+19.6,z+11.4,bin);on(x-20.2,z+11.3,hydrant);if(!l.civic)on(x-13,z-19.9,bin);
+  on(x-19.9,z+3.5,(c,a,b)=>bench(c,a,b,Math.PI/2),1);if(!home)on(x+19.9,z-3.2,(c,a,b)=>bench(c,a,b,-Math.PI/2),1);
+  const f=[()=>{if(!S.s)shelter(ch,x+q()*4-2,z+20.0)},()=>on(x+9,z+19.4,(c,a,b)=>cart(c,a,b,q),1),()=>on(x-9,z+19.6,(c,a,b)=>bikeRack(c,a,b,q),1.2),()=>on(x+13.5,z+19.9,postbox),()=>on(x-15.5,z+19.9,news,.8),()=>on(x+20,z+1,phone)];
   f.forEach((h,i)=>{if(q()<(home?[.2,.1,.5,.7,.2,0]:[.55,.5,.6,.6,.6,.3])[i])h()});
-  for(const s of [-1,1])for(let i=0;i<4;i++)meter(ch,x+s*20.75,z-12+i*7.2);
-  if(!home&&!l.civic)for(let i=0;i<2;i++)dumpster(ch,x+(q()-.5)*4,z-18.6,i,q);
-  if(ind)for(let i=0;i<3;i++)cone(ch,x+15+i*1.1,z-19.6)
+  for(const s of [-1,1])if(!S[s>0?'e':'w'])for(let i=0;i<4;i++)meter(ch,x+s*20.75,z-12+i*7.2);
+  if(!home&&!l.civic)for(let i=0;i<2;i++){const a=x+(q()-.5)*4;if(!built(l,a+(i?6.5:-6.5),z-18.6,1))dumpster(ch,a,z-18.6,i,q)}
+  if(ind&&!built(l,x+16,z-19.6,1.2))for(let i=0;i<3;i++)cone(ch,x+15+i*1.1,z-19.6)
  }
 }
 const cyl=(ch,p,x,y,z,a,h,c,m='metal')=>shape(ch,x,y,z,a,h,a,c,'cyl',m,p);
@@ -263,7 +278,7 @@ function parkLife(ch,l){
  for(const[a,b]of[[12.8,-9.5],[8.9,-11.8]]){const px=x+a,pz=z+b,p=part(ch,'Picnic table',px,.6,pz,1.9,.8,1.7,0x9b7550,{kind:'prop'});box(ch,px,.96,pz,1.9,.07,.8,0xa9825a,p,'wood');for(const k of [-1,1]){box(ch,px,.66,pz+k*.68,1.9,.06,.3,0xa9825a,p,'wood');box(ch,px+k*.7,.58,pz,.08,.7,1.4,0x6b4a32,p,'wood');for(const s of [-.45,.45])ch.spots.push({...outdoorSpot(px+s,pz+k*.68,k<0?0:Math.PI,'eat',.50,-.7,p),y:.19})}for(let i=0;i<3;i++)shape(ch,px-.5+i*.5,1.03,pz,.2,.07,.2,pick(q,[0xf6f4ee,0xd8432e,0xe9b83a]),'cyl','plain',p)}
 }
 function park(ch,l){
- let {x,z}=l,r=ch.r;
+ let {x,z}=l,r=ch.r;if(l.hill){buildHill(E,ch,l);return}
  shape(ch,x,.157,z,LOT-.6,1,LOT-.6,0x8fa562,'tile','grass');
  box(ch,x,.165,z,8,.06,LOT-.8,0xe2d1b4,null,'pave');box(ch,x,.167,z,LOT-.8,.06,8,0xdbceb0,null,'pave');
  for(let a of [-1,1])for(let b of [-1,1]){
@@ -524,9 +539,9 @@ function createChunk(ix,iz,detail){
  if(l.valley){buildValley(E,ch,l);batchFinalize(ch);return ch}
  road(ch,l);if(l.station&&detail)buildEntrance(E,ch,l);
  if(l.park)park(ch,l);else if(l.civic)(l.camp?buildCamp:l.prison?buildPrison:buildHall)(E,ch,l);else{
-  for(const b of l.bs)building(ch,b);
-  if(detail&&l.theme.kind==='industrial'){for(let i=0;i<4;i++){let p=object(ch,'Shipping crate',l.x+17.4,.8,l.z-14+i*2.15,2.0,1.5,1.8,pick(ch.r,[0xa58a62,0xb38b66,0x798a82]),'planks',{kind:'prop'});box(ch,p.x,p.y+.76,p.z,p.w+.09,.08,p.d+.09,0x806e52,p,'wood')}}
- }streetProps(ch,l);
+  for(const b of l.bs)building(ch,b);l.yards?.forEach((y,i)=>yard(E,ch,l,y,i));
+  if(detail&&l.theme.kind==='industrial'){for(let i=0;i<4;i++){if(built(l,l.x+17.4,l.z-14+i*2.15,1.3))continue;let p=object(ch,'Shipping crate',l.x+17.4,.8,l.z-14+i*2.15,2.0,1.5,1.8,pick(ch.r,[0xa58a62,0xb38b66,0x798a82]),'planks',{kind:'prop'});box(ch,p.x,p.y+.76,p.z,p.w+.09,.08,p.d+.09,0x806e52,p,'wood')}}
+ }between(E,ch,l);streetProps(ch,l);
  // Last, once everything else that could be in the way is there.
  if(detail&&!l.park&&!l.civic)for(const b of ch.buildings)buildEscape(E,ch,b,GF,FH);if(detail)litter(E,ch);batchFinalize(ch);return ch
 }
@@ -735,7 +750,7 @@ function resetWorld(){
  heist.relock();save();notify('World restored')
 }
 function newWorld(){
- fold.drop();giant.reset();fire.reset();if(vehicle)exitCar();if(parkedVehicle){dropModel(parkedVehicle.model);parkedVehicle=null}pursuit.reset();subway.reset();leaders.reset();base.reset();battle.reset();reign.reset();war=E.war=new Campaign();enlist();E.saveWar();capture.reset();squad.reset();crew.reset();relief.reset();bikes.reset();life.reset();toss.clear();for(const ch of chunks.values())disposeChunk(ch);chunks.clear();layouts.clear();cover.restart();weapons.reset();heist.reset();removed.clear();claimed.clear();visited.clear();discovered.clear();collapseQueue.length=0;physics.clear();let nextSeed=Number($('worldSeed').value);worldSeed=(Number.isFinite(nextSeed)&&nextSeed!==worldSeed?nextSeed:Math.floor(Math.random()*1e8))|0;$('worldSeed').value=worldSeed;storedDamage=0;town.reset();paper.reset();favours.reset();home();damageCount();save();notify('Generated a new city with seed '+worldSeed)
+ fold.drop();giant.reset();fire.reset();if(vehicle)exitCar();if(parkedVehicle){dropModel(parkedVehicle.model);parkedVehicle=null}pursuit.reset();subway.reset();leaders.reset();base.reset();battle.reset();reign.reset();war=E.war=new Campaign();enlist();E.saveWar();capture.reset();squad.reset();crew.reset();relief.reset();bikes.reset();life.reset();toss.clear();for(const ch of chunks.values())disposeChunk(ch);chunks.clear();layouts.clear();cover.restart();weapons.reset();heist.reset();removed.clear();claimed.clear();visited.clear();discovered.clear();collapseQueue.length=0;physics.clear();let nextSeed=Number($('worldSeed').value);worldSeed=(Number.isFinite(nextSeed)&&nextSeed!==worldSeed?nextSeed:Math.floor(Math.random()*1e8))|0;survey();$('worldSeed').value=worldSeed;storedDamage=0;town.reset();paper.reset();favours.reset();home();damageCount();save();notify('Generated a new city with seed '+worldSeed)
 }
 // How much mist and glowing haze the air holds (haze.js). None underground, in the folded city or above the clouds, and little indoors.
 function hazy(){const k=(1-Math.max(deep,dug))*(1-indoors*.75);if(k<.02||fold.on||flight.high)return null;return[Math.max(mist(hour,wetness*(raining?0:1),storm.cloud),storm.fog)*k,glow(atmosphere.mat.uniforms.sunDir.value.y,U.night.value,storm.cloud)*k]}
@@ -853,6 +868,13 @@ function drawGrounds(l,px,pz){
  const x0=Math.max(l.x-HALF,EMBASSY.ix*CELL-EDGE),x1=Math.min(l.x+HALF,EMBASSY.ix*CELL+EDGE),z0=Math.max(l.z-HALF,EMBASSY.iz*CELL-EDGE),z1=Math.min(l.z+HALF,EMBASSY.iz*CELL+EDGE);
  for(let i=0;i<4;i++)for(let j=0;j<4;j++){const a=x0+(x1-x0)*i/4,b=z0+(z1-z0)*j/4,h=heightAt(a+(x1-x0)/8,b+(z1-z0)/8);mc.fillStyle=h<-10?'#6fa3a8':h<-1?'#5d7a52':h<13?'#6f9459':h<25?'#86a867':'#8a7d70';mc.fillRect(px(a),pz(b),(x1-x0)*scale/4+.6,(z1-z0)*scale/4+.6)}
 }
+// What lies between two blocks without a street, and a park that is a hill: lighter towards the top.
+const BETWEEN={green:'#7ca76e',promenade:'#c9b894',market:'#d0a878',alley:'#8c9386',court:'#b98a68',parking:'#5b6f6c',basin:'#8fc0c8'};
+function drawBetween(l,px,pz){
+ const base=mc.fillStyle,D=HALF-LOT/2+.6;for(const s in l.sides){const[a,b]=SIDES[s],x=l.x+a*(LOT/2+D/2-.3),z=l.z+b*(LOT/2+D/2-.3);mc.fillStyle=BETWEEN[l.sides[s].kind];const w=a?D:LOT,d=a?LOT:D;mc.fillRect(px(x-w/2),pz(z-d/2),w*scale,d*scale)}
+ for(const i of[0,-1])for(const j of[0,-1])if(l.inner(i,j)){mc.fillStyle=BETWEEN.promenade;mc.fillRect(px(l.x+(i?-HALF:LOT/2-.3)),pz(l.z+(j?-HALF:LOT/2-.3)),D*scale,D*scale)}mc.fillStyle=base
+}
+function drawHill(l,px,pz){for(const[k,c]of[[1,'#7ca76e'],[.62,'#8db97c'],[.34,'#a3c98e'],[.14,'#bcd9a2']]){mc.fillStyle=c;if(k===1)mc.fillRect(px(l.x-LOT/2),pz(l.z-LOT/2),LOT*scale,LOT*scale);else{mc.beginPath();mc.arc(px(l.x+l.hill.x),pz(l.z+l.hill.z),k*22*scale,0,7);mc.fill()}}}
 function drawDrive(px,pz){
  mc.strokeStyle='#e8c78c';mc.lineWidth=3;mc.lineJoin='round';mc.beginPath();for(const q of DRIVE)mc.lineTo(px(EMBASSY.ix*CELL+q.x),pz(EMBASSY.iz*CELL+q.z));mc.stroke();
  const b=layout(EMBASSY.ix,EMBASSY.iz).bs[0];mc.fillStyle='#f3e3c4';mc.fillRect(px(b.x-b.w/2),pz(b.z-b.d/2),b.w*scale,b.d*scale);mc.fillStyle='#5a8fc0';mc.beginPath();mc.arc(px(b.x+2.3),pz(b.z),4,0,7);mc.fill()
@@ -873,8 +895,8 @@ function mapUpdate(){
  const px=x=>(x-ox)*scale+MS/2,pz=z=>(z-oz)*scale+MS/2,cx=coord(ox),cz=coord(oz);
  for(let a=cx-3;a<=cx+3;a++)for(let b=cz-3;b<=cz+3;b++){let l=layout(a,b),k=chunkKey(a,b);
   if(l.estate){drawGrounds(l,px,pz);continue}if(l.valley){drawValley(l,px,pz);continue}
-  mc.fillStyle=visited.has(k)?'#a5a994':'#778b81';mc.fillRect(px(l.x-LOT/2),pz(l.z-LOT/2),LOT*scale,LOT*scale);
-  if(l.park){mc.fillStyle='#7ca76e';mc.fillRect(px(l.x-LOT/2),pz(l.z-LOT/2),LOT*scale,LOT*scale);mc.fillStyle='#a3cdd1';mc.beginPath();mc.arc(px(l.x),pz(l.z),4,0,Math.PI*2);mc.fill()}
+  mc.fillStyle=visited.has(k)?'#a5a994':'#778b81';mc.fillRect(px(l.x-LOT/2),pz(l.z-LOT/2),LOT*scale,LOT*scale);if(l.sides)drawBetween(l,px,pz);
+  if(l.hill)drawHill(l,px,pz);else if(l.park){mc.fillStyle='#7ca76e';mc.fillRect(px(l.x-LOT/2),pz(l.z-LOT/2),LOT*scale,LOT*scale);mc.fillStyle='#a3cdd1';mc.beginPath();mc.arc(px(l.x),pz(l.z),4,0,Math.PI*2);mc.fill()}
   else for(const bb of l.bs){mc.fillStyle='#'+bb.color.toString(16).padStart(6,'0');mc.fillRect(px(bb.x-bb.w/2),pz(bb.z-bb.d/2),bb.w*scale,bb.d*scale);const mark={bank:['$','#ffe27a','#12261c'],weapons:['W','#ffa27a','#33120c'],cityhall:['★','#ffe9b0','#4a2f12'],prison:['P','#9fdcff','#12283a'],camp:['!','#d3c6ff','#2a1a4a']}[bb.use];if(mark){mc.font='900 19px sans-serif';mc.textAlign='center';mc.textBaseline='middle';mc.lineWidth=4;mc.strokeStyle=mark[2];mc.strokeText(mark[0],px(bb.x),pz(bb.z));mc.fillStyle=mark[1];mc.fillText(mark[0],px(bb.x),pz(bb.z))}}
  }
  if(Math.abs(oz-EMBASSY.iz*CELL)<EDGE+CELL*3)drawDrive(px,pz);drawLines(px,pz,cx,cz);

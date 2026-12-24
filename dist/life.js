@@ -75,7 +75,7 @@ export class Life{
  release(ch){for(const p of this.people.slice())if(p.ch===ch||p.to2===ch)this.remove(p);for(const r of ch.sub)r.gone=true}
  reset(){this.people.slice().forEach(p=>this.remove(p));this.cars.length=0;this.primed=false}
  navOf(p){if(p.room&&p.room.f>0)return p.room.nav||=buildNav(p.ch,p.room,this.E.activePart);return p.ch.nav||=buildNav(p.ch,null,this.E.activePart)}
- groundAt(p){if(p.still||p.ch?.l?.valley||p.y<-1)return this.E.floorAt(p.x,p.z,p.y,p.y);if(!p.ch?.l)return .035;if(p.room&&p.room.f>0)return p.room.y;const l=p.ch.l,a=Math.max(Math.abs(p.x-l.x),Math.abs(p.z-l.z));if(a>20.95)return .035;const up=l.level?.(p.x-l.x,p.z-l.z);if(up!==undefined)return up;for(const b of p.ch.buildings)if(Math.abs(p.x-b.x)<b.w/2+.1&&Math.abs(p.z-b.z)<b.d/2+.1)return b.base+.015;return l.park?.21:.155}
+ groundAt(p){if(p.still||p.ch?.l?.valley||p.y<-1)return this.E.floorAt(p.x,p.z,p.y,p.y);if(!p.ch?.l)return .035;if(p.room&&p.room.f>0)return p.room.y;const l=p.ch.l,a=Math.max(Math.abs(p.x-l.x),Math.abs(p.z-l.z));if(a>20.95)return l.stride?.(p.x-l.x,p.z-l.z)??.035;const up=l.level?.(p.x-l.x,p.z-l.z);if(up!==undefined)return up;for(const b of p.ch.buildings)if(Math.abs(p.x-b.x)<b.w/2+.1&&Math.abs(p.z-b.z)<b.d/2+.1)return b.base+.015;return l.park?.21:.155}
  homely(use){return use==='house'||use==='apartments'}
  residential(r){return USES[r.b.use].upper==='flat'&&r.f>0||this.homely(r.b.use)}
  wants(s,home){ // how attractive a spot is right now
@@ -114,6 +114,8 @@ export class Life{
    p.state='act';p.act=p.spot?p.spot.act:'idle';p.until=this.t+rnd(14,40);return
   }
   p.room=null;const ch=p.ch,q=Math.random(),night=this.hour>22||this.hour<6;
+  // Markets, courts and benches where a street is missing draw people in.
+  if(ch.l.sides&&!night&&!this.rain&&!p.dog&&Math.random()<.34){const s=this.choose(ch.spots.filter(s=>!s.staff&&Math.max(Math.abs(s.x-ch.l.x),Math.abs(s.z-ch.l.z))>21),false,p.kid);if(s)return this.toSpot(p,s)}
   if(q<(p.dog?.12:this.rain?.62:.44)){const L=[...ch.spots.filter(s=>!s.staff&&!this.rain),...ch.buildings.flatMap(b=>b.rooms[0]?.spots&&!this.homely(b.use)&&isOpen(b.use,this.hour)?b.rooms[0].spots.filter(s=>!s.staff&&s.act!=='sleep'&&s.role!=='Student'):[])];const s=this.choose(L,false,p.kid);if(s)return this.toSpot(p,s)}
   if(q<.52&&night){const homes=ch.buildings.filter(b=>this.homely(b.use)&&b.rooms[0]?.spots);if(homes.length){const s=this.choose(pick(homes).rooms[0].spots.filter(s=>!s.staff),true,p.kid);if(s)return this.toSpot(p,s)}}
   if(q<.90){const o=[[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>({a,b,n:this.E.chunks.get((ch.ix+a)+','+(ch.iz+b))})).filter(o=>o.n?.detail&&!o.n.l.estate&&!o.n.l.valley);if(o.length)return this.crossTo(p,pick(o))}
@@ -151,7 +153,7 @@ export class Life{
     if(!this.E.getVehicle()&&Math.abs(pl.y-p.y)<1){const ax=p.x-pl.x,az=p.z-pl.z,r=Math.hypot(ax,az);if(r<1.1&&r>.01){ox+=ax/r*(1.1-r)*3;oz+=az/r*(1.1-r)*3}}
     let nx=p.x+(ux*sp+ox)*dt,nz=p.z+(uz*sp+oz)*dt;if((ox||oz)&&(p.state==='walk'&&!isFree(this.navOf(p),nx,nz)||p.dist<45&&this.E.blocked(nx,p.y+.02,nz,.27,undefined,false))){nx=p.x+ux*sp*dt;nz=p.z+uz*sp*dt}
     p.v=Math.hypot(nx-p.x,nz-p.z)/Math.max(dt,.001);p.x=nx;p.z=nz;p.ph+=p.v*dt*TAU/((p.fear>0?2.3:1.42)*p.scale);p.yaw+=angle(Math.atan2(ux+ox*.2,uz+oz*.2)-p.yaw)*Math.min(1,dt*7);const gy=this.groundAt(p);p.y+=(gy-p.y)*Math.min(1,dt*14);if(p.fear>0)p.fear-=dt;break}
-   case'wait':{const c=p.cross;if(!c?.n||!this.E.chunks.has(c.n.key)){p.cross=null;p.state='think';break}p.yaw+=angle(Math.atan2(c.x-p.x,c.z-p.z)-p.yaw)*Math.min(1,dt*5);const s=this.signal(c.I,c.K);if(s[c.axis]==='g'&&s.ago>.6&&s.ago<2.6+p.seed%1){p.path=[[p.x+(c.x-p.x),p.z+(c.z-p.z)]];p.i=0;p.state='crossing'}break}
+   case'wait':{const c=p.cross;if(!c?.n||!this.E.chunks.has(c.n.key)){p.cross=null;p.state='think';break}p.yaw+=angle(Math.atan2(c.x-p.x,c.z-p.z)-p.yaw)*Math.min(1,dt*5);const s=this.signal(c.I,c.K);if(c.free||s[c.axis]==='g'&&s.ago>.6&&s.ago<2.6+p.seed%1){p.path=[[p.x+(c.x-p.x),p.z+(c.z-p.z)]];p.i=0;p.state='crossing'}break}
    case'pause':if(this.t>p.until)p.state='think';break;
    case'settle':{const s=p.spot;if(!s){p.state='think';break}p.k=Math.min(1,p.k+dt*1.9);const e=p.k*p.k*(3-2*p.k);p.x=p.sx+(s.x-p.sx)*e;p.z=p.sz+(s.z-p.sz)*e;p.y+=(s.y-p.y)*e;p.yaw+=angle(s.yaw-p.yaw)*Math.min(1,dt*8);p.act=e>.35?s.act:'idle';if(p.k>=1)this.occupy(p,s);break}
    case'act':if(p.spot?.when&&!p.spot.when(this.hour))p.until=Math.min(p.until,this.t+p.seed%6);if(p.want!==undefined&&!(p.talk>0))p.yaw+=angle(p.want-p.yaw)*Math.min(1,dt*2);if(p.spot?.p&&!p.spot.p.alive){p.spot.used=null;p.spot=null;p.state='think';break}
@@ -246,10 +248,10 @@ const at=L[p.turn];if(at&&Math.hypot(at[0]-p.x,at[1]-p.z)<.4&&p.moved){p.moved=f
    return this.toSpot(p,s)}}
   Object.assign(p,{homing:false,patrol:true,tries:0});p.stand={kind:'beat',key:S.key,id:'beat'};this.beatThink(p)
  }
- // To a neighbouring block, over the crossing and when the light is green.
- crossTo(p,{a,b,n}){const ch=p.ch,k=(a?p.z>ch.l.z:p.x>ch.l.x)?1:-1,x=a?ch.l.x+a*20.7:ch.l.x+k*19.4,z=b?ch.l.z+b*20.7:ch.l.z+k*19.4;p.cross={a,b,n,x:x+a*12.7,z:z+b*12.7,I:ch.ix+(a?(a>0?1:0):(k>0?1:0)),K:ch.iz+(b?(b>0?1:0):(k>0?1:0)),axis:a?'x':'z'};this.go(p,x,z,'kerb')}
+ // To a neighbouring block, over the crossing and when the light is green, or at once where no street runs between (free).
+ crossTo(p,{a,b,n}){const ch=p.ch,k=(a?p.z>ch.l.z:p.x>ch.l.x)?1:-1,x=a?ch.l.x+a*20.7:ch.l.x+k*19.4,z=b?ch.l.z+b*20.7:ch.l.z+k*19.4;p.cross={a,b,n,x:x+a*12.7,z:z+b*12.7,I:ch.ix+(a?(a>0?1:0):(k>0?1:0)),K:ch.iz+(b?(b>0?1:0):(k>0?1:0)),axis:a?'x':'z',free:!street(a?'z':'x',a?Math.min(ch.ix,n.ix):Math.min(ch.iz,n.iz),a?ch.iz:ch.ix)};this.go(p,x,z,'kerb')}
  // The walking grid ends at the kerb, so from the road they first step onto the pavement.
- ashore(p){const L=p.ch.l,kx=Math.max(-19.6,Math.min(19.6,p.x-L.x)),kz=Math.max(-19.6,Math.min(19.6,p.z-L.z));if(Math.hypot(p.x-L.x-kx,p.z-L.z-kz)<=1.5)return false;p.path=[[L.x+kx,L.z+kz]];p.i=0;p.then='think';p.state='walk';return true}
+ ashore(p){const L=p.ch.l,S=L.sides||{},kx=Math.max(S.w?-26.7:-19.6,Math.min(S.e?26.7:19.6,p.x-L.x)),kz=Math.max(S.n?-26.7:-19.6,Math.min(S.s?26.7:19.6,p.z-L.z));if(Math.hypot(p.x-L.x-kx,p.z-L.z-kz)<=1.5)return false;p.path=[[L.x+kx,L.z+kz]];p.i=0;p.then='think';p.state='walk';return true}
  // They arrive behind the player, so there is always a way to run. Any who are still walking away from the last chase turn back first.
  spawnWarden(){const E=this.E,pl=E.player,back=this.people.find(p=>p.leaving&&!p.up&&p.state!=='down'&&p.dist<45);if(back){this.recall(back);return back}for(let i=0;i<40;i++){const a=pl.yaw+rnd(-1.3,1.3)*(1+i/20),r=rnd(24,34),x=pl.x+Math.sin(a)*r,z=pl.z+Math.cos(a)*r,ch=E.chunkAt(x,z);if(!ch?.detail||onGrounds(x,z,E.CELL,1)||E.blocked(x,.2,z)||ch.buildings.some(b=>Math.abs(x-b.x)<b.w/2+.4&&Math.abs(z-b.z)<b.d/2+.4)||i<30&&this.inView({x,y:.16,z}))continue;const p=this.person({role:'Warden',staff:true});Object.assign(p,{x,z,y:ch.l.valley?E.groundAt(x,z,2):.16,ch,state:'hunt',fear:0,speed:rnd(6.3,7)});return this.uniform(p)}return null}
 inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(this.sph)}

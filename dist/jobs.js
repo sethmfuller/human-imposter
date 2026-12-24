@@ -39,7 +39,7 @@ export class Jobs{
   $('job').classList.remove('hidden');this.render();return true
  }
  // A free piece of kerb near a place on a block, for the van.
- kerb(ch,p){const E=this.E,l=ch.l,L=[];for(const k of[1,-1])for(let s=-14;s<=14;s+=3.5)L.push({x:l.x+k*22.6,z:l.z+s,yaw:k>0?0:Math.PI},{x:l.x+s,z:l.z+k*22.6,yaw:k>0?-Math.PI/2:Math.PI/2});L.sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z));return L.find(q=>E.groundAt(q.x,q.z,0)<.1&&!E.wedged({type:'van',...q,y:0})&&[-2,0,2].every(k=>!E.life.hit(q.x-Math.sin(q.yaw)*k,q.z-Math.cos(q.yaw)*k,1.3,0)))||null}
+ kerb(ch,p){const E=this.E,l=ch.l,L=[];for(const k of[1,-1])for(let s=-14;s<=14;s+=3.5)L.push({x:l.x+k*22.6,z:l.z+s,yaw:k>0?0:Math.PI},{x:l.x+s,z:l.z+k*22.6,yaw:k>0?-Math.PI/2:Math.PI/2});L.sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z));const S=l.sides||{};return L.find(q=>!S[Math.abs(q.x-l.x)>21?(q.x>l.x?'e':'w'):(q.z>l.z?'s':'n')]&&E.groundAt(q.x,q.z,0)<.1&&!E.wedged({type:'van',...q,y:0})&&[-2,0,2].every(k=>!E.life.hit(q.x-Math.sin(q.yaw)*k,q.z-Math.cos(q.yaw)*k,1.3,0)))||null}
  // The other shelters around, the nearest that are worth a drive first.
  stops(from,not){return[...this.E.chunks.values()].flatMap(c=>c.parts.filter(p=>p.name==='Bus shelter'&&p.alive)).filter(p=>p!==from&&p!==not).map(p=>({p,d:Math.hypot(p.x-from.x,p.z-from.z)})).sort((a,b)=>(a.d<45)-(b.d<45)||a.d-b.d).map(o=>o.p)}
  leg(p){const o=this.on;o.last=o.from;o.from=o.to||o.from;o.to=p;o.t=-due(o.from,p)}

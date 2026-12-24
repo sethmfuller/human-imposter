@@ -1,10 +1,13 @@
 // What is solid under, over and beside the player, for the whole world: city streets, the embassy's hill, the river valleys and the subway.
-// Pure, and the same in every world: nothing here uses the world seed, Three.js or the page. valley.js and subway.js draw what this file describes.
+// Pure: nothing here uses Three.js or the page. All of it is the same in every world, except which streets were never built and which parks are hills: the plan of the city (plan.js) is handed over by lay(). valley.js and subway.js draw what this file describes.
 // Heights are metres; 0 is the city's streets. A place can have several levels (a bridge over a road, a street over a platform),
 // so everything is asked with a height y as well as x and z.
 import {heightAt,street as cityStreet,hitGround as hitHill,onGrounds,HEART,HILL} from './estate.js';
 
 export const CELL=54,BASE=.035;
+// The plan of this world: closed(axis, line, i) says whether that stretch of street was never built; hill(ix, iz) gives a function (x, z) for the height of a hill, or null.
+let plan={closed:()=>false,hill:()=>null};export const lay=p=>{plan=p};
+const knoll=(x,z)=>plan.hill(Math.floor(x/CELL+.5),Math.floor(z/CELL+.5))?.(x,z)??0;
 const mod=(a,n)=>((a%n)+n)%n,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,ease=(a,b,v)=>{const t=clamp((v-a)/(b-a));return t*t*(3-2*t)};
 
 // ---------- River valleys ----------
@@ -89,7 +92,7 @@ export function solids(x,z){
   return out
  }
  if(overLift(x,z))return[[-1e3,CHAMBER.floor]];if(overChamber(x,z))return[[-1e3,CHAMBER.floor],[CHAMBER.top,Math.max(BASE,heightAt(x,z))]];
- return subwaySolids(x,z)||[[-1e3,Math.max(BASE,heightAt(x,z))]]
+ return subwaySolids(x,z)||[[-1e3,Math.max(BASE,heightAt(x,z),knoll(x,z))]]
 }
 // The level somebody at height y stands on or falls to.
 export function groundAt(x,z,y=1){let best=null,low=Infinity;for(const[,top]of solids(x,z)){if(top<=y+.6&&(best===null||top>best))best=top;if(top<low)low=top}return best??low}
@@ -99,17 +102,26 @@ export function walled(x,y,z,r){if(y>=-.5&&!valleyRow(Math.floor(z/CELL+.5))&&!i
 export const inTunnel=(x,y,z)=>{const V=valleyOf(Math.floor(z/CELL+.5));if(!V)return 0;const u=along(V,x);return offRoad(u,z-V.z)<SHELL&&y<-1?ease(PORTAL+2,PORTAL-14,Math.abs(u)):0};
 // How far underground, 0 to 1: the subway from its stairs down, and the basement from below the office floor.
 export const below=(x,y,z)=>inBasement(x,y,z)?clamp((HOUSE-1-y)/3):y<-.8&&lineAt(z)&&!valleyRow(Math.floor(z/CELL+.5))&&!onGrounds(x,z)?clamp((-.8-y)/3.6):0;
-// Whether a street exists. The estate and the valleys interrupt some of them.
+// Whether a street exists. The estate and the valleys interrupt some of them, and some were never built.
 export function street(axis,line,i){
- if(axis==='x')return !(upper(line))&&cityStreet(axis,line,i);const V=valleyOf(i);return V?!!bridge(V,line):cityStreet(axis,line,i)
+ if(axis==='x')return !(upper(line))&&cityStreet(axis,line,i)&&!plan.closed(axis,line,i);const V=valleyOf(i);return V?!!bridge(V,line):cityStreet(axis,line,i)&&!plan.closed(axis,line,i)
 }
 // Crossings in the middle of a valley have no cross street, and so no lights. K is the row of blocks south of the crossing.
 export const freeCrossing=K=>upper(K-1);
 // Distance along a line to the ground, or to anything else described here; null when it is farther than limit.
 const special=(z0,z1)=>{for(let i=Math.floor(Math.min(z0,z1)/CELL+.5);i<=Math.floor(Math.max(z0,z1)/CELL+.5);i++)if(valleyRow(i))return true;return false};
-export function hitGround(o,d,limit){
+// Where a line first enters one of the hills in the parks: distance, or null.
+function hitKnoll(o,d,limit){
+ let last=null;for(let t=0;t<limit;){const x=o.x+d.x*t,z=o.z+d.z*t,ix=Math.floor(x/CELL+.5),iz=Math.floor(z/CELL+.5),h=plan.hill(ix,iz);
+  // On to the next block, if this one is flat.
+  if(!h){const u=Math.abs(d.x)<1e-6?1e9:((ix+Math.sign(d.x)*.5)*CELL-x)/d.x,v=Math.abs(d.z)<1e-6?1e9:((iz+Math.sign(d.z)*.5)*CELL-z)/d.z;t+=Math.max(.05,Math.min(u,v)+.01);last=null;continue}
+  const y=o.y+d.y*t;if(y<h(x,z)){let a=last??t,b=t;for(let i=0;i<7&&last!==null;i++){const m=(a+b)/2;if(o.y+d.y*m<h(o.x+d.x*m,o.z+d.z*m))b=m;else a=m}return b}last=t;t+=y>8?Math.max(.5,(y-8)/Math.max(.05,Math.abs(d.y))*.9):.5}
+ return null
+}
+export function hitGround(o,d,limit){const k=o.y>-.2?hitKnoll(o,d,Math.min(limit,300)):null,t=hitLand(o,d,limit);return k===null?t:t===null?k:Math.min(k,t)}
+function hitLand(o,d,limit){
  const end=Math.min(limit,300),deep=o.y<-.2||inBasement(o.x,o.y,o.z);if(!deep&&!special(o.z,o.z+d.z*end)){const t=hitHill(o,d,limit);if(t===null||!inShaft(o.x+d.x*t,o.z+d.z*t))return t}
  if(solidAt(o.x,o.y,o.z))return 0;for(let a=0,t=.4;a<end;a=t,t=Math.min(end,t+.4)){if(!solidAt(o.x+d.x*t,o.y+d.y*t,o.z+d.z*t)){if(t>=end)break;continue}let b=t;for(let i=0;i<8;i++){const m=(a+b)/2;if(solidAt(o.x+d.x*m,o.y+d.y*m,o.z+d.z*m))b=m;else a=m}return b}return null
 }
-// Whether the ground hides b from a. Only valleys and the subway can; the hill is out of bounds for anybody who looks.
-export function seeThrough(ax,ay,az,bx,by,bz){if(inBasement(ax,ay,az)!==inBasement(bx,by,bz))return false;if(ay>-.2&&by>-.2&&!special(az,bz))return true;const n=Math.ceil(Math.hypot(bx-ax,by-ay,bz-az)/.7);for(let i=1;i<n;i++){const t=i/n;if(solidAt(ax+(bx-ax)*t,ay+(by-ay)*t,az+(bz-az)*t))return false}return true}
+// Whether the ground hides b from a. Only valleys, hills in parks and the subway can; the hill is out of bounds for anybody who looks.
+export function seeThrough(ax,ay,az,bx,by,bz){if(inBasement(ax,ay,az)!==inBasement(bx,by,bz))return false;if(ay>-.2&&by>-.2&&!special(az,bz)){const l=Math.hypot(bx-ax,by-ay,bz-az);return l<.01||hitKnoll({x:ax,y:ay,z:az},{x:(bx-ax)/l,y:(by-ay)/l,z:(bz-az)/l},l)===null}const n=Math.ceil(Math.hypot(bx-ax,by-ay,bz-az)/.7);for(let i=1;i<n;i++){const t=i/n;if(solidAt(ax+(bx-ax)*t,ay+(by-ay)*t,az+(bz-az)*t))return false}return true}

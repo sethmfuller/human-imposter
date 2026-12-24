@@ -21,6 +21,7 @@ Alternatively, run `python3 -m http.server 8000 --directory dist`.
 - `dist/wiki.js`, `dist/guide.js` — the game wiki: its articles, and how they are shown
 - `dist/style.css` — interface styles
 - `dist/game.js` — world generation, streaming, collision, controls, driving, damage, repair and weather
+- `dist/plan.js`, `dist/quarter.js` — the plan of the city: streets that were never built and what lies there instead, houses on their plots, hills in parks
 - `dist/weapons.js` — fists, pistol, explosive charges and restocking, machine gun and bazooka
 - `dist/store.js` — weapons and clothing stores, and improvements of the embassy: goods, prices and the counter
 - `dist/fire.js`, `dist/paper.js`, `dist/favours.js` — fires and the brigade, the newspaper about what really happened, and favours for residents
