@@ -37,5 +37,5 @@ test('police and repair trucks find their way round streets that do not exist',(
  for(let i=0;i<360;i++){let x=mid(r()*500-250),z=-400-r()*300;const bx=r()*500-250,bz=mid(-400-r()*300);if(!street('z',Math.round(x/C-.5),Math.round(z/C))||!street('x',Math.round(bz/C-.5),Math.round(bx/C)))continue;many++;let n=0;
   for(;;){const R=route(x,z,bx,bz,C,street),line=(R.line+.5)*C,z_=R.axis==='z',d=R.to-(z_?z:x);if(R.last&&Math.abs(d)<1)break;const m=Math.min(1,Math.abs(d))*Math.sign(d);if(z_){z+=m;x+=Math.max(-1,Math.min(1,line-x))}else{x+=m;z+=Math.max(-1,Math.min(1,line-z))}
    const i=Math.floor((z_?z:x)/C+.5),f=(((z_?z:x)/C-.5)%1+1)%1*C;if(f>8&&f<C-8)assert.ok(street(z_?'z':'x',R.line,i),`drives where no street is, ${x},${z}`);assert.ok(n++<3000,'lost')}}
- assert.ok(many>50);const open=k=>street(k.axis,k.line,k.dir>0?k.k:k.k+1),from=kerbs(2,-8).find(open),to=kerbs(-2,-7).find(open);assert.ok(directions(from,to,street));flat()
+ assert.ok(many>50);const open=k=>street(k.axis,k.line,k.dir>0?k.k:k.k+1),from=kerbs(2,-8).find(open),to=kerbs(-2,-7).find(open);assert.ok(directions(from,to,street,16));flat()
 });

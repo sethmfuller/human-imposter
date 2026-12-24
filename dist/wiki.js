@@ -30,7 +30,7 @@ import {FUSE,MAX_CHARGES,MAX_ROCKETS,MAX_ROUNDS} from './weapons.js';
 import {SPEED as SHIP} from './flight.js';
 import {OFFENCES} from './infiltration.js';
 import {LOAD as SEATS,WAIT} from './relief.js';
-import {RELICS} from './museum.js';import {FARE} from './transit.js';import {LEASE,EMPTY} from './change.js';import {YEAR,LENGTH} from './seasons.js';import {EVENTS as FEST,STALLS,RUNNERS,medal} from './events.js';import {TEAMS as SIDES} from './football.js';import {TRAITS,SET,DAILY,HOTEL,breath} from './vigor.js';import {GOODS as HOME_GOODS,NEEDS,REDO} from './flat.js';
+import {EVERY,CRUISE} from './freeway.js';import {RELICS} from './museum.js';import {FARE} from './transit.js';import {LEASE,EMPTY} from './change.js';import {YEAR,LENGTH} from './seasons.js';import {EVENTS as FEST,STALLS,RUNNERS,medal} from './events.js';import {TEAMS as SIDES} from './football.js';import {TRAITS,SET,DAILY,HOTEL,breath} from './vigor.js';import {GOODS as HOME_GOODS,NEEDS,REDO} from './flat.js';
 import {PICTURES} from './art.js';
 
 // The shelves of the guide, in order.
@@ -933,6 +933,23 @@ The residents built this city from photographs of human ones. Many of the photog
 - **Roundabouts** have no signals. Whoever is already going round goes first. In the middle stands a tree, a clock, a fountain or an obelisk; the residents are not sure what belongs there, so they tried everything.
 
 A boulevard is a good shortcut in a chase, because a [[police-car]] prefers proper corners. Shots and lines of sight follow what you see.`,{pic:'bends',see:['strips','districts','police-car']});
+add('city','skyway','The Skyway','A road above the road, for residents who are late in a straight line.',`
+Above some of the streets from west to east runs a highway on pillars: two lanes each way and no traffic lights. The **Sunbreak Skyway** is the first one, just south of the embassy's hill, and there are more far to the north and south. The map shows them in orange.
+
+## Getting up and down
+- Every ${EVERY} blocks an avenue has **ramps**. Blue signs at the foot say which one goes east and which west; red ones say no entry.
+- Up there, signs over the road name the **next exit**, and so does the corner of the map.
+- Keep to the right to leave. The left lane is for those in a hurry.
+
+## Up there
+- People drive at ${kmh(CRUISE[0])} to ${kmh(CRUISE[1])}, more than twice as fast as below, and change lanes to pass.
+- On foot it is allowed, but not wise. There is no pavement, and the walls are low enough to fall over.
+- In a chase it cuts both ways: wardens below cannot reach you, but police cars will come along the highway.
+
+## Underneath
+The ground below the ramps belongs to whoever found a use for it: a yard with food carts and strings of lights, a basketball hoop, a garden, and a corner for cars that nobody has asked about. The pillars have been painted, and it stays dry there when it rains.
+
+The residents have understood that humans build highways to look down on places they do not want to visit.`,{pic:'skyway',covers:['road:highway'],see:['districts','driving','slopes']});
 add('city','slopes','Ups and downs','The city was meant to be flat. The ground had other ideas.',`
 Between the rivers the streets climb and dip. From the top of a rise you see over the roofs of the next blocks; at the bottom somebody can wait for you unseen.
 

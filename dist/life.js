@@ -14,7 +14,7 @@ import {casual} from './wardrobe.js';
 import {postId} from './relief.js';
 import {soldierGeometry,RIFLE_MUZZLE,BLUE} from './soldier.js';
 import {onGrounds,gatePost,around} from './estate.js';
-import {street,freeCrossing,valleyRow,ringAt,cutAt} from './ground.js';
+import {street,freeCrossing,valleyRow,layered,ringAt,cutAt} from './ground.js';import {upOn} from './freeway.js';
 import {swerve,ringWay,cutWay,along,span,clear} from './avenue.js';
 import {stream} from './census.js';
 import {alienName,SKIN,ACCENT,EYE,LINES} from './culture.js';
@@ -81,7 +81,7 @@ export class Life{
  release(ch){for(const p of this.people.slice())if(p.ch===ch||p.to2===ch)this.remove(p);for(const r of ch.sub)r.gone=true}
  reset(){this.people.slice().forEach(p=>this.remove(p));this.cars.length=0;this.primed=false}
  navOf(p){if(p.room&&p.room.f>0)return p.room.nav||=buildNav(p.ch,p.room,this.E.activePart);return p.ch.nav||=buildNav(p.ch,null,this.E.activePart)}
- groundAt(p){if(p.still||p.ch?.l?.valley||p.y<-1)return this.E.floorAt(p.x,p.z,p.y,p.y);if(!p.ch?.l)return .035;if(p.room&&p.room.f>0)return p.room.y;const l=p.ch.l,a=Math.max(Math.abs(p.x-l.x),Math.abs(p.z-l.z));if(a>20.95)return l.stride?.(p.x-l.x,p.z-l.z)??.035;const up=l.level?.(p.x-l.x,p.z-l.z);if(up!==undefined)return up;for(const b of p.ch.buildings)if(Math.abs(p.x-b.x)<b.w/2+.1&&Math.abs(p.z-b.z)<b.d/2+.1)return b.base+.015;return l.park?.21:.155}
+ groundAt(p){if(p.still||p.ch?.l?.valley||p.y<-1||p.y>4&&upOn(p.x,p.y,p.z)!==null||p.ch?.l?.ramp)return this.E.floorAt(p.x,p.z,p.y,p.y);if(!p.ch?.l)return .035;if(p.room&&p.room.f>0)return p.room.y;const l=p.ch.l,a=Math.max(Math.abs(p.x-l.x),Math.abs(p.z-l.z));if(a>20.95)return l.stride?.(p.x-l.x,p.z-l.z)??.035;const up=l.level?.(p.x-l.x,p.z-l.z);if(up!==undefined)return up;for(const b of p.ch.buildings)if(Math.abs(p.x-b.x)<b.w/2+.1&&Math.abs(p.z-b.z)<b.d/2+.1)return b.base+.015;return l.park?.21:.155}
  homely(use){return use==='house'||use==='apartments'}
  residential(r){return USES[r.b.use].upper==='flat'&&r.f>0||this.homely(r.b.use)}
  wants(s,home){ // how attractive a spot is right now
@@ -446,8 +446,8 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
    // The player's car kills whoever it hits at speed. People only step clear of it while it crawls.
    if(veh&&!p.soldier&&Math.abs(veh.speed)>=RUNOVER&&p.dist<5&&p.y<1&&p.state!=='down'){const[u,v]=toCar(veh,p.x,p.z),V=VEHICLES[veh.type];if(Math.abs(u)<V.W/2+.3&&Math.abs(v)<V.L/2+.35&&E.clear(veh.x,1.1,veh.z,p.x,p.y+1.1,p.z)){this.runOver(p,veh);continue}}
    if(veh&&Math.abs(veh.speed)>.5&&(p.soldier||Math.abs(veh.speed)<RUNOVER)&&p.dist<5&&p.y<.5&&p.state!=='down'&&!SEATED.has(p.act)){const s=Math.sin(veh.yaw),q=Math.cos(veh.yaw),dx=p.x-veh.x,dz=p.z-veh.z,l=dx*q-dz*s,f=-(dx*s+dz*q)*Math.sign(veh.speed);if(Math.abs(l)<1.6&&f>-2.6&&f<4.6){const k=(l<0?-1:1)*dt*7;if(!E.blocked(p.x+q*k,p.y+.02,p.z-s*k,.25)){p.x+=q*k;p.z-=s*k}}}}
-  if(!veh&&!E.rides?.on&&(pl.y<.12||valleyRow(Math.floor(pl.z/E.CELL+.5))))obst.push({x:pl.x,z:pl.z,y:pl.y,r:.6,you:true});if(veh)obst.push({x:veh.x,z:veh.z,y:veh.y,r:1.5});const pv=E.getParked();if(pv)obst.push({x:pv.x,z:pv.z,y:pv.y,r:1.3});
-  const h=Math.min(dt,.06);for(const c of this.cars){if(c.wreck||c.unit||c.parked||c.race||c.bump)continue;if(c.bail){this.halt(c,h);continue}E.physics.before(c);if(c.way)E.valley.drive(c,h,obst);else this.drive(c,h,obst);E.physics.after(c,h)}
+  if(!veh&&!E.rides?.on&&(pl.y<.12||layered(Math.floor(pl.z/E.CELL+.5))))obst.push({x:pl.x,z:pl.z,y:pl.y,r:.6,you:true});if(veh)obst.push({x:veh.x,z:veh.z,y:veh.y,r:1.5});const pv=E.getParked();if(pv)obst.push({x:pv.x,z:pv.z,y:pv.y,r:1.3});
+  const h=Math.min(dt,.06);for(const c of this.cars){if(c.wreck||c.unit||c.parked||c.race||c.bump)continue;if(c.bail){this.halt(c,h);continue}E.physics.before(c);if(c.way)(c.way.hw===undefined?E.valley:E.freeway).drive(c,h,obst);else this.drive(c,h,obst);E.physics.after(c,h)}
   E.drivers.update(dt);E.services.update(dt);E.onlookers.update(dt);E.children.update(dt);E.talk.update(dt);E.transit.place();this.draw(dt);E.fest?.drawn();this.sky(dt,det)
  }
  spawnPed(det,first){if(!det.length||this.people.length>=this.max-10)return;const pl=this.E.player,ch=pick(det),s=rnd(-18,18),k=Math.random()<.5?19.6:-19.6,sw=Math.random()<.5,x=ch.l.x+(sw?s:k),z=ch.l.z+(sw?k:s),d=Math.hypot(x-pl.x,z-pl.z);if(d<(first?7:26))return;const n=ch.nav||=buildNav(ch,null,this.E.activePart);if(!isFree(n,x,z))return;const p=this.E.town.walker(ch)||this.person({dog:Math.random()<.13,kid:Math.random()<.08,formal:Math.random()<.18});p.ch=ch;p.x=x;p.z=z;p.dist=d;if(p.dog){p.dog.x=x-.8;p.dog.z=z}if(Math.random()<.07&&!p.dog&&!p.old&&!p.kid&&!p.six&&!p.kit&&(!p.who||p.errand)){p.jog=true;p.speed=3.1;p.top.set(pick([0x2aa39a,0xe8791c,0xd0305a]));p.bag=null}else this.E.children.bring(p)}

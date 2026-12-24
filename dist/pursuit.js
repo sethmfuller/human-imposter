@@ -3,7 +3,8 @@
 import { VEHICLES } from './models.js';
 import { toCar, fromCar } from './nav.js';
 import { onGrounds, gatePost, around } from './estate.js';
-import { street, valleyRow, ringAt } from './ground.js';
+import { street, layered, ringAt } from './ground.js';
+import { upOn } from './freeway.js';
 import { swerve } from './avenue.js';
 import { CRASH } from './physics.js';
 import { limp } from './bodywork.js';
@@ -92,7 +93,7 @@ export class Pursuit {
         return out
     }
     arrive() {
-        const E = this.E, pl = E.player, C = E.CELL;
+        const E = this.E, pl = E.player, C = E.CELL, up = E.freeway?.post(); if (up) return this.add(up.x, up.z, up.yaw, { siren: true, v: 16, y: up.y });
         for (let i = 0; i < 40; i++) {
             const z = Math.random() < .5, line = (Math.floor((z ? pl.x : pl.z) / C) + Math.floor(rnd(-1, 2)) + .5) * C, s = (z ? pl.z : pl.x) + (Math.random() < .5 ? -1 : 1) * rnd(55, 100), x = z ? line : s, w = z ? s : line, d = Math.hypot(x - pl.x, w - pl.z);
             if (d < 50 || d > 125 || !street(z ? 'z' : 'x', Math.round(line / C - .5), Math.floor(s / C + .5)) || i < 30 && E.life.inView({ x, y: 0, z: w }) || E.life.cars.some(o => Math.hypot(o.x - x, o.z - w) < 9)) continue;
@@ -108,12 +109,12 @@ export class Pursuit {
     goal() { const pl = this.E.rides.target; if (!this.sheltered) return pl; const [x, z] = gatePost(this.E.CELL, 0); return { x, z } }
     drive(c, dt) {
         const E = this.E, pl = E.player, veh = E.getVehicle(), own = E.life.ownCar(), C = E.CELL, safe = this.sheltered;
-        const goal = c.leaving ? { x: c.x + (c.x - pl.x) * 9, z: c.z + (c.z - pl.z) * 9 } : this.goal(), d = Math.hypot(goal.x - c.x, goal.z - c.z), way = around(c.x, c.z, goal.x, goal.z), R = route(c.x, c.z, way[0], way[1], C, street), along = R.axis === 'z', s = along ? c.z : c.x, left = R.to - s, line = (R.line + .5) * C;
+        const goal = c.leaving ? { x: c.x + (c.x - pl.x) * 9, z: c.z + (c.z - pl.z) * 9 } : this.goal(), d = Math.hypot(goal.x - c.x, goal.z - c.z), k0 = upOn(c.x, c.y || 0, c.z), high = k0 !== null && (c.y || 0) > 5 && { k: k0 }, way = around(c.x, c.z, goal.x, goal.z), R = high ? { axis: 'x', line: high.k, to: goal.x, last: true } : route(c.x, c.z, way[0], way[1], C, street), along = R.axis === 'z', s = along ? c.z : c.x, left = R.to - s, line = (R.line + .5) * C;
         // Out of a parking space first: sideways, since there may be cars parked close in front and behind.
         const off = (along ? c.x : c.z) - line; if (c.parked && Math.abs(off) > 2.4) { c.v = 0; const m = -Math.sign(off) * 2.4 * dt; if (along) c.x += m; else c.z += m; return } c.parked = false;
         const still = Math.abs(veh ? veh.speed : E.rides.speed) < 2.5, ram = veh && !c.leaving && !safe && d < 18 && Math.abs(veh.y - (c.y || 0)) < 2.5; let v0 = c.leaving ? 11 : TOP, ax, az;
         if (ram) { ax = goal.x; az = goal.z; v0 = Math.min(TOP, Math.max(8, Math.abs(veh.speed) + 6)) }
-        else { const step = s + Math.sign(left || 1) * Math.max(4, Math.min(11, Math.abs(left))); const k = Math.round(s / C - .5), q = ringAt(along ? R.line + 1 : k + 1, along ? k + 1 : R.line + 1) ? swerve(s + Math.sign(left || 1) * 5 - (k + .5) * C) * 1.5 * Math.sign(left || 1) : 0; ax = along ? line - q : step; az = along ? step : line + q; if (!R.last) v0 = Math.min(v0, Math.sqrt(70 + 18 * Math.max(0, Math.abs(left) - 7))) }
+        else { const step = s + Math.sign(left || 1) * Math.max(4, Math.min(11, Math.abs(left))); const k = Math.round(s / C - .5), q = ringAt(along ? R.line + 1 : k + 1, along ? k + 1 : R.line + 1) ? swerve(s + Math.sign(left || 1) * 5 - (k + .5) * C) * 1.5 * Math.sign(left || 1) : 0; ax = along ? line - q : step; az = along ? step : line + q; if (high) { ax = c.x + Math.sign(goal.x - c.x || 1) * 11; az = line + (c.z > line ? 1 : -1) * 3.1 } if (!R.last) v0 = Math.min(v0, Math.sqrt(70 + 18 * Math.max(0, Math.abs(left) - 7))) }
         if (!c.leaving && still && (R.last || ram)) v0 = Math.min(v0, Math.sqrt(14 * Math.max(0, (ram ? d : Math.abs(left)) - 7.5)));
         if (c.harm?.flat) v0 *= limp(c.harm.flat).speed ** 1.6;
         // Steering. They back out when they are stuck against something.
@@ -126,10 +127,10 @@ export class Pursuit {
         } else if (wall = !E.fits(c, x, z)) { c.v = 0; c.stuck += dt }
         // Other cars stop them for a moment; after that they squeeze past.
         else if (c.stuck < 1.2 && E.life.cars.some(o => o !== c && Math.hypot(o.x - x, o.z - z) < 9 && into(o))) { c.v *= .4; c.stuck += dt }
-        else { c.x = x; c.z = z; if (valleyRow(Math.floor(z / C + .5)) || c.y) { const g = (a, b) => E.groundAt(a, b, (c.y || 0) + 1); c.y = g(x, z) - .035; c.slope = Math.atan2(g(x + fx, z + fz) - g(x - fx, z - fz), 2) } c.stuck = Math.abs(c.v) > 2 ? Math.max(0, c.stuck - dt * .5) : c.stuck } if (wall && c.back <= 0) c.back = .9;
+        else { c.x = x; c.z = z; if (layered(Math.floor(z / C + .5)) || c.y) { const g = (a, b) => E.groundAt(a, b, (c.y || 0) + 1); c.y = g(x, z) - .035; c.slope = Math.atan2(g(x + fx, z + fz) - g(x - fx, z - fz), 2) } c.stuck = Math.abs(c.v) > 2 ? Math.max(0, c.stuck - dt * .5) : c.stuck } if (wall && c.back <= 0) c.back = .9;
         // Everybody but the player jumps clear of a siren.
         if (c.v > 2) for (const p of E.life.people) if (p.state !== 'down' && p.y < .5 && Math.abs(p.x - c.x) < 6 && Math.abs(p.z - c.z) < 6) { const [u, v] = toCar(c, p.x, p.z); if (Math.abs(u) < 1.5 && v < 2.6 && v > -5) { const [a, b] = fromCar(c, u + (u < 0 ? -1 : 1) * dt * 7, v); if (!E.blocked(a, p.y + .02, b, .22)) { p.x = a; p.z = b } } }
-        if (!c.leaving && still && Math.abs(c.v) < 1.2 && d < 34) this.alight(c); else if (c.stuck > 6) { if (d < 60 && !c.leaving) { c.stuck = 0; this.alight(c) } else if (!E.life.inView({ x: c.x, y: 0, z: c.z })) this.remove(c) }
+        if (!c.leaving && still && Math.abs(c.v) < 1.2 && d < 34 && Math.abs(pl.y - (c.y || 0)) < 4) this.alight(c); else if (c.stuck > 6) { if (d < 60 && !c.leaving && Math.abs(pl.y - (c.y || 0)) < 4) { c.stuck = 0; this.alight(c) } else if (!E.life.inView({ x: c.x, y: 0, z: c.z })) this.remove(c) }
     }
     // The player's car pushes a police car that stands in its way, unless something is behind it. Returns whether it gave way.
     shove(c, dx, dz) { if (!c.unit || !this.E.fits(c, c.x + dx, c.z + dz)) return false; c.x += dx; c.z += dz; c.v *= .8; return true }

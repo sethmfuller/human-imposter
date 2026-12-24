@@ -1,5 +1,6 @@
 // The plan of the city: which streets were never built, what lies there instead, how houses stand on their plots, and which parks are hills.
 // Pure, and worked out from the world's seed alone. ground.js asks it which streets exist (lay()); quarter.js draws what is between the blocks.
+import {freeLine,freeRow} from './freeway.js';
 import {CELL,valleyRow,stationBlock,tramLine,street} from './ground.js';
 import {inEstate} from './estate.js';
 
@@ -28,7 +29,7 @@ export class Plan{
  proposal(k,x,z){
   const M=this.offers[k],key=at(x,z);let p=M.get(key);if(p!==undefined)return p;if(M.size>MANY)M.clear();p=null;
   // A street with a tram stays open. The block itself need not be part of the group, so nearly every place has something to propose.
-  const s=this.seed,L=grow(sizeOf(k),stream(s,x,z,31,k));let ok=!L.some(([i,j])=>tramLine(z+j)&&L.some(d=>d[0]===i&&d[1]===j+1));if(ok)for(const c of L){c[0]+=x;c[1]+=z;if(this.fixed(c[0],c[1])||noise(s,c[0],c[1],71)<ALONE||this.broad(c[0],c[1])||this.joined(k-1,c[0],c[1])){ok=false;break}}
+  const s=this.seed,L=grow(sizeOf(k),stream(s,x,z,31,k));let ok=!L.some(([i,j])=>(tramLine(z+j)||freeLine(z+j))&&L.some(d=>d[0]===i&&d[1]===j+1));if(ok)for(const c of L){c[0]+=x;c[1]+=z;if(this.fixed(c[0],c[1])||noise(s,c[0],c[1],71)<ALONE||this.broad(c[0],c[1])||this.joined(k-1,c[0],c[1])){ok=false;break}}
   if(ok)p={id:k+':'+x+','+z,at:L,n:noise(s,x,z,57,k)};M.set(key,p);return p
  }
  // The strongest proposal of a round for a block.
@@ -55,7 +56,7 @@ export class Plan{
   return{kind,first,r:(...k)=>noise(this.seed,x,z,along,...k)}
  }
  // Some parks keep all their streets, so that a boulevard can cut across them.
- broad(ix,iz){return this.park(ix,iz)&&!this.fixed(ix,iz)&&noise(this.seed,ix,iz,73)<BROAD}
+ broad(ix,iz){return freeRow(iz)===null&&this.park(ix,iz)&&!this.fixed(ix,iz)&&noise(this.seed,ix,iz,73)<BROAD}
  // Which way the boulevard of a block runs: 1 from the north-west to the south-east, -1 from the north-east to the south-west, 0: there is none. At both ends a street has to go on beyond the crossing.
  cut(ix,iz){
   const k=at(ix,iz);let v=this.cuts.get(k);if(v!==undefined)return v;if(this.cuts.size>MANY)this.cuts.clear();v=0;
@@ -64,7 +65,7 @@ export class Plan{
  }
  // Whether four streets meet in a roundabout at the crossing (I, K). Never where a tram or a boulevard goes, nor beside blocks made by hand.
  ring(I,K){
-  if(noise(this.seed,I,K,75)>=ROUND||tramLine(K-1))return false;for(const i of[I-1,I])for(const j of[K-1,K])if(this.fixed(i,j)||this.cut(i,j)*(i<I?-1:1)*(j<K?-1:1)>0)return false;
+  if(noise(this.seed,I,K,75)>=ROUND||tramLine(K-1)||freeLine(K-1))return false;for(const i of[I-1,I])for(const j of[K-1,K])if(this.fixed(i,j)||this.cut(i,j)*(i<I?-1:1)*(j<K?-1:1)>0)return false;
   return street('z',I-1,K-1)&&street('z',I-1,K)&&street('x',K-1,I-1)&&street('x',K-1,I)
  }
  // Four blocks round a place where no street runs at all.
