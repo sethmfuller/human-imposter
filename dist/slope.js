@@ -1,6 +1,6 @@
 // Rolling ground: how high the city lies, block by block. Streets climb and dip between crossings and are level across them, and every house stands on a level terrace of its own.
 // Pure, no Three.js. As with the bends (lie.js, which asks this module), only the picture is lifted: everything in the game goes on standing on flat ground.
-import {CELL,valleyRow,stationBlock} from './ground.js';
+import {CELL,valleyRow,stationBlock} from './ground.js';import {rampOf} from './freeway.js';
 
 export const GRADE=2.3,SIDE=108,STEP=CELL/SIDE; // the most a street may climb from one crossing to the next near level places (metres), and how finely terraces are stored (numbers along a block, and metres between them)
 const LEVEL=6/CELL,EDGE=.3,FADE=.6,MANY=260,WALL=FADE+.3,HILLS=[[7,8.5],[1.4,2.7]]; // half a crossing; how far a terrace reaches beyond the walls and how soon it is gone; how many blocks are remembered; [metres up and down, how many crossings a hill is long]
@@ -19,7 +19,7 @@ export class Slope{
  // How far crossing (I, K) is from the nearest level place, in blocks.
  near(I,K){
   let d=9;const to=(i0,k0,i1,k1)=>{d=Math.min(d,Math.hypot(Math.max(i0-I,0,I-i1-1),Math.max(k0-K,0,K-k1-1)))};for(const f of this.flat)to(...f);
-  for(let k=K-4;k<=K+3;k++){if(valleyRow(k))to(-1e6,k,1e6,k);for(let i=I-4;i<=I+3;i++)if(stationBlock(i,k))to(i,k,i,k)}return d
+  for(let k=K-4;k<=K+3;k++){if(valleyRow(k))to(-1e6,k,1e6,k);for(let i=I-4;i<=I+3;i++)if(stationBlock(i,k)||rampOf(i,k))to(i,k,i,k)}return d
  }
  // The height of crossing (I, K), the north-western corner of block I, K.
  node(I,K){

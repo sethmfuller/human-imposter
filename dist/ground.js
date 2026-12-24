@@ -2,6 +2,7 @@
 // Pure: nothing here uses Three.js or the page. All of it is the same in every world, except which streets were never built and which parks are hills: the plan of the city (plan.js) is handed over by lay(). valley.js and subway.js draw what this file describes.
 // Heights are metres; 0 is the city's streets. A place can have several levels (a bridge over a road, a street over a platform),
 // so everything is asked with a height y as well as x and z.
+import {freeRow,freeSolids} from './freeway.js';
 import {heightAt,street as cityStreet,hitGround as hitHill,onGrounds,HEART,HILL} from './estate.js';
 
 export const CELL=54,BASE=.035;
@@ -19,6 +20,8 @@ export const PERIOD=432,HALFWAY=PERIOD/2,PORTAL=65,WATER=-8.1,LOW=-6.2,LANE=5,ED
 const BED=-9.3,MEADOW=-6.9,SHELL=5.6,HEADROOM=5.3;
 const upper=iz=>iz<0?mod(-2-iz,10)===1:iz>=13&&mod(iz-13,10)===0; // the northern row of the two
 export const valleyRow=iz=>upper(iz)||upper(iz-1);
+// Rows of blocks where a place can have a level above the street: valleys with their bridges, and the elevated highway (freeway.js).
+export const layered=iz=>valleyRow(iz)||freeRow(iz)!==null;
 // The valley at a row of blocks: r is its northern row, z its middle, x0 where its pattern starts.
 export function valleyOf(iz){const r=upper(iz)?iz:upper(iz-1)?iz-1:null;return r===null?null:{r,z:(r+.5)*CELL,x0:-108+CELL*mod(r+3,8)}}
 export const along=(V,x)=>mod(x-V.x0+HALFWAY,PERIOD)-HALFWAY; // u, from -216 to 216: 0 is the middle of the tunnel, ±216 where the road meets the street
@@ -96,13 +99,14 @@ export function solids(x,z){
   return out
  }
  if(overLift(x,z))return[[-1e3,CHAMBER.floor]];if(overChamber(x,z))return[[-1e3,CHAMBER.floor],[CHAMBER.top,Math.max(BASE,heightAt(x,z))]];
+ const up=freeSolids(x,z);if(up.length)return up[0][0]===-1e3?up:[[-1e3,BASE],...up];
  return subwaySolids(x,z)||[[-1e3,Math.max(BASE,heightAt(x,z),knoll(x,z))]]
 }
 // The level somebody at height y stands on or falls to.
 export function groundAt(x,z,y=1){let best=null,low=Infinity;for(const[,top]of solids(x,z)){if(top<=y+.6&&(best===null||top>best))best=top;if(top<low)low=top}return best??low}
 export const solidAt=(x,y,z)=>solids(x,z).some(([a,b])=>y>a&&y<b);
 // Whether a body of radius r standing at y would be inside a wall of earth or concrete. The city's streets have none.
-export function walled(x,y,z,r){if(y>=-.5&&!valleyRow(Math.floor(z/CELL+.5))&&!inBasement(x,y,z))return false;return solidAt(x+r,y+.9,z)||solidAt(x-r,y+.9,z)||solidAt(x,y+.9,z+r)||solidAt(x,y+.9,z-r)}
+export function walled(x,y,z,r){if(y>=-.5&&!layered(Math.floor(z/CELL+.5))&&!inBasement(x,y,z))return false;return solidAt(x+r,y+.9,z)||solidAt(x-r,y+.9,z)||solidAt(x,y+.9,z+r)||solidAt(x,y+.9,z-r)}
 export const inTunnel=(x,y,z)=>{const V=valleyOf(Math.floor(z/CELL+.5));if(!V)return 0;const u=along(V,x);return offRoad(u,z-V.z)<SHELL&&y<-1?ease(PORTAL+2,PORTAL-14,Math.abs(u)):0};
 // How far underground, 0 to 1: the subway from its stairs down, and the basement from below the office floor.
 export const below=(x,y,z)=>inBasement(x,y,z)?clamp((HOUSE-1-y)/3):y<-.8&&lineAt(z)&&!valleyRow(Math.floor(z/CELL+.5))&&!onGrounds(x,z)?clamp((-.8-y)/3.6):0;
@@ -113,7 +117,7 @@ export function street(axis,line,i){
 // Crossings in the middle of a valley have no cross street, and so no lights. K is the row of blocks south of the crossing.
 export const freeCrossing=K=>upper(K-1);
 // Distance along a line to the ground, or to anything else described here; null when it is farther than limit.
-const special=(z0,z1)=>{for(let i=Math.floor(Math.min(z0,z1)/CELL+.5);i<=Math.floor(Math.max(z0,z1)/CELL+.5);i++)if(valleyRow(i))return true;return false};
+const special=(z0,z1)=>{for(let i=Math.floor(Math.min(z0,z1)/CELL+.5);i<=Math.floor(Math.max(z0,z1)/CELL+.5);i++)if(layered(i))return true;return false};
 // Where a line first enters one of the hills in the parks: distance, or null.
 function hitKnoll(o,d,limit){
  let last=null;for(let t=0;t<limit;){const x=o.x+d.x*t,z=o.z+d.z*t,ix=Math.floor(x/CELL+.5),iz=Math.floor(z/CELL+.5),h=plan.hill(ix,iz);

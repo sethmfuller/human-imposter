@@ -36,6 +36,7 @@
 - A city that changes: shops close and reopen as something else, houses are pulled down and rebuilt a storey a day, and posters are replaced.
 - Streets that bend, boulevards that cut across blocks, five-way crossings and roundabouts.
 - Rolling ground: streets climb and dip, houses stand on terraces with retaining walls and steps.
+- An elevated highway with ramps, signs and faster traffic, and life underneath it.
 - Bodies that fall by their own weight, according to what hit them and what is in the way
 - Games and sports: street races against others through real traffic, basketball with a real ball and the game HUMAN, fishing in the river valleys, three playable arcade machines
 - Shops to buy: real stock and staff, orders or loads fetched by van, prices, stars, questions from the staff

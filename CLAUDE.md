@@ -96,6 +96,8 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/lie.js`: the lie of the land: streets that bend. `Lie` (pure: `node()`, how far a crossing is moved; `at()`, `back()`, `look()`, `turn()`, `ray()`), `strain()`, `lieShaders()`, `lieOwn()`, `bend` (camera and lights while a picture is drawn) and `seen()` (where to put a mark on the screen).
 - `dist/avenue.js`: boulevards that cut across a block, and roundabouts. `swerve()`, `ringWay()`, `cutWay()`, `along()`, `clear()`, `lane()` and `zebra()` (pure: how cars get through, who gives way, where people cross), `buildCut()` and `buildRing()`.
 - `dist/slope.js`: rolling ground (pure, no Three.js). `Slope` (`node()`: how high a crossing is; `land()`, `terraces()`, `field()`, `up()`, `grade()`), `climb()`, `deep()` and `walls()` (where a terrace needs a retaining wall).
+- `dist/freeway.js`: the elevated highway (pure, no Three.js). `freeLine()`, `freeRow()`, `exitLine()`, `rampOf()` (where it runs, which blocks have ramps), `PATH`, `along()`, `onRamp()` (the way down), `freeSolids()`, `upOn()`, `nextExit()` and `follow()` (how drivers keep their distance).
+- `dist/overpass.js`: what the highway looks like and who drives on it. `buildHighway()` (deck, walls, pillars, ramps, signs, what goes on underneath) and `Freeway` (traffic, exits, where police cars come from).
 - `dist/music.js`: the songs. `lay()` and `loud()` (pure: when each song of a set plays, and how loud) and `Music`. A set is every song in `SONGS`, blended over `BLEND` seconds, then `REST` seconds of silence. Pausing and chases hold it (a chase has its own loop in `ambient()`). The MP3s in `dist/assets/music/` are made from `assets/music/` by `tools/pack_music.py`, which makes them equally loud; the recordings stop abruptly, so all fades happen here.
 - `dist/photo.js`: photo mode (P). `review()` and `keep()` (pure) and `Photos` (who is in the picture, taking it, the notebook's pages). Pictures are saved under `human-imposter-photos-v1`. While it is open, `body.photo` hides the interface and tools do nothing; anything a picture shows counts as recorded (`Infiltration.noted()`).
 - `dist/title.js`: the title page. `SHOTS`, `glide()` and `standing()` (pure: the camera's way, and how far the player is) and `Title`.
@@ -617,6 +619,15 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - Whatever is drawn at one place moves with that place; large flat pieces need a fine mesh (`tile_fine`, `tile_near`, `tile_far` in `buildMeshes()`), or they cut through the ground.
 - Heights below the street are not lifted (`deep()`). `lie.up()` and `lie.under()` change between the city's height and the picture's; `lie.ray()` and `lie.meet()` are for lines of sight.
 - `climbs()` in `game.js` is the only rule: cars and bikes lose speed uphill and gain it downhill.
+
+### The elevated highway
+- It is the same in every world and runs above a street from west to east (`freeLine()`); every eighth avenue has ramps (`exitLine()`). The four blocks around such a crossing have no houses (`l.ramp`, part of `byHand()`), and are level. `streets: 4` in the world save means it knows it.
+- `ground.js` asks `freeSolids()`: a place there has several levels, so ask with a height. `layered()` says which rows of blocks do (valleys too): use it wherever something only holds at street level.
+- Deck, walls and pillars are plain meshes and `ch.colliders` without a part, so they cannot be damaged. What stands below the ramps are parts, named `highway/<name>#n`: add and reorder entries, never rename them.
+- The drawing and `along()` use the same numbers. A test drives up all four kinds of ramp and looks for steps.
+- Its cars have `c.way={hw:line}` and are moved by `Freeway.drive()`, on a ramp by `c.s` along `along()` (`c.ramp`). `down()` makes one ordinary traffic, and some on the avenue turn up the ramp.
+- No block is joined across it, and no roundabout or boulevard lies below. Parades and markets keep away (`festRoad`).
+- While the player is up there, police cars come along the highway (`Freeway.post()`). Those below stay below, and nobody gets out of one unless the player is on the same level.
 
 ### Throwing
 - `Toss` finds single pieces inside furniture by their shape (`kindOf()`), so a new cup or vase can be taken without doing anything. What cannot be told by its shape is wrapped in `I.as(name, () => …)` in its item. Things of `KINDS` with `whole` are parts, taken with `E.claim()`.

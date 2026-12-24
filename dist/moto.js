@@ -98,7 +98,7 @@ export class Fleet{
 // The motorbikes that belong to a block, once it is there in detail. They stand slantwise between the parked cars.
 const SIDES=['e','s','w','n'];
 export function park(E,ch,taken){
- if(ch.motos)return ch.motos;const l=ch.l;if(!ch.detail||l.estate||l.valley||l.station)return ch.motos=[];
+ if(ch.motos)return ch.motos;const l=ch.l;if(!ch.detail||l.estate||l.valley||l.station||l.ramp)return ch.motos=[];
  const at=(a,s)=>a===0?[22.45,s]:a===1?[s,22.45]:a===2?[-22.45,s]:[s,-22.45],free=(a,s)=>{if(l.sides?.[SIDES[a]])return false;const[x,z]=at(a,s);return!ch.cars.some(c=>Math.hypot(c.x-l.x-x,c.z-l.z-z)<4.4)&&E.groundAt(l.x+x,l.z+z,0)<.1&&!E.blocked(l.x+x,.02,l.z+z,.5)};
  return ch.motos=stands(E.rand(E.seed()+l.ix*7919+l.iz*104729+31),free).map((q,i)=>{const[x,z]=at(q.side,q.s),id=ch.key+':m'+i;return{id,kind:q.kind,color:new THREE.Color(q.color),x:l.x+x,z:l.z+z,yaw:[Math.PI/2,0,-Math.PI/2,Math.PI][q.side]+Math.PI+.5,gone:taken.has(id)}})
 }
