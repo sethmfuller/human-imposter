@@ -5,6 +5,7 @@ import * as THREE from './three.module.min.js';
 import {USES,isOpen} from './purposes.js';
 import {VEHICLES,MUZZLE,peopleGeometry,pistolGeometry} from './models.js';
 import {buildNav,findPath,isFree,toCar,fromCar,aroundCar} from './nav.js';
+import {Bearing,turning,heading} from './bearing.js';
 import {pose,walk,run,soldierArms,boundArms,carryArms,towArms,PROP,SEATED,J,N} from './poses.js';
 import {U} from './gfx.js';
 import {Crowd,MAYOR} from './resident.js';
@@ -140,7 +141,7 @@ export class Life{
   if(p.state==='down'){this.fallen(p,dt);return}
   if(p.state==='beam')return;if(p.soldier){this.E.squad.step(p,dt);return}
   if(p.bike){if(p.talk>0)p.talk-=dt;this.E.bikes.cycle(p,dt);return}
-  if(p.talk>0){p.talk-=dt;if(!SEATED.has(p.act)&&p.act!=='sleep')p.yaw+=angle(Math.atan2(pl.x-p.x,pl.z-p.z)-p.yaw)*Math.min(1,dt*6);if(p.state!=='act')return}
+  if(p.talk>0){p.talk-=dt;if(!SEATED.has(p.act)&&p.act!=='sleep')p.yaw=turning(p.yaw,Math.atan2(pl.x-p.x,pl.z-p.z),dt);if(p.state!=='act')return}
   switch(p.state){
    case'hunt':this.hunt(p,dt);break;
    case'escort':this.E.capture.step(p,dt);break;
@@ -149,16 +150,16 @@ export class Life{
    case'walk':case'crossing':{
     const g=p.path[p.i];if(!g){if(p.state==='crossing'){p.ch=p.cross.n;p.cross=null;p.state='think';break}this.arrive(p);break}
     const dx=g[0]-p.x,dz=g[1]-p.z,d=Math.hypot(dx,dz);if(d<.22){p.i++;break}
-    let sp=p.speed*(p.fear>0?2.9:p.state==='crossing'?1.15:this.rain&&!p.room?1.3:1)*(p.kid?.95:1),ux=dx/d,uz=dz/d;
+    let sp=p.speed*(p.fear>0?2.9:p.state==='crossing'?1.15:this.rain&&!p.room?1.3:1)*(p.kid?.95:1),ux=dx/d,uz=dz/d;if(!p.six&&!(p.fear>0))sp*=heading(Math.abs(angle(Math.atan2(ux,uz)-p.yaw)));
     // Give way to one another and to the player.
     let ox=0,oz=0;if(p.dist<45)for(const q of this.near(p)){const ax=p.x-q.x,az=p.z-q.z,r=Math.hypot(ax,az);if(q===p||r>.95||r<.001||Math.abs(q.y-p.y)>1)continue;const f=(.95-r)*1.6;ox+=ax/r*f+uz*f*.55;oz+=az/r*f-ux*f*.55}
     if(!this.E.getVehicle()&&Math.abs(pl.y-p.y)<1){const ax=p.x-pl.x,az=p.z-pl.z,r=Math.hypot(ax,az);if(r<1.1&&r>.01){ox+=ax/r*(1.1-r)*3;oz+=az/r*(1.1-r)*3}}
     let nx=p.x+(ux*sp+ox)*dt,nz=p.z+(uz*sp+oz)*dt;if((ox||oz)&&(p.state==='walk'&&!isFree(this.navOf(p),nx,nz)||p.dist<45&&this.E.blocked(nx,p.y+.02,nz,.27,undefined,false))){nx=p.x+ux*sp*dt;nz=p.z+uz*sp*dt}
     p.v=Math.hypot(nx-p.x,nz-p.z)/Math.max(dt,.001);p.x=nx;p.z=nz;p.ph+=p.v*dt*TAU/((p.fear>0?2.3:1.42)*p.scale);p.yaw+=angle(Math.atan2(ux+ox*.2,uz+oz*.2)-p.yaw)*Math.min(1,dt*7);const gy=this.groundAt(p);p.y+=(gy-p.y)*Math.min(1,dt*14);if(p.fear>0)p.fear-=dt;break}
-   case'wait':{const c=p.cross;if(!c?.n||!this.E.chunks.has(c.n.key)){p.cross=null;p.state='think';break}p.yaw+=angle(Math.atan2(c.x-p.x,c.z-p.z)-p.yaw)*Math.min(1,dt*5);const s=this.signal(c.I,c.K);if(c.free||s[c.axis]==='g'&&s.ago>.6&&s.ago<2.6+p.seed%1){p.path=[[p.x+(c.x-p.x),p.z+(c.z-p.z)]];p.i=0;p.state='crossing'}break}
+   case'wait':{const c=p.cross;if(!c?.n||!this.E.chunks.has(c.n.key)){p.cross=null;p.state='think';break}p.yaw=turning(p.yaw,Math.atan2(c.x-p.x,c.z-p.z),dt);const s=this.signal(c.I,c.K);if(c.free||s[c.axis]==='g'&&s.ago>.6&&s.ago<2.6+p.seed%1){p.path=[[p.x+(c.x-p.x),p.z+(c.z-p.z)]];p.i=0;p.state='crossing'}break}
    case'pause':if(this.t>p.until)p.state='think';break;
    case'settle':{const s=p.spot;if(!s){p.state='think';break}p.k=Math.min(1,p.k+dt*1.9);const e=p.k*p.k*(3-2*p.k);p.x=p.sx+(s.x-p.sx)*e;p.z=p.sz+(s.z-p.sz)*e;p.y+=(s.y-p.y)*e;p.yaw+=angle(s.yaw-p.yaw)*Math.min(1,dt*8);p.act=e>.35?s.act:'idle';if(p.k>=1)this.occupy(p,s);break}
-   case'act':if(p.spot?.when&&!p.spot.when(this.hour))p.until=Math.min(p.until,this.t+p.seed%6);if(p.want!==undefined&&!(p.talk>0))p.yaw+=angle(p.want-p.yaw)*Math.min(1,dt*2);if(p.spot?.p&&!p.spot.p.alive){p.spot.used=null;p.spot=null;p.state='think';break}
+   case'act':if(p.spot?.when&&!p.spot.when(this.hour))p.until=Math.min(p.until,this.t+p.seed%6);if(p.want!==undefined&&!(p.talk>0))p.yaw=turning(p.yaw,p.want,dt,2.5,2.6);if(p.spot?.p&&!p.spot.p.alive){p.spot.used=null;p.spot=null;p.state='think';break}
     if(this.t>p.until){const s=p.spot;if(s&&(Math.abs(s.ax-s.x)+Math.abs(s.az-s.z))>.1){p.x=s.ax;p.z=s.az}p.state='think'}break
   }
  }
@@ -428,6 +429,15 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
  }
  spawnPed(det,first){if(!det.length||this.people.length>=this.max-10)return;const pl=this.E.player,ch=pick(det),s=rnd(-18,18),k=Math.random()<.5?19.6:-19.6,sw=Math.random()<.5,x=ch.l.x+(sw?s:k),z=ch.l.z+(sw?k:s),d=Math.hypot(x-pl.x,z-pl.z);if(d<(first?7:26))return;const n=ch.nav||=buildNav(ch,null,this.E.activePart);if(!isFree(n,x,z))return;const p=this.E.town.walker(ch)||this.person({dog:Math.random()<.13,kid:Math.random()<.08,formal:Math.random()<.18});p.ch=ch;p.x=x;p.z=z;p.dist=d;if(p.dog){p.dog.x=x-.8;p.dog.z=z}if(Math.random()<.07&&!p.dog&&!p.kid&&!p.six&&!p.kit&&(!p.who||p.errand)){p.jog=true;p.speed=3.1;p.top.set(pick([0x2aa39a,0xe8791c,0xd0305a]));p.bag=null}}
  // Whether the player's own body is among the figures.
+ // How they carry themselves, on top of the pose: a copy, so that the pose itself stays clean.
+ bear(p,c,o,camd,dt,moving,hands){
+  const at=p.bear||=new Bearing(p.seed||0);p.sway=p.shift=0;at.feet=false;if(camd>45||p.state==='down'||p.state==='beam'||p.bike||p.mayor||c[J.lie]>.02||SEATED.has(p.act)&&!moving||p.state==='settle'){at.on=false;return c}
+  const x=this.posed||=new Array(N),still=Math.abs(o[J.lP])+Math.abs(o[J.rP])+Math.abs(o[J.lR])+Math.abs(o[J.drop])<.08;for(let i=0;i<N;i++)x[i]=c[i];
+  const G=this.under||={},near=camd<24&&!p.six&&(!p.room||p.room.f===0);Object.assign(G,{still:p.still,ch:p.ch,y:p.y,room:p.room});
+  const ground=near?p.soldier||p.you||p.up||!p.ch?(a,b)=>this.E.floorAt(a,b,p.y+.02,p.y):(a,b)=>{G.x=a;G.z=b;return this.groundAt(G)}:null;
+  const shift=at.tick(x,{x:p.x,z:p.z,y:p.y,yaw:p.yaw,moving,running:moving&&(p.fear>0||p.state==='hunt'||at.v>3),phase:p.ph,stand:!moving&&still&&!p.six,rest:!p.fist&&p.act!=='aim',free:!p.soldier&&!p.six&&!p.load&&!p.hold&&!p.tow&&!hands,six:p.six,scale:p.scale,ground,t:this.t+p.seed},Math.min(dt,.1));
+  if(!p.six){p.sway=at.roll;p.shift=shift;at.feet=!!ground}return x
+ }
  shown(yes){if(this.filmed)this.crowd.you.group.visible=yes;for(const[q,a,b]of this.own||[]){q.count=yes?b:a;q.visible=q.count>0}}
  put(name,m,c){const q=this.M[name],i=q.count;if(i>=q.instanceMatrix.count)return;m.toArray(q.instanceMatrix.array,i*16);if(c)c.toArray(q.instanceColor.array,i*3);else q.instanceColor.array.fill(1,i*3,i*3+3);q.count=i+1}
  local(out,par,x,y,z,rx=0,ry=0,rz=0,order='XYZ'){this.l.makeRotationFromEuler(this.eu.set(rx,ry,rz,order));this.l.elements[12]=x;this.l.elements[13]=y;this.l.elements[14]=z;return out.multiplyMatrices(par,this.l)}
@@ -444,7 +454,7 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
   for(const{p,d:camd}of seen){
    const moving=p.state==='walk'||p.state==='crossing'||(p.state==='hunt'||p.state==='escort'||p.soldier&&(p.state==='squad'||p.state==='captive')||p.state==='beam'&&p.job)&&p.v>.1,o=p.to;if(moving){o.fill(0);p.state==='hunt'||p.soldier&&p.v>3.4||p.fear>0||p.jog&&!p.room?run(o,p.ph,1):walk(o,p.ph,(p.speed-1.1)*1.2);if(p.soldier)p.unarmed?boundArms(o):soldierArms(o,0)}else if(p.bike&&p.bike.kind){pose(o,p.act,0,0)}else if(p.act==='cycle'){pose(o,'cycle',p.crank,0);if(E.bikes.halt>0)o[J.nod]=-.95}else pose(o,p.talk>0&&!SEATED.has(p.act)?'chat':p.act,this.t+p.seed,p.seed);if((p.load||p.hold)&&p.state!=='down')carryArms(o);else if(p.tow&&p.state!=='down')towArms(o);
    const umb=this.rain&&!p.works&&!p.soldier&&p.state!=='down'&&!p.room&&!p.bike&&p.y<.3&&!p.kid&&!p.fear&&!SEATED.has(p.act);if(umb){o[J.RP]=.75;o[J.RE]=1.65;o[J.RY]=.2;o[J.RR]=.08}
-   const k=p.act==='cycle'?1:Math.min(1,dt*(moving?16:9)),c=p.cur;if(p.rag){if(p.state!=='down')this.rise(p);else{this.body(p,c,camd,false);continue}}for(let i=0;i<N;i++)c[i]+=(o[i]-c[i])*k;this.body(p,c,camd,umb)
+   const k=p.act==='cycle'?1:Math.min(1,dt*(moving?16:9)),c=p.cur;if(p.rag){if(p.state!=='down')this.rise(p);else{this.body(p,c,camd,false);continue}}for(let i=0;i<N;i++)c[i]+=(o[i]-c[i])*k;this.body(p,this.bear(p,c,o,camd,dt,moving,umb),camd,umb)
   }
   {const r=E.giant?.climber();if(r){const k=Math.sin(r.t)*r.hang,c=r.cur;pose(c,'idle',this.t,0);if(r.hang){c[J.LP]=2.5+k*.45;c[J.RP]=2.5-k*.45;c[J.LE]=c[J.RE]=.35;c[J.lP]=.55-k*.4;c[J.rP]=.55+k*.4;c[J.lK]=c[J.rK]=.9}this.body(r,c,Math.hypot(r.x-cam.position.x,r.z-cam.position.z),false)}}
   E.scenes?.draw(this,this.m[0]);{const r=E.bikes.on&&E.bikes.rider;if(r){r.act==='cycle'?pose(r.cur,'cycle',r.crank,0):pose(r.cur,r.act,0,r.tip||0);this.body(r,r.cur,Math.hypot(r.x-cam.position.x,r.z-cam.position.z),false)}}
@@ -474,7 +484,7 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
   // Hips: standing height, or on the seat, or level with the mattress.
   const stand=.922*s,hip=sit?Math.max(.12,(sit+.085)):stand+c[J.drop]*s;this.eu.set(-lie*Math.PI/2,0,0);
   if(lie>.02){const T=M[1];T.makeRotationY(p.yaw);T.setPosition(p.x,p.y,p.z);this.local(root,T,0,(1-lie)*hip+lie*(bed+.13),lie*.02,-lie*flip*Math.PI/2)}
-  else if(p.roll){const T=M[1];T.makeRotationY(p.yaw);T.setPosition(p.x,p.y,p.z);T.multiply(this.l.makeRotationZ(p.roll));this.local(root,T,0,hip,0)}
+  else if(p.roll||p.sway||p.shift){const T=M[1];T.makeRotationY(p.yaw);T.setPosition(p.x,p.y,p.z);T.multiply(this.l.makeRotationZ((p.roll||0)+(p.sway||0)));this.local(root,T,(p.shift||0)*s,hip,0)}
   else{root.makeRotationY(p.yaw);root.setPosition(p.x,p.y+hip,p.z)}
   const wide=own?1:p.wide;if(on)R.root(root,s*wide,s);else{this.l.makeScale(s*wide,s,s*wide);root.multiply(this.l);R?.take(0,root)}
   if(lie<.5&&!on)this.blob(p,sit);
@@ -485,8 +495,8 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
   if(own)own.trunk(root,T,H);
   let RH=null,LH=null;const sw=p.female?.162:.186;
   for(const k of[1,-1]){const a=k>0?J.LP:J.RP,A=this.local(M[3],T,k*sw,.435,0,-c[a],0,k*c[a+1]);if(on)R.limb(A,k>0?3:6,0,-1,s*wide,s);else R?.take(k>0?3:6,A);put('uarm',A,p.top);const F=this.local(M[4],A,0,-.275,0,-c[a+2],-k*c[a+3],0,'YXZ');if(on)R.limb(F,k>0?3:6,1,-1,s*wide,s);else R?.take(k>0?4:7,F);put('farm',F,p.sleeve);const Q=k>0?M[5]:M[6];this.local(Q,F,0,-.24,0,0,0,0);if(R&&!on)R.take(k>0?5:8,Q);if(!far)put('hand',Q,p.skin);if(k>0)LH=Q;else RH=Q;
-   const b=k>0?J.lP:J.rP,h=this.local(M[7],root,k*.086,-.02,0,-c[b],0,k*c[b+1]);if(on)R.limb(h,k>0?9:12,0,1,s*wide,s);else R?.take(k>0?9:12,h);put('thigh',h,p.skirt?p.shin:p.bottom);const n=this.local(M[8],h,0,-.44,0,c[b+2]);if(on)R.limb(n,k>0?9:12,1,1,s*wide,s);else R?.take(k>0?10:13,n);put('shin',n,p.shin);const foot=on?.45:lie>.5?-.35:(c[b]-c[b+2])*(p.state==='walk'||p.state==='crossing'?.55:1);put('shoe',this.local(M[9],n,0,-.42,0,foot),p.shoe);if(R&&!on)R.take(k>0?11:14,M[9]);if(own)own.limbs(k,A,F,Q,h,n,M[9])}
-  if(own){own.finish(p,this.t,{grip:umb||p.fist&&2||p.act==='aim'&&2||p.soldier&&!p.unarmed&&p.state!=='down'&&1.6||p.state==='act'&&p.talk<=0&&!!PROP[p.act],seated:!!sit,lying:lie>.05||on,airborne:c[J.drop]>.01||p.fear>0,...(p.six?this.footing(p,c,umb):null)});RH=own.G.R;LH=own.G.L}
+   const b=k>0?J.lP:J.rP,h=this.local(M[7],root,k*.086,-.02,0,-c[b],0,k*c[b+1]);if(on)R.limb(h,k>0?9:12,0,1,s*wide,s);else R?.take(k>0?9:12,h);put('thigh',h,p.skirt?p.shin:p.bottom);const n=this.local(M[8],h,0,-.44,0,c[b+2]);if(on)R.limb(n,k>0?9:12,1,1,s*wide,s);else R?.take(k>0?10:13,n);put('shin',n,p.shin);const foot=on?.45:lie>.5?-.35:(c[b]-c[b+2])*(p.state==='walk'||p.state==='crossing'?.55:1)-(p.bear?.feet?p.bear.tilt[k>0?0:1]:0);put('shoe',this.local(M[9],n,0,-.42,0,foot),p.shoe);if(R&&!on)R.take(k>0?11:14,M[9]);if(own)own.limbs(k,A,F,Q,h,n,M[9])}
+  if(own){own.finish(p,this.t,{grip:umb||p.fist&&2||p.act==='aim'&&2||p.soldier&&!p.unarmed&&p.state!=='down'&&1.6||p.state==='act'&&p.talk<=0&&!!PROP[p.act],seated:!!sit,lying:lie>.05||on,airborne:c[J.drop]>.01||p.fear>0,feet:p.bear?.feet?p.bear.h:null,...(p.six?this.footing(p,c,umb):null)});RH=own.G.R;LH=own.G.L}
   if(p.soldier){if(!p.unarmed)this.rifle(p,RH,LH,T,own);if(R&&!on)this.topple(p,R);return}
   if(camd<38)this.props(p,RH,LH,T,umb);if(p.dog)this.dog(p,LH);if(R&&!on)this.topple(p,R)
  }

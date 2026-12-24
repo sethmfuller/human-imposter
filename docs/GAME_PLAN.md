@@ -20,6 +20,7 @@
 - Ambulances with a stretcher and tow trucks with a winch: nobody and no wreck vanishes in front of the player
 - Crowds that react: somebody calls for help, somebody kneels down, others film, and all make way for the ambulance
 - Voices: an invented language with subtitles, a voice for everybody, and mouths that move with the words
+- Natural movement: turning on the spot, leaning into corners, weight on one leg, feet on stairs and slopes, a walk of their own
 - Bodies that fall by their own weight, according to what hit them and what is in the way
 - Games and sports: street races against others through real traffic, basketball with a real ball and the game HUMAN, fishing in the river valleys, three playable arcade machines
 - Shops to buy: real stock and staff, orders or loads fetched by van, prices, stars, questions from the staff
