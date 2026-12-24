@@ -140,7 +140,7 @@ export class Weapons {
     dry(what) { this.wait = .6; this.E.sound('set', .6); this.E.notify('No ' + what + ' left. Buy more at a weapons store (W on the map).') }
     // One round of the machine gun. game.js keeps calling this while the button is held.
     burst() {
-        if (!this.arms.take('rounds')) { this.dry('rounds'); return } this.muzzle = this.mg.flame; this.heat = Math.min(1, this.heat + .08); this.bullet('mg', MG_WAIT, MG_SPREAD[0] + (MG_SPREAD[1] - MG_SPREAD[0]) * this.heat);
+        if (!this.arms.take('rounds')) { this.dry('rounds'); return } this.muzzle = this.mg.flame; this.heat = Math.min(1, this.heat + .08); this.bullet('mg', MG_WAIT, (MG_SPREAD[0] + (MG_SPREAD[1] - MG_SPREAD[0]) * this.heat) * (this.steady ?? 1));
         if (!this.calm) { const pl = this.E.player; pl.pitch = Math.min(1.3, pl.pitch + .0035); pl.yaw += (Math.random() - .5) * .006 } this.unsaved = .5; this.render()
     }
     // The rocket flies along the line of sight, so that it goes where the player aims. It is drawn coming out of the tube.

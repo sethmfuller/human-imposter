@@ -30,7 +30,7 @@ import {FUSE,MAX_CHARGES,MAX_ROCKETS,MAX_ROUNDS} from './weapons.js';
 import {SPEED as SHIP} from './flight.js';
 import {OFFENCES} from './infiltration.js';
 import {LOAD as SEATS,WAIT} from './relief.js';
-import {RELICS} from './museum.js';import {GOODS as HOME_GOODS,NEEDS,REDO} from './flat.js';
+import {RELICS} from './museum.js';import {TRAITS,SET,DAILY,HOTEL,breath} from './vigor.js';import {GOODS as HOME_GOODS,NEEDS,REDO} from './flat.js';
 import {PICTURES} from './art.js';
 
 // The shelves of the guide, in order.
@@ -840,6 +840,25 @@ They have a list. It has a bed on it, a soft bench that looks at the glowing rec
 - If nobody opens the door, they remember that as well.
 
 In a new world the flat is gone. You can sell it, with everything in it, under Paint and floor.`,{pic:'flat',covers:Object.keys(NEEDS).map(k=>'need:'+k),see:['phone','neighbours','suspicion','money','look'],facts:[['Pieces to choose from',String(Object.keys(HOME_GOODS).length)],['New paint',money(REDO)]]});
+add('places','body','Food, sleep and fitness','A body that is looked after does a little more.',`
+You never have to eat, sleep or train. Nobody starves here. It only makes some things easier.
+
+## Food
+Sit down at a free table in a café, a restaurant or a bakery with \`E\`, or buy something from a food cart, a vending machine or a pastry case. In [[home]] you can cook for nothing. While you are **fed**, wounds heal faster and you have more breath. Eating calmly at a table also makes you look like one of them.
+
+## Sleep
+Lie down in the bed at the [[embassy]], in your own flat, or in a hotel room for ${money(HOTEL)}. At night you sleep until seven, by day for three hours. You wake up healthy and forgotten, and for the rest of the day your hands are steadier. Nobody sleeps during a chase.
+
+## Fitness
+Gyms have everything. Press \`E\` beside a machine, and then \`E\` again whenever the bar is in the green, ${SET} times.
+
+- **Stamina**, on a treadmill: you run farther. Running and cycling through the city count a little too.
+- **Strength**, with weights: you throw farther and climb faster.
+- **Balance**, on a mat: your hands shake less when you aim.
+
+Only ${DAILY} sets of each help in one day. What you have trained stays, in every world. The Body page of your [[phone]] shows how you are doing.
+
+When you run, a thin line under your health shows your breath. Without any left you run a little slower until you have stood or walked for a moment.`,{pic:'vigor',covers:Object.keys(TRAITS).map(k=>'trait:'+k),see:['home','weapons','throwing','phone'],facts:[['Running at first',Math.round(breath(0,false))+' seconds'],['Running, fully trained and fed',Math.round(breath(1,true))+' seconds'],['Hotel bed',money(HOTEL)]]});
 add('city','weather','Weather','It does what it wants. You cannot change it, and neither can they.',`
 Clear skies turn to clouds, clouds to rain or a storm, and sometimes fog rolls in from the river. Every change is announced by the sky before it arrives.
 
