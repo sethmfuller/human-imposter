@@ -15,6 +15,7 @@
 - A title page with a live camera flight over the city, and a game wiki with every character, building, vehicle and mission, tested for completeness
 - Fires with a brigade that puts them out, hydrants for the player, and people to lead out
 - A body and a look of the player's own: skin, hair, clothes from stores and barbers, disguises that can be seen, and a view over the shoulder
+- Bodies that fall by their own weight, according to what hit them and what is in the way
 - Games and sports: street races against others through real traffic, basketball with a real ball and the game HUMAN, fishing in the river valleys, three playable arcade machines
 - Shops to buy: real stock and staff, orders or loads fetched by van, prices, stars, questions from the staff
 - A car radio with six stations: songs written by a small composer, hosts who misunderstand them, and bulletins about what really happened
@@ -111,7 +112,7 @@ Reviewed from [GEXP's list of Three.js libraries](https://gexpsoftware.com/resou
 | Library | Decision | Why |
 |---|---|---|
 | gltfpack, with Three.js's own `GLTFLoader` | **Adopt in milestone 3** | The largest gain in realism is modelled art. This makes it small enough for the web. |
-| Rapier | **Adopted** (v0.21.0) | Rigid bodies for rubble and for cars after a crash. Ragdolls are still open. |
+| Rapier | **Adopted** (v0.21.0) | Rigid bodies for rubble and for cars after a crash. People who fall have their own small solver (`ragdoll.js`). |
 | N8AO | **Try in milestone 3** | Likely better contact shadows than our own pass, and its half-resolution mode may be faster. Keep it only if it looks better at the same frame rate. |
 | KTX2 textures (Three.js's own loader) | **When phones matter** | Our pictures take about 260 MB of graphics memory; WebP only makes the download smaller. |
 | InstancedMesh2, BatchedMesh | **Not now** | Fewer draw calls, but our shaders read `instanceMatrix` directly and would need changes. |

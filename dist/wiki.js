@@ -578,6 +578,9 @@ add('gear','weapons','Weapons and tools','Six slots, two of them empty until you
 
 Bullets hurt people and break glass. Only explosions damage buildings. Carrying any of this in the open is an offence, so put it away with \`1\`.
 
+## How they fall
+Nobody falls the same way twice. A fist takes the head first, a bullet turns the shoulder, a car takes the legs away, and an explosion takes everything. They fold over kerbs, steps, benches and parked cars, and lie the way they landed. Bobs, with six legs, curl up instead.
+
 You can also use whatever is lying around: see [[throwing]].`,{pic:'gear',covers:['good:mg','good:rounds','offence:tool','offence:shot'],facts:[['Machine gun',price('mg')],['100 rounds',price('rounds')],['Most rounds',String(MAX_ROUNDS)]],see:['throwing','charges','b-weapons']});
 add('gear','throwing','Picking things up and throwing them','Cups, bottles, plants, books, monitors, chairs, bins. If it is small, it flies.',`
 Look at something small and press \`E\` to take it. Hold the mouse button (or \`F\`) to aim: dots show where it will land. The longer you hold, the further it goes. \`E\` puts it down again.

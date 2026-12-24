@@ -121,6 +121,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/phone.js`: the phone. `trace()` (the way along the streets), `bearing()` and `Diary` (pure: the player's posts and followers), `Clips` (short films by witnesses) and `Phone` (key N, its apps).
 - `dist/favours.js`: what residents ask the player to do. `FAVOURS`, `able()`, `offer()`, `words()` and `options()` (pure) and `Favours` (asking, the marker, handing over).
 - `dist/scenes.js`: what happens in the street. `SCENES`, `fitting()`, `next()`, `deal()` and `directions()` (pure) and `Scenes` (finding room and passers-by, acting it out, what comes of it).
+- `dist/ragdoll.js`: bodies that fall by their own weight (pure). `Ragdoll` (fifteen points held together by rods: `take()`, `begin()`, `push()`, `update()`, and the matrices `Life.body()` draws from), `blow()` and `speed()` (what a hit does to each point).
 - `dist/legs.js`: walking on six legs. `Gait` (pure: where feet stand, which may step) and `bend()` (two-bone IK).
 - `dist/resident.js`: modelled residents, from unrigged meshes in `dist/assets/`. `Model` is one shared design: it builds skin weights at load from a table in `DESIGNS` (`TOURIST`, `SARA`, `WARDEN`, `BOB`, `OFFICIAL`, `TROOPER`, `OKAFOR`). `Resident` is one body in the scene (bones, colours, eyelids, jaw, antenna springs). `Crowd` lends bodies to the nearest people.
 - `tools/shoot_guide.mjs`: takes the pictures of the wiki inside the game, into `dist/assets/guide/`.
@@ -448,6 +449,12 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - Whatever makes noise calls `life.scare()` (shots, blasts) or `life.rouse(x, z, r)` (breaking glass, a thing that lands). Wardens in earshot go and look (`p.alarm`); whoever sees a fight or a colleague on the ground joins (`alert()`, `muster()`). Shooting at one makes the others fight back (`pursuit.provoke()`), also in free roam.
 - Never add wardens to a fight out of thin air near the player: use the ones there are, or a carrier.
 
+### Falling down
+- `Life.down()` gives everybody but Bobs and the mayor a `p.rag`. The first time `body()` draws them it hands over their joints (`take()`), and `topple()` lets go; from then on the ragdoll writes the joint matrices, for the simple and the modelled body alike. Somebody nobody looks at just lies down, as before.
+- `how` is `punch`, `shot`, `head`, `car`, `blast` or `drop`. A new kind of blow is a case in `blow()` and `speed()`.
+- While they lie there, `p.x`, `p.y`, `p.z` follow the hips. Whoever sets another state than `down` needs to do nothing else: `rise()` puts them back on their pose from where they lay.
+- The world is only asked again for a point that has moved (`around()`), and nothing is worked out once they lie still. `push()` wakes them.
+
 ### Throwing
 - `Toss` finds single pieces inside furniture by their shape (`kindOf()`), so a new cup or vase can be taken without doing anything. What cannot be told by its shape is wrapped in `I.as(name, () => …)` in its item. Things of `KINDS` with `whole` are parts, taken with `E.claim()`.
 - A piece that was taken is an entry with `off` and `taken`; repairing brings it back. Whole parts return when the player is far away. None of it is saved.
@@ -690,7 +697,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - A rocket follows the line of sight exactly; only its drawing starts at the tube. It explodes at the first solid thing, car or person, or after `ROCKET_RANGE`.
 - Weapons stores are buildings with use `weapons`; `furnish()` sets `b.till`, the counter to buy from. They take cash only (`Wallet.spend()`); the safe pays out through `Wallet.withdraw()`. Guns and ammunition are saved under `human-imposter-arms-v1`, separately from the world, and are never lost. `stores: 1` in the world save means it is newer than the stores; `clearStores()` drops outdated damage from older ones.
 - Charges are limited to `MAX_CHARGES`, refilled for free at the crate in the embassy's weapons room (`ch.supply`, set in `embassy.js`) or by starting a new world, and sold in weapons stores. The weapons room keeps the name `operations` in the tables, because saved damage depends on it.
-- `Life.down()` takes a person out: state `down`, on the ground for 14 seconds, then removed. Code that looks for people must skip that state.
+- `Life.down(p, x, z, force, how)` takes a person out: state `down`, on the ground for 14 seconds, then removed. Code that looks for people must skip that state.
 - A warden takes two body shots or one to the head (`WARDEN_SHOTS`, `HEAD`); punches and explosions, and any shot at a resident, take one.
 - Shots are heard by everybody nearby. Attacks and explosions raise suspicion only if a resident sees the player (`Infiltration.event()`). Taking out every warden delays the next ones by `REINFORCE` seconds.
 

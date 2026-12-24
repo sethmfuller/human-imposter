@@ -203,10 +203,10 @@ export class Flight{
  grab(g){
   const E=this.E,L=E.life,R=3.6;if(this.y-g>REACH)return;let best=R,hit=null;for(const p of L.people){if(p.soldier||p.mayor||p.star||p.boss||p.yields||p.state==='down'||p.room||p.bike||p.still)continue;const d=Math.hypot(p.x-this.x,p.z-this.z);if(d<best){best=d;hit={p}}}
   if(E.physics.ready){for(const c of L.cars){if(c.type==='tank'||c.wagon)continue;const d=Math.hypot(c.x-this.x,c.z-this.z)-1;if(d<best){best=d;hit={c}}}if(!hit)for(const q of E.physics.parked(this.x,this.z,g))if(Math.hypot(q.x-this.x,q.z-this.z)<R){const c=E.physics.loosen(q.p);if(c)hit={c};break}}
-  if(!hit)return;if(hit.p){const p=hit.p;L.down(p,p.x,p.z-1,0);Object.assign(p,{state:'beam',act:'cheer',path:null,until:1e9});hit.y=p.y;E.sound('voice')}else{E.physics.release(hit.c);hit.y=hit.c.y||0;E.sound('clank')}this.held=hit;this.zap(240,900,.5,.05,'sine');L.scare(this.x,this.z,26);this.alarm(1);E.cover.event('attack',this.x,this.z)
+  if(!hit)return;if(hit.p){const p=hit.p;L.down(p,p.x,p.z-1,0);p.rag=null;Object.assign(p,{state:'beam',act:'cheer',path:null,until:1e9});hit.y=p.y;E.sound('voice')}else{E.physics.release(hit.c);hit.y=hit.c.y||0;E.sound('clank')}this.held=hit;this.zap(240,900,.5,.05,'sine');L.scare(this.x,this.z,26);this.alarm(1);E.cover.event('attack',this.x,this.z)
  }
  release(){
-  const h=this.held;this.held=null;if(!h)return;if(h.p){const p=h.p;Object.assign(p,{state:'down',act:'down',fx:p.x,fz:p.z,fyaw:p.yaw,fall:1,vy:0,floor:null,until:this.E.life.t+14})}else if(this.E.life.cars.includes(h.c))this.falling=[...(this.falling||[]),{c:h.c,y:h.c.y,t:0}]
+  const h=this.held;this.held=null;if(!h)return;if(h.p){const p=h.p;Object.assign(p,{state:'down',act:'down',fx:p.x,fz:p.z,fyaw:p.yaw,fall:1,vy:0,floor:null,until:this.E.life.t+14});if(!p.six)p.rag=this.E.life.limp(p,0,0,0,'drop')}else if(this.E.life.cars.includes(h.c))this.falling=[...(this.falling||[]),{c:h.c,y:h.c.y,t:0}]
  }
  // Cars that were let go: what falls more than two storeys blows up.
  bombs(dt){

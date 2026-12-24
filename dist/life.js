@@ -1,4 +1,5 @@
 // The city's inhabitants: aliens living human lives, with jobs and routines, pets, wardens, and traffic that obeys the lights.
+import {Ragdoll} from './ragdoll.js';
 import {light} from './nightlights.js';
 import * as THREE from './three.module.min.js';
 import {USES,isOpen} from './purposes.js';
@@ -165,21 +166,32 @@ export class Life{
  // Anybody can be taken out. They drop where they are, lie there for a while, and then they are gone.
  // (x,z) is where the blow came from; force 1 is a punch, 4 an explosion.
  seated(p){return SEATED.has(p.act)&&p.state==='act'}
- down(p,x,z,force=1){
-  if(p.state==='down'||p.dead)return false;if(p.boss>0&&this.E.battle.strike(p,x,z,force))return false;const E=this.E,s=p.spot,at=Math.atan2(x-p.x,z-p.z),l=Math.hypot(p.x-x,p.z-z);let ux=l>.05?(p.x-x)/l:Math.sin(p.yaw),uz=l>.05?(p.z-z)/l:Math.cos(p.yaw);p.fx=p.x;p.fz=p.z;
+ down(p,x,z,force=1,how=force>2?'blast':'punch'){
+  if(p.state==='down'||p.dead)return false;if(p.boss>0&&this.E.battle.strike(p,x,z,force))return false;const E=this.E,s=p.spot,at=Math.atan2(x-p.x,z-p.z),l=Math.hypot(p.x-x,p.z-z);let ux=l>.05?(p.x-x)/l:Math.sin(p.yaw),uz=l>.05?(p.z-z)/l:Math.cos(p.yaw);p.fx=p.x;p.fz=p.z;p.pace=p.state==='walk'||p.state==='crossing'?p.speed*(p.fear>0?1.6:1):p.state==='hunt'?p.v||0:0;
   if(s){s.used=null;s.rest=this.t+60;p.spot=null;if(p.state==='act'&&s.ax!==undefined){p.fx=s.ax;p.fz=s.az}}if(p.next){p.next.spot.used=null;p.next=null}if(p.star)this.starRest=this.t+45;if(p.mayor)this.mayorRest=this.t+45;
   if(p.warden)this.E.relief.lost(p);Object.assign(p,{alarm:null,homing:false,found:false});const from=p.fx,far=p.fz,reach=force*.45;for(let d=.15;d<=reach;d+=.15){const a=from+ux*d,b=far+uz*d;if(E.blocked(a,p.y+.02,b,.28))break;p.fx=a;p.fz=b}
   // Struck from the front they fall on their back, from behind on their face; the other way round if a wall is in the way.
   p.fall=Math.cos(at-p.yaw)>=0?1:-1;p.fyaw=p.fall>0?at:at+Math.PI;const room=(a,b)=>[.5,1.1,1.65].every(k=>!E.blocked(p.fx+a*k,p.y+.02,p.fz+b*k,.2));
   // No room either way: along the wall.
   if(!room(ux,uz)){if(room(-ux,-uz))p.fall=-p.fall;else for(const t of[.8,-.8,1.57,-1.57,2.35,-2.35]){const a=ux*Math.cos(t)-uz*Math.sin(t),b=ux*Math.sin(t)+uz*Math.cos(t);if(room(a,b)){p.fall=1;p.fyaw=Math.atan2(-a,-b);break}}}
-  Object.assign(p,{state:'down',act:'down',path:null,then:null,cross:null,fear:0,talk:0,v:0,floor:p.up||p.soldier?p.y:null,vy:force>2?3+force*.5:0,until:this.t+14});if(p.who)this.E.town.fell(p);return true
+  Object.assign(p,{state:'down',act:'down',path:null,then:null,cross:null,fear:0,talk:0,v:0,floor:p.up||p.soldier?p.y:null,vy:force>2?3+force*.5:0,until:this.t+14});if(!p.six&&!p.mayor)p.rag=this.limp(p,ux,uz,force,how);if(p.who)this.E.town.fell(p);return true
  }
  runOver(p,veh){
-  const E=this.E,v=Math.abs(veh.speed);p.killed=true;this.down(p,veh.x,veh.z,Math.min(4.5,1+v*.16));veh.speed*=.93;E.sound('punch',1.5);E.puff(p.x,p.y+.6,p.z,.6,3);E.notify('You ran over '+p.name);E.cover.event('runover',p.x,p.z);this.scare(p.x,p.z,18)
+  const E=this.E,v=Math.abs(veh.speed);p.killed=true;this.down(p,veh.x,veh.z,Math.min(4.5,1+v*.16),'car');veh.speed*=.93;E.sound('punch',1.5);E.puff(p.x,p.y+.6,p.z,.6,3);E.notify('You ran over '+p.name);E.cover.event('runover',p.x,p.z);this.scare(p.x,p.z,18)
  }
+ limp(p,dx,dz,force,how){p.gone=[p.x,p.z,0];return new Ragdoll({dx,dz,force,how,size:p.scale},this.solid)}
+ // What a falling body can lie on and bump into.
+ get solid(){return this.hard||={ground:(x,z,y)=>this.E.floorAt(x,z,y,y),solid:(x,y,z,r)=>this.E.blocked(x,y-.06,z,r,.12)}}
+ // Falls by its own weight once it has been seen (body()); whoever nobody looks at just lies down.
+ tumble(p,dt){
+  const R=p.rag;if(!R)return false;if(!R.on){if(++p.gone[2]<4)return true;p.rag=null;return false}
+  R.update(dt);const l=R.lying();p.x=l.x;p.z=l.z;p.y=l.y;p.fall=l.fall;if(p.floor!==null)p.floor=l.y;
+  const c=!R.asleep||p.dist<30?this.hit(p.x,p.z,.15,p.y):null,v=c&&!c.parked?c.v||0:0;if(Math.abs(v)>2)R.push(p.x,p.y,p.z,-Math.sin(c.yaw)*v*dt*5,.5*dt*5,-Math.cos(c.yaw)*v*dt*5,1.4);return true
+ }
+ // On their feet again: from where they lay.
+ rise(p){const l=p.rag.on&&p.rag.lying();p.rag=null;if(!l)return;if(l.yaw!==null)p.yaw=l.yaw;pose(p.cur,'down',0,0)}
  fallen(p,dt){
-  const k=Math.min(1,dt*6);p.x+=(p.fx-p.x)*k;p.z+=(p.fz-p.z)*k;p.yaw+=angle(p.fyaw-p.yaw)*Math.min(1,dt*9);p.vy-=14*dt;const g=p.floor??this.groundAt(p);p.y=Math.max(g,p.y+p.vy*dt);if(p.y===g)p.vy=0;
+  if(!this.tumble(p,dt)){const k=Math.min(1,dt*6);p.x+=(p.fx-p.x)*k;p.z+=(p.fz-p.z)*k;p.yaw+=angle(p.fyaw-p.yaw)*Math.min(1,dt*9);p.vy-=14*dt;const g=p.floor??this.groundAt(p);p.y=Math.max(g,p.y+p.vy*dt);if(p.y===g)p.vy=0}
   if(this.t>p.until&&p.soldier){this.E.squad.fallen(p);return}
   // Nobody dissolves in front of the player: they lie there as long as somebody looks, up to a point.
   if(this.t>p.until&&(!this.inView(p)||p.dist>45||this.t>p.until+LIE)){if(p.dist<45&&this.inView(p))this.E.puff(p.x,p.y+.3,p.z,.8,4);this.remove(p)}
@@ -423,7 +435,7 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
   for(const{p,d:camd}of seen){
    const moving=p.state==='walk'||p.state==='crossing'||(p.state==='hunt'||p.state==='escort'||p.soldier&&(p.state==='squad'||p.state==='captive'))&&p.v>.1,o=p.to;if(moving){o.fill(0);p.state==='hunt'||p.soldier&&p.v>3.4||p.fear>0||p.jog&&!p.room?run(o,p.ph,1):walk(o,p.ph,(p.speed-1.1)*1.2);if(p.soldier)p.unarmed?boundArms(o):soldierArms(o,0)}else if(p.bike&&p.bike.kind){pose(o,p.act,0,0)}else if(p.act==='cycle'){pose(o,'cycle',p.crank,0);if(E.bikes.halt>0)o[J.nod]=-.95}else pose(o,p.talk>0&&!SEATED.has(p.act)?'chat':p.act,this.t+p.seed,p.seed);if(p.load&&p.state!=='down')carryArms(o);
    const umb=this.rain&&!p.works&&!p.soldier&&p.state!=='down'&&!p.room&&!p.bike&&p.y<.3&&!p.kid&&!p.fear&&!SEATED.has(p.act);if(umb){o[J.RP]=.75;o[J.RE]=1.65;o[J.RY]=.2;o[J.RR]=.08}
-   const k=p.act==='cycle'?1:Math.min(1,dt*(moving?16:9)),c=p.cur;for(let i=0;i<N;i++)c[i]+=(o[i]-c[i])*k;this.body(p,c,camd,umb)
+   const k=p.act==='cycle'?1:Math.min(1,dt*(moving?16:9)),c=p.cur;if(p.rag){if(p.state!=='down')this.rise(p);else{this.body(p,c,camd,false);continue}}for(let i=0;i<N;i++)c[i]+=(o[i]-c[i])*k;this.body(p,c,camd,umb)
   }
   {const r=E.giant?.climber();if(r){const k=Math.sin(r.t)*r.hang,c=r.cur;pose(c,'idle',this.t,0);if(r.hang){c[J.LP]=2.5+k*.45;c[J.RP]=2.5-k*.45;c[J.LE]=c[J.RE]=.35;c[J.lP]=.55-k*.4;c[J.rP]=.55+k*.4;c[J.lK]=c[J.rK]=.9}this.body(r,c,Math.hypot(r.x-cam.position.x,r.z-cam.position.z),false)}}
   E.scenes?.draw(this,this.m[0]);{const r=E.bikes.on&&E.bikes.rider;if(r){r.act==='cycle'?pose(r.cur,'cycle',r.crank,0):pose(r.cur,r.act,0,r.tip||0);this.body(r,r.cur,Math.hypot(r.x-cam.position.x,r.z-cam.position.z),false)}}
@@ -447,26 +459,27 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
  body(p,c,camd,umb){
   // The modelled resident uses the same joints; only what is drawn differs. Far away it falls back to the simple body.
   const own=this.crowd.of(p),put=own?()=>{}:p.soldier?(n,m)=>{const q=ARMOUR[n];if(q)this.put(q,m,WHITE)}:(n,m,c)=>this.put(n,m,c);if(own)own.begin(p);
-  const M=this.m,flip=p.state==='down'?p.fall:1,bed=p.state==='down'?.02:p.spot?.h||.5,s=p.scale,sit=SEATED.has(p.act)&&p.state==='act'&&p.spot?.h||(SEATED.has(p.act)&&p.spot?.h?p.spot.h*Math.min(1,(p.k??1)*1.6):0),lie=c[J.lie],root=M[0];
+  const M=this.m,R=p.state==='down'&&p.rag||null,on=!!R?.on,flip=p.state==='down'?p.fall:1,bed=p.state==='down'?.02:p.spot?.h||.5,s=p.scale,sit=SEATED.has(p.act)&&p.state==='act'&&p.spot?.h||(SEATED.has(p.act)&&p.spot?.h?p.spot.h*Math.min(1,(p.k??1)*1.6):0),lie=c[J.lie],root=M[0];
   // Hips: standing height, or on the seat, or level with the mattress.
   const stand=.922*s,hip=sit?Math.max(.12,(sit+.085)):stand+c[J.drop]*s;this.eu.set(-lie*Math.PI/2,0,0);
   if(lie>.02){const T=M[1];T.makeRotationY(p.yaw);T.setPosition(p.x,p.y,p.z);this.local(root,T,0,(1-lie)*hip+lie*(bed+.13),lie*.02,-lie*flip*Math.PI/2)}
   else if(p.roll){const T=M[1];T.makeRotationY(p.yaw);T.setPosition(p.x,p.y,p.z);T.multiply(this.l.makeRotationZ(p.roll));this.local(root,T,0,hip,0)}
   else{root.makeRotationY(p.yaw);root.setPosition(p.x,p.y+hip,p.z)}
-  const wide=own?1:p.wide;this.l.makeScale(s*wide,s,s*wide);root.multiply(this.l);
-  if(lie<.5)this.blob(p,sit);
-  put('pelvis',root,p.bottom);const T=this.local(M[1],root,0,.03,0,c[J.lean],c[J.twist],c[J.side]);const torso=p.female&&!p.kid?'torsoF':'torso';put(torso,T,p.top);
+  const wide=own?1:p.wide;if(on)R.root(root,s*wide,s);else{this.l.makeScale(s*wide,s,s*wide);root.multiply(this.l);R?.take(0,root)}
+  if(lie<.5&&!on)this.blob(p,sit);
+  put('pelvis',root,p.bottom);const T=this.local(M[1],root,0,.03,0,c[J.lean],c[J.twist],c[J.side]);if(on)R.trunk(T,s*wide,s);const torso=p.female&&!p.kid?'torsoF':'torso';put(torso,T,p.top);
   const far=camd>42;if(p.over&&!far){M[12].copy(T);this.l.makeScale(1.07,.86,1.09);this.l.elements[13]=.012;M[12].multiply(this.l);put(torso,M[12],p.over)}if(p.coat)put('skirt',root,p.coat);if(p.skirt)put('skirt',root,p.skirt);
-  const H=this.local(M[2],T,0,.525,-.002,c[J.nod],c[J.look],0,'YXZ');if(p.kid){this.l.makeScale(1.22,1.18,1.22);H.multiply(this.l)}put('head'+p.kind,H,p.skin);if(camd<40)put('face'+p.kind,H,p.eye);if(p.style&&!(p.hat&&p.style==='crest'))put(p.style,H,p.hair);if(p.hat){const h=M[12].copy(H);if(p.kind===1){this.l.makeTranslation(0,-.035,0);h.multiply(this.l)}put('hat',h,p.hat)}if(p.warden&&!own)this.prim('brake',H,0,p.kind===1?.262:.205,.098,.19,.030,.06,0xff2a18);if(p.tail&&!sit&&lie<.3&&!p.coat&&!p.skirt)put('tail',root,p.skin)
+  const H=this.local(M[2],T,0,.525,-.002,c[J.nod],c[J.look],0,'YXZ');if(on)R.head(H,s*wide,s);else R?.take(2,H,.12);if(p.kid){this.l.makeScale(1.22,1.18,1.22);H.multiply(this.l)}put('head'+p.kind,H,p.skin);if(camd<40)put('face'+p.kind,H,p.eye);if(p.style&&!(p.hat&&p.style==='crest'))put(p.style,H,p.hair);if(p.hat){const h=M[12].copy(H);if(p.kind===1){this.l.makeTranslation(0,-.035,0);h.multiply(this.l)}put('hat',h,p.hat)}if(p.warden&&!own)this.prim('brake',H,0,p.kind===1?.262:.205,.098,.19,.030,.06,0xff2a18);if(p.tail&&!sit&&lie<.3&&!p.coat&&!p.skirt)put('tail',root,p.skin)
   if(p.soldier&&!own){this.put(p.leader?'s_leader':'s_helmet',H,WHITE);if(!p.leader&&p.hp>0)this.put('s_visor',H,GLOW)}
   if(own)own.trunk(root,T,H);
   let RH=null,LH=null;const sw=p.female?.162:.186;
-  for(const k of[1,-1]){const a=k>0?J.LP:J.RP,A=this.local(M[3],T,k*sw,.435,0,-c[a],0,k*c[a+1]);put('uarm',A,p.top);const F=this.local(M[4],A,0,-.275,0,-c[a+2],-k*c[a+3],0,'YXZ');put('farm',F,p.sleeve);const Q=k>0?M[5]:M[6];this.local(Q,F,0,-.24,0,0,0,0);if(!far)put('hand',Q,p.skin);if(k>0)LH=Q;else RH=Q;
-   const b=k>0?J.lP:J.rP,h=this.local(M[7],root,k*.086,-.02,0,-c[b],0,k*c[b+1]);put('thigh',h,p.skirt?p.shin:p.bottom);const n=this.local(M[8],h,0,-.44,0,c[b+2]);put('shin',n,p.shin);const foot=lie>.5?-.35:(c[b]-c[b+2])*(p.state==='walk'||p.state==='crossing'?.55:1);put('shoe',this.local(M[9],n,0,-.42,0,foot),p.shoe);if(own)own.limbs(k,A,F,Q,h,n,M[9])}
-  if(own){own.finish(p,this.t,{grip:umb||p.fist&&2||p.act==='aim'&&2||p.soldier&&!p.unarmed&&p.state!=='down'&&1.6||p.state==='act'&&p.talk<=0&&!!PROP[p.act],seated:!!sit,lying:lie>.05,airborne:c[J.drop]>.01||p.fear>0,...(p.six?this.footing(p,c,umb):null)});RH=own.G.R;LH=own.G.L}
-  if(p.soldier){if(!p.unarmed)this.rifle(p,RH,LH,T,own);return}
-  if(camd<38)this.props(p,RH,LH,T,umb);if(p.dog)this.dog(p,LH)
+  for(const k of[1,-1]){const a=k>0?J.LP:J.RP,A=this.local(M[3],T,k*sw,.435,0,-c[a],0,k*c[a+1]);if(on)R.limb(A,k>0?3:6,0,-1,s*wide,s);else R?.take(k>0?3:6,A);put('uarm',A,p.top);const F=this.local(M[4],A,0,-.275,0,-c[a+2],-k*c[a+3],0,'YXZ');if(on)R.limb(F,k>0?3:6,1,-1,s*wide,s);else R?.take(k>0?4:7,F);put('farm',F,p.sleeve);const Q=k>0?M[5]:M[6];this.local(Q,F,0,-.24,0,0,0,0);if(R&&!on)R.take(k>0?5:8,Q);if(!far)put('hand',Q,p.skin);if(k>0)LH=Q;else RH=Q;
+   const b=k>0?J.lP:J.rP,h=this.local(M[7],root,k*.086,-.02,0,-c[b],0,k*c[b+1]);if(on)R.limb(h,k>0?9:12,0,1,s*wide,s);else R?.take(k>0?9:12,h);put('thigh',h,p.skirt?p.shin:p.bottom);const n=this.local(M[8],h,0,-.44,0,c[b+2]);if(on)R.limb(n,k>0?9:12,1,1,s*wide,s);else R?.take(k>0?10:13,n);put('shin',n,p.shin);const foot=on?.45:lie>.5?-.35:(c[b]-c[b+2])*(p.state==='walk'||p.state==='crossing'?.55:1);put('shoe',this.local(M[9],n,0,-.42,0,foot),p.shoe);if(R&&!on)R.take(k>0?11:14,M[9]);if(own)own.limbs(k,A,F,Q,h,n,M[9])}
+  if(own){own.finish(p,this.t,{grip:umb||p.fist&&2||p.act==='aim'&&2||p.soldier&&!p.unarmed&&p.state!=='down'&&1.6||p.state==='act'&&p.talk<=0&&!!PROP[p.act],seated:!!sit,lying:lie>.05||on,airborne:c[J.drop]>.01||p.fear>0,...(p.six?this.footing(p,c,umb):null)});RH=own.G.R;LH=own.G.L}
+  if(p.soldier){if(!p.unarmed)this.rifle(p,RH,LH,T,own);if(R&&!on)this.topple(p,R);return}
+  if(camd<38)this.props(p,RH,LH,T,umb);if(p.dog)this.dog(p,LH);if(R&&!on)this.topple(p,R)
  }
+ topple(p,R){for(let i=0;i<3;i++)R.p[3+i]=(R.p[9+i]+R.p[18+i])/2;const v=p.stood===false?0:Math.min(3,p.pace||0);R.begin(Math.sin(p.yaw)*v,Math.cos(p.yaw)*v)}
  // What six legs need to know about the world: the ground under each foot, and what is in its way.
  footing(p,cur,umbrella){return{cur,umbrella,moving:p.state==='walk'||p.state==='crossing',ground:(x,z)=>this.groundAt({x,z,ch:p.ch,room:p.room}),wall:(x,z)=>this.E.blocked(x,p.y+.02,z,.07)}}
  // A soldier's rifle lies between the two hands. The fallen have dropped theirs beside them.
