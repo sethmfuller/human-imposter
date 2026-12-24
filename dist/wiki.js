@@ -3,7 +3,7 @@
 // tests/wiki.test.mjs fails when something in the game has no article. A new feature needs its article here, in the same commit.
 // Text: paragraphs are separated by an empty line; '## ' starts a heading, '- ' a list item, '1. ' a step; [[id]] or [[id|words]] links to an article; `E` is a key.
 import {USES} from './purposes.js';
-import {PRESS,EXTRA,STORIES} from './paper.js';import {SAID,GIFTS} from './feed.js';import {SCENES} from './scenes.js';import {LOOSE,NAMES,engine} from './dents.js';import {SIGHTS,WAYS,CREW,REST as REST_CAPER} from './caper.js';import {DAILY_POSTS,VOUCH} from './phone.js';
+import {PRESS,EXTRA,STORIES} from './paper.js';import {SAID,GIFTS} from './feed.js';import {SCENES} from './scenes.js';import {LOOSE,NAMES,engine} from './dents.js';import {STAGES,PRICE,FINISH,RIMS,SPACES,COMFORT} from './tuning.js';import {SIGHTS,WAYS,CREW,REST as REST_CAPER} from './caper.js';import {DAILY_POSTS,VOUCH} from './phone.js';
 import {FAVOURS,HOURS as TIME} from './favours.js';
 import {VEHICLES} from './models.js';
 import {HANDLING} from './drive.js';
@@ -439,6 +439,22 @@ What you see in the distance is really there. The city goes on in every directio
 Above the clouds something hangs that the residents do not mention. You need [[ship|a ship]] to get there.`,{see:['ship','mothership','districts']});
 
 // ---------- Transport ----------
+add('transport','garage','Garages','They repair cars they have never understood.',`
+Stop beside a garage with the car you are in and press \`F\`. They are open from ${hours(USES.garage.open).toLowerCase()}, and only take cash. Trucks, buses and anything with a cannon are too big for them.
+
+## Repairs and tuning
+Repairs cost what is broken: a tire is cheap, a folded nose is not. A part that has been worked on stays that way for as long as the car lives.
+${Object.values(STAGES).map(s=>'- **'+s.name+'**, '+s.price.length+' stages from '+money(s.price[0])+'. '+s.text).join('\n')}
+
+## Looks
+A new colour costs ${money(PRICE.paint)}. There are ${FINISH.length} finishes, stripes, ${RIMS.length-1} kinds of wheels, dark windows, and a light under the car, which shows after dark.
+
+**A new colour in the middle of a chase ends it.** Nobody looks for that car any more. They only do it while nobody is watching you.
+
+## Cars you keep
+A garage looks after ${SPACES} cars for you, whoever they belonged to before. Open **Cars** on your [[phone]], and the mechanic brings one to the kerb for ${money(PRICE.call)}, also up to the embassy. It arrives with the damage and the paint it had. You cannot lose it. A new world does not take it away.
+
+You can also sell the car you are in. They buy one every ${COMFORT} hours and pay less for damage.`,{pic:'garage',covers:['use:garage',...Object.keys(STAGES).map(k=>'stage:'+k)],see:['wrecks','driving','phone']});
 add('transport','wrecks','Dents and lost parts','A car remembers every wall it has met.',`
 Whatever hits a car leaves a mark there. Metal folds, paint comes off, and lamps on that corner go out for good. This holds for your car, for traffic, and for cars that were only standing about.
 
@@ -450,6 +466,7 @@ They fall in the street and stay there for a while. Without the bonnet you can s
 ## What it means for you
 - A folded nose reaches the engine. It smokes, and gives you down to ${Math.round(engine({dent:[1,1,0,0,0,0]}).speed*100)}% of the usual speed.
 - With both front lamps gone you drive in the dark. So do they.
+- A [[garage]] makes it whole again.
 - Hard blows also break windows. A side window that is gone does not stop bullets.
 - Vans, trucks and buses are made of thicker metal at the front. Their sides are not.
 

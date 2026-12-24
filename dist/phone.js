@@ -64,7 +64,7 @@ export class Clips{
 
 // ---------- In the hand ----------
 const KEY='human-imposter-phone-v1',$=id=>document.getElementById(id),el=(t,x,c)=>{const e=document.createElement(t);if(x!==undefined&&x!==null)e.textContent=x;if(c)e.className=c;return e};
-const APPS=[['blink','Blink','👁'],['people','People','☎'],['map','Map','⌖'],['camera','Camera','◉'],['paper','Paper','▤'],['notes','Notebook','✎'],['plan','Plans','✦']];
+const APPS=[['blink','Blink','👁'],['people','People','☎'],['map','Map','⌖'],['camera','Camera','◉'],['paper','Paper','▤'],['notes','Notebook','✎'],['plan','Plans','✦'],['cars','Cars','⛟']];
 export class Phone{
  constructor(E){this.E=E;this.on=false;this.app='home';this.clips=new Clips(E);this.mark=null;this.path=null;this.slow=0;this.beat=0;this.held=null;this.ran=false;this.zoom=1;let o=null;try{o=JSON.parse(localStorage.getItem(KEY)||'null')}catch{}this.me=new Diary(o?.seed===E.seed()?o:null)}
  reset(){this.open(false);this.me=new Diary();this.mark=this.path=null;this.clips.clear();this.held=null;try{localStorage.removeItem(KEY)}catch{}}
@@ -128,6 +128,7 @@ export class Phone{
    a.append(row);B.append(a)}
  }
  ask(w){const E=this.E,F=E.favours,o=offer(w,F.context(w),this.now);F.asked[w.id]=E.town.day;if(!o){F.save();E.caption({name:w.name,what:'On the phone',line:'At the moment I have everything twice. Ask me tomorrow.'},5);this.render();return}E.caption({name:w.name,what:'On the phone',line:words(FAVOURS[o.kind].ask[0],o,F.c)},9);F.take(o);this.render()}
+ show_cars(B){this.E.garage.screen(B,el,this)}
  show_plan(B){this.E.caper.screen(B,el,this)}
  // ---------- The map ----------
  set(x,z,name){this.mark={x,z,name};this.path=null;this.slow=0;this.E.sound('click')}

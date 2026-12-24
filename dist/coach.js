@@ -19,7 +19,7 @@ export function fit(type,parts,THREE){
 }
 
 const CABIN_F=`
-uniform float uSit;varying vec4 vCabA,vCabB;varying vec3 vCabP,vCabD,vCabW;varying float vSit;
+uniform float uSit,uTint;varying vec4 vCabA,vCabB;varying vec3 vCabP,vCabD,vCabW;varying float vSit;
 vec3 cabTone,cabN;float cabT;
 void slab(vec3 o,vec3 d,vec3 c,vec3 h,vec3 tone){vec3 a=(c-o)/d,b=abs(h/d),n=a-b,f=a+b;float t=max(max(n.x,n.y),n.z);if(t>0.&&t<min(min(f.x,f.y),f.z)&&t<cabT){cabT=t;cabTone=tone;cabN=-sign(d)*step(n.yzx,n.xyz)*step(n.zxy,n.xyz);}}
 bool blob(vec3 o,vec3 d,vec3 c,vec3 r,vec3 tone){vec3 p=(o-c)/r,q=d/r;float a=dot(q,q),b=dot(p,q),k=b*b-a*(dot(p,p)-1.);if(k<0.)return false;float t=(-b-sqrt(k))/a;if(t<0.||t>cabT)return false;cabT=t;cabTone=tone;cabN=normalize((p+q*t)/r);return true;}
@@ -67,8 +67,8 @@ vec3 throughGlass(){
 }
 `;
 // sit: how many people are in the car, for a model that is not instanced; the part behind the point chooses what they look like.
-export function lookInside(m,sit={value:0},key='cabin'){
- const was=m.onBeforeCompile;m.onBeforeCompile=(s,r)=>{was.call(m,s,r);s.uniforms.uSit=sit;
+export function lookInside(m,sit={value:0},key='cabin',tint={value:0}){
+ const was=m.onBeforeCompile;m.onBeforeCompile=(s,r)=>{was.call(m,s,r);s.uniforms.uSit=sit;s.uniforms.uTint=tint;
   s.vertexShader='attribute vec4 aCabA,aCabB;attribute float aSit;varying vec4 vCabA,vCabB;varying vec3 vCabP,vCabD,vCabW;varying float vSit;\n'+s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
 mat4 cabM=modelMatrix;
 #ifdef USE_INSTANCING
@@ -76,7 +76,7 @@ cabM=modelMatrix*instanceMatrix;
 #endif
 vCabA=aCabA;vCabB=aCabB;vSit=aSit;vCabP=position;vCabW=(cabM*vec4(position,1.)).xyz-cameraPosition;vCabD=transpose(mat3(cabM))*vCabW;`);
   s.fragmentShader=s.fragmentShader.replace('void main() {',CABIN_F+'void main() {').replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
-if(vCabB.y>.1){diffuseColor.rgb*=.15;metalnessFactor=0.;float facing=clamp(dot(normalize(vViewPosition),normal),0.,1.);totalEmissiveRadiance+=throughGlass()*(1.-pow(1.-facing,4.)*.85);}`)
+if(vCabB.y>.1){diffuseColor.rgb*=.15;metalnessFactor=0.;float facing=clamp(dot(normalize(vViewPosition),normal),0.,1.);totalEmissiveRadiance+=throughGlass()*(1.-uTint)*(1.-pow(1.-facing,4.)*.85);}`)
  };m.customProgramCacheKey=()=>key;return m
 }
 export function coat(m){
