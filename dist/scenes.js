@@ -43,7 +43,7 @@ export class Scenes{
  reset(){this.drop();this.rest=50;this.last=null}
  // ---------- Beginning ----------
  refuse(){const E=this.E,pl=E.player,ch=E.chunkAt(pl.x,pl.z);return!!(E.atWar||E.fold?.on||E.flight?.on||E.giant?.on||E.cover.story&&E.cover.cover.exposed||E.fire.list.length||pl.y<-1||!ch?.detail||ch.l.estate||ch.l.valley)}
- free(p){return!p.room&&!p.staff&&!p.warden&&!p.soldier&&!p.kid&&!p.six&&!p.bike&&!p.dog&&!p.jog&&!p.mayor&&!p.star&&!p.haul&&!p.works&&!p.brigade&&!p.trapped&&!p.errand&&!p.scene&&!p.mole&&!(p.fear>0)&&!(p.talk>0)&&['walk','pause','act','think'].includes(p.state)}
+ free(p){return!p.room&&!p.staff&&!p.warden&&!p.soldier&&!p.kid&&!p.six&&!p.bike&&!p.dog&&!p.jog&&!p.mayor&&!p.star&&!p.haul&&!p.works&&!p.brigade&&!p.trapped&&!p.errand&&!p.scene&&!p.caper&&!p.mole&&!(p.fear>0)&&!(p.talk>0)&&['walk','pause','act','think'].includes(p.state)}
  // The way a pavement runs: a point `t` along it and `n` metres towards the houses.
  line(ch,side,s){const[ox,oz]=[[1,0],[-1,0],[0,1],[0,-1]][side],ax=-oz,az=ox;return(t,n=0)=>[ch.l.x+ox*(R-n)+ax*(s+t),ch.l.z+oz*(R-n)+az*(s+t)]}
  // A stretch of pavement with room for all of them, not too near and not too far.

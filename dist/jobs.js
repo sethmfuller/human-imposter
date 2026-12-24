@@ -18,7 +18,7 @@ const REACH=1.7,REST=150,$=id=>document.getElementById(id),pick=a=>a[Math.floor(
 export class Jobs{
  constructor(E){this.E=E;this.on=null;this.rest=new Map();this.t=0;$('jobAct').onclick=()=>{if(this.on&&this.on.kind!=='cafe')this.doors();else this.press()};$('jobQuit').onclick=()=>this.end(this.on?.kind==='van'?'You give back the van':this.on?.kind==='bus'?'The 14 is out of service':'You hang up the apron')}
  near(){
-  const E=this.E,pl=E.player;if(this.on||E.getVehicle()||E.cover.story&&E.cover.cover.exposed)return null;
+  const E=this.E,pl=E.player;if(this.on||E.caper.on||E.getVehicle()||E.cover.story&&E.cover.cover.exposed)return null;
   for(const ch of E.localChunks()){
    for(const b of ch.buildings){const p=b.bar;if(p?.alive&&b.use==='cafe'&&E.town.shop(b)&&E.isOpen(b.use)&&!(this.rest.get(p.id)>this.t)&&Math.abs(pl.y-(p.y-p.h/2))<1.2&&Math.hypot(Math.max(0,Math.abs(pl.x-p.x)-p.w/2),Math.max(0,Math.abs(pl.z-p.z)-p.d/2))<REACH)return{kind:'cafe',p,b}}
    for(const b of ch.buildings){const s=b.board;if(s&&!(this.rest.get('van'+s.id)>this.t)&&pl.y<1.2&&Math.hypot(s.x-pl.x,s.z-pl.z)<1.7&&!E.life.talkTarget())return{kind:'van',p:s,b,ch}}

@@ -151,7 +151,7 @@ export class Infiltration{
  perceive(){
   const G=this.G,pl=G.player,st=G.state(),range=(this.cover.exposed?26:st.vehicle?0:15)*G.sight(),near=[];let look=null,best=.985,close=false;
   for(const p of G.people()){
-   if(p.dead||p.mayor||p.bribed>this.time&&!this.cover.exposed||p.state==='down'||Math.abs(p.y-pl.y)>2)continue;const dx=pl.x-p.x,dz=pl.z-p.z,d=Math.hypot(dx,dz);
+   if(p.dead||p.mayor||G.blind?.(p)||p.bribed>this.time&&!this.cover.exposed||p.state==='down'||Math.abs(p.y-pl.y)>2)continue;const dx=pl.x-p.x,dz=pl.z-p.z,d=Math.hypot(dx,dz);
    if(d<13&&!p.warden&&p.state==='act'){const f=this.facing(p);if(f>best&&this.unseen(G.describe(p))){best=f;look=p}}
    if(d>(this.cover.exposed&&!p.warden?6:range)||p.act==='sleep'&&p.state==='act')continue;if(d<1.25&&p.talk<=0&&!p.warden&&!p.spot?.crowd)close=true;
    if(d>2.2&&(!p.warden||p.guard)&&(Math.sin(p.yaw)*dx+Math.cos(p.yaw)*dz)/d<.25)continue;near.push([d,p])
