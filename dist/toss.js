@@ -3,6 +3,7 @@
 // Nothing here is saved: whatever was taken is back when its block or room is built again.
 import * as THREE from './three.module.min.js';
 import {packHandGeometry} from './models.js';
+import {HEAVY,STREET,topples,kick} from './scars.js';
 
 // m: kilograms. frail: shatters when it lands hard. noise: metres in which wardens come to look. whole: a piece of its own that is picked up as it stands.
 export const KINDS={
@@ -62,7 +63,7 @@ const V=()=>new THREE.Vector3(),FLAT=new Set(['plane','tile','lightpool']),A=V()
 const size=e=>{const m=e.matrix.elements,l=i=>Math.hypot(m[i],m[i+1],m[i+2]);return[l(0),l(4),l(8)]};
 export class Toss{
  constructor(E){
-  this.E=E;this.held=null;this.power=0;this.pressing=false;this.out=[];this.t=0;this.aimed=null;
+  this.E=E;this.held=null;this.power=0;this.pressing=false;this.out=[];this.down=[];this.lift=null;this.t=0;this.aimed=null;
   this.hold=new THREE.Group();E.weapons.held.add(this.hold);const H=packHandGeometry(),std=(g,c)=>new THREE.Mesh(g,new THREE.MeshStandardMaterial(c?{color:c,roughness:.87}:{vertexColors:true,roughness:.58}));
   this.hands=[1,-1].map(k=>{const g=new THREE.Group();g.add(std(H.skin),std(H.cuff,0xdfe3e1),std(H.sleeve,0x27343c));g.scale.x=k;for(const m of g.children)m.material.side=THREE.DoubleSide;this.hold.add(g);return g});this.hold.visible=false;
   this.dots=new THREE.InstancedMesh(E.geo.ball,new THREE.MeshBasicMaterial({color:0xfff3d0,transparent:true,opacity:.75,depthWrite:false}),DOTS);this.dots.frustumCulled=false;this.dots.visible=false;E.scene.add(this.dots)
@@ -74,7 +75,7 @@ export class Toss{
   const taken=new Set((p.loose||[]).flatMap(l=>l.list)),L=p.entries.filter(e=>!taken.has(e)),floor=p.y-p.h/2,S=L.map(e=>{const m=e.matrix.elements,[w,h,d]=size(e);return{geo:e.batch.geometry,mat:e.batch.mat,w,h,d,x:m[12],z:m[14],low:m[13]-h/2-floor,upright:Math.abs(m[5])>h*.97}});
   return p.small=[...(p.loose||[]).map(l=>({...l,part:p})),...sort(S,p.name).map(s=>({name:s.name,part:p,list:s.list.map(i=>L[i])}))]
  }
- middle(s){if(s.at)return s;const b=this.bounds(s.list);s.at=b.getCenter(V());s.r=b.getSize(V()).length()/2;return s}
+ middle(s){if(s.at)return s;const b=this.bounds(s.list);s.at=b.getCenter(V());s.size=b.getSize(V());s.r=s.size.length()/2;return s}
  bounds(list){const b=new THREE.Box3();for(const e of list){if(FLAT.has(e.batch.geometry)||e.batch.mat==='lightpool')continue;const t=e.batch.geometry==='pane'?0:.5;for(let i=0;i<8;i++)b.expandByPoint(A.set(i&1?.5:-.5,i&2?.5:-.5,i&4?t:-t).applyMatrix4(e.matrix))}return b}
  // The thing in the middle of the view, or null: {s: from the furniture} or {d: lying about}.
  look(){
@@ -85,7 +86,7 @@ export class Toss{
    for(const s of ch.small||[])if(!s.gone){this.middle(s);offer(s.at,s.r,{s})}
    for(const c of[ch,...(ch.sub||[])])for(const p of c.parts||[])if((p.kind==='furniture'||p.kind==='prop')&&E.activePart(p)&&Math.abs(p.x-o.x)<p.w/2+REACH&&Math.abs(p.z-o.z)<p.d/2+REACH&&Math.abs(p.y-o.y)<p.h/2+REACH)for(const s of this.things(p))if(!s.gone&&!this.taken(s)){this.middle(s);offer(s.at,s.r,{s})}
   }
-  for(const d of E.physics.pieces)if(d.thing&&!d.gone&&this.slow(d))offer(d.p,d.thing.r,{d});
+  for(const d of E.physics.pieces)if(d.thing&&!d.gone&&!d.thing.K.heavy&&this.slow(d))offer(d.p,d.thing.r,{d});
   return best
  }
  slow(d){if(!d.body)return d.v.length()<1.5;const v=d.body.linvel();return Math.hypot(v.x,v.y,v.z)<1.5}
@@ -99,17 +100,50 @@ export class Toss{
  // ---------- Taking ----------
  // Makes one solid thing of the entries. It uses the city's own materials, so no shader has to be compiled for it.
  build(s){
-  const E=this.E,g=new THREE.Group(),c=this.middle(s).at,b=this.bounds(s.list).getSize(V()),K=KINDS[s.name]||KINDS.Package;
-  for(const e of s.list){if(FLAT.has(e.batch.geometry)||e.batch.mat==='lightpool'||e.broken)continue;const m=new THREE.InstancedMesh(E.geo[e.batch.geometry],E.mats[e.batch.mat],1);m.setMatrixAt(0,M.makeTranslation(-c.x,-c.y,-c.z).multiply(e.matrix));m.setColorAt(0,e.color);m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;g.add(m)}
+  const E=this.E,g=new THREE.Group(),c=this.middle(s).at,b=this.bounds(s.list).getSize(V()),K=KINDS[s.name]||HEAVY[s.name]&&{m:HEAVY[s.name],noise:24,heavy:true}||STREET[s.name]&&{m:STREET[s.name].m,noise:26,heavy:true}||KINDS.Package;
+  for(const e of s.list){if(FLAT.has(e.batch.geometry)||e.batch.mat==='lightpool'||e.broken||e.off)continue;const m=new THREE.InstancedMesh(E.geo[e.batch.geometry],E.mats[e.batch.mat],1);m.setMatrixAt(0,M.makeTranslation(-c.x,-c.y,-c.z).multiply(e.matrix));m.setColorAt(0,e.color);m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;g.add(m)}
   const main=s.list.find(e=>['ceramic','glass','film'].includes(e.batch.mat))||s.list[0];
   return{name:s.name,K,g,size:b,r:b.length()/2,color:main.color.getHex(),drop(){g.parent?.remove(g);for(const m of g.children)m.dispose()}}
  }
  pick(q){
   const E=this.E;let T;
-  if(q.d){T=q.d.thing;E.physics.remove(q.d,true);T.g.parent?.remove(T.g)}
-  else{const s=q.s;T=this.build(s);s.gone=true;if(s.part&&KINDS[s.name]?.whole){E.claim(s.part,true);this.out.push(s)}else{for(const e of s.list){e.off=true;e.taken=true;E.place(e)}for(const p of this.seat(s))p.used=this;E.renderer.shadowMap.needsUpdate=true}}
+  if(q.d){T=q.d.thing;this.down=this.down.filter(o=>o.d!==q.d);E.physics.remove(q.d,true);T.g.parent?.remove(T.g)}
+  else T=this.take(q.s);
   E.selectTool(1);this.held=T;this.power=0;this.pressing=false;this.t=0;this.at={x:E.player.x,z:E.player.z};this.carry(T);E.sound('step');this.label('Throw');
   E.notify(T.name+' · '+(matchMedia('(pointer:coarse)').matches?'hold Throw to throw further':'hold the button to throw further, E puts it down'));return true
+ }
+ // It is no longer part of the furniture or the street.
+ take(s){
+  const E=this.E,T=this.build(s);s.gone=true;if(s.part&&(s.whole||KINDS[s.name]?.whole)){for(const q of this.spots(s))q.used||=this;E.claim(s.part,true);this.out.push(s)}else{for(const e of s.list){e.off=true;e.taken=true;E.place(e)}for(const p of this.seat(s))p.used=this;E.renderer.shadowMap.needsUpdate=true}return T
+ }
+ // ---------- Going over ----------
+ // A whole piece as one thing, and the same only if it is light enough to go over by itself and nobody is using it.
+ whole(p){return p.lump||={name:p.name,part:p,list:p.entries,whole:true}}
+ heavy(p){if(KINDS[p.name]?.whole||!HEAVY[p.name]&&!STREET[p.name]||p.name==='Street light'||p.alive===false)return null;const s=this.whole(p);return s.gone?null:s}
+ mass(s){return KINDS[s.name]?.m??HEAVY[s.name]??STREET[s.name]?.m??1}
+ // Pushes s with j in the direction fx, fz at the height y (in the world). most: metres per second it leaves with at most. Returns true if it went.
+ topple(s,fx,fz,j,y,lift=0,most=7){
+  const E=this.E;if(s.gone||s.part&&!E.activePart(s.part))return false;this.middle(s);if(s.part&&(this.taken(s)||s.whole&&this.spots(s).some(q=>q.used&&q.used!==this)))return false;
+  const m=this.mass(s),h=s.size.y,b=Math.abs(fx)*s.size.x+Math.abs(fz)*s.size.z,at=y-(s.at.y-h/2);if(!(j>0)||!topples(h,b,m,j,at))return false;
+  // What stands on it falls by itself.
+  if(s.whole)for(const q of this.things(s.part).slice(0,6))if(!q.gone){this.middle(q);this.topple(q,fx,fz,j*.1+2,q.at.y+q.r,.6)}
+  const k=kick(h,b,m,j,at,most),T=this.take(s),r=()=>Math.random()-.5;E.scene.add(T.g);for(const c of E.physics.solids?.keys()||[])if(c.p===s.part){for(const q of E.physics.solids.get(c).cols)E.physics.world.removeCollider(q,true);E.physics.solids.delete(c);break}
+  const v=V().set(fx*k.v,lift,fz*k.v),d=E.physics.toss({thing:T,p:s.at.clone().add(A.set(0,.02,0)),v,w:V().set(fz*k.w+r()*.6,r()*1.2,-fx*k.w+r()*.6),q:new THREE.Quaternion(),thrown:false,hot:0,last:v.clone(),hush:.1});this.down.push({s,d,t:0});if(this.down.length>40)this.down.shift();E.sound('step',.6*E.nearness(s.at.x,s.at.z),[s.at.x,s.at.z]);return true
+ }
+ // Residents like things to stand where they stood: whoever is near puts it back up, one thing at a time.
+ upright(dt){
+  const E=this.E,L=E.life,pl=E.player;for(const o of this.down)o.t+=dt;this.down=this.down.filter(o=>!o.d.gone&&o.s.gone);const j=this.lift;
+  if(j){const p=j.p;if(p.scene!==this||p.dead||p.state==='down'||p.fear>0||!this.down.includes(j.o)||(j.t+=dt)>25){this.letGo();return}if(j.step==='lift'&&(j.left-=dt)<0){this.restore(j.o);this.letGo()}return}
+  if((this.look2=(this.look2||0)-dt)>0||E.cover.cover.exposed||E.atWar)return;this.look2=2;
+  for(const o of this.down){if(o.t<18||!o.d.rest||o.d.thing.K.m>70||Math.hypot(o.d.p.x-pl.x,o.d.p.z-pl.z)<2.2)continue;const S=o.s,p=L.people.filter(p=>E.scenes.free(p)&&!p.kid&&!p.chat&&!p.guide&&Math.abs(p.y-(S.at.y-S.size.y/2))<1.2&&(p.room?p.ch===S.part?.ch:!S.part||S.part.kind==='prop')&&Math.hypot(p.x-S.at.x,p.z-S.at.z)<16).sort((a,b)=>Math.hypot(a.x-S.at.x,a.z-S.at.z)-Math.hypot(b.x-S.at.x,b.z-S.at.z))[0];if(!p)continue;
+   E.scenes.take(p);Object.assign(p,{scene:this,caper:true});this.lift={o,p,t:0,step:'go'};const l=Math.hypot(p.x-S.at.x,p.z-S.at.z)||1,k=S.size.x/2+S.size.z/2+.35;L.go(p,S.at.x+(p.x-S.at.x)/l*k,S.at.z+(p.z-S.at.z)/l*k,'think');return}
+ }
+ // Life.think() asks.
+ think(p){const j=this.lift;if(!j||j.p!==p){Object.assign(p,{scene:null,caper:false,state:'think'});return}const at=j.o.s.at;p.state='act';p.until=1e9;p.act=j.o.s.at.y-p.y<.6?'kneel':'stock';p.yaw=Math.atan2(at.x-p.x,at.z-p.z);if(j.step==='go'){j.step='lift';j.left=1.8;if(Math.hypot(at.x-p.x,at.z-p.z)>3.5)this.letGo()}}
+ letGo(){const j=this.lift;this.lift=null;if(j?.p.scene===this){Object.assign(j.p,{scene:null,caper:false,act:'idle'});if(j.p.state!=='down')j.p.state='think'}if(j)j.o.t=0}
+ // Where it was, as if nothing had happened.
+ restore(o){
+  const E=this.E,s=o.s;this.down=this.down.filter(q=>q!==o);E.physics.remove(o.d);if(this.out.includes(s)){this.out=this.out.filter(q=>q!==s);this.back(s)}else{s.gone=false;for(const e of s.list){e.off=e.taken=false;E.place(e)}if(s.part)for(const p of this.seat(s))if(p.used===this)p.used=null;E.renderer.shadowMap.needsUpdate=true}E.sound('step',.7*E.nearness(s.at.x,s.at.z),[s.at.x,s.at.z])
  }
  interact(){if(this.held||!this.free())return false;const q=this.look();return q?this.pick(q):false}
  label(s){const b=document.getElementById('touchAct');if(b)b.textContent=s}
@@ -179,6 +213,7 @@ export class Toss{
  // firing: whether the button is held down.
  update(dt,firing,moving){
   const E=this.E,pl=E.player;this.moving=moving;for(const d of E.physics.pieces.slice())if(d.thing&&!d.gone&&!d.rest)this.flight(d,dt);
+  this.upright(dt);E.scars.barge(dt,this.free()&&!this.held?moving.x:0,this.free()&&!this.held?moving.z:0);
   // Bins and chairs are back once nobody has been near for a while.
   if((this.tidy=(this.tidy||0)-dt)<0){this.tidy=3;this.out=this.out.filter(s=>{const p=s.part;if(Math.hypot(p.x-pl.x,p.z-pl.z)<75)return true;this.back(s);return false})}
   const T=this.held;if(!T)return;this.t+=dt;if(Math.hypot(pl.x-this.at.x,pl.z-this.at.z)>6){this.lose();return}this.at.x=pl.x;this.at.z=pl.z;if(!this.free()){if(E.flight?.on||E.giant?.on)this.lose();else this.putDown();return}
@@ -186,6 +221,6 @@ export class Toss{
   const show=this.pressing&&this.power>.16;this.dots.visible=show;if(show){const{p,v}=this.launch(force(this.power)),L=arc(p.toArray(),v.toArray(),DOTS);let end=false;L.forEach((q,i)=>{if(!end&&i){const a=L[i-1];B.set(q[0]-a[0],q[1]-a[1],q[2]-a[2]);const l=B.length();end=!!E.weapons.cast(A.set(...a).clone(),B.clone().divideScalar(l),l)}const s=end?0:.035+.0022*i;this.dots.setMatrixAt(i,M.makeScale(s,s,s).setPosition(...q))});this.dots.instanceMatrix.needsUpdate=true}
  }
  // The block may have been built anew since: then another part has its name.
- back(s){const E=this.E,p=s.part,now=E.chunkAt(p.x,p.z)?.parts.find(q=>q.id===p.id);s.gone=false;E.claim(p,false);if(now&&now!==p){E.claim(now,false);for(const q of now.small||[])q.gone=false}}
- clear(){this.lose();for(const s of this.out)this.back(s);this.out=[]}
+ back(s){const E=this.E,p=s.part,now=E.chunkAt(p.x,p.z)?.parts.find(q=>q.id===p.id);s.gone=false;for(const q of this.spots(s))if(q.used===this)q.used=null;E.claim(p,false);if(now&&now!==p){E.claim(now,false);for(const q of now.small||[])q.gone=false;if(now.lump)now.lump.gone=false}}
+ clear(){this.letGo();this.down=[];this.lose();for(const s of this.out)this.back(s);this.out=[]}
 }

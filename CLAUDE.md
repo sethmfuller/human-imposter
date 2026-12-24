@@ -80,6 +80,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/children.js`: children out and about. `flight()`, `pursue()`, `caught()` and `beside()` (pure: tag, and walking beside a grown-up) and `Children` (hand in hand, prams, games of tag, drawing sticks and prams).
 - `dist/talk.js`: residents who talk to each other. `CHATS`, `TIPS`, `dialogue()` and `seconds()` (pure: what they say, and which line gives something away) and `Talk` (finds two near each other, subtitles, what the player learns, the envelope).
 - `dist/detective.js`: inspectors. `GRAVE`, `TRAITS`, `traits()`, `recall()`, `likeness()`, `words()` and `Case` (pure: which deeds are looked into, what witnesses remember, how much somebody looks like the sketch, how a case goes cold) and `Detective` (sends the inspector, asks, draws, hangs the sketch on lamp posts, waits where the player likes to be).
+- `dist/scars.js`: holes, soot and things that go over. `matter()`, `MATTER`, `room()`, `topples()`, `kick()`, `paint()`, `HEAVY` and `STREET` (pure: what a surface is made of and what a bullet does to it, when something tips, how heavy it is) and `Scars` (marks, flying chips, hydrants that spout, what cars and runners knock over).
 - `dist/music.js`: the songs. `lay()` and `loud()` (pure: when each song of a set plays, and how loud) and `Music`. A set is every song in `SONGS`, blended over `BLEND` seconds, then `REST` seconds of silence. Pausing and chases hold it (a chase has its own loop in `ambient()`). The MP3s in `dist/assets/music/` are made from `assets/music/` by `tools/pack_music.py`, which makes them equally loud; the recordings stop abruptly, so all fades happen here.
 - `dist/photo.js`: photo mode (P). `review()` and `keep()` (pure) and `Photos` (who is in the picture, taking it, the notebook's pages). Pictures are saved under `human-imposter-photos-v1`. While it is open, `body.photo` hides the interface and tools do nothing; anything a picture shows counts as recorded (`Infiltration.noted()`).
 - `dist/title.js`: the title page. `SHOTS`, `glide()` and `standing()` (pure: the camera's way, and how far the player is) and `Title`.
@@ -511,6 +512,14 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `offence()` gives `wanted` or `alike` when somebody who has studied the sketch sees the player: inspectors, wardens, and four in ten residents, but nobody on a block where a sketch was torn down.
 - The inspector (`p.inspector`) and whoever is being asked have `p.scene` (the `Detective`) and `p.caper`. Far from the player nobody walks: `update()` lets a feature turn up every hour and a half.
 - `found()` closes the case when the player is caught. With `#dev` no inspector comes by themselves (`calm`).
+
+### Holes, splinters and things that go over
+- `Scars` never damages a part and nothing of it is saved. Marks are flat pictures from one sheet (`paint()`), each on an entry (`meet()` finds it by its real shape); they move with doors and go when their piece does, or once the repair crew has been.
+- A new material needs a word in `OF`, or it breaks like stone. Marks leave the picture's alpha alone (`keep`).
+- Bullets pass through the gaps in furniture and street props (`misses()` in `Weapons.trace()`), so the box of a part is no longer what stops them.
+- `Toss.topple()` is the only way something goes over: it asks `topples()`, takes the thing out of its furniture (`take()`) and hands it to the physics engine. Nothing goes over while somebody sits on it.
+- `toss.down` lists what lies about. After a while a resident nearby puts it back (`upright()`, `restore()`); otherwise it is back once the player is far away.
+- `ram()` runs before the player's car asks for walls, so what is in `STREET` never stops a car that is fast enough. Only the player's car knocks things over. A street light goes dark because its light belongs to the part.
 
 ### Throwing
 - `Toss` finds single pieces inside furniture by their shape (`kindOf()`), so a new cup or vase can be taken without doing anything. What cannot be told by its shape is wrapped in `I.as(name, () => …)` in its item. Things of `KINDS` with `whole` are parts, taken with `E.claim()`.

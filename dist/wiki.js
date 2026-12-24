@@ -2,6 +2,7 @@
 // Numbers come from the game's own tables, so they cannot go out of date. `covers` names what an article explains ('use:bank', 'vehicle:taxi'…):
 // tests/wiki.test.mjs fails when something in the game has no article. A new feature needs its article here, in the same commit.
 // Text: paragraphs are separated by an empty line; '## ' starts a heading, '- ' a list item, '1. ' a step; [[id]] or [[id|words]] links to an article; `E` is a key.
+import {STREET} from './scars.js';
 import {GRAVE,COLD,PRINT,LIKE,KNOWN} from './detective.js';
 import {EAR,CLOSE,PATIENCE,STASH,TIPS} from './talk.js';
 import {EVENTS} from './race.js';import {value,THREE_FROM,WORD} from './hoops.js';import {FISH} from './angling.js';import {MACHINES,COIN,PURSE} from './arcade.js';import {STAKE} from './sports.js';
@@ -624,6 +625,21 @@ Press \`E\` below it to beam up. Once you have flown it, \`K\` calls it wherever
 Fighters come if you make trouble. Fly up through the clouds and you will see where from: [[mothership]].`,{pic:'ship',covers:['vehicle:ship'],facts:[['Speed',kmh(SHIP.ahead)],['Boost',kmh(SHIP.boost)]],see:['mothership','embassy']});
 
 // ---------- Gear ----------
+add('gear','scars','Holes, splinters and things that go over','What stays behind when somebody shoots, bumps or brakes too late.',`A bullet that hits nobody still hits something. **Stone and plaster** chip, **wood** splinters along the grain, **metal** rings and shows a bright rim, **cloth** loses its stuffing. Explosions leave soot on whatever they could see. Glass is another matter: see [[weapons]].
+
+## Going over
+Things fall by their own weight: tall and light ones first. A shot tips a floor lamp, a chair if it hits high, and never a bookshelf. An explosion nearby tips almost everything, and what stood on the shelves goes flying.
+- **Running** into chairs, bins and signs knocks them over as well. It is loud, and [[wardens]] come to look.
+- **Nobody** is tipped off a chair: while somebody sits on it, it stays.
+
+## By car
+What stands on the pavement gives way if you are fast enough:
+${Object.entries(STREET).map(([k,s])=>`- ${k}: from ${kmh(s.from)}`).join('\n')}
+
+Heavy things cost speed and dent the bonnet. A **hydrant** spouts for a while. A **street light** goes out.
+
+## Afterwards
+Residents like things to stand where they stood. Wait a little, and somebody comes and puts the chair back up, without a word. The holes stay until the Housekeepers have been, or until you have been away.`,{pic:'scars',covers:['scars'],see:['weapons','throwing','driving']})
 add('gear','weapons','Weapons and tools','Six slots, two of them empty until you can afford it.',`
 - \`1\` **Fists** knock out whoever is close
 - \`2\` **Pistol**, with ammunition that never runs out
