@@ -56,7 +56,7 @@ export class Bikes{
  }
  take(r){r.gone=true;this.taken.add(r.id);for(const e of r.e){e.off=true;this.E.place(e)}}
  // The player, seen from outside for once: a long coat, a hat, and the mask.
- figure(){const L=this.E.life,p=L.person({role:'Concierge',staff:true}),C=h=>new THREE.Color(h);L.people.splice(L.people.indexOf(p),1);return Object.assign(p,{plain:false,six:false,kid:false,kind:0,scale:1,wide:1,female:false,skirt:null,tail:false,bag:null,style:null,hat:C(0x2b2622),coat:C(0x4a4438),top:C(0x4a4438),sleeve:C(0x4a4438),bottom:C(0x23282f),shin:C(0x23282f),shoe:C(0x1d1a18),over:null,state:'act',act:'cycle',spot:{h:SADDLE},talk:0,crank:0,name:'You'})}
+ figure(){const L=this.E.life,p=L.person({role:'Concierge',staff:true}),C=h=>new THREE.Color(h);L.people.splice(L.people.indexOf(p),1);return Object.assign(p,{plain:false,six:false,kid:false,kind:0,scale:1,wide:1,female:false,skirt:null,tail:false,bag:null,style:null,hat:C(0x2b2622),coat:C(0x4a4438),top:C(0x4a4438),sleeve:C(0x4a4438),bottom:C(0x23282f),shin:C(0x23282f),shoe:C(0x1d1a18),over:null,state:'act',act:'cycle',spot:{h:SADDLE},talk:0,crank:0,name:'You',you:true})}
  leave(){const b=this.on;if(!b)return;const E=this.E,pl=E.player;this.drop();const s=Math.sin(b.yaw),c=Math.cos(b.yaw);for(const k of[-.75,.75]){const x=pl.x+c*k,z=pl.z-s*k;if(!E.blocked(x,pl.y,z,.3)){pl.x=x;pl.z=z;break}}pl.yaw=b.yaw;pl.pitch=0}
  // Leaves the bike where the player is, without moving them.
  drop(){const b=this.on;if(!b)return;const pl=this.E.player;this.on=null;this.lay(pl.x,this.E.floorAt(pl.x,pl.z,pl.y,pl.y),pl.z,b.yaw,b.color,!!b.fell,b.kind);$('vehicleHud').classList.add('hidden');$('hotbar').classList.remove('hidden');document.body.classList.remove('driving','cycling')}
