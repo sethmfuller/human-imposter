@@ -257,6 +257,10 @@ try{
   const cam=E.camera,W=dev.weapons;out.aim=0;out.bent=0;L.people.slice().forEach(q=>L.remove(q));for(let i=-3;i<4;i++){const x=(i+.5)*C,z=-14*C-9,to=L.person({ch:E.chunkAt(x,z),x,z:z-46,y:.035,state:'pause',until:1e9});to.x=x;to.z=z-46;if(!L.people.includes(to))L.people.push(to);p.x=x;p.z=z;cam.position.set(x,1.7,z);cam.lookAt(x,1.2,z-46);for(let n=0;n<4;n++){cam.updateMatrixWorld(true);const v=seen(new T3(x,1.2,z-46),cam);cam.lookAt(v)}cam.updateMatrixWorld(true);const D=cam.getWorldDirection(new T3());W.eye();const t=46/-W.d.z;out.bent=Math.max(out.bent,Math.abs(D.x));if(Math.abs(W.d.x*t)<.45)out.aim++;L.remove(to)}out.left=L.people.length;out.bent=out.bent>.02;
   return out});
   assert.deepEqual(r,{bends:true,floor:true,way:true,across:true,ring:true,island:true,aim:7,bent:true,left:0})});
+ await step('climbs a hill: houses on terraces, walls beside them, and less speed uphill',async()=>{const r=await page.evaluate(async()=>{const E=dev.E,S=E.slope,out={};let b=null,m=0;for(let i=-12;i<=12;i++)for(let k=-12;k<=12;k++){const g=S.node(i,k+1)-S.node(i,k);if(g>m&&E.street('z',i-1,k)){m=g;b=[i,k]}}
+  const x=(b[0]-.5)*54+1.75,z=b[1]*54;out.steep=m>1.5;dev.go(x,z,0);dev.settle();out.up=E.climbs(x,z,0,1)>.03;out.down=E.climbs(x,z,0,-1)<-.03;
+  out.seen=!!E.chunkAt(x,z);
+  let walls=0;for(const ch of E.chunks.values())walls+=ch.own?.length||0;out.walls=walls>0;return out});assert.deepEqual(r,{steep:true,up:true,down:true,seen:true,walls:true})});
  await step('listens to the car radio: songs, a host and the news',async()=>{
   const r=await page.evaluate(async()=>{const E=dev.E,R=E.radio,wait=(f,s=8)=>new Promise(ok=>{const t=performance.now(),k=()=>f()?ok(true):performance.now()-t>s*1e3?ok(false):setTimeout(k,50);k()});
    dev.time(12);dev.go(27,60,0,.05);dev.settle();E.life.cars.length=0;E.takeBus(27.2,60,0,'sedan',0x8c2a24);while(R.on!==1)R.turn();R.clock=20;const panel=document.getElementById('radio');

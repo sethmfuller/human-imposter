@@ -47,7 +47,7 @@ export class Command{
  // A click: choose a squad, or send the chosen ones to a place or at somebody.
  click(x,y){
   const E=this.E,S=E.squad,t=this.near(x,y,['team']);if(t){this.pick(S.sel===t.team?-1:t.team);return}const f=this.near(x,y,['foe','foe car']);if(f){S.send({who:f.q,x:f.q.x,y:f.q.y||0,z:f.q.z});return}
-  const c=E.camera,o=c.position,d=new THREE.Vector3(x/innerWidth*2-1,1-y/innerHeight*2,.5).unproject(c).sub(o).normalize(),w=ground(o,d,(a,b)=>Math.max(0,E.height(a,b))),g=w&&lie.along(o,d,w);if(!g)return;
+  const c=E.camera,o=c.position,d=new THREE.Vector3(x/innerWidth*2-1,1-y/innerHeight*2,.5).unproject(c).sub(o).normalize(),high=(a,b)=>Math.max(0,E.height(a,b)),g=lie.k>0?lie.meet(o,d,320,high):ground(o,d,high);if(!g)return;
   // Not into a building: to its nearest side.
   let p=null;for(let r=0;r<16&&!p;r+=1.5)for(let i=0;i<(r?14:1)&&!p;i++){const a=i/14*Math.PI*2,X=g.x+Math.cos(a)*r,Z=g.z+Math.sin(a)*r,Y=E.floorAt(X,Z,g.y+.4,g.y+.4);if(!E.blocked(X,Y+.05,Z,.35)&&!E.roofed(X,Z))p={x:X,y:Y,z:Z}}
   if(p)S.send({who:null,...p});else E.notify('Nobody can stand there')

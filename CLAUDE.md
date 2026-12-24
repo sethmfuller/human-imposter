@@ -95,6 +95,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/posters.js`: posters, billboards, pillars. `bill()` (pure: what hangs on a sheet on a day), `print()` (paints all sheets into one picture), `poster()`, `posterMaterial()` and `hangPosters()`.
 - `dist/lie.js`: the lie of the land: streets that bend. `Lie` (pure: `node()`, how far a crossing is moved; `at()`, `back()`, `look()`, `turn()`, `ray()`), `strain()`, `lieShaders()`, `lieOwn()`, `bend` (camera and lights while a picture is drawn) and `seen()` (where to put a mark on the screen).
 - `dist/avenue.js`: boulevards that cut across a block, and roundabouts. `swerve()`, `ringWay()`, `cutWay()`, `along()`, `clear()`, `lane()` and `zebra()` (pure: how cars get through, who gives way, where people cross), `buildCut()` and `buildRing()`.
+- `dist/slope.js`: rolling ground (pure, no Three.js). `Slope` (`node()`: how high a crossing is; `land()`, `terraces()`, `field()`, `up()`, `grade()`), `climb()`, `deep()` and `walls()` (where a terrace needs a retaining wall).
 - `dist/music.js`: the songs. `lay()` and `loud()` (pure: when each song of a set plays, and how loud) and `Music`. A set is every song in `SONGS`, blended over `BLEND` seconds, then `REST` seconds of silence. Pausing and chases hold it (a chase has its own loop in `ambient()`). The MP3s in `dist/assets/music/` are made from `assets/music/` by `tools/pack_music.py`, which makes them equally loud; the recordings stop abruptly, so all fades happen here.
 - `dist/photo.js`: photo mode (P). `review()` and `keep()` (pure) and `Photos` (who is in the picture, taking it, the notebook's pages). Pictures are saved under `human-imposter-photos-v1`. While it is open, `body.photo` hides the interface and tools do nothing; anything a picture shows counts as recorded (`Infiltration.noted()`).
 - `dist/title.js`: the title page. `SHOTS`, `glide()` and `standing()` (pure: the camera's way, and how far the player is) and `Title`.
@@ -607,6 +608,15 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - A roundabout has no signals: `signal()` is always green there, and `drive()` lets those in the ring go first. `lane()` leads cars round the island.
 - What needs the middle of the road, such as races and parades, asks `roadOpen()`, which leaves roundabouts out.
 - Between a boulevard's kerbs people only walk where `zebra()` says so. `l.cut` also moves the signals at its two corners.
+
+### Rolling ground
+- **Only the picture is lifted**, as with the bends: `lie.slope` belongs to `Lie`, and `lain()` adds the height to every point. Everything in the game stands on flat ground, so nothing needs to know about it. It follows from the seed.
+- Streets are level across a crossing and climb evenly in between. `near()` keeps river valleys, subway squares and everything made by hand level (`flat` in `lay()`); a new hand-made block belongs in that list. `GRADE` limits how steep a street gets; a test checks it.
+- Every house stands on a level terrace, as high as the pavement at its door. Terraces are a picture of numbers (`lieTop`) that repeats every `ROUND` blocks and is filled by `bend.rise()` around the camera; blocks farther away only follow the land. `field()` and the shader do the same sums: change both together.
+- `terraces()` in `quarter.js` puts a stone base over the bank around each house, and steps before doors. It hugs the house, so that the pavement stays free. They are solid but not parts, and draw no random numbers.
+- Whatever is drawn at one place moves with that place; large flat pieces need a fine mesh (`tile_fine`, `tile_near`, `tile_far` in `buildMeshes()`), or they cut through the ground.
+- Heights below the street are not lifted (`deep()`). `lie.up()` and `lie.under()` change between the city's height and the picture's; `lie.ray()` and `lie.meet()` are for lines of sight.
+- `climbs()` in `game.js` is the only rule: cars and bikes lose speed uphill and gain it downhill.
 
 ### Throwing
 - `Toss` finds single pieces inside furniture by their shape (`kindOf()`), so a new cup or vase can be taken without doing anything. What cannot be told by its shape is wrapped in `I.as(name, () => …)` in its item. Things of `KINDS` with `whole` are parts, taken with `E.claim()`.

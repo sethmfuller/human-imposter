@@ -933,6 +933,15 @@ The residents built this city from photographs of human ones. Many of the photog
 - **Roundabouts** have no signals. Whoever is already going round goes first. In the middle stands a tree, a clock, a fountain or an obelisk; the residents are not sure what belongs there, so they tried everything.
 
 A boulevard is a good shortcut in a chase, because a [[police-car]] prefers proper corners. Shots and lines of sight follow what you see.`,{pic:'bends',see:['strips','districts','police-car']});
+add('city','slopes','Ups and downs','The city was meant to be flat. The ground had other ideas.',`
+Between the rivers the streets climb and dip. From the top of a rise you see over the roofs of the next blocks; at the bottom somebody can wait for you unseen.
+
+- **Crossings** are level, and the street climbs evenly from one to the next.
+- **Houses** stand level, on terraces of their own. Where the street beside a house falls away, a stone base makes up for it, and steps lead up or down to the door.
+- **On wheels** you feel it: uphill takes speed away, downhill adds some. That goes for [[driving|cars]], [[bikes|bicycles]] and [[motorbikes]].
+- **Beside the rivers**, around the [[subway]] and at the great buildings, the ground is level.
+
+The steepest streets climb about nine metres in a hundred. The residents call this an excellent view and stop halfway to have it.`,{pic:'slopes',see:['bends','districts']});
 add('city','weather','Weather','It does what it wants. You cannot change it, and neither can they.',`
 Clear skies turn to clouds, clouds to rain or a storm, and sometimes fog rolls in from the river. Every change is announced by the sky before it arrives.
 

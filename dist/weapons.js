@@ -83,7 +83,7 @@ export class Weapons {
     eye() { this.E.camera.getWorldDirection(this.d); this.o.copy(this.E.camera.position); this.follow(this.o, this.d) }
     // Streets bend, so a straight line in the picture is a crooked one in the city. Finds the first thing on it, and turns d straight towards that.
     follow(o, d, far = 90) {
-        if (lie.k <= 0 || this.E.fold?.on) return d; const E = this.E, L = lie.ray(o, d, far, 13), a = V(0, 0, 0), q = V(0, 0, 0); let to = L[L.length - 1];
+        if (lie.k <= 0 || this.E.fold?.on) return d; const E = this.E, L = lie.ray(o, d, far, 5), a = V(0, 0, 0), q = V(0, 0, 0); let to = L[L.length - 1];
         for (let i = 1; i < L.length; i++) {
             const [x, y, z] = L[i - 1], [u, v, w] = L[i], l = Math.hypot(u - x, v - y, w - z) || 1; a.set(x, y, z); q.set((u - x) / l, (v - y) / l, (w - z) / l); let t = this.traffic(a, q, l);
             for (const p of E.life.people) if (p.state !== 'down' && Math.abs(p.x - x) < 15 && Math.abs(p.z - z) < 15) { const r = E.rayAABB(bodyBox(p, E.life.seated(p)), a, q, t); if (r !== null && r < t) t = r }
