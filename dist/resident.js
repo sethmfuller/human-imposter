@@ -322,7 +322,7 @@ export class Resident{
   const a=p.original?.5:p.seed*7.13%1,b=p.original?.5:p.seed*3.77%1;this.B.head.o.scale.setScalar((p.kid?1.22:.90+a*.22));for(const s of['_l','_r'])this.B['antenna'+s].o.scale.setScalar(.75+b*.5);
   if(this.worn)for(const o of this.worn)o.removeFromParent();this.worn=[];
   if(this.model.table===TOURIST||this.model.table===SARA){const o=p.original,kit=o?'':p.kit||'';u.uKit.value=kitOf(kit);u.uPrint.value=o||kit?0:p.print||0;u.uExtra.value.copy(p.over||p.hair);
-   for(const[bone,g]of gear(kit||(o?null:p.extra),p.over||p.hair,this.model.table)){const q=new THREE.Mesh(g,gearMaterial);q.frustumCulled=false;q.receiveShadow=true;this.B[bone].o.add(q);this.worn.push(q)}}
+   for(const[bone,g]of gear(p.inspector?'sunhat':kit||(o?null:p.extra),p.over||p.hair,this.model.table)){const q=new THREE.Mesh(g,gearMaterial);q.frustumCulled=false;q.receiveShadow=true;this.B[bone].o.add(q);this.worn.push(q)}}
   {const b=p.original?null:p.build;u.uBuild.value.set(b?.belly||0,b?.chest||0,b?.hips||0,b?.limbs||0);u.uAge.value=b?.age||0}
   this.wide=1+(p.wide-1)*.6;this.level=-1;this.sway.on=false;this.grip=0}
  // Levels overlap a little, so nobody flickers between two of them at the border.
