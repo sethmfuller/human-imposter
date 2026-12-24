@@ -152,6 +152,16 @@ Several of something end in **-i**. What somebody is doing ends in **-ren**, and
 Everybody has a voice of their own, and keeps it. Some have two throats and are always a little in harmony. Bobs rumble, [[wardens]] growl, children squeak, and the mayor takes their time.
 
 Soldiers and other humans you may meet speak as you do. If you hear somebody whom you understand without reading, look again.`,{pic:'residents',see:['residents','b-cafe','suspicion']});
+add('people','movement','How they move','They have practised standing about.',`
+No two residents walk alike. One swings both arms, one hardly any, one stoops. Whoever you have followed for a street you will know again from behind.
+
+- **Standing**, they put their weight on one leg, and after a while on the other.
+- **Turning round**, the head goes first, then the shoulders, then the feet, step by step.
+- **Round a corner** they lean inwards, more so when they run.
+- **On stairs and slopes** every foot finds its own step.
+- After a run they are **out of breath** for a while, and so are you.
+
+You move by the same rules when you see yourself from behind (Y).`,{pic:'movement',see:['residents','controls']});
 add('people','residents','Residents','They work, shop, queue, walk the dog and go to bed. All of it is practice.',`
 Every resident has a name, a home, a family and a favourite thing to do, and most have a job: see [[neighbours]]. They go to work in the morning, sit in cafés they do not drink in, and wait for buses with great dedication. When it rains they hurry inside, and are sorry for your loss.
 

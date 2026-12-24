@@ -322,7 +322,7 @@ export class Resident{
  whip(dt){const B=this.B,w=this.sway;
   const hp=this.v.setFromMatrixPosition(B.head.o.matrixWorld);if(dt>0){if(!w.on||hp.distanceTo(w.p)>1){w.on=true;w.v.set(0,0,0);w.a=w.b=w.va=w.vb=0}else{const nv=this.w.subVectors(hp,w.p).divideScalar(dt).applyQuaternion(this.yawI),ax=nv.x-w.v.x,ay=nv.y-w.v.y,az=nv.z-w.v.z;w.va+=(-w.a*190-w.va*7)*dt-clamp(az*.9+ay*.8,-2,2);w.vb+=(-w.b*190-w.vb*7)*dt+clamp(ax*.9,-2,2);w.a=clamp(w.a+w.va*dt,-.55,.55);w.b=clamp(w.b+w.vb*dt,-.55,.55);w.v.copy(nv)}w.p.copy(hp)}
  }
- finish(p,t,{grip=false,seated=false,lying=false,airborne=false}={}){
+ finish(p,t,{grip=false,seated=false,lying=false,airborne=false,feet=null}={}){
   const B=this.B,D=this.D,u=this.u,g=this.group,S=this.size*p.scale,SW=S*this.wide,dt=clamp(t-this.clock,0,.05);this.clock=t;
   const blink=(t+p.seed)%4.3;u.uLid.value=p.act==='sleep'||p.act==='down'?1:blink<.17?Math.sin(blink/.17*Math.PI):0;u.uTalk.value=jaw(p,t);
   g.position.set(p.x,p.y,p.z);g.quaternion.setFromAxisAngle(Y,p.yaw);g.scale.set(SW,S,SW);
@@ -341,7 +341,7 @@ export class Resident{
   // Hip joints go where the simple body has them.
   const e=this.root.elements,po=B.pelvis.o.position;po.copy(this.v.set(e[12]-e[4]*.02-p.x,e[13]-e[5]*.02-p.y,e[14]-e[6]*.02-p.z).applyQuaternion(this.yawI).divide(this.w.set(SW,S,SW))).sub(this.w.copy(this.hipLocal).applyQuaternion(pel));
   g.visible=true;this.pose();
-  if(!lying){const low=this.soles.map(f=>this.lowest(f)-p.y);
+  if(!lying){const low=this.soles.map((f,i)=>this.lowest(f)-p.y-(feet&&!seated?feet[i]:0));
    // These legs have other proportions than the simple body's. Sitting: slide the feet forward until they rest on the floor. Otherwise: stand on it.
    if(seated){let moved=false;this.soles.forEach((f,i)=>{if(low[i]>=0)return;const n='calf'+f.s,L=B['foot'+f.s].pos.distanceTo(B[n].pos)*S,d=this.v.copy(DOWN).applyQuaternion(D.get(n)),now=Math.acos(clamp(-d.y,-1,1)),want=Math.acos(clamp(-d.y+low[i]/L,-1,1));this.goal(n,q.setFromAxisAngle(X,-(want-now)*(d.z<-.02?-1:1)).multiply(D.get(n)));moved=true});if(moved)this.pose()}
    else{const m=Math.min(...low),fix=m<0?-m:airborne?0:-Math.min(m,.07);if(Math.abs(fix)>.0005){po.y+=fix/S;g.updateMatrixWorld(true)}}}

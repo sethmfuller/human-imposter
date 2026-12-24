@@ -53,7 +53,7 @@ export class Outside{
   else if(!this.glass&&!film)o[J.nod]+=Math.max(-.6,Math.min(.5,nod*.75));
   if(tool===FISTS&&E.weapons.swing>0&&!this.glass){const s=Math.sin(E.weapons.swing*Math.PI),k=E.weapons.side>0;o[k?J.RP:J.LP]=.7+s*.85;o[k?J.RE:J.LE]=1.7-s*1.6;o[k?J.LP:J.RP]=.7;o[k?J.LE:J.RE]=1.9;o[J.twist]=(k?1:-1)*s*.45}
   if(tool===CHARGE&&!this.glass){o[J.RP]=.55;o[J.RE]=1.0;p.act='pack'}if(E.phone?.on){o[J.RP]=.55;o[J.RE]=1.75;o[J.RY]=.45;o[J.nod]=.35;p.act='phone'}
-  const k=dt>0?ease(16,dt):1;for(let i=0;i<N;i++)c[i]+=(o[i]-c[i])*(this.fresh?k:1);this.fresh=true;life.body(p,c,2.5,false);
+  const k=dt>0?ease(16,dt):1;for(let i=0;i<N;i++)c[i]+=(o[i]-c[i])*(this.fresh?k:1);this.fresh=true;p.ph=this.ph||0;const walks=go&&!air&&!E.flying();life.body(p,this.glass||air||E.flying()?(p.sway=p.shift=0,p.bear&&(p.bear.on=p.bear.feet=false),c):life.bear(p,c,o,2.5,dt,walks,armed||p.act==='phone'),2.5,false);
   const R=E.you.G.R,g=armed&&this.arms[tool];if(E.weapons.kick>.72&&armed||g){this.e||=new THREE.Euler();this.e.set(pl.pitch,pl.yaw,0,'YXZ');const L=new THREE.Vector3(0,0,-1).applyEuler(this.e);this.tip.setFromMatrixPosition(R);if(g){g.visible=true;g.position.copy(this.tip);g.rotation.copy(this.e);if(tool===BAZOOKA)g.position.y+=.10}
    this.tip.addScaledVector(L,tool===PISTOL?.24:tool===BAZOOKA?.55:.52);this.tip.y+=.07;if(E.weapons.kick>.72){this.flame.visible=true;this.flame.position.copy(this.tip);this.flame.scale.setScalar(tool===BAZOOKA?.2:.09)}}
  }
