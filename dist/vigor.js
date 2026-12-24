@@ -138,7 +138,7 @@ export class Vigor{
  }
  hud(now){
   const o=this.on;if(o?.kind==='train'){$('trainFill').style.width=(swing(o.t,o.n)*100).toFixed(1)+'%';if(now){$('trainTitle').textContent=TRAITS[o.k].name+' · '+o.n+' of '+SET;$('trainSay').textContent=o.say}}
-  const a=this.air<.985,k=(a?Math.round(this.air*100):-1)+'|'+this.out+'|'+this.fed+'|'+this.rested;if(k===this.shown)return;this.shown=k;$('breath').classList.toggle('on',a);$('breath').classList.toggle('out',this.out);$('breathFill').style.width=Math.round(this.air*100)+'%';$('fedMark').classList.toggle('hidden',!this.fed);$('restMark').classList.toggle('hidden',!this.rested)
+  const a=this.air<.985,k=(a?Math.round(this.air*100):-1)+'|'+this.out+'|'+this.fed+'|'+this.rested;if(k===this.shown)return;this.shown=k;$('breath').classList.toggle('on',a);$('breath').classList.toggle('out',this.out);$('breath').style.setProperty('--v',Math.round(this.air*100));$('fedMark').classList.toggle('hidden',!this.fed);$('restMark').classList.toggle('hidden',!this.rested)
  }
  // ---------- The page on the phone ----------
  screen(B){

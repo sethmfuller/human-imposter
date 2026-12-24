@@ -52,7 +52,7 @@ export class Infiltration{
  // The step of an errand the player is at.
  get task(){return this.mission.kind==='errand'?this.mission.steps[this.s.progress]:null}
  advance(kind,n=1){if(!this.story||this.mission.kind!==kind)return;this.s.progress=Math.min(this.need(),this.s.progress+n);if(this.s.progress>=this.need()-1e-6)this.complete();else if(kind!=='mimic'&&kind!=='ride')this.save();this.render()}
- complete(extra){const m=this.mission;this.s.mission++;this.s.progress=0;this.s.recent=[];this.s.target=null;this.search=0;this.save();this.G.sound('good');this.G.speak({name:m.title,what:'Complete',line:extra||m.done},8);this.brief=9;this.render()}
+ complete(extra){const m=this.mission;this.s.mission++;this.s.progress=0;this.s.recent=[];this.s.target=null;this.search=0;this.save();this.G.sound('good');this.G.banner?.('Mission complete',m.title,'good');this.G.speak({name:m.title,what:'Complete',line:extra||m.done},8);this.brief=9;this.render()}
  target(){ // the building the current mission points at; the same one until the mission ends
   const m=this.mission;if(m.kind==='choice')return{x:this.G.home.x,z:this.G.home.z,name:'Sunbreak Plaza',home:true};if(m.kind==='errand'||m.kind==='applaud')return this.hall();if(m.kind==='ride'){const t=this.G.truck();return t&&!t.in?{x:t.x,y:3.6,z:t.z,name:'Repair truck'}:null}if(m.kind!=='intel')return null;
   if(!this.s.target||this.s.target.use!==m.use){const t=this.G.nearest(m.use);if(!t)return null;this.s.target={use:m.use,...t};this.save()}return this.s.target
@@ -161,7 +161,7 @@ export class Infiltration{
  // ---------- Wardens ----------
  // Something gave the player away without a witness, such as an alarm. n: how many wardens come.
  expose(why,n=0){if(!this.story||this.cover.exposed)return;this.squad=n;this.cover.expose(why)}
- raise(){this.raised=true;this.told=false;this.closeQuestion();this.search=0;this.G.sound('alarm');this.G.notify('EXPOSED! Break line of sight and hide.');this.G.scare();this.wardens=this.G.spawnWardens(this.squad||this.ease.squad,this.ease.armed?1:0);this.squad=0;this.wave=this.ease.wave}
+ raise(){this.raised=true;this.told=false;this.closeQuestion();this.search=0;this.G.sound('alarm');this.G.banner?.('Exposed','Break line of sight and hide','bad');this.G.scare();this.wardens=this.G.spawnWardens(this.squad||this.ease.squad,this.ease.armed?1:0);this.squad=0;this.wave=this.ease.wave}
  // During a chase a warden who hears a fight joins it. Returns whether there is one.
  enlist(p){if(!this.story||!this.raised||!this.cover.exposed||this.G.phase()!=='quiet')return false;if(!this.wardens.includes(p)){this.G.muster(p);this.wardens.push(p)}return true}
  // walk: they give up where they are and walk away, instead of being gone at once.

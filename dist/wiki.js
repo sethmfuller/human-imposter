@@ -96,12 +96,29 @@ What you buy stays yours, in every world. Colours cost nothing.
 add('start','controls','Controls','The keys that matter most. The full list is in the pause menu.',`
 - \`W A S D\` walk or drive, \`Shift\` run, \`Space\` jump or handbrake
 - \`E\` does whatever the hint in the middle of the screen says: talk, open, climb, ride, buy, pick up
-- \`1\` to \`6\` choose a [[weapons|weapon or tool]], click or \`F\` uses it
+- \`1\` to \`6\` choose a [[weapons|weapon or tool]], or hold \`Tab\` for the wheel; click or \`F\` uses it
 - \`Q\` mimics a resident, \`T\` changes [[outfits|clothes]], \`J\` opens the notebook
 - \`Z\`, \`X\`, \`V\` tell your [[squads|soldiers]] to follow, hold or attack; \`B\` chooses a squad, \`M\` opens the [[command-view]]
 - \`K\` calls [[ship|your ship]], \`P\` takes out the camera, \`Esc\` pauses
 
-On a phone or tablet, the left circle walks, dragging looks around, and buttons appear for everything else.`,{see:['first-day','throwing']});
+On a phone or tablet, the left circle walks, dragging looks around, and buttons appear for everything else.`,{see:['screen','first-day','throwing']});
+add('start','screen','What the screen tells you','It speaks up when something changes, and is quiet otherwise.',`
+Hold \`Tab\` to see everything at once. On foot, time crawls meanwhile and the **wheel** opens: point at a [[weapons|weapon or tool]] and let go. The mouse wheel takes the next one without it.
+
+## The radar
+It turns with you, and shows more of the city the faster you go. \`N\` on its rim is north.
+- The arc on the left is your [[death|health]]. The one on the right is your [[body|breath]], while you are short of it
+- Green dots are residents, white ones cars, blue ones police, and red ones [[wardens]] who are after you
+- **$** is a [[b-bank|bank]], **W** a weapons store, **F** petrol, and the star is home
+- Marks on the rim lie farther away in that direction. A diamond is your mission
+
+## Eyes and arcs
+- The five eyes at the top right open as [[suspicion]] rises
+- Thin arcs around the middle of the view point at whoever is watching you. Thick red ones point at a warden who aims, or at where a blow came from
+- A cross in the middle means that your shot has hit somebody; a red one, that they are down
+
+## As you like it
+Settings in the pause menu make everything larger or smaller, keep it on the screen for good, or leave only what matters. The radar can keep north at the top instead of turning.`,{pic:'screen',see:['controls','suspicion','weapons']});
 add('start','death','Health, and waking up at home','You can be hurt. You cannot be gone.',`
 Gunfire, traffic and falls cost health. Five seconds without harm and it begins to come back. A first aid cabinet in a [[b-hospital|hospital]] fills it at once.
 
@@ -281,7 +298,7 @@ ${t.about}
 ${WHO[t.id][1]}`,{pic:t.id==='okafor'?'okafor':'trooper',covers:['team:'+t.id],hidden:'team',facts:[['Rank',t.rank],['Squad',t.what],['Soldiers',String(t.size)],['Health',t.hp[0]+', troopers '+t.hp[1]],...(t.rocket?[['Carries','Rockets']]:[]),...(t.doctor?[['Helps up','Twice as fast']]:[])],see:['squads','wounded','team']});
 
 // ---------- Undercover ----------
-add('cover','suspicion','Suspicion','The bar at the top left: how close they are to counting your fingers.',`
+add('cover','suspicion','Suspicion','The eyes at the top right: how close they are to counting your fingers.',`
 It rises while somebody watches you do something odd, and sinks by itself when nobody does. At the top you are **exposed**, and [[wardens]] come.
 
 ## What makes it rise
@@ -871,7 +888,7 @@ Gyms have everything. Press \`E\` beside a machine, and then \`E\` again wheneve
 
 Only ${DAILY} sets of each help in one day. What you have trained stays, in every world. The Body page of your [[phone]] shows how you are doing.
 
-When you run, a thin line under your health shows your breath. Without any left you run a little slower until you have stood or walked for a moment.`,{pic:'vigor',covers:Object.keys(TRAITS).map(k=>'trait:'+k),see:['home','weapons','throwing','phone'],facts:[['Running at first',Math.round(breath(0,false))+' seconds'],['Running, fully trained and fed',Math.round(breath(1,true))+' seconds'],['Hotel bed',money(HOTEL)]]});
+When you run, an arc on the right of the radar shows your breath. Without any left you run a little slower until you have stood or walked for a moment.`,{pic:'vigor',covers:Object.keys(TRAITS).map(k=>'trait:'+k),see:['home','weapons','throwing','phone'],facts:[['Running at first',Math.round(breath(0,false))+' seconds'],['Running, fully trained and fed',Math.round(breath(1,true))+' seconds'],['Hotel bed',money(HOTEL)]]});
 const clock=h=>Math.floor(h)+':'+String(Math.round(h%1*60)).padStart(2,'0');
 add('city','events','What is on','A market, a parade, a run or a match: every day has something.',`
 The residents have read that humans gathered in large numbers for no clear reason. They have decided to do the same, once a day, on a timetable. The page What's on of your [[phone]] shows today and the days to come, and marks the place.
@@ -938,7 +955,7 @@ Above some of the streets from west to east runs a highway on pillars: two lanes
 
 ## Getting up and down
 - Every ${EVERY} blocks an avenue has **ramps**. Blue signs at the foot say which one goes east and which west; red ones say no entry.
-- Up there, signs over the road name the **next exit**, and so does the corner of the map.
+- Up there, signs over the road name the **next exit**, and so do the words beside the radar.
 - Keep to the right to leave. The left lane is for those in a hurry.
 
 ## Up there
@@ -1007,7 +1024,7 @@ ${Object.values(SCENES).map(S=>'- '+S.name).join('\n')}
 Run after them and press \`E\` when you are close. They give it back at once, and are proud of having been chased. There is no need to hit anybody, and those who see it will not understand it either. Then bring the bag to its owner. You could also keep it. They would believe you.
 
 ## Showing the way
-Look at the compass or at the map of your [[phone]] before you answer. They will go wherever you point.`,{pic:'scenes',covers:Object.keys(SCENES).map(k=>'scene:'+k),see:['phone','favours','residents','suspicion']});
+Look at the radar or at the map of your [[phone]] before you answer. They will go wherever you point.`,{pic:'scenes',covers:Object.keys(SCENES).map(k=>'scene:'+k),see:['phone','favours','residents','suspicion']});
 add('city','caper','Robbing a bank with a plan','Without a plan it is only a very rude visit.',`
 Open **Plans** on your [[phone]]. Choose a bank that still has its money, look it over, choose a way in and two people to help, and tell everybody to get into position. A vault can always be opened without any of this. It is slower, louder, and pays less.
 
