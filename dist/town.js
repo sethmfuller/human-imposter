@@ -110,7 +110,7 @@ export class Town{
  liked(p,k){if(p?.who){this.bonds.change(p.who.id,KIND[k]??HARM[k],this.now);this.touched()}}
  annoyed(p,k){if(p.who){this.bonds.harm(p.who,k,this.now,false);this.touched()}}
  // Life.down() tells. They wake up in hospital; whoever was run over does not wake up.
- fell(p){const w=p.who,dead=!!p.killed;this.gone.set(w.id,{until:this.now+(dead?MOURN:HEAL+Math.random()*3),why:dead?'dead':'hurt'});this.fallen={p,t:this.t};this.shut.clear();this.touched()}
+ fell(p){const w=p.who,dead=!!p.killed;this.gone.set(w.id,{until:this.now+(dead?MOURN:HEAL+Math.random()*3),why:dead?'dead':'hurt'});this.fallen={p,t:this.t};this.E.paper?.log(dead?'death':'hurt',dead?{who:w.name,role:w.role||w.kind}:{},p.x,p.z);this.shut.clear();this.touched()}
  // What the player did, and who saw it. The person it was done to knows as well, if they live.
  deed(kind,x,z,eyes,worn){
   const f=this.fallen,hit=['attack','runover','destroy','shot'].includes(kind)&&f&&this.t-f.t<.5&&Math.hypot(f.p.x-x,f.p.z-z)<(kind==='destroy'?14:4)?f.p.who:null,E=this.E,strip=kind==='strip'&&E.life.people.find(p=>p.who&&p.state==='down'&&Math.hypot(p.x-x,p.z-z)<1.5);
@@ -121,7 +121,7 @@ export class Town{
  // What is wrong with the shops near somebody, for small talk.
  lack(w){const Q=this.census.of((w.home||w.work).ix,(w.home||w.work).iz),near=this.shopsOf(Q).filter(s=>Math.abs(s.ix-(w.home||w.work).ix)+Math.abs(s.iz-(w.home||w.work).iz)<=2&&s.use!=='warehouse'&&s.use!=='factory');for(const s of near){if(isOpen(s.use,this.hour)){const m=this.missing(s);if(m)return{shop:s.name,name:m.name}}if(this.ledger.stock(s)<1)return{shop:s.name,what:GOODS[s.use].what}}return null}
  says(p){
-  const w=p.who;if(!w)return null;const m=this.bonds.mood(w.id);if(p.fear>0||p.act==='sleep')return null;if(m!=='enemy'&&Math.random()<.34)return null;const e=this.want(p),line=says(w,{mood:m,why:this.bonds.list.get(w.id)?.why,find:i=>this.find(i),out:i=>this.out(i),doing:e,lack:this.lack(w)});return line&&{name:w.name,what:this.what(p)||this.E.life.describe(p),line}
+  const w=p.who;if(!w)return null;const m=this.bonds.mood(w.id);if(p.fear>0||p.act==='sleep')return null;{const s=m!=='enemy'&&this.E.paper?.gossip(p);if(s)return{name:w.name,what:this.what(p)||this.E.life.describe(p),line:s}}if(m!=='enemy'&&Math.random()<.34)return null;const e=this.want(p),line=says(w,{mood:m,why:this.bonds.list.get(w.id)?.why,find:i=>this.find(i),out:i=>this.out(i),doing:e,lack:this.lack(w)});return line&&{name:w.name,what:this.what(p)||this.E.life.describe(p),line}
  }
  // The words under their name.
  what(p){const m=this.bonds.mood(p.who.id);return m==='none'?this.bonds.met(p.who.id)?this.E.life.describe(p)+' · you have met':null:this.E.life.describe(p)+' · '+MOODS[m].toLowerCase()}

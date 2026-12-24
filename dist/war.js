@@ -59,7 +59,7 @@ export class War{
  // ---------- The signal ----------
  can(){const S=this.E.squad;return this.c.phase!=='quiet'?null:!S.members.length?'Beam in your soldiers first':this.E.capture.away?'Wait for the soldiers at the prison':''}
  begin(){
-  const E=this.E,c=this.c,no=this.can();if(no!==''){if(no)E.notify(no);return false}const rigged=c.ready('core');c.phase='war';c.taken=[];c.reserve=c.troops();this.posts={};this.hold={};this.away=[];this.drop=4;this.raidT=80;this.end=null;this.threat=null;this.leaving=null;this.calm=rnd(...QUIET);E.saveWar();E.sound('alarm');E.life.scare(E.player.x,E.player.z,60);
+  const E=this.E,c=this.c,no=this.can();if(no!==''){if(no)E.notify(no);return false}const rigged=c.ready('core');c.phase='war';E.paper.log('war');c.taken=[];c.reserve=c.troops();this.posts={};this.hold={};this.away=[];this.drop=4;this.raidT=80;this.end=null;this.threat=null;this.leaving=null;this.calm=rnd(...QUIET);E.saveWar();E.sound('alarm');E.life.scare(E.player.x,E.player.z,60);
   if(rigged){E.shield.fall();E.caption({name:'Sergeant Okafor',what:'Radio',line:'There goes their sky! All squads: go, go, go!'},6)}else E.caption({name:'Sergeant Okafor',what:'Radio',line:'The shield is still up. The beam only reaches this basement, so we walk. Go!'},6);E.notify('The invasion has begun');return true
  }
  // The light sets the player and the squads down a street away from a place.
@@ -216,7 +216,7 @@ export class War{
  lose(){
   const E=this.E,c=this.c,n=c.taken.length,A=E.capture.army;this.clear();c.fail();E.saveWar();E.squad.retreat();E.wakeUp('The invasion has failed.','Nobody of yours is left standing. You held '+n+' of '+PLACES.length+' places. '+(A.held.length?A.held.length+' of your people are in the Guest House, waiting for you. ':'')+'The aliens sweep up, apologise to the statue, and switch their sky back on.')
  }
- victory(){const E=this.E,c=this.c;c.phase='won';this.clear();c.rule=null;E.reign.start();E.saveWar();E.pursuit.health.fill();this.over=5}
+ victory(){const E=this.E,c=this.c;c.phase='won';E.paper.log('won');this.clear();c.rule=null;E.reign.start();E.saveWar();E.pursuit.health.fill();this.over=5}
  // ---------- Flags ----------
  flag(p,ch){
   const E=this.E,q=this.at(p),g=new THREE.Group(),m=(geo,x,y,z,a,b,c,color,glow=0)=>{const o=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color,roughness:.7,side:THREE.DoubleSide,emissive:color,emissiveIntensity:glow}));o.position.set(x,y,z);o.scale.set(a,b,c);g.add(o);return o};let x=q.x+6,z=q.z+19.2;

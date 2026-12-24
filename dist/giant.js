@@ -116,7 +116,7 @@ export class Giant{
  // ---- Every frame
  update(dt){
   const E=this.E,p=E.player,b=this.b,v=this.v;this.t+=dt;
-  if(!this.here){const due=visiting(E.hour());if(!due)this.done=false;if(due&&!this.done&&(this.rest-=dt)<0){this.rest=5;if(!this.refuse()){this.done=true;this.arrive(false);this.line=0;this.say(SAY[0],8)}}return}
+  if(!this.here){const due=visiting(E.hour());if(!due)this.done=false;if(due&&!this.done&&(this.rest-=dt)<0){this.rest=5;if(!this.refuse()){this.done=true;E.paper.log('giant');this.arrive(false);this.line=0;this.say(SAY[0],8)}}return}
   if(this.refuse()){this.vanish();return}
   const[hx,hz]=this.heart,away=Math.hypot(b.x-hx,b.z-hz);if(!this.on&&away>560){this.vanish();return}
   // Where he wants to go.

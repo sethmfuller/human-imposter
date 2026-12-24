@@ -9,7 +9,7 @@ const arms=(o,LP,LE,LY,RP,RE,RY,LR=.08,RR=.08)=>set(o,{LP,LE,LY,RP,RE,RY,LR,RR})
 const sit=(o,knee=1.5)=>set(o,{lP:1.52,rP:1.52,lK:knee,rK:knee,lR:.10,rR:.10});
 const squat=(o,k)=>set(o,{lP:k,rP:k,lK:k*1.75,rK:k*1.75,drop:-(1-cos(k*.92))*.92,lR:.16,rR:.16});
 // prop: what is drawn in the hands while doing it
-export const PROP={aim:'gun',phone:'phone',phoneSit:'phone',read:'book',drink:'cup',drinkup:'cup',eatStand:'food',hammer:'hammer',mend:'wand',overhead:'wrench',lift:'barbell',curl:'dumbbells',sing:'mic',guitar:'guitar',photo:'camera',paint:'brush',haircut:'scissors',nurse:'clip',stock:'carton',pack:null,cook:'pan',sweep:'broom',pool:'cue',teach:'chalk',shelf:null,serve:null,wash:null,drum:'sticks',eat:'fork',write:'pen',barista:'cup'};
+export const PROP={aim:'gun',phone:'phone',phoneSit:'phone',read:'book',drink:'cup',drinkup:'cup',eatStand:'food',hammer:'hammer',mend:'wand',hose:'nozzle',overhead:'wrench',lift:'barbell',curl:'dumbbells',sing:'mic',guitar:'guitar',photo:'camera',paint:'brush',haircut:'scissors',nurse:'clip',stock:'carton',pack:null,cook:'pan',sweep:'broom',pool:'cue',teach:'chalk',shelf:null,serve:null,wash:null,drum:'sticks',eat:'fork',write:'pen',barista:'cup'};
 export const SEATED=new Set(['tv','read','sit','eat','drink','type','type2','meet','wait','phoneSit','chatSit','watch','write','drum','piano','swing','cycle']);
 const ACT={
  idle(o,t){arms(o,.03,.18,.1,.03,.18,.1);set(o,{twist:sin(t*.4)*.06,look:sin(t*.31)*.35,side:sin(t*.5)*.02})},
@@ -39,6 +39,9 @@ const ACT={
  operate(o,t){arms(o,.85+sin(t*1.8)*.12,.7,.15,.65+max(0,sin(t*1.1))*.4,.7,.15);set(o,{nod:.2,lean:.06})},
  hammer(o,t){const k=max(0,sin(t*5));arms(o,.55,1.05,.3,.6+k*1.0,1.0+k*.5,.1);set(o,{lean:.18,nod:.42})},
  mend(o,t){arms(o,.10,.35,.2,1.95+sin(t*1.3)*.14,.10,.04+sin(t*.9)*.10,.10,.06);set(o,{nod:-.28,twist:sin(t*.9)*.08})},
+ hose(o,t,p){arms(o,.75,1.0,.30,1.02+sin(t*.8+p)*.03,.42,.05);set(o,{lean:-.06,lP:.22,rP:-.18,lK:.10,rK:.16,drop:.02,twist:sin(t*.7+p)*.04})},
+ cough(o,t,p){const k=max(0,sin(t*2.1+p))**6;arms(o,.05,.3,.1,1.15,1.95,.55);set(o,{lean:.28+k*.10,nod:.22+k*.22,twist:sin(t*.6)*.08})},
+ point(o,t,p){arms(o,.35,1.2,.4,1.55+sin(t*.5+p)*.08,.06,0);set(o,{nod:-.12,look:sin(t*.4+p)*.15})},
  overhead(o,t){arms(o,2.5,.5,.2,2.5+sin(t*4)*.08,.55+sin(t*4)*.12,.2);set(o,{nod:-.55})},
  haircut(o,t){arms(o,1.2,.75,.45,1.25+sin(t*7)*.05,.8+sin(t*2)*.12,.4);set(o,{nod:.25,twist:sin(t*.6)*.18})},
  nurse(o,t){arms(o,.55,1.45,.7,.75+sin(t*3)*.05,1.25,.6);set(o,{nod:.38,look:sin(t*.4)*.3})},

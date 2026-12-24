@@ -88,7 +88,7 @@ export class Crew {
     broken(p) { return (!p.alive || p.broken) && !p.occupied }
     // What has to wait: a building that is still coming down or that the player is in, and pieces the player or their car stands in.
     held(p) {
-        const E = this.E, pl = E.player, inside = E.insideBuilding(), c = p.collider || p.bounds; if (p.b?.collapsing) return true;
+        const E = this.E, pl = E.player, inside = E.insideBuilding(), c = p.collider || p.bounds; if (p.b?.collapsing || p.b?.burning) return true;
         if (inside && (p.b === inside || !p.b && Math.abs(p.x - inside.x) < inside.w / 2 + .3 && Math.abs(p.z - inside.z) < inside.d / 2 + .3)) return true;
         const v = E.getVehicle(), o = E.getParked(); return !p.alive && (!v && E.overlap(c, pl.x, pl.y, pl.z, .45) || [v, o].some(q => q && E.overlap(c, q.x, q.y, q.z, 1.7)))
     }
@@ -158,7 +158,7 @@ export class Crew {
         if (flying) return; this.scan(j); if (j.list.length) return;
         // Only things in the player's way are left. Give the player a while to move.
         if (j.left) { if (!j.told && Math.hypot(j.ch.l.x - E.player.x, j.ch.l.z - E.player.z) < 45) { j.told = true; E.notify('The repair crew is politely waiting for you to get out of the way') } if ((j.wait += dt) < PATIENCE) return; this.schedule.touch(j.key) }
-        else { E.forget(j.key); this.mended.set(j.key, E.life.t); E.sound('good', E.nearness(c.x, c.z)); E.notify('Repairs finished · ' + j.done + (j.done === 1 ? ' piece' : ' pieces') + ' put back. It never happened.') }
+        else { E.forget(j.key); this.mended.set(j.key, E.life.t); E.paper.log('mended', { n: j.done }, j.ch.l.x, j.ch.l.z); E.sound('good', E.nearness(c.x, c.z)); E.notify('Repairs finished · ' + j.done + (j.done === 1 ? ' piece' : ' pieces') + ' put back. It never happened.') }
         j.state = 'pack'; j.t = 0; this.rest = REST; for (const p of j.hands) if (p.state === 'act') p.until = E.life.t + rnd(.2, 1.4)
     }
     // What is still broken here. Rooms that are furnished while the crew is at work bring their own damage.

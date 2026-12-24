@@ -23,6 +23,7 @@ Alternatively, run `python3 -m http.server 8000 --directory dist`.
 - `dist/game.js` — world generation, streaming, collision, controls, driving, damage, repair and weather
 - `dist/weapons.js` — fists, pistol, explosive charges and restocking, machine gun and bazooka
 - `dist/store.js` — weapons and clothing stores, and improvements of the embassy: goods, prices and the counter
+- `dist/fire.js`, `dist/paper.js`, `dist/favours.js` — fires and the brigade, the newspaper about what really happened, and favours for residents
 - `dist/census.js`, `dist/bonds.js`, `dist/trade.js`, `dist/chatter.js`, `dist/town.js` — permanent residents with homes, jobs, families and memories, and shops that run out
 - `dist/disguise.js`, `dist/hide.js`, `dist/jobs.js`, `dist/climb.js` — disguises and gossip, hiding places, undercover jobs, fire escapes
 - `dist/swift.js` — which pieces cast shadows, and shaders made ready during loading

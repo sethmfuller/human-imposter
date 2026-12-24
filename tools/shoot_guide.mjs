@@ -51,6 +51,9 @@ const S={
  valley:`H.go(20,-104);H.pose([12,13,-84],[-60,-7,-132],60)`,
  subway:`H.go(19,133,-10.6);H.hold=[];const y=dev.player.y;H.pose([22,y+1.9,133.5],[2,y+1.1,129.5],66)`,
  // city life
+ fires:`dev.time(16.4);const b=H.outside('bakery',{d:15,h:2.4,side:.75,fov:56,ly:4.4}),z=b.z+b.d/2,B=dev.chunks.get(Math.round(b.x/54)+','+Math.round(b.z/54)).buildings.find(q=>q.i===b.i);dev.player.z=z+9;const f=dev.fire.start(B,undefined,'oven');f.delay=1e9;H.person({role:'Firefighter'},b.x-1.6,z+7.6,Math.PI+.1,{act:'hose'});H.person({role:'Firefighter'},b.x+2.6,z+8.4,Math.PI-.15,{act:'hose'});H.tick=()=>{if(dev.fire.list[0])dev.fire.list[0].blaze.heat=.85};H.off=()=>dev.fire.reset()`,
+ paper:`dev.time(10.5);H.go(4,17);let s=null;for(const c of dev.chunks.values())for(const p of c.parts)if(p.name==='News stand'&&(!s||Math.hypot(p.x,p.z)<Math.hypot(s.x,s.z)))s=p;H.go(s.x,s.z+3);dev.paper.log('fire',{t:dev.town.now-1,place:'The Bakery',how:'out'},s.x,s.z);dev.paper.slow=0;dev.paper.update(.1);H.person({},s.x+.5,s.z+1.1,Math.PI-.5,{act:'phone'});H.pose([s.x+2.1,1.5,s.z+3.5],[s.x+.35,.85,s.z],42)`,
+ favours:`dev.time(11);H.go(4,17);H.person({},2.9,12.5,1.35,{act:'talk'});H.person({load:true},4.2,12.6,-1.5,{act:'idle',load:true});H.pose([3.9,1.5,16],[3.55,1.05,12.5],40)`,
  weather:`H.go(20,20);dev.time(20.2);dev.wet(true,'storm');H.pose([23,1.8,30],[27,4,-20],58)`,
  pigeons:`H.go(4,17);H.pose([3.4,1,14.2],[.4,.1,9.2],44)`,
  gear:`const b=H.inside('weapons',{h:1.9}),t=b.till;if(t){const w=t.x-b.x>0?-1:1;H.pose([t.x+w*3.4,1.9,t.z+2.6],[t.x-w*.4,1.35,t.z-.3],62)}`,

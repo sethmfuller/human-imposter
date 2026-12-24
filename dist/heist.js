@@ -142,7 +142,7 @@ export class Heist{
   if(this.crack)return true;const E=this.E,r=this.reach();if(!r)return false;
   if(r.safe){if(r.safe.p.alive)this.openSafe(r.safe);else E.notify('Your safe is destroyed. The money is still yours: repair it first (4).');return true}
   if(r.lock){if(r.inside)this.unlock(r.lock);else{this.crack={V:r.lock,t:0,tick:0};E.sound('set')}return true}
-  const L=r.loot;L.taken=true;for(const e of L.entries){e.off=true;E.place(e)}this.record(r.V).taken.add(L.i);this.wallet.earn(L.amount);this.saveMoney();E.save();E.sound('good');
+  const L=r.loot;L.taken=true;if(!E.paper.events.some(e=>e.kind==='robbery'&&e.place===r.V.b.name&&E.town.now-e.t<6))E.paper.log('robbery',{place:r.V.b.name},r.V.b.x,r.V.b.z);for(const e of L.entries){e.off=true;E.place(e)}this.record(r.V).taken.add(L.i);this.wallet.earn(L.amount);this.saveMoney();E.save();E.sound('good');
   E.notify(dollars(L.amount)+' taken · You carry '+dollars(this.wallet.cash)+'. Put it in your safe at the embassy.');E.cover.event('steal',E.player.x,E.player.z);return true
  }
  unlock(V){V.leaf.open=true;this.record(V).open=true;this.crack=null;this.E.save();this.E.life.dirty(V.ch);this.E.notify('The vault is open')}

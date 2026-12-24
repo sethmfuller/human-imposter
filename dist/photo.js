@@ -26,8 +26,8 @@ export class Photos{
  }
  // Right after a frame has been drawn, while it is still there to be copied.
  drawn(canvas){
-  if(!this.due)return;this.due=false;const r=review(this.subjects().map(p=>this.G.describe(p))),k=Math.min(1,960/canvas.width),q=document.createElement('canvas');q.width=canvas.width*k;q.height=canvas.height*k;q.getContext('2d').drawImage(canvas,0,0,q.width,q.height);
-  this.list=keep([{src:q.toDataURL('image/jpeg',.8),caption:r.caption,stars:r.stars,when:this.G.when()},...this.list]);this.save();this.say('★'.repeat(r.stars)+' '+r.caption);this.G.sound('note');$('photo').classList.remove('flash');void $('photo').offsetWidth;$('photo').classList.add('flash');this.G.recorded(r.kinds)
+  if(!this.due)return;this.due=false;const who=this.subjects(),r=review(who.map(p=>this.G.describe(p))),k=Math.min(1,960/canvas.width),q=document.createElement('canvas');q.width=canvas.width*k;q.height=canvas.height*k;q.getContext('2d').drawImage(canvas,0,0,q.width,q.height);
+  this.list=keep([{src:q.toDataURL('image/jpeg',.8),caption:r.caption,stars:r.stars,when:this.G.when()},...this.list]);this.save();this.say('★'.repeat(r.stars)+' '+r.caption);this.G.sound('note');this.G.taken?.(who);$('photo').classList.remove('flash');void $('photo').offsetWidth;$('photo').classList.add('flash');this.G.recorded(r.kinds)
  }
  // The browser only gives a few megabytes; when they are full the oldest go.
  save(){for(;;)try{localStorage.setItem(KEY,JSON.stringify(this.list));return}catch{if(this.list.length<2)return;this.list.pop()}}

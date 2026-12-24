@@ -48,7 +48,7 @@ export class Address{
   const m=this.mayor();if(m?.state==='down')return this.end(true);
   if(this.life.people.some(p=>p.spot?.crowd&&p.state==='act'&&p.fear>0)||this.alarm)return this.end(true);
   this.fill(dt,rain);if(this.state==='gather')this.lectern(true);
-  if(this.state==='gather'){if(m?.podium&&m.state==='act'&&(this.extra?this.crowd().filter(p=>p.state==='act').length>=FEW:hour>=START)){this.state='speak';this.t=0;this.line=-1;this.clap=false;const S=E.war.gloat?GLOAT:E.reign.on?RULED:SPEECHES;if(E.war.gloat){E.war.gloat=false;E.saveWar()}let i;do i=Math.floor(Math.random()*S.length);while(i===this.last&&S.length>1);this.last=i;this.speech=S[i]}else if(!this.extra&&hour>=LATEST)this.end();return}
+  if(this.state==='gather'){if(m?.podium&&m.state==='act'&&(this.extra?this.crowd().filter(p=>p.state==='act').length>=FEW:hour>=START)){this.state='speak';this.t=0;this.line=-1;this.clap=false;const S=E.war.gloat?GLOAT:E.reign.on?RULED:SPEECHES;if(E.war.gloat){E.war.gloat=false;E.saveWar()}let i;do i=Math.floor(Math.random()*S.length);while(i===this.last&&S.length>1);this.last=i;this.speech=S[i];if(!this.extra)E.paper.log('speech',{line:(S[i].lines||S[i])[0]},0,E.CELL)}else if(!this.extra&&hour>=LATEST)this.end();return}
   if(!m)return this.end();
   this.t+=dt;const now=moment(this.speech,this.t);if(!now)return this.end();const d=this.near(),loud=this.heard(d);
   if(now.line!==this.line){this.line=now.line;const s=this.speech[now.line];if(d<LISTEN&&loud>.1)E.caption({name:m.name,what:'Speaking to the city',line:s},reading(s)+.4);this.babble=0}

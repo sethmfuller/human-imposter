@@ -98,6 +98,9 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/trade.js`: what the shops have. `GOODS`, `KEY` (whom a shop cannot do without), `bare()`, `short()` and `Ledger` (pure, saved).
 - `dist/chatter.js`: what residents say about themselves and each other. `says()` and `about()` (pure).
 - `dist/town.js`: `Town` connects those four to the running game: where everybody should be, going there, being served, hospital, shelves, delivery vans.
+- `dist/fire.js`: buildings that burn. `risky()`, `burn()`, `Blaze` and `lob()` (pure: where fires start, how they grow, where water lands) and `Fire` (flames, smoke and soot, the brigade, onlookers, somebody trapped, the player's hose).
+- `dist/paper.js`: the newspaper. `STORIES`, `SMALL`, `merge()`, `edition()` and `lines()` (pure: what is printed) and `Paper` (what happened, photographs, the sheet, the headline boards).
+- `dist/favours.js`: what residents ask the player to do. `FAVOURS`, `able()`, `offer()`, `words()` and `options()` (pure) and `Favours` (asking, the marker, handing over).
 - `dist/legs.js`: walking on six legs. `Gait` (pure: where feet stand, which may step) and `bend()` (two-bone IK).
 - `dist/resident.js`: modelled residents, from unrigged meshes in `dist/assets/`. `Model` is one shared design: it builds skin weights at load from a table in `DESIGNS` (`TOURIST`, `SARA`, `WARDEN`, `BOB`, `OFFICIAL`, `TROOPER`, `OKAFOR`). `Resident` is one body in the scene (bones, colours, eyelids, jaw, antenna springs). `Crowd` lends bodies to the nearest people.
 - `tools/shoot_guide.mjs`: takes the pictures of the wiki inside the game, into `dist/assets/guide/`.
@@ -140,6 +143,25 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - Friends are left out of `perceive()`; enemies cause the offence `known` in any clothes.
 - Shelves are emptied by `off` on entries of furniture (`WARES` in `town.js`), never by removing parts. The supply chain is worked out once an hour for the quarter the player is in; only a shop the player can see waits for a real van.
 - The clock of the town is `day * 24 + hour`. Saved under `human-imposter-town-v1` with the seed; a new world clears it.
+
+### Fires
+- `fire.list` holds what burns (`f.b` the building, `f.blaze` its heat). A fire never damages parts: it breaks panes, leaves soot, burns the shop's stock and hurts whoever stands close. It starts by accident (`accident()`, once an hour at most) or after an explosion (`blast()`); with `#dev` never by itself (`fire.calm`).
+- `b.burning` keeps people out of a building, and the repair crew waits.
+- The engine is ordinary traffic of the type `fire` until it stands; the crew are people with `p.brigade`, moved by `Fire.think()` and `arrived()`. `p.trapped` marks somebody inside who is waiting to be led out.
+- Flames, smoke, water and soot are one mesh each, placed by uniforms. They leave the picture's alpha alone. Flames sway slowly and never flicker, for the same reason as lightning.
+- While `fire.hose` is set, `useTool()` belongs to the hose.
+
+### The newspaper
+- Whatever is news calls `E.paper.log(kind, data, x, z)` (from `Infiltration`: `G.news()`). A new kind needs a line in `STORIES`. Only events are saved (`human-imposter-paper-v1`, with the seed); `edition()` works out the pages from them, the same every time.
+- An edition covers the 24 hours before `PRESS`. A story of weight `NEWS` or more brings an extra after `EXTRA` hours.
+- `snap()` waits until the player looks at the place and then takes the picture from the canvas, right after a frame (`drawn()`). Only the last few are kept, because they are large.
+- The headline boards are drawn only. They stand beside parts named `News stand`.
+- `E.sky()` belongs to the folded city. Ask `E.forecast.kind` for the weather.
+
+### Favours
+- One at a time, in `favours.on`, saved under `human-imposter-favours-v1` with the grudges that were settled (`census.peace`). People are kept by their `id` and may be anywhere: `where()` finds their body, or the door of the building they are in.
+- A question with `run(i)` in `cover.question` is answered by that function, in free roam too. Use it for new conversations with choices.
+- What can be asked must be possible: `able()` decides. A new favour needs an entry in `FAVOURS`, a case there and in `offer()`, and a `step`.
 
 ### The title page
 - `#welcome` is the title page. While `title.on` is set, the camera follows `SHOTS` and `move()` does nothing. `title.pose` holds the camera still for pictures and tests.

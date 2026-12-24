@@ -58,8 +58,23 @@ def tire():  # a bang, and then the air runs out
     x = blank(1.7); add(x, noise(.2, 60, 5200, .022) * 2.4, 0); s = t(.3); add(x, np.sin(2 * np.pi * (70 * s + 3.5 * (1 - np.exp(-s * 30)))) * np.exp(-s / .05) * 1.4, 0)
     s = t(1.6); add(x, band(rng.standard_normal(len(s)), 2600, 9500) * np.exp(-s / .42) * np.clip(s / .03, 0, 1) * (.8 + .2 * np.sin(2 * np.pi * 23 * s)) * .42, .03); return x
 
-SOUNDS = {'safeWheel': wheel, 'safeBolt': bolt, 'safeSwing': swing, 'safeShut': shut, 'clank1': clank(890), 'clank2': clank(1130), 'clank3': clank(720), 'tire': tire}
+# Loops: noise made in the frequency domain fits onto its own beginning. The game plays them from .2 s on and needs half a second more than the loop.
+def ripple(n, lo, hi, tilt=0):
+    f = np.fft.rfftfreq(int(n * R), 1 / R); a = np.where((f > lo) & (f < hi), np.maximum(f, 1) ** tilt, 0); return np.fft.irfft(a * np.exp(2j * np.pi * rng.random(len(f))), int(n * R))
+def around(x): x = x / np.abs(x).max() * .8; return np.concatenate([x, x[:int(.5 * R)]])
+def fire():  # a low roar that breathes, and wood that cracks
+    n = 10; one = lambda x: x / x.std(); x = one(ripple(n, 40, 480, -.8)) * (1 + .35 * one(ripple(n, .1, 1.5))) + one(ripple(n, 500, 5000, -.6)) * .22; N = len(x)
+    for _ in range(150):
+        c = noise(.05, 900, 9000, rng.uniform(.0015, .008)); i = np.arange(len(c)) + rng.integers(N); np.add.at(x, i % N, c / np.abs(c).max() * rng.uniform(.6, 1) ** 3 * 7)
+    return around(np.tanh(x / 5))
+def water():  # a jet from a hose: a hiss, with splashing below it
+    one = lambda x: x / x.std(); return around(one(ripple(6, 900, 9000, -.5)) * (1 + .1 * one(ripple(6, 2, 14))) + one(ripple(6, 160, 900, -.4)) * .55)
+LOOPS = ('fire', 'water')
+
+SOUNDS = {'fire': fire, 'water': water, 'safeWheel': wheel, 'safeBolt': bolt, 'safeSwing': swing, 'safeShut': shut, 'clank1': clank(890), 'clank2': clank(1130), 'clank3': clank(720), 'tire': tire}
 for name in sys.argv[1:] or SOUNDS:
-    x = SOUNDS[name](); x[-int(.03 * R):] *= np.linspace(1, 0, int(.03 * R)); x = (x / np.abs(x).max() * .89 * 32767).astype('<i2')
+    x = SOUNDS[name]()
+    if name not in LOOPS: x[-int(.03 * R):] *= np.linspace(1, 0, int(.03 * R))
+    x = (x / np.abs(x).max() * .89 * 32767).astype('<i2')
     subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-f', 's16le', '-ar', str(R), '-ac', '1', '-i', '-', '-map_metadata', '-1', '-b:a', '96k', str(OUT / (name + '.mp3'))], input=x.tobytes(), check=True)
     print(name, round(len(x) / R, 2), 's')

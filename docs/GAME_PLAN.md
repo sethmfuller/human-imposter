@@ -12,6 +12,9 @@
 - Endless city: six districts, 29 building uses, furnished floors, traffic, weather, day and night
 - River valleys below street level, with a winding road, a road tunnel, street bridges and boats
 - A title page with a live camera flight over the city, and a game wiki with every character, building, vehicle and mission, tested for completeness
+- Fires with a brigade that puts them out, hydrants for the player, and people to lead out
+- A newspaper that reports what really happened in the city, with photographs, extras and small advertisements
+- Favours: residents who like the player ask for parcels, shopping, peace and pictures
 - A subway with stations, a timetable and trains to ride, together with your soldiers; wardens do not follow the player down
 - Small things to pick up and throw: glass shatters, noise distracts, a bottle to the head knocks out
 - Posts of wardens that stay empty until a troop carrier brings new ones, and wardens who come when they hear or see a fight

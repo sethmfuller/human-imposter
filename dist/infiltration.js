@@ -84,7 +84,7 @@ export class Infiltration{
  }
  ask(p,c){p.talk=30;this.question={p,c,left:16,options:[...shuffled(c.options),...(this.me.papers?[PAPERS]:[])]};this.G.speak({name:p.name,what:c.job?p.role+' · wants to know who you are':this.s.learned.includes(c.id)?'Testing you · it is in your notes':'Testing you',line:c.ask,choices:this.question.options},16);this.G.sound('voice')}
  choose(i){
-  const q=this.question;if(!q||!q.options[i])return false;const text=q.options[i];this.question=null;if(q.mole){if(i===1)this.G.speak(this.G.accuse(q.p),5);else this.G.hideSpeech();return true}
+  const q=this.question;if(!q||!q.options[i])return false;const text=q.options[i];this.question=null;if(q.run){q.run(i);return true}if(q.mole){if(i===1)this.G.speak(this.G.accuse(q.p),5);else this.G.hideSpeech();return true}
   if(q.final){const ch=this.mission.choices.find(c=>c.text===text);this.s.ending=ch.id;this.complete(ch.end);return true}
   if(q.bribe){const n=q.options.indexOf(text);q.p.talk=2.5;if(n===1&&this.G.pay(BRIBE)){q.p.bribed=this.time+LOOK*2;this.G.speak({name:q.p.name,what:'Looking the other way',line:'What a lovely wall. I shall look at it for a while.'},4);this.G.sound('good')}else this.G.hideSpeech();return true}
   const shown=text===PAPERS&&this.me.papers>0;if(shown){this.me.papers--;this.saveMe()}q.p.talk=2.5;const ok=shown||text===q.c.options[0];
@@ -132,10 +132,10 @@ export class Infiltration{
   this.mimicking=null;if(mimicKey&&!st.moving&&!st.vehicle&&!c.exposed){let bd=4.6;for(const p of G.people())if(p.state==='act'&&!p.warden&&p.act!=='sleep'&&p.dist<bd&&Math.abs(p.y-pl.y)<1.3){bd=p.dist;this.mimicking=p}if(this.mimicking)this.advance('mimic',dt)}
   // Observe: keep a resident near the crosshair
   const L=this.look;if(L&&!L.dead&&L.state!=='down'&&L.dist<13&&this.facing(L)>.985&&!this.question){this.gaze+=dt;if(this.gaze>1.8){this.gaze=-1;this.noted(G.describe(L));this.look=null}}else{this.gaze=0;this.look=null}
-  if(this.question?.p){const q=this.question;q.left-=dt;if(q.p.dead||q.p.state==='down')this.closeQuestion();else if(q.p.dist>5){this.closeQuestion();c.hit('dodge')}else if(q.left<=0){this.closeQuestion();c.hit('wrong')}}
+  if(this.question?.p){const q=this.question;q.left-=dt;if(q.p.dead||q.p.state==='down')this.closeQuestion();else if(q.p.dist>5){this.closeQuestion();if(!q.run)c.hit('dodge')}else if(q.left<=0){this.closeQuestion();if(!q.run)c.hit('wrong')}}
   const was=c.exposed,r=c.tick(dt,this.watch,excused(off,this.me.as,st.building?.use,st.gun),!!this.mimicking);
   if(c.exposed&&!was||c.exposed&&!this.wardens.length&&!this.raised)this.raise();
-  if(r==='escaped'){this.endChase(true);G.notify('You lost them. Keep a low profile.')}
+  if(r==='escaped'){this.endChase(true);G.notify('You lost them. Keep a low profile.');G.news?.('chase',{how:'lost'})}
   if(c.exposed)this.chase(dt);
   // The last words of an errand stay up for a moment before the mission ends.
   if(this.late>0&&(this.late-=dt)<=0){this.late=0;if(this.task)this.complete()}
@@ -170,7 +170,7 @@ export class Infiltration{
  chase(dt){if((this.ears=(this.ears??0)-dt)<=0){this.ears=.8;this.wardens.push(...this.G.joiners(...(this.ease.armed?[20,42]:[12,20])))}const had=this.wardens.length,felled=this.wardens.some(w=>w.state==='down');this.wardens=this.wardens.filter(w=>!w.dead&&w.state!=='down');if(had&&!this.wardens.length){this.tail=REINFORCE;this.G.notify(felled?'Wardens down! Hide before more arrive.':'You left the wardens behind. Stay out of sight.')}if(!this.wardens.length){if((this.tail-=dt)<=0){this.tail=4;this.wave=this.ease.wave;this.wardens=this.G.spawnWardens(Math.min(3,this.ease.squad),this.ease.armed?1:0)}}else if((this.wave-=dt)<=0){this.wave=this.ease.wave;if(this.wardens.length<MAX_HUNTERS)this.wardens.push(...this.G.spawnWardens(2,1))}const pl=this.G.player;for(const w of this.wardens){if(w.waiting&&!this.told){this.told=true;this.G.notify('Wardens cannot enter the embassy. Stay out of their sight.')}w.grab=w.state!=='ride'&&!this.G.protected()&&Math.hypot(w.x-pl.x,w.z-pl.z)<1.25&&Math.abs(w.y-pl.y)<1.3&&!this.G.state().vehicle&&!this.G.state().hiding?(w.grab||0)+dt:0;if(w.grab>GRAB){this.catch();break}}}
  catch(){
   if(this.me.envelopes>0){this.me.envelopes--;this.saveMe();this.endChase(true);Object.assign(this.cover,{exposed:false,value:45,why:''});this.G.sound('good');this.G.speak({name:'Warden',what:'Counting',line:'This is a very convincing envelope. We have never met.'},5);return}
-  const kept=this.me.caught();this.saveMe();if(kept)this.G.kept=OUTFITS[kept].name;this.endChase();this.cover.caught();this.s.caught++;this.search=0;this.save();this.G.caught();this.render()}
+  const kept=this.me.caught();this.saveMe();if(kept)this.G.kept=OUTFITS[kept].name;this.endChase();this.cover.caught();this.s.caught++;this.search=0;this.G.news?.('chase',{how:'caught'});this.save();this.G.caught();this.render()}
  // The player's health ran out. The chase ends there, as it does when they are caught.
  died(){this.endChase();this.closeQuestion();this.cover.caught();this.search=0;this.save();this.render()}
  // ---------- HUD ----------
@@ -182,7 +182,7 @@ export class Infiltration{
  goal(){const m=this.mission,k=Math.floor(this.s.progress),n=m.n;switch(m.kind){case'talk':return`Talk to residents · ${k}/${n}`;case'observe':return`Record different behaviours · ${k}/${n}`;case'learn':return`Learn customs by talking · ${k}/${n}`;case'mimic':return`Hold Q or Mimic near a busy resident · ${k}/${n} s`;case'check':return`Answer checks correctly · ${k}/${n}`;case'errand':return this.task.goal;case'ride':{const t=this.G.truck();return t?.in?`Stay hidden in the truck · ${k}/${n} m`:t?'Force the back doors of the repair truck':'Damage something and wait for the repair crew'}case'applaud':return`Clap in the crowd at City Hall · ${k}/${n}`;case'choice':return'Go to Sunbreak Plaza and use the transmitter';default:return'Search '+(this.target()?.name||'the building')}}
  notebook(){
   const s=this.s,el=(t,x,c)=>{const e=document.createElement(t);e.textContent=x;if(c)e.className=c;return e},J=$('journalBody');J.replaceChildren();
-  J.append(el('h3','Current mission'),el('p',this.mission.title+'. '+this.mission.brief),el('h3','Customs '+s.learned.length+' / '+CUSTOMS.length));
+  J.append(el('h3','Current mission'),el('p',this.mission.title+'. '+this.mission.brief),...(this.G.favour?.()?[el('h3','A favour'),el('p',this.G.favour())]:[]),el('h3','Customs '+s.learned.length+' / '+CUSTOMS.length));
   const u=el('ul','');for(const c of CUSTOMS)u.append(el('li',s.learned.includes(c.id)?c.note:'Not learned yet',s.learned.includes(c.id)?'':'unknown'));J.append(u);
   {const L=this.G.town?.known()||[];J.append(el('h3','People you know '+(L.length||'')),el('p',L.length?'They have a home, a job and a good memory. Friends look the other way for you. Whoever cannot stand you knows you in any clothes.':'Nobody yet. Talk to somebody twice, some hours apart, and they begin to like you.'));if(L.length){const u=el('ul','');for(const p of L)u.append(el('li',p.name+': '+p.about+'. '+p.mood+'. Now '+p.now+'.'));J.append(u)}}
   J.append(el('h3','Behaviours recorded '+s.seen.length),el('p',s.seen.join(' · ')||'Nothing yet. Watch residents from a few steps away.'));this.G.photos(J);

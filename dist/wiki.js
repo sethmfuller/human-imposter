@@ -3,6 +3,8 @@
 // tests/wiki.test.mjs fails when something in the game has no article. A new feature needs its article here, in the same commit.
 // Text: paragraphs are separated by an empty line; '## ' starts a heading, '- ' a list item, '1. ' a step; [[id]] or [[id|words]] links to an article; `E` is a key.
 import {USES} from './purposes.js';
+import {PRESS,EXTRA,STORIES} from './paper.js';
+import {FAVOURS,HOURS as TIME} from './favours.js';
 import {VEHICLES} from './models.js';
 import {HANDLING} from './drive.js';
 import {MISSIONS,CUSTOMS} from './culture.js';
@@ -146,6 +148,7 @@ Everybody you deal with forms an opinion. From best to worst: ${['friend','warm'
 ## Being liked
 - Talk to them. It counts again after ${AGAIN} hours.
 - Give the right answer when they test you. See [[customs]].
+- Say yes when they ask for a [[favours|favour]]. Nothing works better, except leading them out of a [[fires|fire]].
 - Serve them at the café, or bring their shop what it needs. See [[jobs]].
 
 A friend looks the other way: they do not count as a witness, and what they see stays between you.
@@ -156,6 +159,24 @@ Hitting somebody, throwing things at them, taking their uniform. Whoever cannot 
 If anybody saw it, their family hears of it, then their friends and the people they work with, and all of them hold it against you. Whoever has a grudge against the person you hit is rather pleased. Ask around who does not speak to whom.
 
 Feelings fade a little every day, in both directions.`,{pic:'friends',covers:Object.keys(MOODS).map(k=>'mood:'+k),see:['neighbours','gossip','mimic']});
+add('people','favours','Favours','They have asked everybody else. Everybody else said “lovely weather”.',`
+Residents who like you may ask you for something when you talk to them. \`1\` is yes, \`2\` is no. A marker shows where to go, and your notebook (\`J\`) has the details. You have **${TIME} hours**, and you can do one favour at a time.
+
+${Object.values(FAVOURS).map(f=>'- **'+f.name+'**').join('\n')}
+
+## How each of them goes
+A **parcel** goes to a friend or relative of theirs. The marker follows that person through their day. If they are at home or at work upstairs, ring at the door.
+
+**Something from a shop** has to be bought first, from the staff behind the counter. You get the money back, and more. If the shelf is empty, [[supply|deliver]] some yourself or wait for the van.
+
+**Making peace** means bringing a message to somebody they do not speak to. Remember the words: at the door you choose between three sentences, and only one is theirs. Then the grudge is over, for good.
+
+For a **picture**, find the person and photograph them with \`P\`. They must be easy to make out.
+
+## Small advertisements
+One advertisement in [[paper|the paper]] is always from somebody who means it. “Answer this one” takes the favour without a conversation.
+
+They like you a good deal better afterwards. If you let them wait too long, a little less.`,{pic:'favours',facts:Object.values(FAVOURS).map(f=>[f.name,money(f.pay[0])+' to '+money(f.pay[1])]),covers:Object.keys(FAVOURS).map(k=>'favour:'+k),see:['friends','neighbours','paper','camera']});
 add('people','wardens','Wardens','The police, more or less. They are looking for something human, and they are terribly polite about it.',`
 You find wardens on patrol, in police cars, at banks, at the prison and wherever something important is. They stand taller than residents, with a peaked cap, a baton and a radio.
 
@@ -310,7 +331,7 @@ const HOUSE={
  museum:['Human civilisation, explained with great confidence.',`${PICTURES.length} oil paintings, a dinosaur, a whole human living room, and ${RELICS.length} everyday objects with labels that are wrong about all of them. Press \`E\` to read one. One room is closed to the public.`],
  theatre:['The curtain goes up at two.','Rows of seats and a stage. They applaud the curtain.'],
  police:['The people looking for you.','Cells, a dispatch desk, a case board with a drawing of a human. It has three arms and a tail.'],
- fire:['There has never been a fire. They are ready.','A red engine behind the shutters, a pole, and rows of boots. The shutters can be raised with `E`.'],
+ fire:['They waited years for the first fire. Now they are ready, and busy.','A red engine behind the shutters, a pole, and rows of boots. The shutters can be raised with `E`. When something burns, this is where the engine comes from: see [[fires]].'],
  factory:['It makes things that go to the warehouse.','Machines and conveyor belts, loud from six to ten. Clothes, spare parts and ammunition come from here: see [[supply]].'],
  warehouse:['It stores things for the factory.','Racks, crates and a forklift. Dark corners and lockers: a good place to disappear. Its vans fill the shelves of the shops: see [[supply]].'],
  garage:['They repair cars that work.','A car on a lift, a tool wall and another set of shutters.']
@@ -413,7 +434,7 @@ add('transport','driving','Driving','Walk up to a parked car and press `E`. Nobo
 ## Which car?
 A hatchback turns best, a [[police-car|police car]] is fastest, a [[v-truck|truck]] stops for nothing.`,{pic:'v-sedan',see:['valley','police-car','v-taxi','bikes']});
 const CAR={sedan:['Car','What most people drive to a job they invented.','Good at everything, best at nothing.'],hatch:['Hatchback','Small, light, and round the corner before anybody notices.','The best grip of all the ordinary cars.'],suv:['SUV','For a family of four, or a Bob.','Heavier than a car, and slower to change its mind.'],pickup:['Pickup','You can drive it, or ride in the back of somebody else\'s.','Climb onto the bed with `E` while it waits at a light, and lie down with `C`. Sitting up there is only mildly suspicious.'],van:['Van','Delivers things from the warehouse to the factory.','Slow, tall, and it leans.'],taxi:['Taxi','It is always free, because nobody knows where to go.','Drives like the car it is.'],
- fire:['Fire engine','Red, long, and never needed.','You see them behind the shutters of a [[b-fire|fire station]].']};
+ fire:['Fire engine','Red, long, and at last of some use.','You see them behind the shutters of a [[b-fire|fire station]], and with the siren on when there is a [[fires|fire]].']};
 for(const k in CAR)add('transport','v-'+k,CAR[k][0],CAR[k][1],CAR[k][2],{pic:'v-'+k,covers:['vehicle:'+k],facts:[['Top speed',kmh(HANDLING[k].top)],['Seats',VEHICLES[k].H>2.2?'Up front':'Four'],['Length',VEHICLES[k].L.toFixed(1)+' m']],see:['driving']});
 add('transport','v-bus','Bus','The number 14. It is late.',`
 Residents wait for it with great dedication. You can drive it yourself: get in at a bus stop and start a [[jobs|shift]].`,{pic:'bus',covers:['vehicle:bus'],facts:[['Top speed',kmh(HANDLING.bus.top)],['Length',VEHICLES.bus.L.toFixed(1)+' m']],see:['jobs','subway']});
@@ -566,6 +587,35 @@ Mist lies in the streets at dawn. Around six in the evening everything is golden
 - **Noon**: [[mayor|the speech]]
 - **Afternoon**: between three and six, sometimes, [[management|a visitor]]
 - **Night**: few witnesses, closed doors`,{see:['opening','weather']});
+add('city','fires','Fires','A bakery forgets the bread, or somebody blows up a wall. Then it burns.',`
+Fires start by themselves now and then, most of all where there is an oven, and often after an [[charges|explosion]]. Flames come out of the windows, smoke rises above the roofs, and the street comes to watch.
+
+## The brigade
+A [[v-fire|fire engine]] comes with the siren on. Four firefighters climb out, take their places and spray until it is out. It takes them a minute or two. They thank whoever helps.
+
+## Helping
+Press \`E\` at a **hydrant** on the pavement to take the hose. Hold the mouse button and aim at the windows that burn, a little above them from further off. \`E\` at the hydrant puts it back. Your clothes do not matter: anybody holding a hose looks as if they should.
+
+## Somebody inside
+Sometimes a resident cannot find the way out. You hear about it in the street. Go in, press \`E\` beside them and lead them to the door. Smoke and heat hurt, so do not stay long. Nobody you save will ever be against you, and their family hears of it.
+
+## Afterwards
+Fire never brings down a wall. It breaks windows, leaves soot, and burns what the shop had to sell, so the shelves are [[supply|empty]] until a van comes. The next morning it is in [[paper|the paper]].`,{pic:'fires',see:['b-fire','v-fire','friends','paper','death']});
+add('city','paper','The Daily Sunbreak','All the news they could carry.',`
+There is a news stand on many corners. Press \`E\` there to read the paper. It is free: they are not sure what the slot is for.
+
+It comes out at **${PRESS}:00** and tells what really happened the day before. That includes whatever you did. If something cannot wait, there is an **extra** about ${Math.round(EXTRA*60)} minutes later. The board beside the stand shows the headline.
+
+## What they write about
+${Object.values(STORIES).map(s=>'- '+s.name).join('\n')}
+
+On a quiet day it is about raffles, ducks and who does not speak to whom. The names are real, and so are the grudges.
+
+## Photographs
+If you were looking when a fire broke out or something exploded, there is a picture on the front page. Nobody knows who their photographer is.
+
+## What it is good for
+Somebody with a newspaper looks like somebody with a newspaper: each new edition you read lowers [[suspicion]] a little. The paper also tells you which shop has run out, and one of the small advertisements is a [[favours|favour]] you can take.`,{pic:'paper',covers:Object.keys(STORIES).map(k=>'story:'+k),see:['fires','favours','gossip','weather']});
 add('city','money','Money','Cash is what you carry. The safe is what you keep.',`
 Wardens who catch you take your cash. What is in the safe at [[embassy|the embassy]] is yours for good, even in a new city.
 

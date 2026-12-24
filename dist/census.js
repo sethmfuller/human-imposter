@@ -89,11 +89,11 @@ export function dressed(p,h,Q){if(!p.shift||p.kind==='child')return false;const 
 const walkHome=p=>commute(p.home,p.work);
 export class Census{
  // layout(ix, iz): what stands on a block; seed: of the world.
- constructor(layout,seed){this.layout=layout;this.seed=seed;this.quarters=new Map();this.changed=new Map()}
+ constructor(layout,seed){this.layout=layout;this.seed=seed;this.quarters=new Map();this.changed=new Map();this.peace=new Set()}
  of(ix,iz){return this.get(quarter(ix),quarter(iz))}
  get(a,b){
   const k=a+','+b;let Q=this.quarters.get(k);if(Q)return Q;const L=[];for(let i=0;i<SIZE;i++)for(let j=0;j<SIZE;j++){const l=this.layout(a*SIZE-3+i,b*SIZE-3+j);if(!l.estate&&!l.valley&&!l.civic)L.push(l)}
-  if(this.quarters.size>=6)this.quarters.delete(this.quarters.keys().next().value);Q=settle(L,this.seed);this.quarters.set(k,Q);for(const p of Q.people)if(this.changed.get(p.id))this.renew(p,this.changed.get(p.id));return Q
+  if(this.quarters.size>=6)this.quarters.delete(this.quarters.keys().next().value);Q=settle(L,this.seed);this.quarters.set(k,Q);for(const p of Q.people)if(this.changed.get(p.id))this.renew(p,this.changed.get(p.id));for(const p of Q.people)if(this.peace.has(p.id))p.foe=null;return Q
  }
  // An id says which block somebody belongs to.
  find(id){const m=/^(-?\d+),(-?\d+)\//.exec(id||'');return m?this.of(+m[1],+m[2]).at.get(id)||null:null}
