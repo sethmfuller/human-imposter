@@ -6,6 +6,7 @@ import {route} from './pursuit.js';
 import {MOODS} from './bonds.js';
 import {offer,words,FAVOURS} from './favours.js';
 import {WEATHER} from './storm.js';
+import {bend} from './lie.js';
 
 // ---------- Rules (pure) ----------
 // The way along the streets, as corners [x, z]. It goes round whatever was never built.
@@ -51,7 +52,7 @@ export class Clips{
   const o=this.on;if(!o?.due)return;o.due=false;const E=this.E,r=E.renderer,p=o.p,c=this.cam,pl=E.player,s=Math.sin(o.t*2.3+o.sway)*.05;if(o.me)this.look.set(pl.x,pl.y+(E.getVehicle()?.7:1.05),pl.z);else this.look.set(o.x,o.y+1.5,o.z);
   c.position.set(p.x,p.y+1.52*p.scale,p.z);{const dx=this.look.x-p.x,dz=this.look.z-p.z,l=Math.hypot(dx,dz)||1;c.position.x+=dx/l*.42;c.position.z+=dz/l*.42}this.look.x+=s;this.look.y+=s*.6;c.lookAt(this.look);c.rotateZ(s*.5);c.updateMatrixWorld();
   this.rt||=new THREE.WebGLRenderTarget(W,H,{type:THREE.UnsignedByteType,colorSpace:THREE.LinearSRGBColorSpace});const was=r.getRenderTarget(),sh=r.shadowMap.needsUpdate,tone=r.toneMapping;figure(true);r.shadowMap.needsUpdate=false;const hide=E.camera.children.map(k=>[k,k.visible]);for(const[k]of hide)k.visible=false;
-  try{r.setRenderTarget(this.rt);r.clear();r.render(E.scene,c)}finally{for(const[k,v]of hide)k.visible=v;figure(false);r.setRenderTarget(was);r.shadowMap.needsUpdate=sh;r.toneMapping=tone}
+  try{r.setRenderTarget(this.rt);r.clear();bend.enter(E.scene,c);r.render(E.scene,c)}finally{bend.leave();for(const[k,v]of hide)k.visible=v;figure(false);r.setRenderTarget(was);r.shadowMap.needsUpdate=sh;r.toneMapping=tone}
   o.wait=(o.wait||0)+1;const buf=new Uint8Array(W*H*4);r.readRenderTargetPixelsAsync(this.rt,0,0,W,H,buf).then(()=>{o.wait--;o.frames.push(this.develop(buf))},()=>{o.wait=0;this.on=null})
  }
  // From light to a picture like that of a small lens.

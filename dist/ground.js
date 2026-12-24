@@ -7,6 +7,8 @@ import {heightAt,street as cityStreet,hitGround as hitHill,onGrounds,HEART,HILL}
 export const CELL=54,BASE=.035;
 // The plan of this world: closed(axis, line, i) says whether that stretch of street was never built; hill(ix, iz) gives a function (x, z) for the height of a hill, or null.
 let plan={closed:()=>false,hill:()=>null};export const lay=p=>{plan=p};
+// Whether the crossing (I, K), whose blocks are I-1 and I, K-1 and K, is a roundabout; whether a boulevard cuts across a block (1: from the north-west to the south-east, -1: from the north-east to the south-west).
+export const ringAt=(I,K)=>!!plan.ring?.(I,K),cutAt=(ix,iz)=>plan.cut?.(ix,iz)||0;
 const knoll=(x,z)=>plan.hill(Math.floor(x/CELL+.5),Math.floor(z/CELL+.5))?.(x,z)??0;
 const mod=(a,n)=>((a%n)+n)%n,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,ease=(a,b,v)=>{const t=clamp((v-a)/(b-a));return t*t*(3-2*t)};
 

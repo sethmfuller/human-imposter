@@ -93,6 +93,8 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/change.js`: a city that changes (pure). `SHOPS`, `BUILT`, `shopOn()`, `siteOn()` (what a shop or a plot is on a day), `evolve()` (changes a building of a layout), `signature()`, `news()` and `rehire()` (what those who work there do then).
 - `dist/sites.js`: building sites. `well()` and `flight()` (pure: the opening for the stairs, the steps), `frame()`, `scaffold()`, `farSite()`, `shopfront()` (papered windows, banners, flags) and `Sites` (cranes, diggers, builders).
 - `dist/posters.js`: posters, billboards, pillars. `bill()` (pure: what hangs on a sheet on a day), `print()` (paints all sheets into one picture), `poster()`, `posterMaterial()` and `hangPosters()`.
+- `dist/lie.js`: the lie of the land: streets that bend. `Lie` (pure: `node()`, how far a crossing is moved; `at()`, `back()`, `look()`, `turn()`, `ray()`), `strain()`, `lieShaders()`, `lieOwn()`, `bend` (camera and lights while a picture is drawn) and `seen()` (where to put a mark on the screen).
+- `dist/avenue.js`: boulevards that cut across a block, and roundabouts. `swerve()`, `ringWay()`, `cutWay()`, `along()`, `clear()`, `lane()` and `zebra()` (pure: how cars get through, who gives way, where people cross), `buildCut()` and `buildRing()`.
 - `dist/music.js`: the songs. `lay()` and `loud()` (pure: when each song of a set plays, and how loud) and `Music`. A set is every song in `SONGS`, blended over `BLEND` seconds, then `REST` seconds of silence. Pausing and chases hold it (a chase has its own loop in `ambient()`). The MP3s in `dist/assets/music/` are made from `assets/music/` by `tools/pack_music.py`, which makes them equally loud; the recordings stop abruptly, so all fades happen here.
 - `dist/photo.js`: photo mode (P). `review()` and `keep()` (pure) and `Photos` (who is in the picture, taking it, the notebook's pages). Pictures are saved under `human-imposter-photos-v1`. While it is open, `body.photo` hides the interface and tools do nothing; anything a picture shows counts as recorded (`Infiltration.noted()`).
 - `dist/title.js`: the title page. `SHOTS`, `glide()` and `standing()` (pure: the camera's way, and how far the player is) and `Title`.
@@ -589,6 +591,22 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - Steps in the frame must stay below .29 m each, or nobody can climb them; a test checks it.
 - `hangPosters()` runs last in `createChunk()` and names its parts, so no other ID moves. A sheet is a `pane` with the material `poster` or `posterlit`; its colour is which sheet: use `poster()`. A new kind of picture is a case in `draw()`.
 - With `#dev` the city stays as it was at first; `dev.city(day)` moves it to a day.
+
+### Streets that bend
+- **Only the picture is bent.** Everything else (collision, people, traffic, saves, all coordinates) stays on the straight grid, so nothing needs to know about it. `Lie.node(I, K)` says how far a crossing is moved; in between, everything moves by the four crossings around it. It follows from the seed.
+- `lieShaders()` changes the shader chunks at import, as the folded city does. Things turn with the street they stand on; the ground bends point by point. A `ShaderMaterial` on city ground needs `lieOwn()`.
+- `bend.enter()` and `leave()` go around every rendering of the city: they place the camera and the lights, and nothing else. Whatever hangs on the camera, and whatever has `userData.eye`, stays with it.
+- Blocks made by hand (`PIECES` in `game.js`) keep their shape and only lean as a whole. A new one that spans several blocks belongs there.
+- A mark on the screen for a place in the city goes through `seen()`. A line of sight goes through `lie.ray()`; weapons do that in `follow()`. The map draws through `pt()`.
+- `stride()` lets the player go straight in the picture, so that one steers along a bend. `lie.k` is its strength: 0 in the folded city and above the clouds.
+- Too strong a bend shears houses. `strain()` must stay below .5; a test checks it.
+
+### Boulevards and roundabouts
+- Both follow from the plan alone: `Plan.cut()` (parks marked by `broad()`, which keep all their streets) and `Plan.ring()` (crossings of four streets, never on a tram line). Ask `cutAt()` and `ringAt()` in `ground.js`. `streets: 3` in the world save means it knows them.
+- A car on a boulevard, or turning left at a roundabout, is in one long `c.turn` with a `way` (a line of points) instead of three. `T.stop` is the line where it waits for the crossing at the other end (`clear()`); there is no signal for it.
+- A roundabout has no signals: `signal()` is always green there, and `drive()` lets those in the ring go first. `lane()` leads cars round the island.
+- What needs the middle of the road, such as races and parades, asks `roadOpen()`, which leaves roundabouts out.
+- Between a boulevard's kerbs people only walk where `zebra()` says so. `l.cut` also moves the signals at its two corners.
 
 ### Throwing
 - `Toss` finds single pieces inside furniture by their shape (`kindOf()`), so a new cup or vase can be taken without doing anything. What cannot be told by its shape is wrapped in `I.as(name, () => …)` in its item. Things of `KINDS` with `whole` are parts, taken with `E.claim()`.

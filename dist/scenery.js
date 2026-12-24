@@ -1,6 +1,6 @@
 // What the embassy's hill looks like. Estate is the land itself: ground, driveway, water, rocks and pinnacles. Like the city's streets it cannot be damaged.
 // buildGrounds() fills one block of it with things that can: walls, the gate, trees and lamps. The shape of the ground is in estate.js.
-import * as THREE from './three.module.min.js';
+import * as THREE from './three.module.min.js';import {lieOwn} from './lie.js';
 import {HEART,EDGE,GATE,HILL,ROAD,DRIVE,COURT,POOLS,RIVER,GRID,N,STEP,riverX,inEstate,onGrounds,heightAt,onDrive,noise} from './estate.js';
 import {LIFT} from './ground.js';
 import {boulder,pinnacle,strip,disc} from './forms.js';
@@ -66,7 +66,7 @@ export class Estate{
   const road=new THREE.MeshStandardMaterial({map:M.road.map,normalMap:M.road.normalMap,color:0x9a8f84,roughness:.85}),L=DRIVE.map(q=>({x:q.x,y:q.h,z:q.z,tx:q.tx,tz:q.tz,s:q.s})),E=this.E;add(strip(L,-ROAD-.35,ROAD+.35,0),road);
   // Lines of light along both edges, and a round forecourt.
   const line=L.filter(q=>q.z<-38);for(const k of[-1,1])add(strip(line,k*(ROAD-.30)-.09,k*(ROAD-.30)+.09,.02),this.glow=new THREE.MeshStandardMaterial({color:0xffb45c,emissive:0xff9c38,emissiveIntensity:1}));
-  this.halo=[];for(const k of[-1,1]){const h=add(strip(line,k*(ROAD-.3)-1.5,k*(ROAD-.3)+1.5,.035),new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{night:U.night},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`uniform float night;varying vec2 v;void main(){float d=max(0.,1.-abs(v.x*6.-(${(k*(ROAD-.3)).toFixed(2)}))/1.5);gl_FragColor=vec4(vec3(1.,.55,.2)*d*d*(.05+night*.42),1.);}`}),{order:2,receive:false});h.userData.k=k}
+  this.halo=[];for(const k of[-1,1]){const h=add(strip(line,k*(ROAD-.3)-1.5,k*(ROAD-.3)+1.5,.035),lieOwn(new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{night:U.night},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`uniform float night;varying vec2 v;void main(){float d=max(0.,1.-abs(v.x*6.-(${(k*(ROAD-.3)).toFixed(2)}))/1.5);gl_FragColor=vec4(vec3(1.,.55,.2)*d*d*(.05+night*.42),1.);}`})),{order:2,receive:false});h.userData.k=k}
   const court=add(disc(COURT.r,.6),M.slabs,{cast:false});court.position.set(COURT.x,HILL+.04,COURT.z);const ring=add(new THREE.RingGeometry(COURT.r-.42,COURT.r-.24,72).rotateX(-Math.PI/2),this.glow);ring.position.set(COURT.x,HILL+.055,COURT.z)
  }
  water(add,M){

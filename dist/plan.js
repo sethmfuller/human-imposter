@@ -1,10 +1,10 @@
 // The plan of the city: which streets were never built, what lies there instead, how houses stand on their plots, and which parks are hills.
 // Pure, and worked out from the world's seed alone. ground.js asks it which streets exist (lay()); quarter.js draws what is between the blocks.
-import {CELL,valleyRow,stationBlock,tramLine} from './ground.js';
+import {CELL,valleyRow,stationBlock,tramLine,street} from './ground.js';
 import {inEstate} from './estate.js';
 
 export const SIDES={e:[1,0],w:[-1,0],s:[0,1],n:[0,-1]};
-const SIZES=[[6,9],[4,7],[3,4],[2,5]],ROUNDS=SIZES.reduce((n,s)=>n+s[1],0),SPAN=4,ALONE=.03, /* how many blocks join in how many rounds, the large groups first; how many blocks long a group may be */clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t);return t*t*(3-2*t)};
+const SIZES=[[6,9],[4,7],[3,4],[2,5]],ROUNDS=SIZES.reduce((n,s)=>n+s[1],0),SPAN=4,ALONE=.03,BROAD=.7,ROUND=.92, /* how many blocks join in how many rounds, the large groups first; how many blocks long a group may be */clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t);return t*t*(3-2*t)};
 export const noise=(...v)=>{let h=0x811c9dc5;for(const k of v){h=Math.imul(h^(k|0),0x01000193);h^=h>>>13;h=Math.imul(h,0x5bd1e995)}h^=h>>>15;h=Math.imul(h,0x85ebca6b);return((h^(h>>>13))>>>0)/4294967296};
 export const stream=(...v)=>{let i=0;return()=>noise(...v,++i*7919)};
 
@@ -22,13 +22,13 @@ const MIXED={garden:['green','green','green','court','promenade'],glass:['promen
 const MANY=20000,at=(x,z)=>(x+32768)*65536+z+32768;
 export class Plan{
  // special(ix, iz): blocks made by hand, which keep all their streets. kind(ix, iz): the sort of district. park(ix, iz).
- constructor(seed,{special=()=>false,kind=()=>'color',park=()=>false,whole=()=>null}={}){this.seed=seed;this.whole=whole;this.own=special;this.kind=kind;this.park=park;this.kept=new Map();[this.offers,this.tops,this.rounds]=[0,1,2].map(()=>Array.from({length:ROUNDS},()=>new Map()))}
+ constructor(seed,{special=()=>false,kind=()=>'color',park=()=>false,whole=()=>null}={}){this.seed=seed;this.whole=whole;this.own=special;this.kind=kind;this.park=park;this.kept=new Map();this.cuts=new Map();[this.offers,this.tops,this.rounds]=[0,1,2].map(()=>Array.from({length:ROUNDS},()=>new Map()))}
  fixed(ix,iz){const k=at(ix,iz);let v=this.kept.get(k);if(v===undefined){v=ix===0&&iz===0||inEstate(ix,iz)||valleyRow(iz)||stationBlock(ix,iz)||this.own(ix,iz);this.kept.set(k,v)}return v}
  // In every round each block proposes to join with some neighbours. A proposal wins if nobody it overlaps with has a higher number; what stays single tries again.
  proposal(k,x,z){
   const M=this.offers[k],key=at(x,z);let p=M.get(key);if(p!==undefined)return p;if(M.size>MANY)M.clear();p=null;
   // A street with a tram stays open. The block itself need not be part of the group, so nearly every place has something to propose.
-  const s=this.seed,L=grow(sizeOf(k),stream(s,x,z,31,k));let ok=!L.some(([i,j])=>tramLine(z+j)&&L.some(d=>d[0]===i&&d[1]===j+1));if(ok)for(const c of L){c[0]+=x;c[1]+=z;if(this.fixed(c[0],c[1])||noise(s,c[0],c[1],71)<ALONE||this.joined(k-1,c[0],c[1])){ok=false;break}}
+  const s=this.seed,L=grow(sizeOf(k),stream(s,x,z,31,k));let ok=!L.some(([i,j])=>tramLine(z+j)&&L.some(d=>d[0]===i&&d[1]===j+1));if(ok)for(const c of L){c[0]+=x;c[1]+=z;if(this.fixed(c[0],c[1])||noise(s,c[0],c[1],71)<ALONE||this.broad(c[0],c[1])||this.joined(k-1,c[0],c[1])){ok=false;break}}
   if(ok)p={id:k+':'+x+','+z,at:L,n:noise(s,x,z,57,k)};M.set(key,p);return p
  }
  // The strongest proposal of a round for a block.
@@ -53,6 +53,19 @@ export class Plan{
   // Some became petrol stations: cars must be able to drive in at both ends.
   else if(noise(this.seed,x,z,along,83)<(kind==='parking'?.6:kind==='basin'||kind==='green'?.12:.26)&&!this.inner(x,z)&&!(a?this.inner(x,z-1):this.inner(x-1,z)))kind='fuel';
   return{kind,first,r:(...k)=>noise(this.seed,x,z,along,...k)}
+ }
+ // Some parks keep all their streets, so that a boulevard can cut across them.
+ broad(ix,iz){return this.park(ix,iz)&&!this.fixed(ix,iz)&&noise(this.seed,ix,iz,73)<BROAD}
+ // Which way the boulevard of a block runs: 1 from the north-west to the south-east, -1 from the north-east to the south-west, 0: there is none. At both ends a street has to go on beyond the crossing.
+ cut(ix,iz){
+  const k=at(ix,iz);let v=this.cuts.get(k);if(v!==undefined)return v;if(this.cuts.size>MANY)this.cuts.clear();v=0;
+  if(this.broad(ix,iz)&&!this.group(ix,iz)){const on=(a,b)=>+street('z',a>0?ix:ix-1,iz+b)+ +street('x',b>0?iz:iz-1,ix+a),n=q=>{const A=on(1,q),B=on(-1,-q);return A&&B?A+B:0},p=n(1),m=n(-1);if(p||m)v=p>m||p===m&&noise(this.seed,ix,iz,74)<.5?1:-1}
+  this.cuts.set(k,v);return v
+ }
+ // Whether four streets meet in a roundabout at the crossing (I, K). Never where a tram or a boulevard goes, nor beside blocks made by hand.
+ ring(I,K){
+  if(noise(this.seed,I,K,75)>=ROUND||tramLine(K-1))return false;for(const i of[I-1,I])for(const j of[K-1,K])if(this.fixed(i,j)||this.cut(i,j)*(i<I?-1:1)*(j<K?-1:1)>0)return false;
+  return street('z',I-1,K-1)&&street('z',I-1,K)&&street('x',K-1,I-1)&&street('x',K-1,I)
  }
  // Four blocks round a place where no street runs at all.
  inner(ix,iz){return this.closed('z',ix,iz)&&this.closed('z',ix,iz+1)&&this.closed('x',iz,ix)&&this.closed('x',iz,ix+1)}

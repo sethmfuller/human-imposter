@@ -1,6 +1,6 @@
 // Street races. The residents have noticed that humans hurry, and have made it into an evening out: whoever is least late wins.
 // Pure: EVENTS, meet() (where a race begins), circuit() (which crossings it passes), track() (the line on the road, and how fast one can be on it), spot(), pace(), lane(), standing() and prize(). Race runs one, through E, the engine helpers from game.js.
-import * as THREE from './three.module.min.js';import {VEHICLES} from './models.js';import {toCar} from './nav.js';import {street,valleyRow} from './ground.js';import {onGrounds} from './estate.js';import {contact} from './physics.js';
+import * as THREE from './three.module.min.js';import {VEHICLES} from './models.js';import {toCar} from './nav.js';import {street,valleyRow,ringAt} from './ground.js';import {onGrounds} from './estate.js';import {contact} from './physics.js';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),angle=a=>Math.atan2(Math.sin(a),Math.cos(a));
 // top: how fast the others are on a straight, in m/s. size: how many blocks the round is wide and long, at least and at most.
 export const EVENTS={
@@ -13,7 +13,8 @@ export const GATE=15,BRAKE=10,PULL=7.5,SLOTS=[-3,-1.5,0,1.5,3]; // how near a ga
 // Whether a race begins on the street south of this block, and which. About one block in twelve.
 export function meet(ix,iz,h){h=h>>>0;return h%12!==0?null:Object.keys(EVENTS)[Math.floor(h/12)%6<3?0:Math.floor(h/12)%6<5?1:2]}
 const DIRS=[[1,0],[0,1],[-1,0],[0,-1]];
-export const roadOpen=(axis,line,i)=>street(axis,line,i)&&!(axis==='z'&&valleyRow(i))&&!onGrounds(axis==='x'?i*54:(line+.5)*54,axis==='x'?(line+.5)*54:i*54,54);
+// Nothing that needs the middle of the road, such as a race or a parade, goes through a roundabout.
+export const roadOpen=(axis,line,i)=>street(axis,line,i)&&!(axis==='z'?ringAt(line+1,i)||ringAt(line+1,i+1):ringAt(i,line+1)||ringAt(i+1,line+1))&&!(axis==='z'&&valleyRow(i))&&!onGrounds(axis==='x'?i*54:(line+.5)*54,axis==='x'?(line+.5)*54:i*54,54);
 const edge=(open,i,j,di,dj)=>di?open('x',j,Math.max(i,i+di)):open('z',i,Math.max(j,j+dj));
 // The shortest way from crossing a to b that never turns back on itself and uses no street of `used` again. dir: the direction somebody arrives with.
 export function way(a,b,dir,open,used=new Set(),most=9){

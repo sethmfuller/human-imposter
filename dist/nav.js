@@ -1,4 +1,5 @@
 // Grid navigation. A lot's grid covers pavements, gardens, whatever lies where a street was never built (up to the middle of it), and every ground floor through its doors; upper floors get their own.
+import {lane,zebra} from './avenue.js';
 const CELLSIZE=.45,TIGHT=2;
 export function buildNav(ch,room,active){
  const c=CELLSIZE,b=room?.b,set=b?b.setback(room.f):1,l=ch.l,s=!room&&l?.sides,reach=k=>s?.[k]?26.9:21.3,xa=-reach('w'),xb=reach('e'),za=-reach('n'),zb=reach('s'),w=room?b.w*set+.4:xb-xa,d=room?b.d*set+.4:zb-za,cx=room?b.x:l.x+(xa+xb)/2,cz=room?b.z:l.z+(za+zb)/2,W=Math.ceil(w/c),H=Math.ceil(d/c),x0=cx-W*c/2,z0=cz-H*c/2,grid=new Uint8Array(W*H).fill(1),y=room?room.y:.18,pad=.20;
@@ -9,6 +10,8 @@ export function buildNav(ch,room,active){
  // The crossings at the corners are no pavement.
  if(s)for(const i of[0,-1])for(const j of[0,-1])if(!l.inner(i,j)){const x=l.x+(i?-24.1:24.1),z=l.z+(j?-24.1:24.1);mark({minX:x-2.7,maxX:x+2.7,minZ:z-2.7,maxZ:z+2.7},0)}
  if(!room)for(const a of ch.holes||[])mark(a,0); // stairs to the subway
+ // People cross a boulevard at both ends and in the middle.
+ if(!room&&l?.cut)for(let j=0;j<H;j++)for(let i=0;i<W;i++){const u=x0+(i+.5)*c-l.x,v=z0+(j+.5)*c-l.z;if(lane(l.cut,u,v)&&!zebra(l.cut,u,v))grid[j*W+i]=0}
  // Close to a wall there is room for a narrow person, so a path only goes there where it has to: through a door, but not round every corner.
  for(let j=0;j<H;j++)for(let i=0;i<W;i++){const v=grid[j*W+i];if(!v||v===TIGHT||v===TIGHT+4)continue;let by=false;for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const p=i+a,q=j+b;if(p>=0&&q>=0&&p<W&&q<H&&!grid[q*W+p]){by=true;break}}if(by)grid[j*W+i]=v===4?TIGHT+4:TIGHT}
  return{W,H,x0,z0,c,grid,stamp:0}

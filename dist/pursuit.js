@@ -3,7 +3,8 @@
 import { VEHICLES } from './models.js';
 import { toCar, fromCar } from './nav.js';
 import { onGrounds, gatePost, around } from './estate.js';
-import { street, valleyRow } from './ground.js';
+import { street, valleyRow, ringAt } from './ground.js';
+import { swerve } from './avenue.js';
 import { CRASH } from './physics.js';
 import { limp } from './bodywork.js';
 import * as THREE from './three.module.min.js';
@@ -112,7 +113,7 @@ export class Pursuit {
         const off = (along ? c.x : c.z) - line; if (c.parked && Math.abs(off) > 2.4) { c.v = 0; const m = -Math.sign(off) * 2.4 * dt; if (along) c.x += m; else c.z += m; return } c.parked = false;
         const still = Math.abs(veh ? veh.speed : E.rides.speed) < 2.5, ram = veh && !c.leaving && !safe && d < 18 && Math.abs(veh.y - (c.y || 0)) < 2.5; let v0 = c.leaving ? 11 : TOP, ax, az;
         if (ram) { ax = goal.x; az = goal.z; v0 = Math.min(TOP, Math.max(8, Math.abs(veh.speed) + 6)) }
-        else { const step = s + Math.sign(left || 1) * Math.max(4, Math.min(11, Math.abs(left))); ax = along ? line : step; az = along ? step : line; if (!R.last) v0 = Math.min(v0, Math.sqrt(70 + 18 * Math.max(0, Math.abs(left) - 7))) }
+        else { const step = s + Math.sign(left || 1) * Math.max(4, Math.min(11, Math.abs(left))); const k = Math.round(s / C - .5), q = ringAt(along ? R.line + 1 : k + 1, along ? k + 1 : R.line + 1) ? swerve(s + Math.sign(left || 1) * 5 - (k + .5) * C) * 1.5 * Math.sign(left || 1) : 0; ax = along ? line - q : step; az = along ? step : line + q; if (!R.last) v0 = Math.min(v0, Math.sqrt(70 + 18 * Math.max(0, Math.abs(left) - 7))) }
         if (!c.leaving && still && (R.last || ram)) v0 = Math.min(v0, Math.sqrt(14 * Math.max(0, (ram ? d : Math.abs(left)) - 7.5)));
         if (c.harm?.flat) v0 *= limp(c.harm.flat).speed ** 1.6;
         // Steering. They back out when they are stuck against something.

@@ -1,6 +1,6 @@
 // The basement of the embassy: a lift hidden in the office floor, a chamber inside the hill, and the beam that brings soldiers from Earth.
 // Where it is and what is solid is in ground.js. Like the subway it is a `set`, not a block: nothing down here can be damaged.
-import * as THREE from './three.module.min.js';
+import * as THREE from './three.module.min.js';import {lieOwn} from './lie.js';
 import {CHAMBER,LIFT,overLift,inBasement} from './ground.js';
 
 const F=CHAMBER.floor,TOP=CHAMBER.top,TRAVEL=2.6; // floor, ceiling, and the lift's speed in metres per second
@@ -30,7 +30,7 @@ export class Basement{
   this.E=E;this.y=LIFT.top;this.want='top';this.armed=0;this.patience=0;this.t=0;this.beams=[];this.shown=true;
   this.build();this.platform();
   this.beamGeo=new THREE.CylinderGeometry(1,1,1,40,1,true).translate(0,.5,0);this.coreGeo=new THREE.CylinderGeometry(.42,.6,1,20,1,true).translate(0,.5,0);
-  this.beamMat=new THREE.ShaderMaterial({uniforms:{t:{value:0},k:{value:0},seed:{value:0}},vertexShader:VERT,fragmentShader:COLUMN,transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending});
+  this.beamMat=new THREE.ShaderMaterial({uniforms:{t:{value:0},k:{value:0},seed:{value:0}},vertexShader:VERT,fragmentShader:COLUMN,transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending});lieOwn(this.beamMat);
   // A beam kept ready, so that its shader is made while the loading screen is up.
   const m=new THREE.Mesh(this.beamGeo,this.beamMat);m.scale.setScalar(.001);m.position.set(PAD.x,F-1,PAD.z);this.set.group.add(m)
  }

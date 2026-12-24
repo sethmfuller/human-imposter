@@ -1,5 +1,6 @@
 // Photo mode: a camera for collecting the strangest things residents do.
 // Pure: review() (what is in a picture, and how good it is) and keep() (which pictures are kept). Photos finds the subjects, takes the picture and shows it in the notebook.
+import {seen} from './lie.js';
 export const MAX=12,ZOOM=[1,4];
 // Doing something nobody at home would photograph is worth more than walking.
 const PLAIN=/^(Out for a walk|Heading to|Waiting|Commuting|Dead|Out cold)/;
@@ -20,7 +21,7 @@ export class Photos{
  // Everybody who can be made out in the picture.
  subjects(){
   const G=this.G,c=G.camera,v=G.vector,out=[];for(const p of G.people()){
-   if(p.dead||p.dist>45*this.zoom)continue;v.set(p.x,p.y+1.1*p.scale,p.z).applyMatrix4(c.matrixWorldInverse);const depth=-v.z;if(depth<.6||p.scale*1.8/(depth*2*Math.tan(c.fov*Math.PI/360))<.09)continue;
+   if(p.dead||p.dist>45*this.zoom)continue;seen(v.set(p.x,p.y+1.1*p.scale,p.z),c).applyMatrix4(c.matrixWorldInverse);const depth=-v.z;if(depth<.6||p.scale*1.8/(depth*2*Math.tan(c.fov*Math.PI/360))<.09)continue;
    v.applyMatrix4(c.projectionMatrix);if(Math.abs(v.x)>.92||Math.abs(v.y)>.9||!G.clear(c.position.x,c.position.y,c.position.z,p.x,p.y+1.4*p.scale,p.z))continue;out.push(p)}
   return out
  }
