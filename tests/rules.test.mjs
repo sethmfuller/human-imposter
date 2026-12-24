@@ -444,10 +444,10 @@ test('wear knows where the streets are',()=>{
  for(const n of[-3,0,2]){assert.equal(onStreet(n*PITCH,n*PITCH),null,'the middle of a block');assert.deepEqual(onStreet(n*PITCH+27,n*PITCH),{a:0,way:'z'});assert.deepEqual(onStreet(n*PITCH,n*PITCH+27+RUT),{a:onStreet(0,27+RUT).a,way:'x'});assert.ok(onStreet(n*PITCH+27,n*PITCH-27).crossing)}
  assert.ok(Math.abs(onStreet(0,27+RUT).a-RUT)<1e-9);assert.equal(onStreet(27+6.2,0),null);assert.ok(WEAR.includes(RUT.toFixed(2)))});
 
-import {Forecast,WEATHER,wet,sight,flash,thunderAfter,bolt} from '../dist/storm.js';
+import {Forecast,WEATHER,wet,snowing,sight,flash,thunderAfter,bolt} from '../dist/storm.js';
 test('the weather changes by itself: clouds before rain, and every kind comes round',()=>{
  let n=7;const r=()=>(n=n*16807%2147483647)/2147483647,f=new Forecast(r),seen=[];let t=0,was=f.kind;for(let i=0;i<90000;i++){const k=f.step(1);if(k){seen.push([was,k,i-t]);was=k;t=i}}
- for(const k in WEATHER)assert.ok(seen.some(s=>s[1]===k),k+' never comes');
+ for(const k in WEATHER)if(!snowing(k))assert.ok(seen.some(s=>s[1]===k),k+' never comes'); // snow has its own test in seasons.test.mjs
  for(const[from,to,long]of seen.slice(1)){const[a,b]=WEATHER[from].span;assert.ok(long>=a-1&&long<=b+1,from+' lasted '+long);assert.ok(WEATHER[from].next[to],from+' to '+to);if(wet(to)&&!wet(from))assert.equal(from,'cloudy')}
  for(const k in WEATHER)assert.ok(Math.abs(Object.values(WEATHER[k].next).reduce((a,b)=>a+b)-1)<1e-9)});
 test('the weather is saved, and hides people a little',()=>{

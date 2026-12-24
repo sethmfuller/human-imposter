@@ -8,7 +8,7 @@ import {HEAVY,STREET,topples,kick} from './scars.js';
 // m: kilograms. frail: shatters when it lands hard. noise: metres in which wardens come to look. whole: a piece of its own that is picked up as it stands.
 export const KINDS={
  Bottle:{m:.5,frail:true,noise:20},Can:{m:.15,noise:12},Cup:{m:.3,frail:true,noise:14},Glass:{m:.3,frail:true,noise:16},Plate:{m:.5,frail:true,noise:18},Bowl:{m:.6,frail:true,noise:16},Vase:{m:1.1,frail:true,noise:18},
- Jar:{m:.6,frail:true,noise:16},'Potted plant':{m:1.4,frail:true,noise:14},Flowers:{m:1.6,noise:10},Fruit:{m:.2,noise:0},Ball:{m:.2,noise:0},'Toy brick':{m:.1,noise:0},Book:{m:.6,noise:8},Books:{m:1.4,noise:8},Package:{m:.5,noise:6},Pot:{m:1.6,noise:18},
+ Jar:{m:.6,frail:true,noise:16},'Potted plant':{m:1.4,frail:true,noise:14},Flowers:{m:1.6,noise:10},Fruit:{m:.2,noise:0},Ball:{m:.2,noise:0},'Toy brick':{m:.1,noise:0},Book:{m:.6,noise:8},Snowball:{m:.25,frail:true,noise:0},Books:{m:1.4,noise:8},Package:{m:.5,noise:6},Pot:{m:1.6,noise:18},
  Lamp:{m:1.8,frail:true,noise:16},Monitor:{m:4,frail:true,noise:18},Chair:{m:5,noise:14},'Office chair':{m:9,noise:14},
  'House plant':{m:7,frail:true,noise:16,whole:true},'Floor lamp':{m:4,frail:true,noise:16,whole:true},'Water cooler':{m:9,noise:16,whole:true},'Litter bin':{m:8,noise:22,whole:true},'Patio chair':{m:4,noise:16,whole:true},'Sandwich board':{m:5,noise:16,whole:true},Mannequin:{m:7,noise:14,whole:true},Easel:{m:4,noise:14,whole:true}
 };
@@ -112,6 +112,8 @@ export class Toss{
   E.selectTool(1);this.held=T;this.power=0;this.pressing=false;this.t=0;this.at={x:E.player.x,z:E.player.z};this.carry(T);E.sound('step');this.label('Throw');
   E.notify(T.name+' · '+(matchMedia('(pointer:coarse)').matches?'hold Throw to throw further':'hold the button to throw further, E puts it down'));return true
  }
+ // Something that was made by hand, such as a snowball.
+ give(T){const E=this.E;T.K=KINDS[T.name];E.selectTool(1);this.held=T;this.power=0;this.pressing=false;this.t=0;this.at={x:E.player.x,z:E.player.z};this.carry(T);E.sound('step');this.label('Throw')}
  // It is no longer part of the furniture or the street.
  take(s){
   const E=this.E,T=this.build(s);s.gone=true;if(s.part&&(s.whole||KINDS[s.name]?.whole)){for(const q of this.spots(s))q.used||=this;E.claim(s.part,true);this.out.push(s)}else{for(const e of s.list){e.off=true;e.taken=true;E.place(e)}for(const p of this.seat(s))p.used=this;E.renderer.shadowMap.needsUpdate=true}return T
@@ -198,6 +200,7 @@ export class Toss{
  }
  smash(d){
   const E=this.E,T=d.thing,S=T.size,at=d.p.clone(),v=d.last.clone(),dir=v.lengthSq()>.1?v.normalize():V().set(0,-1,0),q=d.q,turn=V().set(0,Math.PI/2,0);
+  if(T.name==='Snowball'){for(let i=0;i<4;i++)E.puff(at.x,at.y,at.z,.16+i*.05,2);E.sound('step',E.nearness(at.x,at.z),[at.x,at.z]);E.physics.remove(d);return}
   for(const a of[0,1]){const m=new THREE.Matrix4().compose(at,q.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0,a*turn.y,0))),new THREE.Vector3(Math.max(.12,Math.min(.6,S.x)),Math.max(.12,Math.min(.8,S.y)),.02));E.weapons.shards.burst({matrix:m,batch:{geometry:'box'}},at,dir,T.color)}
   E.sound('glass',E.nearness(at.x,at.z),[at.x,at.z]);E.puff(at.x,at.y,at.z,.2+T.r*.5,2);if(T.K.noise)E.life.rouse(at.x,at.z,T.K.noise);E.physics.remove(d)
  }

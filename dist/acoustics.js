@@ -66,7 +66,7 @@ export class Acoustics{
   if(wet>.25&&!['carpet','wood','tile'].includes(kind)){this.burst(to,t+.012,.11,3400*v,.8,.055*k*wet*2);this.burst(to,t+.05,.07,900*v,3,.05*k*wet*2)}
  }
  // A step of the player, or of somebody at `at`.
- step(k=1,at=null){if(!this.ctx)return;const p=this.E.player,[x,z,y=p.y]=at||[p.x,p.z,p.y],inside=this.building(x,z,y);const kind=this.floor(x,z,y);this.play(kind,k,inside||y<-1?0:this.E.wetness(),this.bus('step',at))}
+ step(k=1,at=null){if(!this.ctx)return;const p=this.E.player,[x,z,y=p.y]=at||[p.x,p.z,p.y],inside=this.building(x,z,y);const made=this.floor(x,z,y),kind=!inside&&y>-1&&this.E.snow?.under(x,z,made)||made;this.play(kind,k,inside||y<-1?0:this.E.wetness(),this.bus('step',at))}
  // Every frame: the place, the steps of others, and people talking behind walls.
  update(dt,where){
   this.enter(space(where));if(!this.ctx)return;const E=this.E,p=E.player;if((this.age+=dt)>12){this.age=0;this.under.clear()}

@@ -26,14 +26,14 @@ const MAX=360,BLADES=2000,NEAR=7,THIN=.32; // squares drawn at once, blades in e
 export class Grass{
  constructor(scene){
   const all=tuft(BLADES);
-  const m=this.m=new THREE.MeshStandardMaterial({roughness:.8,side:THREE.DoubleSide,envMapIntensity:.6});
+  const m=this.m=new THREE.MeshStandardMaterial({roughness:.8,side:THREE.DoubleSide,envMapIntensity:.6,defines:{STANDARD:'',NOSNOW:''}});
   m.onBeforeCompile=s=>{s.uniforms.uT=U.time;s.uniforms.uDay=U.day;
    s.vertexShader='attribute vec2 root;attribute float up;attribute float tone;attribute vec4 lawn;uniform float uT;varying vec2 vB;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
  { vec2 w=root+instanceMatrix[3].xz;float in_=step(lawn.x,w.x)*step(lawn.y,w.y)*step(w.x,lawn.z)*step(w.y,lawn.w),d=distance(w,cameraPosition.xz),k=in_*smoothstep(${REACH.toFixed(1)},${(REACH*.55).toFixed(1)},d)*step(fract(tone*7.3),1.25-d/${REACH.toFixed(1)});
-   transformed.xz=root+(transformed.xz-root)*(k>0.?1.+d*.22:0.);transformed.y*=k;
+   transformed.xz=root+(transformed.xz-root)*(k>0.?1.+d*.22:0.);transformed.y*=k*(1.-.78*snowK[0].x);
    float g=sin(uT*1.6+w.x*.55+w.y*.35)*.5+sin(uT*3.1+w.x*1.7+tone*6.)*.25;transformed.xz+=vec2(g,g*.6)*.028*up*up*k;vB=vec2(up,tone); }`);
    s.fragmentShader='varying vec2 vB;uniform float uDay;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-  diffuseColor.rgb*=mix(.42,1.25,vB.x)*mix(vec3(.82,.90,.70),vec3(1.22,1.12,.80),vB.y);if(vB.y>.96)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.36,.17),.65);`)
+  diffuseColor.rgb*=mix(.42,1.25,vB.x)*mix(vec3(.82,.90,.70),vec3(1.22,1.12,.80),vB.y);if(vB.y>.96)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.36,.17),.65);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.45,1.02,.55),snowK[2].x*(.25+.6*vB.y));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.80,.85,.92),snowK[0].x*(.55+.4*vB.x));`)
    .replace('float faceDirection = gl_FrontFacing ? 1.0 : - 1.0;','float faceDirection = 1.0;')};
   m.customProgramCacheKey=()=>'blades';
   // Two meshes of the same blades: all of them close by, a few further away.

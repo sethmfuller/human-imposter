@@ -88,6 +88,8 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/events.js`: what is on in the city: a street market, a parade, a run, football. `EVENTS`, `STALLS`, `FLOATS`, `SIGNS`, `programme()`, `week()`, `venue()`, `along()`, `shopper()`, `line()`, `field()`, `ran()`, `places()` and `medal()` (pure: which day has which, where it finds room, who walks or runs where) and `Fest` (closed streets, stalls, floats, the band, taking part, the page on the phone).
 - `dist/football.js`: a match. `Match`, `kick()`, `roll()` and `clockOf()` (pure: seven against seven, the ball, the clock), `seatGeometry()` and `Football` (players, spectators, scoreboards, the ball for the player's own feet).
 - `dist/stadium.js`: Sunbreak Field on blocks 3,-1 to 4,0, hand-made and the same in every world. `inStadium()`, `stadiumLayout()`, `standAt()`, `letters()` and `seats()` (pure: the layout, how high the rows are, the word in the seats) and `buildStadium()`.
+- `dist/seasons.js`: the year (pure): `YEAR` (days), `SEASONS`, `yearDay()`, `seasonOf()`, `trees()` (how far leaves have turned, fallen, budded), `degrees()`, `freezing()`, `sunHour()` (short winter days), `Ground` (snow that settles, ruts, slush, melting), `plough()` and `cleared()` (where the plough has been).
+- `dist/snow.js`: what seasons look like. `SNOW` (the numbers all materials share), `snowShaders()` (snow on everything open to the sky), `snowKinds()`, `twigs()` and `Winter` (temperature, footprints, snowmen, coats, breath, the snow plough, snowballs).
 - `dist/music.js`: the songs. `lay()` and `loud()` (pure: when each song of a set plays, and how loud) and `Music`. A set is every song in `SONGS`, blended over `BLEND` seconds, then `REST` seconds of silence. Pausing and chases hold it (a chase has its own loop in `ambient()`). The MP3s in `dist/assets/music/` are made from `assets/music/` by `tools/pack_music.py`, which makes them equally loud; the recordings stop abruptly, so all fades happen here.
 - `dist/photo.js`: photo mode (P). `review()` and `keep()` (pure) and `Photos` (who is in the picture, taking it, the notebook's pages). Pictures are saved under `human-imposter-photos-v1`. While it is open, `body.photo` hides the interface and tools do nothing; anything a picture shows counts as recorded (`Infiltration.noted()`).
 - `dist/title.js`: the title page. `SHOTS`, `glide()` and `standing()` (pure: the camera's way, and how far the player is) and `Title`.
@@ -566,6 +568,15 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - What people carry (`p.prop`) is drawn by `prop()` from their joints; how they hold it is `propArms()` in `poses.js`.
 - The stadium is one group of four blocks without streets (`whole` in `Plan`, kind `stadium`). Part IDs are named with `named()`: add and reorder entries, never rename them. `standAt()` is the height of the rows for residents and for the player; a test compares them with the seats. `stadium: 1` in the world save means it knows it.
 - `Match` is stepped only while the player is near and caught up with otherwise, so it always ends in time. Most spectators are one mesh; only those close to the player are people.
+
+### Seasons and snow
+- A year has `YEAR` days and begins in summer; everything follows from the day and the hour (`yearDay()`). Only what lies on the ground is saved (`ground` in the world save). With `#dev` it is always summer; `dev.season(t, {snow, road, ruts, slush})` sets a day of the year.
+- In the cold `Forecast` turns rain into `snow` and storms into `blizzard` (`frozen()`): never call those from the table `next`. `wet()` is false for both; ask `snowing()`.
+- Snow is not geometry. `snowShaders()` adds it to every standard material by the direction of the surface and by the picture from above that `Storm.look()` draws, so whatever is under a roof stays bare. A material that must stay without snow has the define `NOSNOW`; the others that need a rule of their own get a define in `snowKinds()`.
+- `E.snow` is `Winter`: `lies` (is there snow), `slick()` (how slippery, for cars), `slow` (how fast traffic drives), `under()` (what a foot steps on).
+- Trees change in the shader of `leaf` alone: leaves turn by a number of the tree, then give way to twigs. Evergreens and the embassy's great tree do not change.
+- The coat `parka` is put over whoever is outdoors in the cold and has no uniform; `p.layer` holds what they had on and gives it back. Take nothing else from `p.kit` while `p.layer` is set.
+- The plough is an ordinary car turned into a truck by `make()`. The map of cleared streets repeats every `SPAN` metres.
 
 ### Throwing
 - `Toss` finds single pieces inside furniture by their shape (`kindOf()`), so a new cup or vase can be taken without doing anything. What cannot be told by its shape is wrapped in `I.as(name, () => …)` in its item. Things of `KINDS` with `whole` are parts, taken with `E.claim()`.

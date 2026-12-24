@@ -245,7 +245,7 @@ const features=({lip,brow,up=0,gain=1})=>`{ float S=uFace.x*${gain.toFixed(2)}+$
   float b=on*smoothstep(${(brow-.020).toFixed(4)},${(brow-.006).toFixed(4)},position.y)*smoothstep(${(brow+.030).toFixed(4)},${(brow+.014).toFixed(4)},position.y)*smoothstep(.115,.095,ax),inner=smoothstep(.066,.018,ax);
   transformed.y+=b*(uFace.z*.0075+uFace.w*(inner*.0125-.0040)); }`;
 function surface(M,src,u,photo){const jaw=M.jaw?.map(v=>v.toFixed(4)),R=M.lid.toFixed(4),points=!!M.colours&&!src,W=M===TOURIST||M===SARA?tailor(M):null;
- const m=new THREE.MeshStandardMaterial(photo||points?{roughness:.75,metalness:0,side:THREE.DoubleSide,vertexColors:points}:{map:src.map,roughnessMap:src.roughnessMap,roughness:1,metalness:0});
+ const m=new THREE.MeshStandardMaterial(photo||points?{roughness:.75,metalness:0,side:THREE.DoubleSide,vertexColors:points}:{map:src.map,roughnessMap:src.roughnessMap,roughness:1,metalness:0});m.defines.SNOW_BODY='';
  m.onBeforeCompile=s=>{Object.assign(s.uniforms,u,{uDay:U.day});if(photo)s.uniforms.uPhoto={value:photo};
   s.vertexShader='varying vec3 vRest,vRestN;uniform float uTalk;uniform vec2 uLap;uniform vec4 uFace,uBuild;\n'+(W?'uniform float uKit;'+W.define:'')+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
  vRest=position;vRestN=normal;${M.face?features(M.face):''}${jaw?`{ float j=(1.-smoothstep(${jaw[0]},${jaw[1]},position.y))*smoothstep(${jaw[2]},${jaw[3]},position.y)*smoothstep(.0,.05,position.z);transformed.y-=j*uTalk*.0085; }`:''}${W?VERTEX+SHAPE:''}${M.shape||''}`);
@@ -321,8 +321,8 @@ export class Resident{
  wear(p){this.p=p;const u=this.u;u.uTint.value=p.original?0:1;u.uSkin.value.copy(p.skin);u.uShirt.value.copy(p.top);u.uShorts.value.copy(p.bottom);u.uBall.value.copy(p.hair);u.uEye.value.copy(p.eye);
   const a=p.original?.5:p.seed*7.13%1,b=p.original?.5:p.seed*3.77%1;this.B.head.o.scale.setScalar((p.kid?1.22:.90+a*.22));for(const s of['_l','_r'])this.B['antenna'+s].o.scale.setScalar(.75+b*.5);
   if(this.worn)for(const o of this.worn)o.removeFromParent();this.worn=[];
-  if(this.model.table===TOURIST||this.model.table===SARA){const o=p.original,kit=o?'':p.kit||'';u.uKit.value=kitOf(kit);u.uPrint.value=o||kit?0:p.print||0;u.uExtra.value.copy(p.over||p.hair);
-   for(const[bone,g]of gear(p.inspector?'sunhat':kit||(o?null:p.extra),p.over||p.hair,this.model.table)){const q=new THREE.Mesh(g,gearMaterial);q.frustumCulled=false;q.receiveShadow=true;this.B[bone].o.add(q);this.worn.push(q)}}
+  if(this.model.table===TOURIST||this.model.table===SARA){const o=p.original,kit=o?'':p.kit||'';u.uKit.value=kitOf(kit);u.uPrint.value=o||kit?0:p.print||0;u.uExtra.value.copy(p.wrap||p.over||p.hair);
+   for(const[bone,g]of gear(p.inspector?'sunhat':kit||(o?null:p.extra),p.wrap||p.over||p.hair,this.model.table)){const q=new THREE.Mesh(g,gearMaterial);q.frustumCulled=false;q.receiveShadow=true;this.B[bone].o.add(q);this.worn.push(q)}}
   {const b=p.original?null:p.build;u.uBuild.value.set(b?.belly||0,b?.chest||0,b?.hips||0,b?.limbs||0);u.uAge.value=b?.age||0}
   this.wide=1+(p.wide-1)*.6;this.level=-1;this.sway.on=false;this.grip=0}
  // Levels overlap a little, so nobody flickers between two of them at the border.

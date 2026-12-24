@@ -20,11 +20,12 @@ export function shed(x,z,size,kind){
 
 // ---------- Drawing ----------
 const VENTS=8,PUFFS=26,FAR=70,TREES=16,LEAVES=2200,REACH=42; // manholes and puffs of each, how far they are seen; trees and their leaves
+const TURNED=[0xc98a24,0xb5601c,0x9a3416,0xd0a03a].map(c=>new THREE.Color(c));
 const AUTUMN=new THREE.Color(0xc98a34),DRYLEAF=new THREE.Color(0x8a6a3a);
 export class Air{
  // light: what Storm knows about the lamps and the colour of the air.
  constructor(scene,light){
-  this.group=new THREE.Group();scene.add(this.group);this.t=0;this.key='';this.trees=new Map();this.wind=0;
+  this.group=new THREE.Group();scene.add(this.group);this.t=0;this.tint=new THREE.Color();this.key='';this.trees=new Map();this.wind=0;
   // ----- Steam -----
   const g=new THREE.InstancedBufferGeometry(),n=VENTS*PUFFS,seed=new Float32Array(n*4);g.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));g.setIndex([0,1,2,0,2,3]);for(let i=0;i<n;i++)seed.set([Math.floor(i/PUFFS),i%PUFFS/PUFFS,Math.random(),Math.random()],i*4);g.setAttribute('seed',new THREE.InstancedBufferAttribute(seed,4));
   this.vents=Array.from({length:VENTS},()=>new THREE.Vector4(0,-99,0,0));
@@ -72,15 +73,15 @@ void main(){float r=length(v),n=vn(v*1.7+vS*3.1)*.65+vn(v*4.1+vS*5.7)*.35,a=smoo
   return p.shed=L
  }
  // eye: the camera; share: 0 to 1, how much this machine draws; show: whether there is a street to see; shaken: hour, wetness and storm (0 to 1).
- update(dt,{chunks,eye,share,show,hour,wet,storm,floor}){
+ update(dt,{chunks,eye,share,show,hour,wet,storm,floor,season={fall:0,bare:0},buried=0}){
   this.group.visible=show;if(!show)return;this.t+=dt;const gust=(.25+.25*Math.sin(this.t*.37)*Math.sin(this.t*.91+2))+storm*.8;this.wind+=(gust-this.wind)*Math.min(1,dt);this.gust.value=this.wind;
   const u=this.steam.material.uniforms;u.time.value=this.t%3600;u.gust.value=this.wind;this.steam.geometry.instanceCount=share>.5?VENTS*PUFFS:VENTS*PUFFS/2;
   const near=[...chunks.values()].filter(c=>c.detail&&c.parts),d=q=>Math.hypot(q.x-eye.x,q.z-eye.z),P=pressure(hour,wet);
   const V=near.flatMap(c=>c.vents||[]).filter(q=>d(q)<FAR).sort((a,b)=>d(a)-d(b));this.vents.forEach((v,i)=>{const q=V[i];q?v.set(q.x,q.y,q.z,P*(.6+.4*mix(q.z,q.x))*(share>.5?1:1.5)):v.w=0});
   // Leaves: again when the player has moved on or a tree is gone. New trees are worked out one per frame.
   const T=near.flatMap(c=>c.trees||=c.parts.filter(p=>p.name==='Tree')).filter(p=>p.alive&&d(p)<REACH+4).sort((a,b)=>d(a)-d(b)).slice(0,TREES),fresh=T.find(p=>!p.shed);if(fresh)this.tree(fresh,floor);
-  const ready=T.filter(p=>p.shed),key=share+ready.map(p=>p.id).sort().join();if(key===this.key)return;this.key=key;const M=new THREE.Matrix4(),mesh=this.leaves;let i=0;
-  for(const p of ready)for(const l of p.shed){if(i>=LEAVES)break;if(l.from[3]>share)continue;mesh.setMatrixAt(i,M.makeTranslation(l.x,l.y,l.z));mesh.setColorAt(i,l.c);this.from.array.set(l.from,i*4);i++}
+  const ready=T.filter(p=>p.shed),many=share*(buried>.12?0:Math.round((season.fall>=1&&season.bare>=1?.12:.55+.45*Math.min(1,season.fall*2)-.3*season.bare)*10)/10),turned=season.fall>.4,key=many+':'+turned+ready.map(p=>p.id).sort().join();if(key===this.key)return;this.key=key;const M=new THREE.Matrix4(),mesh=this.leaves;let i=0;
+  for(const p of ready)for(const l of p.shed){if(i>=LEAVES)break;if(l.from[3]>many)continue;mesh.setMatrixAt(i,M.makeTranslation(l.x,l.y,l.z));mesh.setColorAt(i,turned?this.tint.copy(l.c).lerp(TURNED[Math.floor(l.from[3]*971)%4],.6):l.c);this.from.array.set(l.from,i*4);i++}
   mesh.count=i;mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=this.from.needsUpdate=true
  }
 }

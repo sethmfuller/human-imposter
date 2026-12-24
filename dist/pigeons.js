@@ -42,7 +42,7 @@ export class Pigeons{
  // E: floorAt, blocked, player, getVehicle, sound, nearness and the people (life).
  constructor(scene,E){
   this.E=E;this.t=0;this.birds=0;this.loud=[];this.last=null;this.speed=0;this.clap=0;
-  const g=pigeonGeometry(),m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.62,side:THREE.DoubleSide,envMapIntensity:.7});this.pose=new THREE.InstancedBufferAttribute(new Float32Array(MAX*4),4);g.setAttribute('pose',this.pose);
+  const g=pigeonGeometry(),m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.62,side:THREE.DoubleSide,envMapIntensity:.7,defines:{STANDARD:'',NOSNOW:''}});this.pose=new THREE.InstancedBufferAttribute(new Float32Array(MAX*4),4);g.setAttribute('pose',this.pose);
   // pose: how far the wings beat (radians), how far they are spread, how low the head is, and the legs (angle, or tucked in below -5).
   m.onBeforeCompile=s=>{s.vertexShader=`attribute float limb;attribute vec3 open;attribute vec4 pose;
 vec3 bow(vec3 p,float a){float c=cos(a),s=sin(a);p-=vec3(0.,.17,.07);return vec3(p.x,p.y*c-p.z*s,p.y*s+p.z*c)+vec3(0.,.17,.07);}

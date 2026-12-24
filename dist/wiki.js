@@ -30,7 +30,7 @@ import {FUSE,MAX_CHARGES,MAX_ROCKETS,MAX_ROUNDS} from './weapons.js';
 import {SPEED as SHIP} from './flight.js';
 import {OFFENCES} from './infiltration.js';
 import {LOAD as SEATS,WAIT} from './relief.js';
-import {RELICS} from './museum.js';import {FARE} from './transit.js';import {EVENTS as FEST,STALLS,RUNNERS,medal} from './events.js';import {TEAMS as SIDES} from './football.js';import {TRAITS,SET,DAILY,HOTEL,breath} from './vigor.js';import {GOODS as HOME_GOODS,NEEDS,REDO} from './flat.js';
+import {RELICS} from './museum.js';import {FARE} from './transit.js';import {YEAR,LENGTH} from './seasons.js';import {EVENTS as FEST,STALLS,RUNNERS,medal} from './events.js';import {TEAMS as SIDES} from './football.js';import {TRAITS,SET,DAILY,HOTEL,breath} from './vigor.js';import {GOODS as HOME_GOODS,NEEDS,REDO} from './flat.js';
 import {PICTURES} from './art.js';
 
 // The shelves of the guide, in order.
@@ -892,6 +892,20 @@ East of the [[plaza]] stands the stadium. On match days ${SIDES[0].name} play ${
 - The board shows the score. The players are honest and rather good. The referee is honest.
 - During a match the grass belongs to the players. Walking onto it is noticed by the whole stadium at once.
 - When nobody is playing, there is often a ball on the grass. Walk into it to push it, run to kick it.`,{pic:'stadium',covers:['use:stadium','offence:pitch','story:match','said:match'],see:['events','games','plaza']});
+add('city','seasons','Seasons','Summer, autumn, winter, spring, and a plough.',`
+A year in the city has ${YEAR} days, ${LENGTH} for each season. A new world begins in summer. The residents consider winter a technical fault, and report it every time.
+
+- **Autumn**: the trees turn yellow, orange and red, each in its own time, and then drop everything.
+- **Winter**: bare branches, short days, and snow instead of rain. It stays on roofs, cars, lawns and pavements. Traffic wears dark tracks into the streets, the tracks turn to slush, and slush melts.
+- **Spring**: blossom first, then pale new leaves.
+- **Summer**: as you know it.
+
+## In the snow
+Streets are slippery: brake early and steer gently. A yellow truck with a blade and amber lamps clears the lanes, and the streets behind it are easier to drive on. Everybody wears a coat and a woolly hat, and drivers go slowly.
+
+You leave footprints, and so do they. In a blizzard nobody sees far, which is useful. Look down at the snow and press \`E\` to make a snowball, then [[throwing|throw]] it. It hurts nobody. It is still not considered polite.
+
+The snowmen in the parks are built by residents. They have been told that humans look like this.`,{pic:'winter',covers:['weather:snow','weather:blizzard','story:season','said:season'],see:['weather','driving','throwing','time'],facts:[['A year',YEAR+' days'],['Each season',LENGTH+' days'],['Snow lies','in winter']]});
 add('city','weather','Weather','It does what it wants. You cannot change it, and neither can they.',`
 Clear skies turn to clouds, clouds to rain or a storm, and sometimes fog rolls in from the river. Every change is announced by the sky before it arrives.
 
@@ -899,8 +913,9 @@ Clear skies turn to clouds, clouds to rain or a storm, and sometimes fog rolls i
 - **Storms** bring lightning and thunder. Count the seconds.
 - **Fog** hides you. Residents, wardens and cameras see much less far, and so do you.
 - **Clear nights** are when [[fold|strange things]] happen.
+- In **winter** all of this comes down as snow: see [[seasons]].
 
-Bad weather is good weather for a [[b-bank|bank]].`,{pic:'weather',covers:Object.keys(WEATHER).map(k=>'weather:'+k),facts:Object.values(WEATHER).map(w=>[w.name,Math.round(w.span[0]/60)+' to '+Math.round(w.span[1]/60)+' min']).map(([a,b])=>[a,b.replace('1 to 2','1 to 2')]),see:['time','suspicion','driving']});
+Bad weather is good weather for a [[b-bank|bank]].`,{pic:'weather',covers:Object.keys(WEATHER).filter(k=>!['snow','blizzard'].includes(k)).map(k=>'weather:'+k),facts:Object.values(WEATHER).map(w=>[w.name,Math.round(w.span[0]/60)+' to '+Math.round(w.span[1]/60)+' min']).map(([a,b])=>[a,b.replace('1 to 2','1 to 2')]),see:['time','suspicion','driving']});
 add('city','time','Day and night','A minute passes every second.',`
 Shops open and close, people go home, lamps and neon signs come on at dusk. The button with the clock skips to the next part of the day.
 
