@@ -64,7 +64,7 @@ export class Clips{
 
 // ---------- In the hand ----------
 const KEY='human-imposter-phone-v1',$=id=>document.getElementById(id),el=(t,x,c)=>{const e=document.createElement(t);if(x!==undefined&&x!==null)e.textContent=x;if(c)e.className=c;return e};
-const APPS=[['blink','Blink','👁'],['people','People','☎'],['map','Map','⌖'],['camera','Camera','◉'],['paper','Paper','▤'],['notes','Notebook','✎'],['plan','Plans','✦'],['cars','Cars','⛟'],['firms','Shops','⌂'],['flat','Home','⌧'],['body','Body','♥'],['games','Games','◍']];
+const APPS=[['blink','Blink','👁'],['people','People','☎'],['map','Map','⌖'],['camera','Camera','◉'],['paper','Paper','▤'],['notes','Notebook','✎'],['plan','Plans','✦'],['cars','Cars','⛟'],['firms','Shops','⌂'],['flat','Home','⌧'],['taxi','Taxi','⛍'],['body','Body','♥'],['games','Games','◍']];
 export class Phone{
  constructor(E){this.E=E;this.on=false;this.app='home';this.clips=new Clips(E);this.mark=null;this.path=null;this.slow=0;this.beat=0;this.held=null;this.ran=false;this.zoom=1;let o=null;try{o=JSON.parse(localStorage.getItem(KEY)||'null')}catch{}this.me=new Diary(o?.seed===E.seed()?o:null)}
  reset(){this.open(false);this.me=new Diary();this.mark=this.path=null;this.clips.clear();this.held=null;try{localStorage.removeItem(KEY)}catch{}}
@@ -131,6 +131,7 @@ export class Phone{
  show_cars(B){this.E.garage.screen(B,el,this)}
  show_games(B){this.E.sports.screen(B,el,this)}
  show_firms(B){this.E.business.screen(B,el,this)}
+ show_taxi(B){this.E.transit.screen(B)}
  show_body(B){this.E.vigor.screen(B)}
  show_flat(B){this.E.flat.screen(B,el,this)}
  show_plan(B){this.E.caper.screen(B,el,this)}

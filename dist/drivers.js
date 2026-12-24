@@ -31,11 +31,13 @@ export class Drivers{
  of(c){return TEMPERS[c.temper||='works'in c&&c.works||c.unit?'easy':temper(Math.random())]}
  pace(c){return this.of(c).pace*(c.siren?1:this.E.onlookers.gape(c))}
  near(c){return this.of(c).near}
+ // Whether somebody's car stands right behind a crossing, where others would turn in.
+ shut(x,z){return this.E.life.cars.some(o=>this.stands(o)&&Math.hypot(o.x-x,o.z-z)<6.5)}
  // What others drive round: cars nobody drives, and those that stand in the lane for a while.
- stands(o){return!!(o.empty||o.bail||o.double||o.bump||o.works&&o.parked&&(o.pull||0)<2)}
+ stands(o){return!!(o.empty||o.stop&&o.parked&&(o.pull||0)<2||o.bail||o.double||o.bump||o.works&&o.parked&&(o.pull||0)<2)}
  // The slow car in front: whether to go round it. Asked while driving; kept in c.over until past it.
  pass(c,o,gap,left){
-  if(c.over)return;if(c.type==='bus'||c.type==='truck'||c.works||o.unit||o.turn||o.race||!(gap<11)||o.axis!==c.axis||o.line!==c.line||o.dir!==c.dir)return;
+  if(c.over)return;if(c.type==='bus'||c.type==='tram'||c.type==='truck'||c.works||o.unit||o.turn||o.race||!(gap<11)||o.axis!==c.axis||o.line!==c.line||o.dir!==c.dir)return;
   const T=this.of(c),mine=Math.min(14.5,c.cruise*T.pace*1.25);if(o.v>c.cruise*T.pace-(T===TEMPERS.hasty?1.2:2.4)||o.brake&&o.v<2&&!this.stands(o)&&left<40)return;
   // One at a time on a street, and only with a gap to come back into.
   const on=[];for(const q of this.E.life.cars){if(q===c||q===o||q.axis!==c.axis||q.line!==c.line)continue;const d=(q.s-c.s)*c.dir,e=(q.s-o.s)*c.dir;if(q.dir===c.dir){if(q.over&&Math.abs(d)<60||(q.pull||0)<2&&e>0&&e<(o.L+q.L)/2+c.L+5)return}else if(!q.empty&&d>-5){if(q.over||(q.pull||0)<-1)return;on.push([d,Math.max(6,q.v)])}else if(q.empty&&d>-5&&d<60&&(q.pull||0)<2)return}
@@ -58,7 +60,7 @@ export class Drivers{
  asleep(c,ago){const d=this.of(c).dream;return d>0&&c.v<.5&&ago<d}
  honk(c,k=1){const E=this.E,t=E.life.t;if(t<c.honk)return;c.honk=t+rnd(3.5,8);if(Math.hypot(c.x-E.player.x,c.z-E.player.z)<70)E.sound('honk',E.nearness(c.x,c.z)*k*Math.max(.25,E.openAir()),[c.x,c.z])}
  // ---------- Errands of single cars ----------
- lane(c){return!c.turn&&Math.abs(c.pull||0)<.4&&!c.park&&!c.works&&!c.unit&&!c.way&&!c.race&&!c.empty&&!c.bail&&!c.wreck&&!c.off&&!c.held&&!c.over&&!c.bump&&!c.steer&&c!==this.E.rides.car}
+ lane(c){return c.type!=='tram'&&!c.call&&!c.turn&&Math.abs(c.pull||0)<.4&&!c.park&&!c.works&&!c.unit&&!c.way&&!c.race&&!c.empty&&!c.bail&&!c.wreck&&!c.off&&!c.held&&!c.over&&!c.bump&&!c.steer&&c!==this.E.rides.car}
  // A free place at the kerb ahead on this side of this street, or null.
  slot(c){
   const E=this.E,C=E.CELL,z=c.axis==='z',mid=Math.round(c.s/C)*C,ch=z?E.chunkAt((c.line+(c.dir>0?0:1))*C,mid):E.chunkAt(mid,(c.line+(c.dir<0?0:1))*C);const side=z?(c.line+.5)*C-c.dir*(1.75+3):(c.line+.5)*C+c.dir*(1.75+3);

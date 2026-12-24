@@ -10,7 +10,7 @@ const WALL=10,CHAIN=3.2,G=15.5,STEP=1/60; // m/s: into a wall; one car set off b
 const PIECES=[150,340];                // rubble at most, on Performance and otherwise
 const GONE=14,LONG=95,LAST=400;        // seconds until a wreck is taken away, until rubble is, and until something the player threw is
 const TILE=4,CELL=4;                   // metres: ground and solids near moving things are added in squares of this size
-const HEAVY={bus:6500,truck:5200,van:2100,ambulance:2600,tow:4800,suv:1900,pickup:1900};
+const HEAVY={tram:16000,bus:6500,truck:5200,van:2100,ambulance:2600,tow:4800,suv:1900,pickup:1900};
 const angle=a=>Math.atan2(Math.sin(a),Math.cos(a)),rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
 // Two cars seen from above, {x,z,yaw,L,W}: null while they are more than `margin` apart, or the way out of the overlap, from a to b, and how deep it is.
