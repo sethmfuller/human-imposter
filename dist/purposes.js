@@ -40,6 +40,7 @@ export const USES={
  cityhall:{label:'City Hall',open:[8,18],names:['CITY HALL']},
  // The prison; prison.js builds it.
  camp:{label:'Army base',open:[0,24],names:['CAMP CORDIAL']},
+ stadium:{label:'Stadium',open:[0,24],names:['SUNBREAK FIELD']}, // stadium.js builds it
  prison:{label:'Prison',open:[0,24],names:['THE GUEST HOUSE']},
  // The player's own building. It is never in MIX; embassy.js builds it.
  embassy:{label:'Your headquarters',open:[0,24],names:['THE EMBASSY']}

@@ -22,7 +22,7 @@ const MIXED={garden:['green','green','green','court','promenade'],glass:['promen
 const MANY=20000,at=(x,z)=>(x+32768)*65536+z+32768;
 export class Plan{
  // special(ix, iz): blocks made by hand, which keep all their streets. kind(ix, iz): the sort of district. park(ix, iz).
- constructor(seed,{special=()=>false,kind=()=>'color',park=()=>false}={}){this.seed=seed;this.own=special;this.kind=kind;this.park=park;this.kept=new Map();[this.offers,this.tops,this.rounds]=[0,1,2].map(()=>Array.from({length:ROUNDS},()=>new Map()))}
+ constructor(seed,{special=()=>false,kind=()=>'color',park=()=>false,whole=()=>null}={}){this.seed=seed;this.whole=whole;this.own=special;this.kind=kind;this.park=park;this.kept=new Map();[this.offers,this.tops,this.rounds]=[0,1,2].map(()=>Array.from({length:ROUNDS},()=>new Map()))}
  fixed(ix,iz){const k=at(ix,iz);let v=this.kept.get(k);if(v===undefined){v=ix===0&&iz===0||inEstate(ix,iz)||valleyRow(iz)||stationBlock(ix,iz)||this.own(ix,iz);this.kept.set(k,v)}return v}
  // In every round each block proposes to join with some neighbours. A proposal wins if nobody it overlaps with has a higher number; what stays single tries again.
  proposal(k,x,z){
@@ -42,13 +42,13 @@ export class Plan{
   M.set(key,g);return g
  }
  // Blocks with the same group have no street between them. Null: a block of its own.
- group(ix,iz){return this.fixed(ix,iz)?null:this.joined(ROUNDS-1,ix,iz)}
+ group(ix,iz){const w=this.whole(ix,iz);return w?w:this.fixed(ix,iz)?null:this.joined(ROUNDS-1,ix,iz)}
  // Whether the street on this stretch was never built. axis, line and i are those of street() in ground.js.
  closed(axis,line,i){const g=axis==='z'?this.group(line,i):this.group(i,line);return!!g&&g===(axis==='z'?this.group(line+1,i):this.group(i,line+1))}
  side(ix,iz,s){return s==='e'?this.closed('z',ix,iz):s==='w'?this.closed('z',ix-1,iz):s==='s'?this.closed('x',iz,ix):this.closed('x',iz-1,ix)}
  // What is there instead: {kind, r: numbers of its own, first: whether this block is the northern or western of the two}. Null where there is a street.
  between(ix,iz,s){
-  if(!this.side(ix,iz,s))return null;const[a,b]=SIDES[s],first=a+b>0,x=first?ix:ix+a,z=first?iz:iz+b,along=a?1:2,x2=x+(a?1:0),z2=z+(a?0:1);
+  if(!this.side(ix,iz,s))return null;if(this.whole(ix,iz))return{kind:'stadium',first:s==='e'||s==='s',r:()=>.5};const[a,b]=SIDES[s],first=a+b>0,x=first?ix:ix+a,z=first?iz:iz+b,along=a?1:2,x2=x+(a?1:0),z2=z+(a?0:1);
   const list=MIXED[this.kind(x,z)]||MIXED.color;let kind=list[Math.floor(noise(this.seed,x,z,along,77)*list.length)];if(this.park(x,z)||this.park(x2,z2))kind=kind==='basin'?kind:'green';
   // Some became petrol stations: cars must be able to drive in at both ends.
   else if(noise(this.seed,x,z,along,83)<(kind==='parking'?.6:kind==='basin'||kind==='green'?.12:.26)&&!this.inner(x,z)&&!(a?this.inner(x,z-1):this.inner(x-1,z)))kind='fuel';
