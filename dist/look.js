@@ -49,7 +49,7 @@ export class Wardrobe{
  dress(){const l=dressed(this.look.now,this.open?null:this.E.cover?.me.worn);this.E.you?.wear(l);this.shownAs=this.E.cover?.me.worn;return l}
  // The wardrobe, clothes rail or chair within reach.
  near(){const E=this.E,p=E.player,now=performance.now();if(now-this.t<150)return this.at;this.t=now;this.at=null;if(p.y<-3)return null;let best=1.5;
-  for(const ch of E.localChunks(p.x,p.z,0))for(const a of ch.parts){const w=a.name==='Wardrobe'&&a.id.includes('embassy/')?'home':a.name==='Clothes rail'||a.name==='Mannequin'?a.b?.use==='clothes'?'clothes':null:a.name==='Salon chair'?'barber':null;if(!w||!a.alive||Math.abs(a.y-a.h/2-p.y)>1.2)continue;const d=Math.hypot(Math.max(0,Math.abs(a.x-p.x)-a.w/2),Math.max(0,Math.abs(a.z-p.z)-a.d/2));if(d<best){best=d;this.at={where:w,p:a}}}return this.at}
+  for(const ch of E.localChunks(p.x,p.z,0))for(const a of ch.parts){const w=a.name==='Wardrobe'&&(a.id.includes('embassy/')||a.id.includes(':own'))?'home':a.name==='Clothes rail'||a.name==='Mannequin'?a.b?.use==='clothes'?'clothes':null:a.name==='Salon chair'?'barber':null;if(!w||!a.alive||Math.abs(a.y-a.h/2-p.y)>1.2)continue;const d=Math.hypot(Math.max(0,Math.abs(a.x-p.x)-a.w/2),Math.max(0,Math.abs(a.z-p.z)-a.d/2));if(d<best){best=d;this.at={where:w,p:a}}}return this.at}
  hint(){const n=this.near();return n?PLACE[n.where][1]:null}
  interact(){const n=this.near();if(!n)return false;const E=this.E;if(n.where!=='home'){const no=n.p.b&&E.town.closed(n.p.b);if(no){E.notify(no);return true}if(E.chased()){E.notify('Not now. They are after you.');return true}}this.where=n.where;this.b=n.p.b;this.show(true);return true}
  show(on){

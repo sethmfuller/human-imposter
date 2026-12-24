@@ -185,3 +185,4 @@ body.phoning .map-wrap,body.phoning .bottom-right{visibility:hidden}@media(max-w
 
 .sketch{display:block;width:150px;margin:6px 0 14px;border:1px solid #0006;box-shadow:0 2px 8px #0005;transform:rotate(-1.2deg)}
 .fuel{display:flex;align-items:center;gap:7px;margin:4px auto 2px;width:132px;color:var(--accent)}.fuel i{flex:1;height:5px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden}.fuel b{display:block;height:100%;width:0;background:currentColor;border-radius:3px}.vehicle-hud .fuel b{font-size:0;line-height:0}.fuel.low{color:#ff8a6a}.fuel.hidden{display:none}
+#flatTabs{flex-wrap:wrap}#flatTabs button{flex:1 1 30%}#flatAbout{margin:8px 0;font-size:14px;line-height:1.45}#flatNote{min-height:20px;margin:4px 0;color:var(--accent);font-size:14px}#flat .goods .primary{min-height:40px}.app.flat i{background:#3b6d92}

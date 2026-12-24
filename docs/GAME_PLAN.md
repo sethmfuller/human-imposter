@@ -28,6 +28,7 @@
 - Witnesses and inspectors: they ask who saw you, hang up a sketch that fits your look, wait where you like to be, and give up in time. *(done)*
 - Physical damage: walls chip, wood splinters, blasts leave soot, furniture tips over, cars knock down signs, bins and hydrants, and residents put things back up. *(done)*
 - Petrol stations between the blocks, a tank that empties slowly, mud from parks and wet streets, and a car wash with brushes that follow the car.
+- A flat of your own: bought at the board beside the door, furnished piece by piece, and judged by the residents you invite.
 - Bodies that fall by their own weight, according to what hit them and what is in the way
 - Games and sports: street races against others through real traffic, basketball with a real ball and the game HUMAN, fishing in the river valleys, three playable arcade machines
 - Shops to buy: real stock and staff, orders or loads fetched by van, prices, stars, questions from the staff

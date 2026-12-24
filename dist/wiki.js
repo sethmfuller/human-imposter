@@ -30,7 +30,7 @@ import {FUSE,MAX_CHARGES,MAX_ROCKETS,MAX_ROUNDS} from './weapons.js';
 import {SPEED as SHIP} from './flight.js';
 import {OFFENCES} from './infiltration.js';
 import {LOAD as SEATS,WAIT} from './relief.js';
-import {RELICS} from './museum.js';
+import {RELICS} from './museum.js';import {GOODS as HOME_GOODS,NEEDS,REDO} from './flat.js';
 import {PICTURES} from './art.js';
 
 // The shelves of the guide, in order.
@@ -818,6 +818,28 @@ The car wash at the station costs ${money(WASH)}. Drive in between the walls, st
 
 ## Please do not
 A bullet makes a pump leak. A second one makes it leave, together with everything around it. The other pump does not like to be left behind.`,{pic:'fuel',covers:['fuel'],facts:[['A litre','$'+PER_LITRE.toFixed(2)],['Tank of a car',TANK.sedan+' litres'],['Car wash',money(WASH)]],see:['driving','garage','strips']});
+add('places','home','A flat of your own','They have read about homes. Yours will be compared.',`
+Flats stand empty in some apartment buildings. A **blue board** beside the front door says which floor and how much. The Home page of your [[phone]] lists the nearest. You can own one at a time.
+
+## Furnishing
+Take the lift: it goes straight up to your floor. Press \`L\` to open the catalogue.
+
+- Choose something, look at the floor and click to put it down. \`R\` turns it, \`C\` brings another colour or picture, \`L\` puts it away again.
+- Things stand themselves against a wall when you come close to one. Pictures and shelves hang only on walls, never in front of a window.
+- **Move things about** lets you pick up what stands there. \`X\` sells it for half.
+- Paint and floor cost ${money(REDO)} each. A wardrobe works like the one in the embassy.
+
+## Guests
+Invite somebody you have met from the Home page of the phone, and be at home when they come. They walk round, look at your things, say what they think and ask you a question. Then you get up to five stars.
+
+They have a list. It has a bed on it, a soft bench that looks at the glowing rectangle, a table, a place to wash with a wall round it, pictures of relatives, and one large thing that you bought in January and never use. Five of the same thing are suspicious. So is a bath in the living room.
+
+## What it is good for
+- Whoever likes your home likes you, and a very good visit calms the [[suspicion]] at once.
+- People talk. With five stars, suspicion rises a quarter more slowly everywhere.
+- If nobody opens the door, they remember that as well.
+
+In a new world the flat is gone. You can sell it, with everything in it, under Paint and floor.`,{pic:'flat',covers:Object.keys(NEEDS).map(k=>'need:'+k),see:['phone','neighbours','suspicion','money','look'],facts:[['Pieces to choose from',String(Object.keys(HOME_GOODS).length)],['New paint',money(REDO)]]});
 add('city','weather','Weather','It does what it wants. You cannot change it, and neither can they.',`
 Clear skies turn to clouds, clouds to rain or a storm, and sometimes fog rolls in from the river. Every change is announced by the sky before it arrives.
 
