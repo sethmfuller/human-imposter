@@ -34,7 +34,7 @@ export const THEMES={
  school:{ceil:'tiles',wood:0xd8d4c6,under:0xf6f3ea,wall:0xf0e4b8,dado:[1.0,0x5f8f8a,'paint'],crown:0xd8d4c6},
  police:{ceil:'tiles',wood:0xc6ccd0,under:0xeef0f1,wall:0xd2dae0,dado:[1.1,0x2f4a70,'paint'],crown:0xc6ccd0},
  aquarium:{ceil:'plain',under:0x142433,wall:0x14283a,dado:[.3,0x0c1a26,'plain'],crown:0x1c3a50},
- factory:{ceil:'ducts',wood:0x5a6264,under:0x9a9e9c},warehouse:{ceil:'ducts',wood:0x5a6264,under:0x9a9e9c},garage:{ceil:'ducts',wood:0x5a5452,under:0x9a9690},fire:{ceil:'ducts',wood:0x7a2a24,under:0xa8a6a0},
+ shell:{ceil:'ducts',wood:0x6a6458,under:0xa29e94},factory:{ceil:'ducts',wood:0x5a6264,under:0x9a9e9c},warehouse:{ceil:'ducts',wood:0x5a6264,under:0x9a9e9c},garage:{ceil:'ducts',wood:0x5a5452,under:0x9a9690},fire:{ceil:'ducts',wood:0x7a2a24,under:0xa8a6a0},
  house:{ceil:'beams',wood:0xe9e0cc,under:0xf8f4ea,wall:[0xdfe6d8,0xe9d9c0,0xd3dfe6,0xead0c4],dado:[.95,0xf6f3ea,'wood'],crown:0xf6f3ea,curtain:[0x7a9088,0xb5654a,0x54708a,0xc9a24a],lamp:'drum'},
  rooms:{ceil:'plain',under:0xf5efe2,wall:[0xcbb79a,0x9fb0b0,0xc9a898],dado:[.9,0x5a3e2c,'wood'],crown:CREAM,curtain:[0x7a2f3a,0x2f4a63,0x5a5a3a],lamp:'drum'}
 };

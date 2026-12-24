@@ -43,6 +43,7 @@ Alternatively, run `python3 -m http.server 8000 --directory dist`.
 - `dist/transit.js`: taxis, trams and buses to ride in
 - `dist/events.js`, `football.js`, `stadium.js`: street markets, parades, a run through the city and football
 - `dist/seasons.js`, `snow.js`: the four seasons, snow, slush, bare trees and the snow plough
+- `dist/change.js`, `sites.js`, `posters.js`: shops that change hands, building sites that grow, and posters
 - `dist/ragdoll.js` — bodies that fall by their own weight
 - `dist/race.js`, `hoops.js`, `angling.js`, `arcade.js`, `sports.js` — street races, basketball, fishing, arcade machines, and what joins them
 - `dist/business.js` — shops the player owns: buying, stock, prices, staff, the till

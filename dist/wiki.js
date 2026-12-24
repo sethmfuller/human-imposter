@@ -30,7 +30,7 @@ import {FUSE,MAX_CHARGES,MAX_ROCKETS,MAX_ROUNDS} from './weapons.js';
 import {SPEED as SHIP} from './flight.js';
 import {OFFENCES} from './infiltration.js';
 import {LOAD as SEATS,WAIT} from './relief.js';
-import {RELICS} from './museum.js';import {FARE} from './transit.js';import {YEAR,LENGTH} from './seasons.js';import {EVENTS as FEST,STALLS,RUNNERS,medal} from './events.js';import {TEAMS as SIDES} from './football.js';import {TRAITS,SET,DAILY,HOTEL,breath} from './vigor.js';import {GOODS as HOME_GOODS,NEEDS,REDO} from './flat.js';
+import {RELICS} from './museum.js';import {FARE} from './transit.js';import {LEASE,EMPTY} from './change.js';import {YEAR,LENGTH} from './seasons.js';import {EVENTS as FEST,STALLS,RUNNERS,medal} from './events.js';import {TEAMS as SIDES} from './football.js';import {TRAITS,SET,DAILY,HOTEL,breath} from './vigor.js';import {GOODS as HOME_GOODS,NEEDS,REDO} from './flat.js';
 import {PICTURES} from './art.js';
 
 // The shelves of the guide, in order.
@@ -906,6 +906,25 @@ Streets are slippery: brake early and steer gently. A yellow truck with a blade 
 You leave footprints, and so do they. In a blizzard nobody sees far, which is useful. Look down at the snow and press \`E\` to make a snowball, then [[throwing|throw]] it. It hurts nobody. It is still not considered polite.
 
 The snowmen in the parks are built by residents. They have been told that humans look like this.`,{pic:'winter',covers:['weather:snow','weather:blizzard','story:season','said:season'],see:['weather','driving','throwing','time'],facts:[['A year',YEAR+' days'],['Each season',LENGTH+' days'],['Snow lies','in winter']]});
+add('city','changes','A city that changes','Shops close, houses grow, and the posters are never the same twice.',`
+Nothing here stays as it was. The residents have read that human cities were never finished, and have taken it as an instruction. You notice it best if you come back to a street after a few days.
+
+## Shops
+A small shop keeps its lease for ${LEASE} days. For its last days everything must go: red banners hang in the windows. Then the windows are papered over from the inside and a note on the door says what comes next. ${EMPTY} days later there are flags, a new name and other goods. The staff are the same people as before, in new aprons. A shop that is [[business|your own]] never closes.
+
+## Building sites
+Offices, factories, warehouses, hotels, gyms, theatres and clothes shops are sometimes pulled down and built again, a little higher.
+
+- First there is a fence, a digger and a heap of earth.
+- Then the frame grows by a storey a day, or faster if the house is tall. A tower crane turns above it from 7 in the morning until 6.
+- At last the walls close behind scaffolding, and the new house gets its name.
+
+The gate is open and the stairs go all the way up. The view is good and nobody looks for you up there. While the builders are at work, though, only somebody in a [[outfits|hi-vis vest]] belongs on the site.
+
+## Posters
+Fences, bus shelters, pillars and boards on roofs show films, warnings from the Mayor, products and what is [[events|on]] tomorrow. They are replaced every few days. They are also the quickest way to learn what the residents believe about you.
+
+The [[paper]] writes about all of it.`,{pic:'site',covers:['use:site','use:vacant','offence:site',...['closing','opening','works','topping'].flatMap(k=>['story:'+k,'said:'+k])],see:['business','supply','events','paper'],facts:[['A lease',LEASE+' days'],['Empty between two shops',EMPTY+' days'],['Work begins','7:00 AM'],['Going in','needs a vest while they work']]});
 add('city','weather','Weather','It does what it wants. You cannot change it, and neither can they.',`
 Clear skies turn to clouds, clouds to rain or a storm, and sometimes fog rolls in from the river. Every change is announced by the sky before it arrives.
 

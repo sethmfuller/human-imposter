@@ -90,6 +90,9 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/stadium.js`: Sunbreak Field on blocks 3,-1 to 4,0, hand-made and the same in every world. `inStadium()`, `stadiumLayout()`, `standAt()`, `letters()` and `seats()` (pure: the layout, how high the rows are, the word in the seats) and `buildStadium()`.
 - `dist/seasons.js`: the year (pure): `YEAR` (days), `SEASONS`, `yearDay()`, `seasonOf()`, `trees()` (how far leaves have turned, fallen, budded), `degrees()`, `freezing()`, `sunHour()` (short winter days), `Ground` (snow that settles, ruts, slush, melting), `plough()` and `cleared()` (where the plough has been).
 - `dist/snow.js`: what seasons look like. `SNOW` (the numbers all materials share), `snowShaders()` (snow on everything open to the sky), `snowKinds()`, `twigs()` and `Winter` (temperature, footprints, snowmen, coats, breath, the snow plough, snowballs).
+- `dist/change.js`: a city that changes (pure). `SHOPS`, `BUILT`, `shopOn()`, `siteOn()` (what a shop or a plot is on a day), `evolve()` (changes a building of a layout), `signature()`, `news()` and `rehire()` (what those who work there do then).
+- `dist/sites.js`: building sites. `well()` and `flight()` (pure: the opening for the stairs, the steps), `frame()`, `scaffold()`, `farSite()`, `shopfront()` (papered windows, banners, flags) and `Sites` (cranes, diggers, builders).
+- `dist/posters.js`: posters, billboards, pillars. `bill()` (pure: what hangs on a sheet on a day), `print()` (paints all sheets into one picture), `poster()`, `posterMaterial()` and `hangPosters()`.
 - `dist/music.js`: the songs. `lay()` and `loud()` (pure: when each song of a set plays, and how loud) and `Music`. A set is every song in `SONGS`, blended over `BLEND` seconds, then `REST` seconds of silence. Pausing and chases hold it (a chase has its own loop in `ambient()`). The MP3s in `dist/assets/music/` are made from `assets/music/` by `tools/pack_music.py`, which makes them equally loud; the recordings stop abruptly, so all fades happen here.
 - `dist/photo.js`: photo mode (P). `review()` and `keep()` (pure) and `Photos` (who is in the picture, taking it, the notebook's pages). Pictures are saved under `human-imposter-photos-v1`. While it is open, `body.photo` hides the interface and tools do nothing; anything a picture shows counts as recorded (`Infiltration.noted()`).
 - `dist/title.js`: the title page. `SHOTS`, `glide()` and `standing()` (pure: the camera's way, and how far the player is) and `Title`.
@@ -577,6 +580,15 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - Trees change in the shader of `leaf` alone: leaves turn by a number of the tree, then give way to twigs. Evergreens and the embassy's great tree do not change.
 - The coat `parka` is put over whoever is outdoors in the cold and has no uniform; `p.layer` holds what they had on and gives it back. Take nothing else from `p.kit` while `p.layer` is set.
 - The plough is an ordinary car turned into a truck by `make()`. The map of cleared streets repeats every `SPAN` metres.
+
+### A city that changes
+- What a building is today follows from the seed, its place and the day (`cityNow`, which changes at `DAWN`); nothing of it is saved. `evolve()` runs last in `makeLayout()` and keeps what the building was in `b.first`. It has its own numbers. Blocks that `plan.fixed()` or `byHand()` keep never change, nor do shops the player owns.
+- **`settle()` must only ask `b.first||b`**, or everybody becomes somebody else. `rehire()` then gives those who work there new jobs, and `p.idle` a day off while the shop is empty or the house is being built.
+- `turnCity(day)` works out all layouts again; `cityUpdate()` builds a loaded block anew only while nobody looks (or after sleeping). Damage is saved with the `signature()` of its block (`looks` in the world save) and dropped when that is another one.
+- The uses `vacant` and `site` are not in `MIX`. A plot being cleared or framed (`b.site.phase`) is not in `ch.buildings` but in `ch.sites`; with `skin` the house stands and only gets scaffolding.
+- Steps in the frame must stay below .29 m each, or nobody can climb them; a test checks it.
+- `hangPosters()` runs last in `createChunk()` and names its parts, so no other ID moves. A sheet is a `pane` with the material `poster` or `posterlit`; its colour is which sheet: use `poster()`. A new kind of picture is a case in `draw()`.
+- With `#dev` the city stays as it was at first; `dev.city(day)` moves it to a day.
 
 ### Throwing
 - `Toss` finds single pieces inside furniture by their shape (`kindOf()`), so a new cup or vase can be taken without doing anything. What cannot be told by its shape is wrapped in `I.as(name, () => …)` in its item. Things of `KINDS` with `whole` are parts, taken with `E.claim()`.

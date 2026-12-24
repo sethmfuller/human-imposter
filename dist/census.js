@@ -2,6 +2,7 @@
 // Pure, no Three.js: Census, dayOf(), doing(), shifts() and JOBS. town.js puts these people on the streets.
 import {USES,isOpen} from './purposes.js';
 import {firstName,lastName} from './culture.js';
+import {rehire} from './change.js';
 // People live and work in the same quarter: SIZE x SIZE blocks. The one in the middle of the city holds the blocks from -3 to 2.
 export const SIZE=6,NEAR=3; // NEAR: how many blocks somebody walks to work or to a shop
 export const quarter=i=>Math.floor((i+3)/SIZE);
@@ -34,14 +35,15 @@ export const same=(a,b)=>!!a&&!!b&&a.k===b.k&&a.i===b.i&&(a.f===b.f||a.f<0||b.f<
 export function settle(blocks,seed){
  blocks=blocks.slice().sort((a,b)=>a.ix-b.ix||a.iz-b.iz);const people=[],homes=[],spots=[],at=new Map();
  for(const l of blocks){const k=l.ix+','+l.iz;if(l.park||l.station)spots.push({use:'park',at:{k,ix:l.ix,iz:l.iz,i:-1,f:0},name:l.landmark||'the park'});
-  for(const b of l.bs||[]){if(!JOBS[b.use])continue;spots.push({use:b.use,at:place(l.ix,l.iz,b,0),name:b.name});for(const f of flatFloors(b))homes.push({at:place(l.ix,l.iz,b,f),b,list:[],house:b.use==='house'})}}
+  // What a building has become since (change.js) must not change who lives and works there, so everybody is settled in what it was at first.
+  for(const b of l.bs||[]){const o=b.first||b;if(!JOBS[o.use])continue;spots.push({use:b.use,at:place(l.ix,l.iz,b,0),name:b.name});for(const f of flatFloors(o))homes.push({at:place(l.ix,l.iz,b,f),b,list:[],house:o.use==='house'})}}
  const make=(id,home,o)=>{const s=mix(seed,text(id)),r=stream(s),p={id,seed:s,first:firstName(r),last:lastName(r),kind:'worker',role:null,work:null,shift:null,home:home?.at||null,where:home?home.b:null,kin:[],friends:[],foe:null,likes:pick(FUN,r),six:r()<.07,early:r(),...o};home?.list.push(p);people.push(p);at.set(id,p);return p};
  // Everybody with a job lives as near to it as there is room.
- for(const l of blocks)for(const b of l.bs||[]){const J=JOBS[b.use];if(!J)continue;
-  const list=[...J,...(USES[b.use].upper==='office'?DESKS:[])],n={};
-  for(const[role,count,up]of list)for(let f=up?1:0;f<(up?b.n:1);f++)shifts(b.use).slice(0,role==='Analyst'||role==='Designer'||role==='Engineer'||role==='Presenter'?1:3).forEach((sh,si)=>{for(let c=0;c<count;c++){
+ for(const l of blocks)for(const b of l.bs||[]){const o=b.first||b,J=JOBS[o.use];if(!J)continue;
+  const list=[...J,...(USES[o.use].upper==='office'?DESKS:[])],n={};
+  for(const[role,count,up]of list)for(let f=up?1:0;f<(up?o.n:1);f++)shifts(o.use).slice(0,role==='Analyst'||role==='Designer'||role==='Engineer'||role==='Presenter'?1:3).forEach((sh,si)=>{for(let c=0;c<count;c++){
    const spot=place(l.ix,l.iz,b,f),q=l.ix+','+l.iz+'/'+b.i+'/'+role+'/'+(n[role]=(n[role]??-1)+1);let best=null,min=1e9;for(const h of homes){const v=apart(spot,h.at)*1.1+h.list.length*(h.house?.75:.5)+(mix(seed,text(q),h.at.ix*31+h.at.iz,h.at.i*7+h.at.f)%100)/90;if(v<min){min=v;best=h}}
-   const desk=up&&USES[b.use].upper==='office',p=make(q,best,{role,work:spot,shop:b.name,use:b.use,shift:desk?[8+(c%3)*.5,9]:sh});p.six=desk&&(role==='Analyst'&&c===0||p.six)}})}
+   const desk=up&&USES[o.use].upper==='office',p=make(q,best,{role,work:spot,shop:o.name,use:o.use,shift:desk?[8+(c%3)*.5,9]:sh});p.six=desk&&(role==='Analyst'&&c===0||p.six)}})}
  // Who shares a home: up to three with jobs, and those without one. Families share a name.
  const school=spots.filter(s=>s.use==='school');let door=0;
  for(const h of homes){
@@ -69,7 +71,7 @@ export function dayOf(p,Q){
  // Somewhere of the wanted sort that is open then, not too far away.
  const find=(use,h,from)=>{if(use==='friend'){const f=Q.at.get(p.friends[0]);return f?.home?{at:f.home,what:'visit',who:f.id}:null}const L=Q.spots.filter(s=>s.use===use&&apart(s.at,from)<=NEAR&&(use==='park'||isOpen(use,h%24)&&isOpen(use,(h+1.2)%24)));return L.length?{at:pick(L,r).at,what:'out'}:null};
  let up;
- if(p.shift){
+ if(p.shift&&!p.idle){
   const[s,l]=p.shift,way=walk(home,p.work);up=((s-way-1.1-p.early*.5)%24+24)%24;const t0=span(up,s-way),t1=t0+way,t2=t1+l;go(0,'home',home);go(t0,'way',p.work);go(t1,'work',p.work);
   // Those with a desk go out for lunch; whoever stands alone at a counter stays.
   if(['Analyst','Designer','Engineer','Presenter'].includes(p.role)&&r()<.6){const e=find(r()<.6?'cafe':'restaurant',12.5,p.work);if(e&&apart(e.at,p.work)<=1){const n=span(up,12+r()*.8);go(n,'lunch',e.at);go(n+1,'work',p.work)}}
@@ -85,7 +87,7 @@ export function dayOf(p,Q){
 // What they are doing at that hour, by their day.
 export function doing(p,h,Q){const D=dayOf(p,Q),t=span(p.up,h);let e=D[0];for(const d of D)if(d.t<=t)e=d;return e}
 // Whether they wear what they work in: from an hour before they leave until they are home again.
-export function dressed(p,h,Q){if(!p.shift||p.kind==='child')return false;const D=dayOf(p,Q),t=span(p.up,h),a=D.find(d=>d.what==='way').t-.8,b=D.find(d=>d.what==='back')?.t??a+9;return t>=a&&t<b+walkHome(p)}
+export function dressed(p,h,Q){if(!p.shift||p.idle||p.kind==='child')return false;const D=dayOf(p,Q),t=span(p.up,h),a=D.find(d=>d.what==='way').t-.8,b=D.find(d=>d.what==='back')?.t??a+9;return t>=a&&t<b+walkHome(p)}
 const walkHome=p=>commute(p.home,p.work);
 export class Census{
  // layout(ix, iz): what stands on a block; seed: of the world.
@@ -93,8 +95,11 @@ export class Census{
  of(ix,iz){return this.get(quarter(ix),quarter(iz))}
  get(a,b){
   const k=a+','+b;let Q=this.quarters.get(k);if(Q)return Q;const L=[];for(let i=0;i<SIZE;i++)for(let j=0;j<SIZE;j++){const l=this.layout(a*SIZE-3+i,b*SIZE-3+j);if(!l.estate&&!l.valley&&!l.civic)L.push(l)}
-  if(this.quarters.size>=6)this.quarters.delete(this.quarters.keys().next().value);Q=settle(L,this.seed);this.quarters.set(k,Q);for(const p of Q.people)if(this.changed.get(p.id))this.renew(p,this.changed.get(p.id));for(const p of Q.people)if(this.peace.has(p.id))p.foe=null;return Q
+  if(this.quarters.size>=6)this.quarters.delete(this.quarters.keys().next().value);Q=settle(L,this.seed);rehire(Q.people,L,JOBS,shifts);this.quarters.set(k,Q);for(const p of Q.people)if(this.changed.get(p.id))this.renew(p,this.changed.get(p.id));for(const p of Q.people)if(this.peace.has(p.id))p.foe=null;return Q
  }
+ // A new day: shops have closed, opened or changed hands. People stay who they are, and those who work there learn something new.
+ refresh(){for(const[k,Q]of this.quarters){const[a,b]=k.split(',').map(Number),L=[],by=new Map();for(let i=0;i<SIZE;i++)for(let j=0;j<SIZE;j++){const l=this.layout(a*SIZE-3+i,b*SIZE-3+j);if(!l.estate&&!l.valley&&!l.civic){L.push(l);for(const q of l.bs||[])by.set(l.ix+','+l.iz+'/'+q.i,q)}}
+   for(const s of Q.spots){const q=by.get(s.at.k+'/'+s.at.i);if(q){s.use=q.use;s.name=q.name}}rehire(Q.people,L,JOBS,shifts);for(const p of Q.people)p.day=null;Q.shops=null;Q.slot=null}}
  // An id says which block somebody belongs to.
  find(id){const m=/^(-?\d+),(-?\d+)\//.exec(id||'');return m?this.of(+m[1],+m[2]).at.get(id)||null:null}
  // Somebody new has taken the place of a person who died: another name and face, the same job and home.
