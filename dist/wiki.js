@@ -3,7 +3,7 @@
 // tests/wiki.test.mjs fails when something in the game has no article. A new feature needs its article here, in the same commit.
 // Text: paragraphs are separated by an empty line; '## ' starts a heading, '- ' a list item, '1. ' a step; [[id]] or [[id|words]] links to an article; `E` is a key.
 import {USES} from './purposes.js';
-import {PRESS,EXTRA,STORIES} from './paper.js';import {SAID,GIFTS} from './feed.js';import {SCENES} from './scenes.js';import {DAILY_POSTS,VOUCH} from './phone.js';
+import {PRESS,EXTRA,STORIES} from './paper.js';import {SAID,GIFTS} from './feed.js';import {SCENES} from './scenes.js';import {SIGHTS,WAYS,CREW,REST as REST_CAPER} from './caper.js';import {DAILY_POSTS,VOUCH} from './phone.js';
 import {FAVOURS,HOURS as TIME} from './favours.js';
 import {VEHICLES} from './models.js';
 import {HANDLING} from './drive.js';
@@ -633,6 +633,26 @@ Run after them and press \`E\` when you are close. They give it back at once, an
 
 ## Showing the way
 Look at the compass or at the map of your [[phone]] before you answer. They will go wherever you point.`,{pic:'scenes',covers:Object.keys(SCENES).map(k=>'scene:'+k),see:['phone','favours','residents','suspicion']});
+add('city','caper','Robbing a bank with a plan','Without a plan it is only a very rude visit.',`
+Open **Plans** on your [[phone]]. Choose a bank that still has its money, look it over, choose a way in and two people to help, and tell everybody to get into position. A vault can always be opened without any of this. It is slower, louder, and pays less.
+
+## Look it over
+${Object.values(SIGHTS).map(s=>'- **'+s.name+'.** '+s.find).join('\n')}
+
+Looking is not forbidden. The bank is open to everybody until its door shuts.
+
+## The way in
+${Object.values(WAYS).map(w=>'- **'+w.name+'** ('+w.time+' seconds). '+w.text).join('\n')}
+
+## Who comes along
+${Object.values(CREW).map(c=>'- **'+c.name+'**, '+c.role.toLowerCase()+'. '+c.text+' Takes '+Math.round(c.cut*100)+'%.').join('\n')}
+
+## Out again
+The time runs from the moment you touch the vault. Leave with the money, get into a car, and drive to where everybody meets. If the van is there, it is meant for you. Lose the wardens first: nobody waits for somebody with company.
+
+The buyers pay more than the money is worth. Nobody knows why, and nobody asks. There are three stars: one if nobody came after you, one if you were in time, one if the vault is empty. Each makes them pay a little more. Afterwards everybody lies low for ${REST_CAPER} hours.
+
+If you are caught on the way, the others get away without you, and what you carried is gone.`,{pic:'heist',covers:[...Object.keys(CREW).map(k=>'crew:'+k),...Object.keys(WAYS).map(k=>'way:'+k)],see:['phone','money','weapons']});
 add('city','phone','Your phone','A small window that everybody looks into, so as not to look at each other.',`
 Press \`N\` or the button at the top. The city goes on while you hold it, so do not read it in the middle of a road. \`N\` puts it away again.
 

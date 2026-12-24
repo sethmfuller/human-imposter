@@ -40,6 +40,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/weapons.js`: what the player carries. `Supply` (pure charge count), `Arsenal` (pure: bought guns and their ammunition) and `Weapons` (fists, pistol, machine gun, bazooka, charges, explosions, what is drawn in the hands).
 - `dist/store.js`: weapons stores. `GOODS`, `refusal()` and `buy()` (pure: what is sold, and when it cannot be bought) and `Store` (the counter and its panel).
 - `dist/heist.js`: money. `Wallet` (pure), `fortify()` (the vault in every bank), `buildSafe()` (the player's safe) and `Heist` (cracking, taking, depositing, cameras, alarm).
+- `dist/caper.js`: robbing a bank with a plan. `SIGHTS`, `WAYS`, `CREW`, `ready()`, `minutes()`, `settle()` and `stars()` (pure) and `Caper` (looking it over, the crew, the way out, the page on the phone).
 - `dist/pursuit.js`: what can hurt the player. `Health`, `route()`, `impact()` and `aimChance()` (pure) and `Pursuit` (wardens' gunfire, police cars, patrols, traffic hitting the player).
 - `dist/crew.js`: the Housekeepers' repair crew. `Schedule`, `order()` and `directions()` (pure) and `Crew` (truck, workers, flying pieces).
 - `dist/relief.js`: new wardens for empty posts. `Roster` (pure: who is missing where, and when somebody sets out) and `Relief` (the troop carrier, climbing out).
@@ -419,6 +420,13 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - Money is saved under `human-imposter-money-v1`, separately from the world: `cash` is lost when caught, `safe` never is, not even in a new world. Opened vaults and taken racks are in the world save (`vaults`). Restore world locks vaults but does not refill them.
 - Steel doors have two phases, moved by `work()` (pure): `w` turns the wheel and draws the bolts, then `t` swings the door; shutting is the reverse. The safe's panel appears only once its door is open, because it pauses the game.
 - An entry with `off` set is not drawn (money that is not there). Move or hide single entries with `E.place(e)`.
+
+### A bank robbery with a plan
+- `caper.plan` (target, what was seen, way, crew) is saved under `human-imposter-caper-v1`; `caper.on` is the running job and is not. Its `phase` is `set`, `in` (the clock runs) or `away`.
+- The bank asks `Caper` and works without it: `lock()` (seconds for the lock), `loops()` (cameras), `grace()` (alarm), `covered()` (nobody sees the money go). `blind(p)` says who sees nothing wrong; `perceive()` leaves them out.
+- The crew are people with `p.caper` and `p.scene` (the `Caper`), moved by `think()` like the cast of a street scene.
+- What is taken from the racks is ordinary cash. `finish()` only adds what the buyers pay on top, after the shares.
+- Whatever takes the player to the embassy calls `caper.abandon()`.
 
 ### Posts, troop carriers and wardens who notice
 - A warden at a post or on a beat has `p.stand`. When one is taken out, `Relief.lost()` notes the gap and nobody may appear there by themselves (`relief.empty()`), until a carrier (`c.carrier`, a truck like the crew's) has driven up and somebody has walked there (`p.homing`). Anything that places guards must ask `relief.empty()`.

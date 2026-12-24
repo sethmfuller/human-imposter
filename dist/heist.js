@@ -135,16 +135,17 @@ export class Heist{
   return null
  }
  hint(){
-  if(this.crack)return'Cracking the lock · '+Math.floor(this.crack.t/CRACK*100)+'% · Stay close';const r=this.reach();if(!r)return null;
+  if(this.crack)return'Cracking the lock · '+Math.floor(this.crack.t/this.time(this.crack.V)*100)+'% · Stay close';const r=this.reach();if(!r)return null;
   if(r.safe)return r.safe.p.alive?'E · Open your safe':'Your safe is destroyed. Repair it to open it';if(r.lock)return r.inside?'E · Open the vault from inside':'E · Crack the vault lock';return'E · Take '+dollars(r.loot.amount)
  }
  interact(){
   if(this.crack)return true;const E=this.E,r=this.reach();if(!r)return false;
   if(r.safe){if(r.safe.p.alive)this.openSafe(r.safe);else E.notify('Your safe is destroyed. The money is still yours: repair it first (4).');return true}
   if(r.lock){if(r.inside)this.unlock(r.lock);else{this.crack={V:r.lock,t:0,tick:0};E.sound('set')}return true}
-  const L=r.loot;L.taken=true;if(!E.paper.events.some(e=>e.kind==='robbery'&&e.place===r.V.b.name&&E.town.now-e.t<6))E.paper.log('robbery',{place:r.V.b.name},r.V.b.x,r.V.b.z);for(const e of L.entries){e.off=true;E.place(e)}this.record(r.V).taken.add(L.i);this.wallet.earn(L.amount);this.saveMoney();E.save();E.sound('good');
-  E.notify(dollars(L.amount)+' taken · You carry '+dollars(this.wallet.cash)+'. Put it in your safe at the embassy.');E.cover.event('steal',E.player.x,E.player.z);return true
+  const L=r.loot;L.taken=true;if(!E.paper.events.some(e=>e.kind==='robbery'&&e.place===r.V.b.name&&E.town.now-e.t<6))E.paper.log('robbery',{place:r.V.b.name},r.V.b.x,r.V.b.z);for(const e of L.entries){e.off=true;E.place(e)}this.record(r.V).taken.add(L.i);this.wallet.earn(L.amount);this.saveMoney();E.save();E.sound('good');const calm=E.caper?.covered(r.V);E.caper?.took(L,r.V);
+  E.notify(dollars(L.amount)+' taken · You carry '+dollars(this.wallet.cash)+'. Put it in your safe at the embassy.');if(!calm)E.cover.event('steal',E.player.x,E.player.z);return true
  }
+ time(V){return this.E.caper?.lock(V,CRACK)??CRACK}
  unlock(V){V.leaf.open=true;this.record(V).open=true;this.crack=null;this.E.save();this.E.life.dirty(V.ch);this.E.notify('The vault is open')}
  // ---------- The safe ----------
  // The panel waits until the door has swung open, so that it can be seen.
@@ -156,11 +157,11 @@ export class Heist{
  // ---------- Security ----------
  // How many cameras have the player in view.
  watching(){
-  const E=this.E,pl=E.player;let n=0;for(const V of this.banks())if(this.at(V))for(const c of V.cams){if(!c.p.alive||c.p.broken)continue;const dx=pl.x-c.x,dz=pl.z-c.z,d=Math.hypot(dx,dz)||.01;if(d<CAMERA_RANGE&&(d<2||(Math.sin(c.yaw)*dx+Math.cos(c.yaw)*dz)/d>.25)&&E.clear(pl.x,pl.y+1.45,pl.z,c.x,c.y,c.z))n++}return n
+  const E=this.E,pl=E.player;let n=0;for(const V of this.banks())if(this.at(V)&&!E.caper?.loops(V))for(const c of V.cams){if(!c.p.alive||c.p.broken)continue;const dx=pl.x-c.x,dz=pl.z-c.z,d=Math.hypot(dx,dz)||.01;if(d<CAMERA_RANGE&&(d<2||(Math.sin(c.yaw)*dx+Math.cos(c.yaw)*dz)/d>.25)&&E.clear(pl.x,pl.y+1.45,pl.z,c.x,c.y,c.z))n++}return n
  }
  // Whether the player is somewhere, or doing something, that has no innocent explanation.
  get guilty(){if(this.crack)return true;for(const V of this.banks())if(this.at(V)?.inside)return true;return false}
- ring(V){if(this.alarm)return;this.alarm={x:V.b.x,z:V.b.z,t:0,next:0,called:false};this.E.notify(this.E.cover.story?'BANK ALARM! Wardens arrive in '+WARNING+' seconds.':'The bank alarm is ringing')}
+ ring(V){if(this.alarm)return;this.alarm={x:V.b.x,z:V.b.z,t:0,next:0,called:false};this.E.notify(this.E.cover.story?'BANK ALARM! Wardens arrive in '+Math.round(this.E.caper?.grace(WARNING)??WARNING)+' seconds.':'The bank alarm is ringing')}
  // Caught: returns what was lost.
  caught(){this.crack=null;this.alarm=null;const n=this.wallet.lose(this.E.cover.me.up.includes('lawyer')?.5:0);this.saveMoney();return n}
  // Restore world locks the vaults again but does not refill them. A new city has new banks. The safe keeps its money either way.
@@ -171,10 +172,10 @@ export class Heist{
   const E=this.E,pl=E.player,c=this.crack;
   for(const V of this.banks()){this.turn(V.leaf,dt,WHEEL,1.9);const hole=this.holed(V);if(hole&&!V.hole)this.ring(V);V.hole=hole}
   for(const V of this.banks())if(V.leaf.dial&&c?.V!==V){V.leaf.dial*=Math.max(0,1-dt*6);if(Math.abs(V.leaf.dial)<.01)V.leaf.dial=0;swing(E,V.leaf)}
-  if(c){const a=this.at(c.V);if(!a||E.getVehicle()||!c.V.door.alive||Math.hypot(a.u-c.V.u0,a.w-c.V.v)>2)this.crack=null;else{c.t+=dt;c.V.leaf.dial=Math.sin(c.t*1.9)*.55+Math.sin(c.t*4.3)*.12;swing(E,c.V.leaf);if((c.tick-=dt)<=0){c.tick=.75;E.sound('beep')}if(c.t>=CRACK)this.unlock(c.V)}}
+  if(c){const a=this.at(c.V);if(!a||E.getVehicle()||!c.V.door.alive||Math.hypot(a.u-c.V.u0,a.w-c.V.v)>2)this.crack=null;else{c.t+=dt;c.V.leaf.dial=Math.sin(c.t*1.9)*.55+Math.sin(c.t*4.3)*.12;swing(E,c.V.leaf);if((c.tick-=dt)<=0){c.tick=.75;E.sound('beep')}if(c.t>=this.time(c.V))this.unlock(c.V)}}
   const a=this.alarm;if(a){
    a.t+=dt;if((a.next-=dt)<=0){a.next=1.7;E.sound('alarm',E.nearness(a.x,a.z))}
-   if(a.t>=WARNING&&!a.called){a.called=true;if(Math.hypot(pl.x-a.x,pl.z-a.z)<NEAR_ALARM)E.cover.expose('Bank alarm',SQUAD)}if(a.t>RING)this.alarm=null
+   const wait=E.caper?.grace(WARNING)??WARNING;if(a.t>=wait&&!a.called){a.called=true;if(Math.hypot(pl.x-a.x,pl.z-a.z)<NEAR_ALARM)E.cover.expose('Bank alarm',SQUAD)}if(a.t>Math.max(RING,wait+6))this.alarm=null
   }
  }
  // The safe also moves while its panel pauses the game.

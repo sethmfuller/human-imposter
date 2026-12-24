@@ -102,7 +102,7 @@ export class Life{
  go(p,x,z,then){p.path=null;p.state='plan';p.goal=[x,z];p.then=then;this.queue.push(p)}
  toSpot(p,s){if(p.spot)p.spot.used=null;p.spot=s;s.used=p;this.go(p,s.ax,s.az,'spot')}
  think(p){
-  if(p.scene)return this.E.scenes.think(p);
+  if(p.scene)return(p.caper?p.scene:this.E.scenes).think(p);
   if(p.brigade)return this.E.fire.think(p);if(p.trapped){p.state='act';p.act='cough';p.until=1e9;return}if(p.star&&!(p.fear>0))return this.starThink(p);if(p.mayor)return this.mayorThink(p);if(p.haul)return this.E.town.haul(p);if(p.leaving)return this.leaveThink(p);if(p.homing)return this.homeThink(p);if(p.patrol)return this.beatThink(p);if(p.works){p.fear=0;return this.E.crew.think(p)}
   p.act='idle';const r=p.room;
   if(p.fear>0){p.fear=0}
@@ -123,7 +123,7 @@ export class Life{
   const s=rnd(-18,18),k=Math.random()<.5?19.6:-19.6;Math.random()<.5?this.go(p,ch.l.x+s,ch.l.z+k,'think'):this.go(p,ch.l.x+k,ch.l.z+s,'think')
  }
  arrive(p){
-  const t=p.then;p.then=null;if(p.scene)return this.E.scenes.think(p);
+  const t=p.then;p.then=null;if(p.scene)return this.think(p);
   if(t==='spot'&&p.spot){const s=p.spot;if(s.p&&!s.p.alive){s.used=null;p.spot=null;return this.think(p)}if(s.b){p.room=s.b.rooms[s.f];if(!p.role)p.role=null}p.state='settle';p.k=0;p.sx=p.x;p.sz=p.z;return}
   if(t==='brigade')return this.E.fire.arrived(p);if(t==='gawk'&&p.gawk)return this.E.fire.gawk(p);if(t==='door')return this.E.town.atDoor(p);if(t==='haul'&&p.haul)return this.E.town.hauled(p);if(t==='lift'&&p.next&&'vanish'in p.next){const n=p.next;p.next=null;return this.E.town.lifted(p,n)}
   if(t==='lift'&&p.next){const{room,spot}=p.next;p.next=null;if(room.gone){return this.think(p)}p.room=room;p.y=room.y;p.spot=spot;this.go(p,spot.ax,spot.az,'spot');return}
