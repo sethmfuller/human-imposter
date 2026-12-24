@@ -82,7 +82,7 @@ export class Bikes{
   p.x=l.x+q.x+Math.sin(q.yaw)*BACK;p.z=l.z+q.z+Math.cos(q.yaw)*BACK;p.y=.035;p.yaw=q.yaw+Math.PI;p.roll=-B.lean;if((B.bird-=dt)<=0){B.bird=rnd(6,14);this.bell(p)}
  }
  spawn(){
-  const E=this.E,pl=E.player,L=[...E.chunks.values()].filter(c=>c.detail&&!c.l.estate&&!c.l.valley&&!valleyRow(c.iz-1)&&!valleyRow(c.iz+1)&&!onGrounds(c.l.x,c.l.z,E.CELL,30)&&!this.riders.some(p=>p.ch===c&&!p.dead));if(!L.length)return;const ch=L[Math.floor(Math.random()*L.length)],s=Math.random()*LAP,q=lap(s),x=ch.l.x+q.x,z=ch.l.z+q.z;
+  const E=this.E,pl=E.player,L=[...E.chunks.values()].filter(c=>c.detail&&!c.l.sides&&!c.l.estate&&!c.l.valley&&!valleyRow(c.iz-1)&&!valleyRow(c.iz+1)&&!onGrounds(c.l.x,c.l.z,E.CELL,30)&&!this.riders.some(p=>p.ch===c&&!p.dead));if(!L.length)return;const ch=L[Math.floor(Math.random()*L.length)],s=Math.random()*LAP,q=lap(s),x=ch.l.x+q.x,z=ch.l.z+q.z;
   if(Math.hypot(x-pl.x,z-pl.z)<24||E.life.inView({x,y:0,z})||E.life.hit(x,z,1.5))return;const p=E.life.person({six:0});Object.assign(p,{ch,x,y:.035,z,yaw:q.yaw+Math.PI,state:'act',act:'cycle',until:1e9,spot:{h:SADDLE,used:p},scale:1,bag:null,crank:rnd(0,6),dist:99,bike:{s,v:4,cruise:rnd(4.2,5.8),yaw:q.yaw,lean:0,spin:0,ring:0,bird:rnd(2,9),color:new THREE.Color([0xb0302a,0x2a6aa0,0xe0a81e,0x5a8a4a,0xe8e4da][Math.floor(Math.random()*5)])}});this.riders.push(p)
  }
  update(dt){

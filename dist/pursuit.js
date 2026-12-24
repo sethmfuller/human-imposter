@@ -37,7 +37,18 @@ export function route(ax, az, bx, bz, cell, open = () => true) {
         else if (A.line === B.line) offer(Math.abs(A.s - B.s) + gap(A.axis, A.line, A.s, B.s), leg(B.s, true));
         else for (const k of [Math.floor(A.s / cell - .5), Math.ceil(A.s / cell - .5)]) offer(Math.abs(at(k) - A.s) + Math.abs(A.line - B.line) * cell + Math.abs(at(k) - B.s) + 2 + gap(A.axis, A.line, A.s, at(k)) + gap(A.axis === 'z' ? 'x' : 'z', k, at(A.line), at(B.line)) + gap(A.axis, B.line, at(k), B.s), leg(at(k), false))
     }
-    return best
+    // Where streets were never built, the way may have more turns than that.
+    if (min < 1e6 || !best) return best;
+    const goals = roads(bx, bz), G = new Map(), Q = [], end = (i, j) => { let m = Infinity; for (const B of goals) { const z = B.axis === 'z', on = z ? i === B.line : j === B.line; if (on) m = Math.min(m, Math.abs((z ? at(j) : at(i)) - B.s) + gap(B.axis, B.line, z ? at(j) : at(i), B.s)) } return m }, final = (i, j) => { let m = Infinity, leg = null; for (const B of goals) { const z = B.axis === 'z', a = z ? at(j) : at(i); if (z ? i === B.line : j === B.line) { const c = Math.abs(a - B.s) + gap(B.axis, B.line, a, B.s); if (c < m) { m = c; leg = { axis: B.axis, line: B.line, to: B.s, last: true } } } } return leg };
+    // Close to a crossing the way starts there, along whichever road leaves it.
+    const push = (i, j, cost, leg) => { const k = i + ',' + j; if (G.has(k) && G.get(k) <= cost) return; G.set(k, cost); Q.push({ i, j, cost, leg }) };
+    for (const start of roads(ax, az)) for (const k of [Math.floor(start.s / cell - .5), Math.ceil(start.s / cell - .5)]) { const z = start.axis === 'z', c = Math.abs(at(k) - start.s) + start.off + gap(start.axis, start.line, start.s, at(k)); if (c < 1e6) push(z ? start.line : k, z ? k : start.line, c, c < 1.5 ? null : { axis: start.axis, line: start.line, to: at(k), last: false }) }
+    let far = null, close = Infinity; for (let n = 0; Q.length && n < 400; n++) {
+        let b = 0; for (let i = 1; i < Q.length; i++) if (Q[i].cost < Q[b].cost) b = i; const q = Q.splice(b, 1)[0]; if (q.cost > G.get(q.i + ',' + q.j)) continue; if (far && q.cost >= close) break;
+        const e = q.cost + end(q.i, q.j); if (e < close) { close = e; far = q.leg || final(q.i, q.j) }
+        for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (open(di ? 'x' : 'z', di ? q.j : q.i, di ? Math.max(q.i, q.i + di) : Math.max(q.j, q.j + dj))) push(q.i + di, q.j + dj, q.cost + cell + 1, q.leg || { axis: di ? 'x' : 'z', line: di ? q.j : q.i, to: at(di ? q.i + di : q.j + dj), last: false })
+    }
+    return far && close < 1e6 ? far : best
 }
 
 const SEATS = 2, UNITS = 3, BEATS = 5, MAX_CARS = 3, MAX_SIRENS = 5; // wardens per car; cars and walking wardens on patrol nearby; crewed cars in one chase, and cars in all

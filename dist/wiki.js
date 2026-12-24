@@ -362,9 +362,25 @@ A lift goes one floor up each time you press \`E\`, and from the roof back to th
 add('places','districts','The city and its districts','It has no edge. Walk on, and there is more of it.',`
 The city is built from a number, the city number in the pause menu. The same number always gives the same city. Six kinds of district take turns: brick lofts, glass towers, garden suburbs, industry, market streets and old stone.
 
-Parks, plazas and playgrounds lie between them. River valleys cross the city from west to east.
+Hardly any two blocks are alike. Many streets were never built, and [[strips|something else]] lies there instead, so the straight way is often not the way. Some parks are [[hills]]. River valleys cross the city from west to east.
 
-Some places are the same in every city: [[embassy]], [[plaza]], [[hall]], [[prison]] and [[base]].`,{pic:'city',see:['valley','subway','skyline']});
+Some places are the same in every city: [[embassy]], [[plaza]], [[hall]], [[prison]] and [[base]].`,{pic:'city',see:['strips','hills','valley','subway','skyline']});
+add('places','strips','Where streets are missing','The plan had a street here. Somebody liked it better this way.',`
+Where a street was never built, two blocks grow together. No car can pass there, and nobody waits for a green light. In between you may find:
+
+- a **green strip** with a winding path and benches
+- a **promenade** with trees, flowers and sometimes a kiosk
+- a **market** with stalls under striped cloth. The traders are proud of the fruit and not sure what it does
+- a narrow **alley** between tall houses, with lamps on wires
+- a **court** for basketball
+- a **car park** with bays, where you can find a car that nobody will miss at once
+- a **basin** with low fountains, for looking at
+
+They are good places to lose a police car: it has to go round, and you do not. The map shows them in their own colours.`,{pic:'strips',covers:['strip:green','strip:promenade','strip:market','strip:alley','strip:court','strip:parking','strip:basin'],see:['districts','hills','police-car']});
+add('places','hills','Hills in parks','Humans walk up hills in order to walk down again. This has been copied faithfully.',`
+About half of the parks are hills, up to five metres high. A gravel path winds round to the top, where there is a pavilion, a flag, a telescope or a ring of stones that nobody remembers putting there.
+
+From the top you see over the roofs of parked trucks, and wardens on the other side do not see you at all: earth hides you, and it stops bullets.`,{pic:'hills',see:['districts','strips','hiding']});
 add('places','embassy','The embassy','Your headquarters, on a hill south of the city. Officially it represents a country nobody has looked up.',`
 You start here, and you wake up here when things go wrong. Wardens do not come in: this is foreign soil.
 

@@ -46,6 +46,7 @@ export class Grass{
   for(const b of ch.batches.values())if(['box','tile','cyl'].includes(b.geometry))for(const e of b.entries){
    const m=e.matrix.elements,flat=b.geometry==='tile';if(Math.abs(m[2])>.01||Math.abs(m[1])>.01)continue;const l={x0:m[12]-m[0]/2,x1:m[12]+m[0]/2,z0:m[14]-m[10]/2,z1:m[14]+m[10]/2,y:m[13]+(flat?0:m[5]/2),c:e.color,e};
    if(b.mat!=='grass'){if(b.geometry!=='cyl'&&l.y<.6)cover.push(l)}else if(flat)ground.push(l);else{L.push(l);cover.push(l)}}
+  for(const p of ch.paths||[])cover.push({...p,y:1}); // winding paths, whose pieces lie at an angle
   for(const g of ground){let R=[g];for(const c of cover)if(c.y>g.y&&R.length<400)R=R.flatMap(r=>minus(r,c));L.push(...R.filter(r=>r.x1-r.x0>.25&&r.z1-r.z0>.25))}
   return ch.lawns=L
  }

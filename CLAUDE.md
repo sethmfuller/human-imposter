@@ -70,6 +70,8 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/address.js`: the mayor's daily speech. `SPEECHES`, `moment()` and `assembling()` (pure) and `Address` (lectern, crowd, applause, subtitles, bell).
 - `dist/estate.js`: the hill the embassy stands on (pure, no Three.js): where it is, the height of the ground, the driveway, and which streets it interrupts.
 - `dist/ground.js`: what is solid, everywhere (pure, no Three.js): streets, the hill, river valleys with their winding road, tunnel and bridges, and the subway with its timetable. `street()` here says which streets exist.
+- `dist/plan.js`: the plan of the city (pure). `Plan` (which streets were never built, what lies there), `arrange()` (houses on their plot), `yards()` (open corners), `hill()`, `rise()` and `climbAt()` (parks that are hills).
+- `dist/quarter.js`: what that looks like. `between()` (strips where a street is missing), `yard()`, `buildHill()` and `strideAt()` (how high residents stand there).
 - `dist/valley.js`: what the valleys look like (`buildValley()`) and `Valley` (boats, traffic on the winding road).
 - `dist/subway.js`: `buildEntrance()` (the square with the stairs), `berth()`, `aboardX()` and `doorway()` (pure: where soldiers stand on a train and get in) and `Subway` (stations, tunnels, trains, passengers).
 - `dist/basement.js`: what is under the embassy. `call()` (pure: when the lift goes) and `Basement` (the odd book, the lift in the office floor, the chamber, the console, the columns of light).
@@ -324,6 +326,17 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - The lectern is a part with `occupied` set while it is put away, so it is neither drawn nor solid. Do not use `claim()` for it.
 - Lines appear through `E.caption()`, which never replaces a conversation. In story mode, a player in the crowd (`among()`) who does not hold Q during applause commits the offence `silent`.
 - A shot, an explosion (`Life.scare()`) or knocking out the mayor ends it.
+
+### The plan of the city
+- Blocks still lie on the grid of `CELL`, but `Plan` joins two to six of them, and the streets inside such a group do not exist. It follows from the seed alone and is not saved. `survey()` in `game.js` makes it and hands it to `ground.js` (`lay()`); call it whenever `worldSeed` changes.
+- Ask `street()` before anything drives, parks or stops anywhere; never assume that a block has four streets. `l.sides` holds the sides without one (`e`, `w`, `n`, `s`), each with its `kind`; `l.inner(i, j)` says whether a corner is inside a group (0 or -1 each).
+- Joined blocks never enclose a dead end: every crossing keeps two streets or more, or has none. That holds as long as a group has no hole, which six blocks or fewer cannot have (`SIZES`, `grow()`). Every block keeps at least one street, because fire engines, vans and trucks must be able to come; tests check both.
+- Each block draws its own half of a strip (6 m wide, 42 m long). What stands in the middle is drawn by the northern or western block (`first`); the other one calls `keep()`, so that paths go round it. Numbers both must know come from `mine`, all others from `r`. The last three metres at both ends stay free, because people cross there.
+- `arrange()` moves buildings but never changes what they are, how many there are or their order, so residents stay who they are. It has its own numbers. Blocks near the plaza (`byHand()`) keep their layout, because missions, pictures and tests use them.
+- The walking grid (`buildNav()`) reaches to the middle of a strip. People cross one at the same corners as a street, but do not wait (`cross.free`).
+- A hill is `l.hill`; `l.level()` is its height for residents, `l.height()` for everything else, by way of `ground.js`. Things on it are lifted with `raised()`.
+- `streets: 1` in the world save means it knows the plan; `load()` drops older damage in every block that was laid out anew.
+- `skyline.js` and `mapUpdate()` draw strips too: a new kind needs a colour in `BETWEEN`, a dress in `DRESS`, a place in `MIXED` and a line in the wiki.
 
 ### River valleys and the subway
 - Both are the same in every world. A valley replaces two rows of blocks (`valleyRow()`: -3 and -2, then every ten rows, and from 13 southwards). Subway lines run under the streets at `subwayLine(k)`; every fourth block north of a line is a square with stairs (`stationBlock()`).

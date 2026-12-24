@@ -45,7 +45,7 @@ const S={
  bikes:`H.go(20,-2);let q=null;for(const c of dev.chunks.values())for(const p of c.parts)if(p.name==='Bike rack'&&(!q||Math.hypot(p.x,p.z)<Math.hypot(q.x,q.z)))q=p;H.go(q.x,q.z+3);H.pose([q.x+2.6,1.5,q.z+3.6],[q.x,.55,q.z],44)`,
  ship:`H.go(4,16);const F=dev.flight;F.build();F.calling=0;F.at={x:0,y:9,z:0,yaw:.5};H.off=()=>{F.at=null};H.pose([10,5.2,17],[0,8.6,0],52)`,
  // places
- city:`H.go(0,20);H.pose([-46,46,64],[30,4,-60],58)`,plaza:`H.go(3,20);H.pose([-.5,3.4,24],[0,2.4,-2],56)`,hall:`H.go(0,20);H.pose([1.5,2.4,20],[4,9.5,54],58)`,
+ city:`H.go(0,20);H.pose([-46,46,64],[30,4,-60],58)`,strips:`dev.time(15);H.go(80,73);H.pose([80.2,2.3,75],[80.6,1.7,50],52)`,hills:`dev.time(10);H.go(-54,127);H.pose([-54,1.8,126],[-55,2.6,108],62)`,plaza:`H.go(3,20);H.pose([-.5,3.4,24],[0,2.4,-2],56)`,hall:`H.go(0,20);H.pose([1.5,2.4,20],[4,9.5,54],58)`,
  embassy:`dev.time(12.5);H.go(-4,379);H.pose([34,30,322],[-6,26,379],48)`,basement:`H.go(-3.7,375.5,15.05);H.pose([-9.6,17.4,378.4],[-1.5,15.9,370.5],70)`,
  prison:`H.go(-270,24);H.pose([-254,17,34],[-272,1,-6],54)`,base:`H.go(0,-242);H.pose([-30,15,-236],[6,5,-276],56)`,
  valley:`H.go(20,-104);H.pose([12,13,-84],[-60,-7,-132],60)`,
