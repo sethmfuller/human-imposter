@@ -327,7 +327,7 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
  passing(c,fx,fz){
   const C=this.E.CELL,mid=(c.dir>0?Math.ceil((c.s+6)/C-.5):Math.floor((c.s-6)/C-.5))+.5,left=(mid*C-c.s)*c.dir;let to=null,far=0;
   for(const o of this.cars){if(!o.empty&&!o.bail)continue;const dx=o.x-c.x,dz=o.z-c.z,f=dx*fx+dz*fz,half=(o.L*Math.abs(Math.cos(o.yaw-c.yaw))+o.W*Math.abs(Math.sin(o.yaw-c.yaw)))/2;if(f<-(c.L/2+half+.4)||f>22)continue;const l=-dx*fz+dz*fx+(c.pull||0),wide=(o.W*Math.abs(Math.cos(o.yaw-c.yaw))+o.L*Math.abs(Math.sin(o.yaw-c.yaw)))/2+c.W/2+.35;if(Math.abs(l)>=wide)continue;to=Math.min(to??0,l-wide);far=Math.max(far,f+half+c.L/2+3)}
-  if(to===null||to<-3.9||left-far<9&&!(c.pull<-1))return null;
+  if(to===null||to<-3.9||left-far<(c.stuck>3?1.5:9)&&!(c.pull<-1))return null; // whoever has waited long enough also squeezes past close to a crossing
   if(!(c.pull<-1))for(const o of this.cars)if(o.axis===c.axis&&o.line===c.line&&o.dir===-c.dir&&!o.empty){const f=(o.s-c.s)*c.dir;if(f>-4&&f<far+22)return null}
   return to
  }
@@ -338,7 +338,8 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
   const P=c.park,bay=P&&!c.turn&&P.axis===c.axis&&P.line===c.line&&P.dir===c.dir?(P.s-c.s)*c.dir:1e3,over=bay<9&&bay>-2?P.pull:siren?.9:0,was=c.pull||0;if(!c.turn&&this.passing(c,fx,fz)===null)c.pull=was<over?Math.min(over,was+(P?1.5:1.2)*dt):Math.max(over,was-(was>.9?1.1:.6)*dt);if(bay>-2&&bay<30)v0=Math.min(v0,2.6+Math.max(0,bay-7)*.4);
   // An empty car in the way: round it, if nobody is coming and there is room before the crossing.
   const round=!c.turn&&!P&&!siren?this.passing(c,fx,fz):null;if(round!==null){v0=Math.min(v0,4.5);c.pull=c.pull>round?Math.max(round,c.pull-1.5*dt):c.pull}
-  if(patient)for(const o of this.cars){if(o===c)continue;const al=Math.cos(o.yaw-c.yaw);if(al<-.7&&!c.turn&&!o.turn)continue;see(o,Math.abs(al)>.7?o.L/2:o.W/2,Math.abs(al)>.7?o.W/2:o.L/2,Math.max(0,o.v*al))}
+  // ahead: the car that is the reason for stopping, if it is one.
+  let ahead=null;if(patient)for(const o of this.cars){if(o===c)continue;const was=gap;const al=Math.cos(o.yaw-c.yaw);if(al<-.7&&!c.turn&&!o.turn)continue;see(o,Math.abs(al)>.7?o.L/2:o.W/2,Math.abs(al)>.7?o.W/2:o.L/2,Math.max(0,o.v*al));if(gap<was)ahead=o}const near=gap;
   let person=false,you=false;const g0=gap;for(const o of obstacles){const g=gap;see(o,o.r,o.r,0);if(gap<g)you=!!o.you}person=gap<g0;
   if(!c.turn){
    const k=c.dir>0?Math.ceil((c.s+6)/C-.5):Math.floor((c.s-6)/C-.5),mid=(k+.5)*C,dist=(mid-c.s)*c.dir,I=c.axis==='z'?c.line+1:k+1,K=c.axis==='z'?k+1:c.line+1,sig=this.signal(I,K)[c.axis],stop=dist-10.1-c.L/2;
@@ -354,7 +355,8 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
   if(c.held){gap=.05;lead=0} // stopped by wardens
   const want=2.0+c.v*1.0+Math.max(0,c.v*(c.v-lead)/5.6);let a=2.4*(1-(c.v/v0)**4-(gap<900?(want/Math.max(.3,gap))**2:0));a=Math.max(-8.5,Math.min(2.4,a));if(gap<.5&&!(you&&c.v>2.5))c.v=0; // brakes only do so much for a player who steps out in front
   c.v=Math.max(0,c.v+a*dt);c.brake=a<-.7||c.v<.3;c.pitch+=((a<0?-.018:.012)*Math.min(1,Math.abs(a)/3)-c.pitch)*Math.min(1,dt*5);
-  c.stuck=c.v<.25&&!(gap<3&&lead===0&&!person&&!c.turn&&c.stuck<1)?c.stuck+dt:Math.max(0,c.stuck-dt*3);if(person&&c.v<.3&&c.stuck>1.6&&this.t>c.honk&&this.E.openAir()>.1&&Math.hypot(c.x-this.E.player.x,c.z-this.E.player.z)<9){c.honk=this.t+rnd(3,7);this.E.sound('honk',this.E.openAir())}
+  // Waiting at a light, or behind somebody who does, is no reason to lose patience. A car that nobody drives is, and so is whoever has been stuck behind one.
+  const idle=ahead&&gap===near&&(ahead.empty||ahead.bail||ahead.parked||ahead.stuck>3);c.stuck=c.v<.25&&(idle||!(gap<3&&lead===0&&!person&&!c.turn&&c.stuck<1))?c.stuck+dt:Math.max(0,c.stuck-dt*3);if(person&&c.v<.3&&c.stuck>1.6&&this.t>c.honk&&this.E.openAir()>.1&&Math.hypot(c.x-this.E.player.x,c.z-this.E.player.z)<9){c.honk=this.t+rnd(3,7);this.E.sound('honk',this.E.openAir())}
   if(c.turn){const T=c.turn;T.u=Math.min(1,T.u+c.v*dt/T.len);const u=T.u,[A,B,D]=T.p,w=1-u;c.x=w*w*A[0]+2*w*u*B[0]+u*u*D[0];c.z=w*w*A[1]+2*w*u*B[1]+u*u*D[1];const tx=w*(B[0]-A[0])+u*(D[0]-B[0]),tz=w*(B[1]-A[1])+u*(D[1]-B[1]);c.yaw=Math.atan2(-tx,-tz);
    if(u>=1){c.axis=Math.abs(T.nx)>.5?'x':'z';c.dir=Math.sign(c.axis==='x'?T.nx:T.nz);c.line=Math.round((c.axis==='x'?T.cz:T.cx)/C-.5);c.s=c.axis==='x'?c.x:c.z;c.turn=null;this.plan(c);this.lane(c)}}
   else{c.s+=c.v*dt*c.dir;this.lane(c)}
@@ -416,12 +418,12 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
   }
   this.crowd.lend(seen);
   for(const{p,d:camd}of seen){
-   const moving=p.state==='walk'||p.state==='crossing'||(p.state==='hunt'||p.state==='escort'||p.soldier&&(p.state==='squad'||p.state==='captive'))&&p.v>.1,o=p.to;if(moving){o.fill(0);p.state==='hunt'||p.soldier&&p.v>3.4||p.fear>0||p.jog&&!p.room?run(o,p.ph,1):walk(o,p.ph,(p.speed-1.1)*1.2);if(p.soldier)p.unarmed?boundArms(o):soldierArms(o,0)}else if(p.act==='cycle'){pose(o,'cycle',p.crank,0);if(E.bikes.halt>0)o[J.nod]=-.95}else pose(o,p.talk>0&&!SEATED.has(p.act)?'chat':p.act,this.t+p.seed,p.seed);if(p.load&&p.state!=='down')carryArms(o);
+   const moving=p.state==='walk'||p.state==='crossing'||(p.state==='hunt'||p.state==='escort'||p.soldier&&(p.state==='squad'||p.state==='captive'))&&p.v>.1,o=p.to;if(moving){o.fill(0);p.state==='hunt'||p.soldier&&p.v>3.4||p.fear>0||p.jog&&!p.room?run(o,p.ph,1):walk(o,p.ph,(p.speed-1.1)*1.2);if(p.soldier)p.unarmed?boundArms(o):soldierArms(o,0)}else if(p.bike&&p.bike.kind){pose(o,p.act,0,0)}else if(p.act==='cycle'){pose(o,'cycle',p.crank,0);if(E.bikes.halt>0)o[J.nod]=-.95}else pose(o,p.talk>0&&!SEATED.has(p.act)?'chat':p.act,this.t+p.seed,p.seed);if(p.load&&p.state!=='down')carryArms(o);
    const umb=this.rain&&!p.works&&!p.soldier&&p.state!=='down'&&!p.room&&!p.bike&&p.y<.3&&!p.kid&&!p.fear&&!SEATED.has(p.act);if(umb){o[J.RP]=.75;o[J.RE]=1.65;o[J.RY]=.2;o[J.RR]=.08}
    const k=p.act==='cycle'?1:Math.min(1,dt*(moving?16:9)),c=p.cur;for(let i=0;i<N;i++)c[i]+=(o[i]-c[i])*k;this.body(p,c,camd,umb)
   }
   {const r=E.giant?.climber();if(r){const k=Math.sin(r.t)*r.hang,c=r.cur;pose(c,'idle',this.t,0);if(r.hang){c[J.LP]=2.5+k*.45;c[J.RP]=2.5-k*.45;c[J.LE]=c[J.RE]=.35;c[J.lP]=.55-k*.4;c[J.rP]=.55+k*.4;c[J.lK]=c[J.rK]=.9}this.body(r,c,Math.hypot(r.x-cam.position.x,r.z-cam.position.z),false)}}
-  E.scenes?.draw(this,this.m[0]);{const r=E.bikes.on&&E.bikes.rider;if(r){pose(r.cur,'cycle',r.crank,0);this.body(r,r.cur,Math.hypot(r.x-cam.position.x,r.z-cam.position.z),false)}}
+  E.scenes?.draw(this,this.m[0]);{const r=E.bikes.on&&E.bikes.rider;if(r){r.act==='cycle'?pose(r.cur,'cycle',r.crank,0):pose(r.cur,r.act,0,r.tip||0);this.body(r,r.cur,Math.hypot(r.x-cam.position.x,r.z-cam.position.z),false)}}
   const Y=.045;for(const c of this.cars){const cy=c.y||0;if(cy>-1&&E.player.y<-9)continue;this.sph.center.set(c.x,cy+1,c.z);this.sph.radius=5.5;const vis=this.fr.intersectsSphere(this.sph);this.sph.radius=1.6;if(!vis&&Math.hypot(c.x-cam.position.x,c.z-cam.position.z)>45)continue;const m=E.bodywork.matrix(c,this.m[0]);
    const V=this.V[c.type];for(let i=0;i<4;i++){const q=V[i],n=q.count;if(n>=16)continue;m.toArray(q.instanceMatrix.array,n*16);if(i===0)c.color.toArray(q.instanceColor.array,n*3);else {q.instanceColor.array.fill(1,n*3,n*3+3);if(c.armour&&E.CARMATS[i][0]==='trim')q.instanceColor.array.set([.27,.33,.40],n*3)}if(i===1){q.geometry.attributes.aGone.array[n]=c.harm?.gone||0;q.geometry.attributes.aSit.array[n]=c.empty?0:(c.look??=Math.random()*.9)+(c.unit?Math.min(2,c.crew.length):c.look>.6?2:1)}else E.bodywork.shape(q.geometry,n,c.harm);q.count=n+1}
    E.bodywork.draw(this,c,m,c.unit?Math.min(2,c.crew.length):0);if(c.type==='truck')this.doors(m,c.door||0,c.armour);

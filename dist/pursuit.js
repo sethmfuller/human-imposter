@@ -72,7 +72,7 @@ export class Pursuit {
     struck() {
         const E = this.E, pl = E.player; if (this.spared > 0 || E.getVehicle() || E.rides.on) return; const c = E.life.hit(pl.x, pl.z, .4, pl.y), n = c ? impact(c.v) : 0; if (!n) return;
         const [u, v] = toCar(c, pl.x, pl.z); if (v > -c.L / 2 + 1.2) return; const side = u < 0 ? -1 : 1, s = Math.sin(c.yaw), q = Math.cos(c.yaw), k = Math.min(9, c.v * .75);
-        this.spared = 1; E.knock(-s * k + q * side * 3, -q * k - s * side * 3); c.v *= .3; E.sound('punch', 1.6); this.hurt(n, 'car')
+        this.spared = 1; E.knock(-s * k + q * side * 3, -q * k - s * side * 3); c.v *= .3; E.sound('punch', 1.6); this.hurt(n, 'car'); E.bikes.on?.kind && E.bikes.fall(0)
     }
     // ---------- Police cars ----------
     add(x, z, yaw, o = {}) { const V = VEHICLES.police, c = { type: 'police', unit: true, x, z, yaw, v: 0, L: V.L, W: V.W, color: new THREE.Color(0xf0f0ee), stuck: 0, pitch: 0, brake: false, turn: null, crew: [], hold: 0, back: 0, bump: 0, siren: false, leaving: false, gun: rnd(1, 3), ...o }; this.units.push(c); this.E.life.cars.push(c); return c }

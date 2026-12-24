@@ -3,7 +3,7 @@
 // tests/wiki.test.mjs fails when something in the game has no article. A new feature needs its article here, in the same commit.
 // Text: paragraphs are separated by an empty line; '## ' starts a heading, '- ' a list item, '1. ' a step; [[id]] or [[id|words]] links to an article; `E` is a key.
 import {USES} from './purposes.js';
-import {PRESS,EXTRA,STORIES} from './paper.js';import {SAID,GIFTS} from './feed.js';import {SCENES} from './scenes.js';import {LOOSE,NAMES,engine} from './dents.js';import {STAGES,PRICE,FINISH,RIMS,SPACES,COMFORT} from './tuning.js';import {SIGHTS,WAYS,CREW,REST as REST_CAPER} from './caper.js';import {DAILY_POSTS,VOUCH} from './phone.js';
+import {PRESS,EXTRA,STORIES} from './paper.js';import {SAID,GIFTS} from './feed.js';import {SCENES} from './scenes.js';import {LOOSE,NAMES,engine} from './dents.js';import {MOTOS,FALL} from './moto.js';import {STAGES,PRICE,FINISH,RIMS,SPACES,COMFORT} from './tuning.js';import {SIGHTS,WAYS,CREW,REST as REST_CAPER} from './caper.js';import {DAILY_POSTS,VOUCH} from './phone.js';
 import {FAVOURS,HOURS as TIME} from './favours.js';
 import {VEHICLES} from './models.js';
 import {HANDLING} from './drive.js';
@@ -513,6 +513,22 @@ add('transport','bikes','Bicycles','Quiet, quick, and nobody asks where you are 
 Take one from a rack with \`E\`. Doing it while somebody looks is an offence, though a small one. \`F\` rings the bell.
 
 Residents ride round their block, always the same way, and wave at nobody.`,{pic:'bikes',covers:['offence:bike'],see:['driving','valley']});
+add('transport','motorbikes','Motorbikes','Two wheels, one engine, and an opinion about walls.',`
+They stand at the kerb between the parked cars. Walk up to one and press \`E\`. Doing it while somebody looks is the same small offence as with a [[bikes|bicycle]].
+
+${Object.values(MOTOS).map(m=>'- **'+m.name+'**, up to '+kmh(m.top)+'.').join('\n')}
+
+The road bike is faster than anything the wardens drive on a straight street. The trail bike likes hills. The scooter is what residents ride round their block.
+
+## Riding
+- \`W\` goes, \`S\` brakes, \`Space\` brakes with both wheels at once.
+- The faster you are, the wider the curve. In rain, wider still.
+- \`Shift\` while you speed up lifts the front wheel. Nobody has found a use for it.
+- Ride up a slope at speed and you leave the ground at the top. In the air you cannot steer.
+- They fit through gaps, over kerbs and up stairs. Police cars do not.
+
+## Falling off
+Below ${kmh(FALL)} a wall only stops you. Above that the motorbike stops and you do not, which costs health, more the faster you were. A car that hits you throws you off as well.`,{pic:'motorbikes',covers:Object.keys(MOTOS).map(k=>'moto:'+k),see:['bikes','driving','death']});
 add('transport','boats','Boats','They go up and down the river. Nobody has seen one arrive.',`You find them in every [[valley|river valley]]. They leave a wake, and are for looking at.`,{see:['valley']});
 add('transport','ship','Your ship','It stands on the pad behind the embassy. The residents think it is a sculpture.',`
 Press \`E\` below it to beam up. Once you have flown it, \`K\` calls it wherever there is open sky.

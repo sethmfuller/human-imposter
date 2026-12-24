@@ -50,6 +50,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/drive.js`: the player's car. `HANDLING` (per type), `drive()`, `gears()`, `slide()`, `across()` and `scrape()` (pure), `rig()` (turning wheels, brake lamps) and `Driving` (camera, lean, tire marks, smoke).
 - `dist/stride.js`: moving on foot (pure): `glide()` (getting up to speed), `Leap` (forgiving jumps) and `Eyes` (soft kerbs, landings, sidesteps).
 - `dist/bike.js`: bicycles. `pedal()`, `steer()`, `lap()` and `legs()` (pure) and `Bikes` (taking one, riding it, residents who ride round their block).
+- `dist/moto.js`: motorbikes. `MOTOS` (scooter, road bike, trail bike), `throttle()`, `swing()`, `lean()`, `rear()`, `leap()`, `thrown()` and `stands()` (pure: speed, curves, front wheel up, leaving the ground, falling off, where they stand), `motoGeometry()`, `Fleet` (draws them) and `park()`.
 - `dist/physics.js`: what tumbles. `contact()`, `closing()`, `ease()` and `lanePose()` (pure) and `Physics` (rubble, cars out of control, what they fall on).
 - `dist/rapier/`: the Rapier physics engine, unmodified `@dimforge/rapier3d-compat` v0.21.0 (`rapier.mjs` renamed to `rapier.js`, source map comment removed). Only `physics.js` imports it, once the game runs.
 - `dist/bodywork.js`: what bullets do to cars. `panes()`, `paneOf()`, `wheels()`, `wheelAt()`, `lean()` and `limp()` (pure) and `Bodywork` (the exact hit, broken windows, flat tires, bullet holes, the cabin behind the glass).
@@ -627,6 +628,12 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - Cyclists have `p.bike` and the activity `cycle`; `Bikes.cycle()` moves them along `lap()`, between parked cars and traffic, always round the same block. `Life.step()` does nothing else with them until they are knocked out.
 - In the pose `cycle`, `t` is the angle of the pedals (`p.crank`), not time. `p.roll` leans a whole body to the side.
 - Moving the player elsewhere must call `bikes.drop()` first, as with `rides.drop()`.
+
+### Motorbikes
+- They are bicycles with a `kind` (`bikes.on.kind`, `loose`, `p.bike.kind`): taking, leaving, `drop()` and residents on scooters are shared. `Bikes.drive()` and `rolled()` replace `push()` and `moved()`.
+- They move like somebody on foot, so walls, kerbs and stairs just work. `animate()` makes more and smaller steps when they are fast, or they would pass through walls.
+- Above `FALL` something solid throws the rider off (`fall()`), which costs health. Whatever else should do so calls it too.
+- Parked ones (`ch.motos`) follow from the block's place, are not parts and are not saved.
 
 ### Weapons
 - Fists affect people only. Bullets also break window glass, one pane at a time. Explosions (charges and rockets, both through `detonate()`) are the only thing that damages anything else, through `setAlive()`; keep it that way.

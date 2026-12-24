@@ -55,7 +55,7 @@ export class Motor {
         const t = this.ctx.currentTime, to = (p, v, k = .05) => p.setTargetAtTime(v, t, k);
         this.off = !m; if (!m) { for (const v of [this.engine, this.tires, this.echo]) if (v) to(v.gain.gain, 0, .1); return }
         // Changing gear takes a moment, as the engine has to speed up or slow down.
-        if (this.engine) { to(this.engine.src.playbackRate, revs(m.rpm, m.heavy), .11); to(this.engine.tone.frequency, 1100 + m.rpm * 1700 + m.load * 1800, .1); to(this.engine.gain.gain, .30 + m.rpm * .14 + m.load * .16, .1) }
+        if (this.engine) { to(this.engine.src.playbackRate, revs(m.rpm, m.heavy) * (m.pitch || 1), .11); to(this.engine.tone.frequency, 1100 + m.rpm * 1700 + m.load * 1800, .1); to(this.engine.gain.gain, .30 + m.rpm * .14 + m.load * .16, .1) }
         const s = Math.max(0, Math.min(1, (m.slip - 1.8) / 6)); [[this.tires, 1], [this.echo, .87]].forEach(([v, k]) => { if (v) { to(v.gain.gain, s * k * (m.wet > .5 ? .07 : .30), .06); to(v.src.playbackRate, k * (.92 + s * .14), .08) } })
     }
 }
