@@ -75,6 +75,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/audio.js`: `Sounds`, the recorded effects and background loops, with their volumes, and `Motor`, the recorded engine and tires of the player's car, whose pitch follows the speed. `sound()` in `game.js` plays these and falls back to its generated cues. Files are cut from the raw library (`assets/sounds/`, not in git) by `tools/pack_sounds.py`; the safe, bullets on metal and the bursting tire are computed by `tools/make_sounds.py`, which needs no library.
 - `dist/acoustics.js`: where a sound is. `ROOMS`, `STEPS`, `UNDER`, `space()`, `through()`, `side()`, `impulse()` and `top()` (pure: how places answer, what walls let through, what a floor sounds like) and `Acoustics` (echo, muffling, left and right, footsteps).
 - `dist/reach.js`: hands that touch things. `clasp()`, `along()`, `sip()` and `tableOf()` (pure: how firmly a hand holds, the place on a railing, when a cup is at the mouth, how high a table is) and `Hands` (doors, railings, tables, cups, handlebars).
+- `dist/faces.js`: what a face shows. `MIENS`, `mien()`, `blend()`, `gaze()`, `saccade()` and `lips()` (pure: expressions and who has which, moving from one to another, where eyes look, their small jumps, the shape of the mouth for a vowel) and `Faces` (who looks at whom).
 - `dist/music.js`: the songs. `lay()` and `loud()` (pure: when each song of a set plays, and how loud) and `Music`. A set is every song in `SONGS`, blended over `BLEND` seconds, then `REST` seconds of silence. Pausing and chases hold it (a chase has its own loop in `ambient()`). The MP3s in `dist/assets/music/` are made from `assets/music/` by `tools/pack_music.py`, which makes them equally loud; the recordings stop abruptly, so all fades happen here.
 - `dist/photo.js`: photo mode (P). `review()` and `keep()` (pure) and `Photos` (who is in the picture, taking it, the notebook's pages). Pictures are saved under `human-imposter-photos-v1`. While it is open, `body.photo` hides the interface and tools do nothing; anything a picture shows counts as recorded (`Infiltration.noted()`).
 - `dist/title.js`: the title page. `SHOTS`, `glide()` and `standing()` (pure: the camera's way, and how far the player is) and `Title`.
@@ -481,6 +482,11 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - A railing is any part with a collider whose name matches `RAIL`.
 - `GRIPS` in `bike.js` repeats where the handlebars end in `models.js` and `moto.js`: change both together. The driver's arms are drawn in `throughGlass()` and again in `Bodywork.cabin()`.
 - The player's own hand: `reachFor()` in `game.js` for doors and places, in first person drawn by `Weapons.reaching()`, seen from behind by `Hands`. Whatever is used by hand should call it.
+
+### Faces
+- `Faces.turn()` turns the head part of the way towards whoever somebody looks at, before the pose is eased; `Faces.of()` gives eyes, lids, brows and mouth to `Resident.express()`. Only within 16 metres, never for Bobs, soldiers or the mayor.
+- What a face says is a key of `MIENS`: chosen by `mien()` from what somebody does and thinks of the player, or set with `p.mien` (and `p.eyes`, a place to look at) for scenes.
+- The skin is moved by `features()` in the shader, around the heights in `face` of a design. Pupils are painted by `paint` with `gz` and `uPupil`: a design whose eyes are part of its texture has to paint them, or they cannot move.
 
 ### Throwing
 - `Toss` finds single pieces inside furniture by their shape (`kindOf()`), so a new cup or vase can be taken without doing anything. What cannot be told by its shape is wrapped in `I.as(name, () => …)` in its item. Things of `KINDS` with `whole` are parts, taken with `E.claim()`.

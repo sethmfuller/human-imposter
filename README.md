@@ -32,6 +32,7 @@ Alternatively, run `python3 -m http.server 8000 --directory dist`.
 - `dist/voices.js` — the language of the residents, and a voice for each of them
 - `dist/bearing.js` — leaning, turning, shifting weight, and feet that find the steps
 - `dist/reach.js`: hands that hold door handles, railings, cups and handlebars
+- `dist/faces.js`: eyes that follow you, expressions, and mouths that shape words
 - `dist/ragdoll.js` — bodies that fall by their own weight
 - `dist/race.js`, `hoops.js`, `angling.js`, `arcade.js`, `sports.js` — street races, basketball, fishing, arcade machines, and what joins them
 - `dist/business.js` — shops the player owns: buying, stock, prices, staff, the till

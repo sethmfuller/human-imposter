@@ -80,8 +80,8 @@ export class Drivers{
   else if(what==='say'){this.say(p,a);p.state='pause';p.act='chat';p.until=L.t+(b||3)}
   else{p.state='pause';p.until=0;a(p)}
  }
- let(p){p.scene=p.caper=p.script=null;p.state='think';p.path=null;p.act='idle'}
- say(p,line){const E=this.E,d=Math.hypot(p.x-E.player.x,p.z-E.player.z);p.said=line;if(d<26)E.sound('voice',E.nearness(p.x,p.z)*.7*E.openAir(),[p.x,p.z]);if(d<9&&E.openAir()>.3)E.caption({name:p.name,what:'In the street',line},Math.min(4.5,1.6+line.length*.05))}
+ let(p){p.cross=false;p.scene=p.caper=p.script=null;p.state='think';p.path=null;p.act='idle'}
+ say(p,line){p.cross=true;const E=this.E,d=Math.hypot(p.x-E.player.x,p.z-E.player.z);p.said=line;if(d<26)E.sound('voice',E.nearness(p.x,p.z)*.7*E.openAir(),[p.x,p.z]);if(d<9&&E.openAir()>.3)E.caption({name:p.name,what:'In the street',line},Math.min(4.5,1.6+line.length*.05))}
  // Back behind the wheel. Without somebody to drive it the car stays where it is, for anybody to take.
  aboard(c,p){const E=this.E;if(p&&!p.dead){E.sound('carClose',E.nearness(c.x,c.z)*E.openAir(),[c.x,c.z]);E.life.remove(p)}delete c.sit;Object.assign(c,{double:null,bump:null,parked:false,park:null,stuck:0,brake:false});if(c.pull>1.5)c.leaving=true}
  abandon(c){Object.assign(c,{double:null,bump:null,park:null,parked:true,brake:false,empty:{carColor:c.color.getHex()},age:0})}
