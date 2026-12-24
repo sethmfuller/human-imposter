@@ -189,7 +189,7 @@ export class Weapons {
         const w = this.trace(this.o, this.d, car), t = w.at?.t ?? car, end = from.clone().addScaledVector(this.d, t); this.tracer(end, from, color); this.flash(from, color || 0xffd27a, .22, .07); if (t < PISTOL_RANGE) { this.flash(end, 0xffd9a0, .12, .12); if (!w.at && auto) E.bodywork.mark(auto, this.d); if (w.at) this.scar(w.at) } this.shatter(w.panes); return false
     }
     // What a bullet leaves where it stops.
-    scar(at) { const E = this.E, p = at.box?.p, m = p && E.scars.meet(p, this.o, this.d, at.t + 1.6); if (m || at.ground) E.scars.bullet(m ? this.o.clone().addScaledVector(this.d, m.t) : at.point.clone(), this.d.clone(), m, p); else E.puff(at.point.x, at.point.y, at.point.z, .22, 2) }
+    scar(at) { const E = this.E, p = at.box?.p, m = p && E.scars.meet(p, this.o, this.d, at.t + 1.6); E.upkeep?.shot(p); if (m || at.ground) E.scars.bullet(m ? this.o.clone().addScaledVector(this.d, m.t) : at.point.clone(), this.d.clone(), m, p); else E.puff(at.point.x, at.point.y, at.point.z, .22, 2) }
     shatter(panes) {
         let first = null; for (const { e, t } of panes) if (this.E.breakPane(e)) { const at = this.o.clone().addScaledVector(this.d, t); this.shards.burst(e, at, this.d); if (!first || t < first.t) first = { t, at } }
         // Heard just after the shot, which would drown it out.

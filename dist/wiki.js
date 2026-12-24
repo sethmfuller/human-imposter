@@ -21,6 +21,7 @@ import {PLACES as FRONTS} from './war.js';
 import {PLANS} from './campaign.js';
 import {STYLES,DECREES} from './reign.js';
 import {WEATHER} from './storm.js';
+import {RANGE,PER_LITRE,CAN,WASH,TANK} from './fuel.js';
 import {KINDS} from './toss.js';
 import {WAGES,CUPS,STOPS,HELP} from './jobs.js';
 import {GOODS as TRADE,KEY,CALLS} from './trade.js';
@@ -432,7 +433,7 @@ Where a street was never built, two blocks grow together. No car can pass there,
 - a **car park** with bays, where you can find a car that nobody will miss at once
 - a **basin** with low fountains, for looking at
 
-They are good places to lose a police car: it has to go round, and you do not. The map shows them in their own colours.`,{pic:'strips',covers:['strip:green','strip:promenade','strip:market','strip:alley','strip:court','strip:parking','strip:basin'],see:['districts','hills','police-car']});
+They are good places to lose a police car: it has to go round, and you do not. The map shows them in their own colours.`,{pic:'strips',covers:['strip:green','strip:promenade','strip:market','strip:alley','strip:court','strip:parking','strip:fuel','strip:basin'],see:['districts','hills','police-car']});
 add('places','hills','Hills in parks','Humans walk up hills in order to walk down again. This has been copied faithfully.',`
 About half of the parks are hills, up to five metres high. A gravel path winds round to the top, where there is a pavilion, a flag, a telescope or a ring of stones that nobody remembers putting there.
 
@@ -508,7 +509,7 @@ A new colour costs ${money(PRICE.paint)}. There are ${FINISH.length} finishes, s
 **A new colour in the middle of a chase ends it.** Nobody looks for that car any more. They only do it while nobody is watching you.
 
 ## Cars you keep
-A garage looks after ${SPACES} cars for you, whoever they belonged to before. Open **Cars** on your [[phone]], and the mechanic brings one to the kerb for ${money(PRICE.call)}, also up to the embassy. It arrives with the damage and the paint it had. You cannot lose it. A new world does not take it away.
+A garage looks after ${SPACES} cars for you, washed and with a full tank, whoever they belonged to before. Open **Cars** on your [[phone]], and the mechanic brings one to the kerb for ${money(PRICE.call)}, also up to the embassy. It arrives with the damage and the paint it had. You cannot lose it. A new world does not take it away.
 
 You can also sell the car you are in. They buy one every ${COMFORT} hours and pay less for damage.`,{pic:'garage',covers:['use:garage',...Object.keys(STAGES).map(k=>'stage:'+k)],see:['wrecks','driving','phone']});
 add('transport','wrecks','Dents and lost parts','A car remembers every wall it has met.',`
@@ -555,7 +556,7 @@ add('transport','driving','Driving','Walk up to a parked car and press `E`. Nobo
 - A car stops bullets better than you do.
 
 ## Which car?
-A hatchback turns best, a [[police-car|police car]] is fastest, a [[v-truck|truck]] stops for nothing.`,{pic:'v-sedan',see:['valley','police-car','v-taxi','bikes']});
+A hatchback turns best, a [[police-car|police car]] is fastest, a [[v-truck|truck]] stops for nothing.`,{pic:'v-sedan',see:['petrol','valley','police-car','v-taxi','bikes']});
 const CAR={sedan:['Car','What most people drive to a job they invented.','Good at everything, best at nothing.'],hatch:['Hatchback','Small, light, and round the corner before anybody notices.','The best grip of all the ordinary cars.'],suv:['SUV','For a family of four, or a Bob.','Heavier than a car, and slower to change its mind.'],pickup:['Pickup','You can drive it, or ride in the back of somebody else\'s.','Climb onto the bed with `E` while it waits at a light, and lie down with `C`. Sitting up there is only mildly suspicious.'],van:['Van','Delivers things from the warehouse to the factory.','Slow, tall, and it leans.'],taxi:['Taxi','It is always free, because nobody knows where to go.','Drives like the car it is.'],
  fire:['Fire engine','Red, long, and at last of some use.','You see them behind the shutters of a [[b-fire|fire station]], and with the siren on when there is a [[fires|fire]].']};
 for(const k in CAR)add('transport','v-'+k,CAR[k][0],CAR[k][1],CAR[k][2],{pic:'v-'+k,covers:['vehicle:'+k],facts:[['Top speed',kmh(HANDLING[k].top)],['Seats',VEHICLES[k].H>2.2?'Up front':'Four'],['Length',VEHICLES[k].L.toFixed(1)+' m']],see:['driving']});
@@ -802,6 +803,21 @@ add('people','hands','Hands','They take hold of what they use, and so do you.',`
 Your own hand reaches out when you open a door, press the button of a lift or take a bandage from a cabinet. Press Y and you see the same from behind.
 
 Nobody has ever asked why you use a door handle with only one hand. Residents were told that humans have two for a reason.`,{pic:'hands'})
+add('transport','petrol','Petrol and the car wash','Cars are thirsty. Nobody here has asked why.',`
+A car drinks a little petrol as it goes. The gauge stands under the speed. A full tank lasts for about ${Math.round(RANGE/1000)} km, so it is an errand for every other day at most.
+
+## Filling up
+Petrol stations stand where a street is missing between two blocks, and the map marks them with an **F**. Stop beside a pump and press \`F\`. A litre costs $${PER_LITRE.toFixed(2)}, in cash. Press \`F\` again, or drive off, to stop earlier.
+
+An empty tank does not stop you. The car just rolls on slowly, out of politeness. **Cars** on your [[phone]] has somebody who brings a can for ${money(CAN)}. Buses and motorbikes are looked after by others.
+
+## Mud
+Parks, lawns and wet streets leave mud on the car, first on the sills and then everywhere. A dry street hardly does, and heavy use of a [[strips|green strip]] as a road does a great deal.
+
+The car wash at the station costs ${money(WASH)}. Drive in between the walls, stop, press \`F\` and keep your hands off the wheel: soap on the way there, water on the way back. A clean car calms the residents a little. It is the most human thing they know.
+
+## Please do not
+A bullet makes a pump leak. A second one makes it leave, together with everything around it. The other pump does not like to be left behind.`,{pic:'fuel',covers:['fuel'],facts:[['A litre','$'+PER_LITRE.toFixed(2)],['Tank of a car',TANK.sedan+' litres'],['Car wash',money(WASH)]],see:['driving','garage','strips']});
 add('city','weather','Weather','It does what it wants. You cannot change it, and neither can they.',`
 Clear skies turn to clouds, clouds to rain or a storm, and sometimes fog rolls in from the river. Every change is announced by the sky before it arrives.
 

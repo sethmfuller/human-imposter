@@ -1,6 +1,7 @@
 // What makes a car look built instead of moulded: a cabin behind the glass, seams and road dirt on the paint.
 // cabin() and panels() are pure and tested in tests/. lookInside() and coat() change the materials of glass and paint.
 // Nothing here is geometry: the shader follows the line of sight through the window and finds the seats, the driver and the street beyond.
+import {Vector2} from './three.module.min.js';
 import {VEHICLES} from './models.js';
 
 export const SEAT=.72; // metres from the front edge of the roof to the front seats, also in bodywork.js
@@ -84,10 +85,12 @@ vCabA=aCabA;vCabB=aCabB;vSit=aSit;vCabP=position;vCabW=(cabM*vec4(position,1.)).
 if(vCabB.y>.1){diffuseColor.rgb*=.15;metalnessFactor=0.;float facing=clamp(dot(normalize(vViewPosition),normal),0.,1.);totalEmissiveRadiance+=throughGlass()*(1.-uTint)*(1.-pow(1.-facing,4.)*.85);}`)
  };m.customProgramCacheKey=()=>key;return m
 }
-export function coat(m){
- m.onBeforeCompile=s=>{
+// muck: x is mud (-1 just washed, 0 as most cars, 1 all over), y how far back the foam reaches.
+const NONE={value:new Vector2(0,-99)};
+export function coat(m,muck=NONE){
+ m.onBeforeCompile=s=>{s.uniforms.uMuck=muck;
   s.vertexShader='attribute vec4 aSeam;varying vec4 vSeam;varying vec3 vPaintP,vPaintN;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvSeam=aSeam;vPaintP=position;vPaintN=normal;');
-  s.fragmentShader=`varying vec4 vSeam;varying vec3 vPaintP,vPaintN;float grime=0.;
+  s.fragmentShader=`uniform vec2 uMuck;varying vec4 vSeam;varying vec3 vPaintP,vPaintN;float grime=0.;
 float ph(vec3 p){p=fract(p*.3183+vec3(.71,.113,.419));p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float pn(vec3 p){vec3 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return mix(mix(mix(ph(i),ph(i+vec3(1,0,0)),f.x),mix(ph(i+vec3(0,1,0)),ph(i+vec3(1,1,0)),f.x),f.y),mix(mix(ph(i+vec3(0,0,1)),ph(i+vec3(1,0,1)),f.x),mix(ph(i+vec3(0,1,1)),ph(i+1.),f.x),f.y),f.z);}
 // A gap of 6 mm. Farther away it gets wider and fainter instead of flickering.
@@ -105,8 +108,12 @@ if(vSeam.z>.1){vec3 p=vPaintP,n=normalize(vPaintN),dp=fwidth(p);float px=max(dp.
  float face=clamp(dot(normalize(vViewPosition),normalize(vNormal)),0.,1.),near=1.-smoothstep(.0012,.0045,px);
  diffuseColor.rgb*=mix(.74,1.10,face)*(1.+near*.5*(ph(floor(p*620.)+floor(face*24.))-.5));
  // What the road throws up: most on the sills and behind the wheels.
- float dust=pn(p*vec3(3.,5.,3.))*.6+pn(p*13.)*.4,low=1.-smoothstep(.22,.74,p.y+(dust-.5)*.34);grime=low*low*(.55+.45*dust)*.75*(1.-top)+top*.07*dust;
- diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.115,.098,.078),grime);}`)
+ float dust=pn(p*vec3(3.,5.,3.))*.6+pn(p*13.)*.4,low=1.-smoothstep(.22,.74,p.y+(dust-.5)*.34);grime=(low*low*(.55+.45*dust)*.75*(1.-top)+top*.07*dust)*(1.+min(0.,uMuck.x));
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.115,.098,.078),grime);
+ // Mud climbs up from the sills, first in splashes and then all over.
+ if(uMuck.x>.02){float m=uMuck.x,h=(p.y-.25)/1.15,c=clamp((m*1.55-h-.22+(dust-.5)*.95)*3.2,0.,1.),dot=smoothstep(.80-.24*m,.86-.24*m,pn(p*34.))*smoothstep(1.25*m+.25,.9*m,h);
+  c=max(c*(.80+.2*pn(p*22.)),dot*.85);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.155,.105,.062)*(.72+.5*pn(p*9.)),c);grime=max(grime,c);}
+ if(p.z<uMuck.y){float f=smoothstep(.12,.46,pn(p*7.+vec3(0.,uMuck.y*.6,0.))*.65+pn(p*24.)*.35);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.91,.94),f*.92);grime=max(grime,f*.8);}}`)
    .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.95,grime);')
    .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\nmaterial.clearcoat*=1.-min(1.,grime*1.5);')
  };m.customProgramCacheKey=()=>'coat';return m

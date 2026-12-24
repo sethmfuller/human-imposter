@@ -121,6 +121,7 @@ export class Garage{
  title(c){return(PAINT.find(p=>p[1]===c.color)?.[0]||'As it came')+' · '+({sedan:'Saloon',hatch:'Hatchback',suv:'Family car',pickup:'Pickup',van:'Van',taxi:'Former taxi',police:'Former police car'}[c.type]||c.type)}
  screen(B,el,phone){
   B.append(el('p',this.cars.length?'The mechanic brings one to the kerb for '+dollars(PRICE.call)+'. Whatever happened to it, it finds its way back.':'No cars yet. Drive one to a garage and ask them to keep it.','phone-note'));
+  {const b=el('div','','phone-card'),row=el('div','','phone-row'),go=el('button','Send for it');b.append(el('b','A can of petrol'),el('p','For '+dollars(40)+', to wherever you got stuck.'));go.onclick=()=>{const no=this.E.upkeep.can();this.E.notify(no||'Somebody on a bicycle has filled it up a little and left. They did not say a word.');if(no)this.E.sound('bad')};row.append(go);b.append(row);B.append(b)}
   for(const c of this.cars){const b=el('div','','phone-card'),n=bill(c.harm),row=el('div','','phone-row'),go=el('button','Bring it here');b.append(el('b',this.title(c)),el('p',(n?'Needs work: '+dollars(n):'In good health')+(c.tune.engine?' · engine '+c.tune.engine:'')));go.onclick=()=>{const no=this.call(c);if(no){this.E.notify(no);this.E.sound('bad')}else{phone.shut();this.E.notify('It stands at the kerb. The keys are in it, as in all of them.')}};row.append(go);b.append(row);B.append(b)}
  }
  // ---------- The panel ----------

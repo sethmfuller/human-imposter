@@ -37,6 +37,7 @@ Alternatively, run `python3 -m http.server 8000 --directory dist`.
 - `dist/talk.js`: residents talk to each other, and can be overheard
 - `dist/detective.js`: inspectors who ask witnesses, and the sketch of the player
 - `dist/scars.js`: bullet holes, splinters, soot, and furniture and street signs that go over
+- `dist/fuel.js`: petrol stations, filling up, mud and the car wash
 - `dist/ragdoll.js` — bodies that fall by their own weight
 - `dist/race.js`, `hoops.js`, `angling.js`, `arcade.js`, `sports.js` — street races, basketball, fishing, arcade machines, and what joins them
 - `dist/business.js` — shops the player owns: buying, stock, prices, staff, the till

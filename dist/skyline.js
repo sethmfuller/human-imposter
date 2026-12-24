@@ -29,7 +29,7 @@ export class Skyline{
   for(const[i,j]of ring(cx,cz,view,(i,j)=>E.chunks.has(i+','+j))){
    const X=i*CELL,Z=j*CELL,l=E.layoutAt(X,Z),hill=l.estate||l.embassy;put(this.tiles,X,hill?Math.max(-.1,E.groundAt(X,Z,90)-1):-.1,Z,1,1,1,l.park||l.valley||hill?0x5f7d45:0xbeb8a7);if(hill)continue;
    // No street on this side: cover the painted one.
-   for(const s in l.sides||{}){const a=s==='e'?1:s==='w'?-1:0,b=s==='s'?1:s==='n'?-1:0,k=l.sides[s].kind;put(this.tops,X+a*24,-.07,Z+b*24,a?6.1:42,.08,a?42:6.1,k==='green'?0x7d9a58:k==='parking'?0x74777a:0xbeb8a7)}
+   for(const s in l.sides||{}){const a=s==='e'?1:s==='w'?-1:0,b=s==='s'?1:s==='n'?-1:0,k=l.sides[s].kind;put(this.tops,X+a*24,-.07,Z+b*24,a?6.1:42,.08,a?42:6.1,k==='green'?0x7d9a58:k==='parking'||k==='fuel'?0x74777a:0xbeb8a7)}
    for(const b of l.bs||[]){const q=this.houses[b.style];if(!q)continue;const L=boxes(b.style,b.n,GF,FH);let h=0,k=1;for(const[y,t,w]of L){put(q,b.x,.13+y+t/2,b.z,b.w*w,t,b.d*w,b.style==='glass'?b.trim:b.color);h=y+t;k=w}
     if(b.style==='garden')put(this.roofs,b.x,h+1.6,b.z,b.w+1.1,3,b.d+1.2,E.roofColor(b));else{put(this.tops,b.x,h+.33,b.z,b.w*k+.5,.5,b.d*k+.5,b.trim??0x9a9a98);if(b.n>=4)put(this.tops,b.x-b.w*.12,h+1.3,b.z-b.d*.16,b.w*.36,1.8,b.d*.3,b.trim??0x9a9a98)}}
   }

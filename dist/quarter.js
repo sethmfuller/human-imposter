@@ -4,10 +4,11 @@ import * as THREE from './three.module.min.js';
 import {CELL} from './ground.js';
 import {SIDES,stream,rise,climbAt} from './plan.js';
 import {raised} from './embassy.js';
+import {station} from './fuel.js';
 
 const IN=21,OUT=27,TAU=Math.PI*2,pick=(r,a)=>a[Math.floor(r()*a.length)],CLOTH=[0xc8402c,0x2f7a6a,0xd9952a,0x3b6ea5,0x8a4a7a,0x5f8a3c],FRUIT=[0xd8432e,0xe9b83a,0x7fae3f,0xe08a2c,0x8a3a5a,0xc9d25a];
 // How high somebody stands between two blocks: a car park lies as low as a street.
-export const strideAt=l=>(u,v)=>{const a=Math.abs(u)>=Math.abs(v),s=a?(u>0?'e':'w'):(v>0?'s':'n'),q=l.sides?.[s];return q?q.kind==='parking'?.035:.155:null};
+export const strideAt=l=>(u,v)=>{const a=Math.abs(u)>=Math.abs(v),s=a?(u>0?'e':'w'):(v>0?'s':'n'),q=l.sides?.[s];return q?q.kind==='parking'||q.kind==='fuel'?.035:.155:null};
 
 export function between(E,ch,l){
  if(!l.sides)return;const X=l.x,Z=l.z;
@@ -18,7 +19,7 @@ export function between(E,ch,l){
    shape:(u,y,t,du,h,dt,c,g,m,p=null)=>E.shape(ch,x(u,t),y,z(u,t),a?du:dt,h,a?dt:du,c,g,m,p),
    part:(name,u,y,t,du,h,dt,c,o={kind:'prop'})=>E.part(ch,name,x(u,t),y,z(u,t),a?du:dt,h,a?dt:du,c,o)};
   // Paving, from the kerb of one crossing to that of the next.
-  if(q.kind!=='parking'){at.box(24,.05,0,6.02,.13,42,0xbeb8a7);ch.floors.push({minX:Math.min(x(IN-.3,-21),x(OUT,21)),maxX:Math.max(x(IN-.3,-21),x(OUT,21)),minZ:Math.min(z(IN-.3,-21),z(OUT,21)),maxZ:Math.max(z(IN-.3,-21),z(OUT,21)),minY:-.01,maxY:.14,p:null});
+  if(q.kind!=='parking'&&q.kind!=='fuel'){at.box(24,.05,0,6.02,.13,42,0xbeb8a7);ch.floors.push({minX:Math.min(x(IN-.3,-21),x(OUT,21)),maxX:Math.max(x(IN-.3,-21),x(OUT,21)),minZ:Math.min(z(IN-.3,-21),z(OUT,21)),maxZ:Math.max(z(IN-.3,-21),z(OUT,21)),minY:-.01,maxY:.14,p:null});
    for(const e of[-1,1])if(!l.inner(a?(a>0?0:-1):(e>0?0:-1),b?(b>0?0:-1):(e>0?0:-1)))at.box(24,.155,e*20.9,6,.16,.19,0xe7d6bf)}
   const r=stream(Math.floor(q.r(1)*1e9),k+2),mine=stream(Math.floor(q.r(2)*1e9));
   DRESS[q.kind]({E,ch,l,at,r,mine,first:q.first,far:!ch.detail,k,a})
@@ -97,6 +98,8 @@ const DRESS={
   for(let i=0;i<12;i++){const t=-15.4+i*2.8,k=r(),c=r(),back=r()<.5;if(k>.55)continue;const type=pick(()=>c,['sedan','hatch','suv','van','pickup','sedan']);E.car(ch,at.x(23.95,t),at.z(23.95,t),pick(r,[0x8c2a24,0x27405c,0xc9ccce,0xf0f0ec,0x1c1f22,0x5a6266,0x2f4a3c,0xb08a4a]),(o.a?Math.PI/2:0)+(back?Math.PI:0),type);ch.cars.at(-1).lot=true}
   if(!far){const p=at.part('Ticket machine',21.6,.85,19,.4,1.4,.4,0x2f6a9c);at.box(21.6,.8,19,.4,1.3,.4,0x2f6a9c,'plain',p);at.box(21.82,1.15,19,.02,.3,.28,0xdfe9ee,'screen',p)}
  },
+ // Pumps under a roof, a shop, and a car wash.
+ fuel(o){station(o,keep,lamp)},
  // A long basin with low jets.
  basin(o){
   const{E,ch,at,r,far,first}=o;paving(o,0xd9d2c2);
