@@ -3,6 +3,7 @@
 // tests/wiki.test.mjs fails when something in the game has no article. A new feature needs its article here, in the same commit.
 // Text: paragraphs are separated by an empty line; '## ' starts a heading, '- ' a list item, '1. ' a step; [[id]] or [[id|words]] links to an article; `E` is a key.
 import {USES} from './purposes.js';
+import {TOPS,LEGS,HAIR,BEARDS} from './look.js';
 import {PRESS,EXTRA,STORIES} from './paper.js';import {SAID,GIFTS} from './feed.js';import {SCENES} from './scenes.js';import {LOOSE,NAMES,engine} from './dents.js';import {MOTOS,FALL} from './moto.js';import {STATIONS} from './radio.js';import {STAGES,PRICE,FINISH,RIMS,SPACES,COMFORT} from './tuning.js';import {SIGHTS,WAYS,CREW,REST as REST_CAPER} from './caper.js';import {DAILY_POSTS,VOUCH} from './phone.js';
 import {FAVOURS,HOURS as TIME} from './favours.js';
 import {VEHICLES} from './models.js';
@@ -71,6 +72,21 @@ add('start','first-day','Your first day','Ten minutes that will teach you most o
 The first five missions are gentler: residents take longer to grow suspicious, fewer wardens come, and they are not armed yet. Start shooting and that is over.
 
 The marker on your screen shows where the mission is. The small map shows banks as $, weapons stores as W and the prison as P.`,{see:['controls','missions','suspicion']});
+add('start','look','Your own look','You are the only one here with a face of your own.',`
+In the bedroom of [[embassy|the embassy]] stands your wardrobe. \`E\` opens it: build, skin, eyes, hair colour and everything you own to wear. Turn yourself round with the slider.
+
+## Where to get more
+- **Clothing stores** have fitting rooms: press \`E\` at a clothes rail or a mannequin. ${Object.values(TOPS).map(t=>t[0]+' '+money(t[1])).join(', ')}. Then ${Object.values(LEGS).map(t=>t[0].toLowerCase()+' '+money(t[1])).join(', ')}, and shoes, hats, glasses, a watch.
+- **Barbers** have chairs: press \`E\` beside one. A bob costs ${money(HAIR.bob[1])}, a full beard ${money(BEARDS.beard[1])}. It takes them a second. Do not ask how a beard gets longer.
+
+What you buy stays yours, in every world. Colours cost nothing.
+
+## Seeing yourself
+\`Y\` moves the view behind your shoulder, and back into your eyes. Whatever the ring points at is what you hit, in both. Close to a wall the view slips back into your head by itself.
+
+## Good to know
+- Your own clothes are not a [[outfits|disguise]] and excuse nothing. A disguise goes over them, and you can see it on you.
+- On a bicycle, on a motorbike and in films that residents post, you look the same as here.`,{pic:'look',covers:['look'],see:['outfits','embassy','b-clothes']});
 add('start','controls','Controls','The keys that matter most. The full list is in the pause menu.',`
 - \`W A S D\` walk or drive, \`Shift\` run, \`Space\` jump or handbrake
 - \`E\` does whatever the hint in the middle of the screen says: talk, open, climb, ride, buy, pick up

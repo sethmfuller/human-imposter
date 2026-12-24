@@ -407,12 +407,15 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
  }
  spawnPed(det,first){if(!det.length||this.people.length>=this.max-10)return;const pl=this.E.player,ch=pick(det),s=rnd(-18,18),k=Math.random()<.5?19.6:-19.6,sw=Math.random()<.5,x=ch.l.x+(sw?s:k),z=ch.l.z+(sw?k:s),d=Math.hypot(x-pl.x,z-pl.z);if(d<(first?7:26))return;const n=ch.nav||=buildNav(ch,null,this.E.activePart);if(!isFree(n,x,z))return;const p=this.E.town.walker(ch)||this.person({dog:Math.random()<.13,kid:Math.random()<.08,formal:Math.random()<.18});p.ch=ch;p.x=x;p.z=z;p.dist=d;if(p.dog){p.dog.x=x-.8;p.dog.z=z}if(Math.random()<.07&&!p.dog&&!p.kid&&!p.six&&!p.kit&&(!p.who||p.errand)){p.jog=true;p.speed=3.1;p.top.set(pick([0x2aa39a,0xe8791c,0xd0305a]));p.bag=null}}
  // Whether the player's own body is among the figures.
- shown(yes){for(const[q,a,b]of this.own||[]){q.count=yes?b:a;q.visible=q.count>0}}
+ shown(yes){if(this.filmed)this.crowd.you.group.visible=yes;for(const[q,a,b]of this.own||[]){q.count=yes?b:a;q.visible=q.count>0}}
  put(name,m,c){const q=this.M[name],i=q.count;if(i>=q.instanceMatrix.count)return;m.toArray(q.instanceMatrix.array,i*16);if(c)c.toArray(q.instanceColor.array,i*3);else q.instanceColor.array.fill(1,i*3,i*3+3);q.count=i+1}
  local(out,par,x,y,z,rx=0,ry=0,rz=0,order='XYZ'){this.l.makeRotationFromEuler(this.eu.set(rx,ry,rz,order));this.l.elements[12]=x;this.l.elements[13]=y;this.l.elements[14]=z;return out.multiplyMatrices(par,this.l)}
  prim(name,par,x,y,z,sx,sy,sz,hex,rx=0,ry=0,rz=0){const m=this.m[13];this.local(m,par,x,y,z,rx,ry,rz);this.l.makeScale(sx,sy,sz);m.multiply(this.l);this.put(name,m,hex.isColor?hex:this.col.set(hex))}
- draw(dt){
-  const E=this.E,cam=E.camera;for(const k in this.M)this.M[k].count=0;for(const t in this.V)for(const q of this.V[t])q.count=0;this.view.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);this.fr.setFromProjectionMatrix(this.view);
+ draw(dt){this.E.outside?.enter();try{this.drawAll(dt)}finally{this.E.outside?.leave()}}
+ // The player alone, while the game is paused: in front of the mirror.
+ still(dt){const n=new Map();for(const k in this.M)n.set(k,this.M[k].count);this.t+=dt;this.E.outside.draw(this,dt);for(const[k,v]of n)this.M[k].count=v}
+ drawAll(dt){
+  const E=this.E,cam=E.camera;if(this.crowd.you)this.crowd.you.group.visible=false;for(const k in this.M)this.M[k].count=0;for(const t in this.V)for(const q of this.V[t])q.count=0;this.view.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);this.fr.setFromProjectionMatrix(this.view);
   const seen=[];for(const p of this.people){
    const camd=Math.hypot(p.x-cam.position.x,p.z-cam.position.z);if(camd>92||p.still&&cam.position.y>.5||!p.still&&cam.position.y<-8&&p.y>-3&&E.player.y<-9)continue;if(p.room&&p.room.f>0&&Math.abs(cam.position.y-p.y-1.5)>4&&(p.room.b.n>3||camd>40))continue;if(p.room?.group&&!p.room.group.visible)continue;this.sph.center.set(p.x,p.y+.9,p.z);if(!this.fr.intersectsSphere(this.sph))continue;seen.push({p,d:camd})
   }
@@ -435,7 +438,8 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
   for(const v of[E.getVehicle(),E.getParked()])if(v?.model)v.model.userData.sit.value=v===E.getVehicle()?1.35:0;
   for(const v of[E.getVehicle(),E.getParked()])if(v?.harm)E.bodywork.draw(this,v,v.model.matrixWorld,v===E.getVehicle()?1:0);
   // The player, for a film that somebody else is making. They must not see their own back.
-  this.own=null;if(E.phone?.clips.sees()){const r=this.you||=Object.assign(E.bikes.figure(),{skin:new THREE.Color(0xc58f6c),eye:new THREE.Color(0x3a2a20),hair:new THREE.Color(0x3b2a1e)}),pl=E.player,was=new Map();for(const k in this.M)was.set(this.M[k],this.M[k].count);Object.assign(r,{x:pl.x,y:pl.y,z:pl.z,yaw:pl.yaw+Math.PI});pl.pace>.5?walk(r.cur,this.t*7,(pl.pace-1.1)*.6):pose(r.cur,'idle',this.t,0);this.body(r,r.cur,3,false);this.own=[];for(const[q,n]of was)if(q.count>n)this.own.push([q,n,q.count])}
+  this.filmed=false;if(E.outside?.in)E.outside.draw(this,dt);
+  this.own=null;if(!E.outside?.in&&E.phone?.clips.sees()){const r=this.you||=Object.assign(E.bikes.figure(),{skin:new THREE.Color(0xc58f6c),eye:new THREE.Color(0x3a2a20),hair:new THREE.Color(0x3b2a1e)}),pl=E.player,was=new Map();for(const k in this.M)was.set(this.M[k],this.M[k].count);Object.assign(r,{x:pl.x,y:pl.y,z:pl.z,yaw:pl.yaw+Math.PI});pl.pace>.5?walk(r.cur,this.t*7,(pl.pace-1.1)*.6):pose(r.cur,'idle',this.t,0);this.body(r,r.cur,3,false);this.filmed=!!this.crowd.of(r);this.own=[];for(const[q,n]of was)if(q.count>n)this.own.push([q,n,q.count])}
   for(const k in this.M){const q=this.M[k];q.visible=q.count>0;q.instanceMatrix.needsUpdate=true;q.instanceColor.needsUpdate=true}for(const t in this.V)for(const q of this.V[t]){if(q.geometry.attributes.aGone)q.geometry.attributes.aGone.needsUpdate=q.geometry.attributes.aSit.needsUpdate=true;else q.geometry.attributes.aDentA.needsUpdate=q.geometry.attributes.aDentB.needsUpdate=true;q.visible=q.count>0;q.instanceMatrix.needsUpdate=true;q.instanceColor.needsUpdate=true}this.shown(false)
  }
  // The rear doors of a truck. open: 0 shut, 1 wide open.
@@ -459,7 +463,7 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
   let RH=null,LH=null;const sw=p.female?.162:.186;
   for(const k of[1,-1]){const a=k>0?J.LP:J.RP,A=this.local(M[3],T,k*sw,.435,0,-c[a],0,k*c[a+1]);put('uarm',A,p.top);const F=this.local(M[4],A,0,-.275,0,-c[a+2],-k*c[a+3],0,'YXZ');put('farm',F,p.sleeve);const Q=k>0?M[5]:M[6];this.local(Q,F,0,-.24,0,0,0,0);if(!far)put('hand',Q,p.skin);if(k>0)LH=Q;else RH=Q;
    const b=k>0?J.lP:J.rP,h=this.local(M[7],root,k*.086,-.02,0,-c[b],0,k*c[b+1]);put('thigh',h,p.skirt?p.shin:p.bottom);const n=this.local(M[8],h,0,-.44,0,c[b+2]);put('shin',n,p.shin);const foot=lie>.5?-.35:(c[b]-c[b+2])*(p.state==='walk'||p.state==='crossing'?.55:1);put('shoe',this.local(M[9],n,0,-.42,0,foot),p.shoe);if(own)own.limbs(k,A,F,Q,h,n,M[9])}
-  if(own){own.finish(p,this.t,{grip:umb||p.act==='aim'&&2||p.soldier&&!p.unarmed&&p.state!=='down'&&1.6||p.state==='act'&&p.talk<=0&&!!PROP[p.act],seated:!!sit,lying:lie>.05,airborne:c[J.drop]>.01||p.fear>0,...(p.six?this.footing(p,c,umb):null)});RH=own.G.R;LH=own.G.L}
+  if(own){own.finish(p,this.t,{grip:umb||p.fist&&2||p.act==='aim'&&2||p.soldier&&!p.unarmed&&p.state!=='down'&&1.6||p.state==='act'&&p.talk<=0&&!!PROP[p.act],seated:!!sit,lying:lie>.05,airborne:c[J.drop]>.01||p.fear>0,...(p.six?this.footing(p,c,umb):null)});RH=own.G.R;LH=own.G.L}
   if(p.soldier){if(!p.unarmed)this.rifle(p,RH,LH,T,own);return}
   if(camd<38)this.props(p,RH,LH,T,umb);if(p.dog)this.dog(p,LH)
  }

@@ -230,7 +230,7 @@ export class Weapons {
     // ---------- Effects ----------
     flash(at, color, size, life) { const m = new THREE.Mesh(this.E.geo.ball, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .9, depthWrite: false, blending: THREE.AdditiveBlending })); m.position.copy(at); m.scale.setScalar(size * .3); this.E.scene.add(m); this.flashes.push({ m, size, age: 0, life }) }
     tracer(end, from, color = 0xffe2a8) {
-        if (!from) this.E.camera.updateMatrixWorld(true); const a = from || this.muzzle.getWorldPosition(V()), l = a.distanceTo(end); if (l < 1) return; const m = new THREE.Mesh(this.E.geo.box, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .7, depthWrite: false })); m.position.copy(a).add(end).multiplyScalar(.5); m.lookAt(end); m.scale.set(.014, .014, l); this.E.scene.add(m); this.flashes.push({ m, age: 0, life: .06 })
+        if (!from) this.E.camera.updateMatrixWorld(true); const a = from || this.E.outside?.muzzle() || this.muzzle.getWorldPosition(V()), l = a.distanceTo(end); if (l < 1) return; const m = new THREE.Mesh(this.E.geo.box, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .7, depthWrite: false })); m.position.copy(a).add(end).multiplyScalar(.5); m.lookAt(end); m.scale.set(.014, .014, l); this.E.scene.add(m); this.flashes.push({ m, age: 0, life: .06 })
     }
     dispose(o) { o.traverse(m => { if (m.isMesh) m.material.dispose() }) }
     saveArms() { this.unsaved = 0; try { localStorage.setItem(ARMS, JSON.stringify(this.arms.pack())) } catch { } }

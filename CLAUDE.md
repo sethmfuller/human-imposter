@@ -51,6 +51,9 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/stride.js`: moving on foot (pure): `glide()` (getting up to speed), `Leap` (forgiving jumps) and `Eyes` (soft kerbs, landings, sidesteps).
 - `dist/bike.js`: bicycles. `pedal()`, `steer()`, `lap()` and `legs()` (pure) and `Bikes` (taking one, riding it, residents who ride round their block).
 - `dist/tunes.js`: songs nobody recorded. `STYLES`, `compose()`, `chord()` and `bar()` (pure: the notes of a song, bar by bar) and `Band` (plays them with oscillators and noise, also offline).
+- `dist/look.js`: the player's own look. `SKINS`, `HAIR`, `TOPS`…, `START`, `DRESSED` (what a disguise looks like), `tidy()`, `pieces()` and `Look` (pure: what is worn, owned and what it costs) and `Wardrobe` (the panel; embassy, clothing stores, barbers).
+- `dist/human.js`: `Human`, the player's body: a `Resident` put together from the pieces in `dist/assets/you/`. `HUMAN` (joints), `readPiece()` (pure), the shaders of skin, hair and cloth, `wearables()` (hats, glasses, collars). The pieces are sculpted by `tools/sculpt_human.py` (numpy).
+- `dist/outside.js`: the player seen from behind (key Y). `facing()`, `backwards()` and `room()` (pure) and `Outside` (camera, pose, mirror).
 - `dist/radio.js`: the car radio. `STATIONS`, `playlist()`, `onAir()`, `tuneTo()`, `news()` and `shade()` (pure: who sends what when, the bulletin, what a colour is called) and `Radio` (key R in a car).
 - `dist/moto.js`: motorbikes. `MOTOS` (scooter, road bike, trail bike), `throttle()`, `swing()`, `lean()`, `rear()`, `leap()`, `thrown()` and `stands()` (pure: speed, curves, front wheel up, leaving the ground, falling off, where they stand), `motoGeometry()`, `Fleet` (draws them) and `park()`.
 - `dist/physics.js`: what tumbles. `contact()`, `closing()`, `ease()` and `lanePose()` (pure) and `Physics` (rubble, cars out of control, what they fall on).
@@ -630,6 +633,14 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - Cyclists have `p.bike` and the activity `cycle`; `Bikes.cycle()` moves them along `lap()`, between parked cars and traffic, always round the same block. `Life.step()` does nothing else with them until they are knocked out.
 - In the pose `cycle`, `t` is the angle of the pedals (`p.crank`), not time. `p.roll` leans a whole body to the side.
 - Moving the player elsewhere must call `bikes.drop()` first, as with `rides.drop()`.
+
+### The player's own look, and the view from behind
+- There is one body, `E.you` (`life.crowd.you`). A figure with `p.you` is drawn with it: on bicycles, on the giant, in films, in the mirror and from behind. Until its pieces are loaded, or if they are missing, the simple body stands in.
+- `Wardrobe.dress()` is the only place that changes it: own look, or `DRESSED` for a disguise. A new outfit in `disguise.js` needs an entry there; a test checks it. Saved under `human-imposter-look-v1`, apart from the world. Only add at the end of a list of colours: saves hold the index.
+- All rules belong to the eyes. `Outside` puts its camera in place only between `enter()` and `leave()`, around `life.draw()` and the picture; anything in between that asks for the camera gets the one behind. Never aim or measure from there.
+- `outside.free` says where the view exists at all (on foot, no special view), `live` whether it is shown now. It looks at what the eyes look at, so the ring is right in both.
+- In the tool, joints repeat those of `HUMAN`: change both together. Skin under cloth is left out in the shader (`uCover`), and so is the shirt under a jacket (`uU`).
+- A new piece of clothing: a function and a line in `PIECES` of the tool, an entry in `TOPS` or `LEGS`, and `pieces()`.
 
 ### The car radio
 - Only in cars (`vehicle`, not tanks). While `radio.heard`, `Music` and the loop of a chase are silent. The volume is the one of the music.

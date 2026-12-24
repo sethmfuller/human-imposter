@@ -284,8 +284,12 @@ export class Resident{
   for(const n in M.centre)bone(n,M.centre[n],PAR[n]);
   for(const[s,k]of[['_l',1],['_r',-1]])for(const n in M.side){const[x,y,z]=M.side[n],par=PAR[n];bone(n+s,[x*k,y,z],M.centre[par]?par:par+s)}
   this.joints(M,B);
-  group.add(B.pelvis.o);group.updateMatrixWorld(true);const bones=new THREE.Skeleton(list.map(b=>b.o)),full=surface(M,model.source,this.u),light=surface(M,null,this.u,model.photo);
-  this.bodies=model.levels.map((g,i)=>{const q=new THREE.SkinnedMesh(g,i?light:full);q.bind(bones,new THREE.Matrix4());q.frustumCulled=false;q.receiveShadow=true;q.visible=false;group.add(q);return q});group.visible=false;this.scene.add(group)
+  group.add(B.pelvis.o);group.updateMatrixWorld(true);this.flesh(model,list);group.visible=false;this.scene.add(group)
+ }
+ // The surface over the bones. The player's body (human.js) has another.
+ flesh(model,list){
+  const M=model.table,group=this.group,bones=new THREE.Skeleton(list.map(b=>b.o)),full=surface(M,model.source,this.u),light=surface(M,null,this.u,model.photo);
+  this.bodies=model.levels.map((g,i)=>{const q=new THREE.SkinnedMesh(g,i?light:full);q.bind(bones,new THREE.Matrix4());q.frustumCulled=false;q.receiveShadow=true;q.visible=false;group.add(q);return q})
  }
  joints(M,B){
   // The turn that takes each limb from the way it was sculpted to straight down, which is how the game's poses start.
@@ -327,7 +331,7 @@ export class Resident{
    this.goal('clavicle'+s,q.setFromAxisAngle(Z,k*lift*.40).premultiply(chest));for(const n of['upperarm','lowerarm','hand','thigh','calf','foot'])this.goal(n+s,D.get(n+s));
    // Halfway between chest and arm, so that a raised arm does not crumple the shirt.
    const half=B['sleeve'+s];(half.goal||=new THREE.Quaternion()).slerpQuaternions(B['clavicle'+s].goal,B['upperarm'+s].goal,.5);
-   const c=k<0||p.soldier?this.grip:0,h=B['hand'+s].goal;B['fingers'+s].goal=(B['fingers'+s].goal||new THREE.Quaternion()).copy(h).multiply(q.setFromAxisAngle(Z,-k*c*.75));B['thumb'+s].goal=(B['thumb'+s].goal||new THREE.Quaternion()).copy(h).multiply(q.setFromAxisAngle(Z,k*c*.35))}
+   const c=k<0||p.soldier||p.fist?this.grip:0,h=B['hand'+s].goal;B['fingers'+s].goal=(B['fingers'+s].goal||new THREE.Quaternion()).copy(h).multiply(q.setFromAxisAngle(Z,-k*c*.75));B['thumb'+s].goal=(B['thumb'+s].goal||new THREE.Quaternion()).copy(h).multiply(q.setFromAxisAngle(Z,k*c*.35))}
   // Antennae are springs: they lag behind when the head moves, and never quite stop.
   const w=this.sway,B2=1.6;for(const[s,k]of[['_l',1],['_r',-1]])B['antenna'+s].goal=(B['antenna'+s].goal||new THREE.Quaternion()).copy(head).multiply(q.setFromAxisAngle(X,w.a+Math.sin(t*B2+k)*.035)).multiply(q.setFromAxisAngle(Z,w.b+Math.sin(t*1.1+k*2)*.03));
   for(const[s,c]of[['_l','x'],['_r','y']])u.uLap.value[c]=smooth(.45,1.35,Math.acos(clamp(this.v.copy(DOWN).applyQuaternion(D.get('thigh'+s)).dot(this.w.copy(DOWN).applyQuaternion(pel)),-1,1)));
@@ -501,5 +505,5 @@ export class Crowd{
   for(const[p,r]of this.used)if(!keep.has(p)){r.group.visible=false;this.used.delete(p);r.model.free.push(r)}
   near.forEach(({p,d},i)=>{let r=this.used.get(p);if(!r){const m=this.models[p.look];r=m.free.pop();if(!r){r=new(kind(m.table))(this.scene,m)}r.wear(p);this.used.set(p,r)}r.detail(d,i<this.full);for(const q of r.bodies)q.castShadow=this.casts;if(r.worn)for(const q of r.worn){q.castShadow=this.casts;q.visible=d<34}})
  }
- of(p){return this.used.get(p)||null}
+ of(p){return p.you?this.you?.ready?this.you:null:this.used.get(p)||null}
 }
