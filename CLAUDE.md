@@ -102,6 +102,8 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/town.js`: `Town` connects those four to the running game: where everybody should be, going there, being served, hospital, shelves, delivery vans.
 - `dist/fire.js`: buildings that burn. `risky()`, `burn()`, `Blaze` and `lob()` (pure: where fires start, how they grow, where water lands) and `Fire` (flames, smoke and soot, the brigade, onlookers, somebody trapped, the player's hose).
 - `dist/paper.js`: the newspaper. `STORIES`, `SMALL`, `merge()`, `edition()` and `lines()` (pure: what is printed) and `Paper` (what happened, photographs, the sheet, the headline boards).
+- `dist/feed.js`: what residents post on Blink (pure). `SAID` (per kind of news), `DAILY`, `CAPTIONS`, `feed()`, `won()` and `captions()`.
+- `dist/phone.js`: the phone. `trace()` (the way along the streets), `bearing()` and `Diary` (pure: the player's posts and followers), `Clips` (short films by witnesses) and `Phone` (key N, its apps).
 - `dist/favours.js`: what residents ask the player to do. `FAVOURS`, `able()`, `offer()`, `words()` and `options()` (pure) and `Favours` (asking, the marker, handing over).
 - `dist/legs.js`: walking on six legs. `Gait` (pure: where feet stand, which may step) and `bend()` (two-bone IK).
 - `dist/resident.js`: modelled residents, from unrigged meshes in `dist/assets/`. `Model` is one shared design: it builds skin weights at load from a table in `DESIGNS` (`TOURIST`, `SARA`, `WARDEN`, `BOB`, `OFFICIAL`, `TROOPER`, `OKAFOR`). `Resident` is one body in the scene (bones, colours, eyelids, jaw, antenna springs). `Crowd` lends bodies to the nearest people.
@@ -159,6 +161,12 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `snap()` waits until the player looks at the place and then takes the picture from the canvas, right after a frame (`drawn()`). Only the last few are kept, because they are large.
 - The headline boards are drawn only. They stand beside parts named `News stand`.
 - `E.sky()` belongs to the folded city. Ask `E.forecast.kind` for the weather.
+
+### The phone
+- `E.phone` (`pocket` in `game.js`). The game goes on while it is open; keys go to `phone.key()` first and the mouse is free. Whatever opens a menu or moves the player elsewhere calls `phone.open(false)`.
+- `feed()` works out all posts from the newspaper's events, the same every time. A new kind in `STORIES` needs lines in `SAID`; a test checks it. Only the player's own posts are saved (`human-imposter-phone-v1`, with the seed).
+- `Clips.film()` looks for a witness with a clear view; `shoot()` draws a few small frames from their eyes just before the picture, and only while a film is being made. `Life.draw()` puts the player's own body last (`life.own`), and `shown()` switches it on for the film alone.
+- `phone.mark` is where the player wants to go: it comes first in `aim()`. `bigMap()` draws the map of `mapUpdate()` into any canvas.
 
 ### Favours
 - One at a time, in `favours.on`, saved under `human-imposter-favours-v1` with the grudges that were settled (`census.peace`). People are kept by their `id` and may be anywhere: `where()` finds their body, or the door of the building they are in.

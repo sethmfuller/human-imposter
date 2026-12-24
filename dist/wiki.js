@@ -3,7 +3,7 @@
 // tests/wiki.test.mjs fails when something in the game has no article. A new feature needs its article here, in the same commit.
 // Text: paragraphs are separated by an empty line; '## ' starts a heading, '- ' a list item, '1. ' a step; [[id]] or [[id|words]] links to an article; `E` is a key.
 import {USES} from './purposes.js';
-import {PRESS,EXTRA,STORIES} from './paper.js';
+import {PRESS,EXTRA,STORIES} from './paper.js';import {SAID,GIFTS} from './feed.js';import {DAILY_POSTS,VOUCH} from './phone.js';
 import {FAVOURS,HOURS as TIME} from './favours.js';
 import {VEHICLES} from './models.js';
 import {HANDLING} from './drive.js';
@@ -617,6 +617,21 @@ Sometimes a resident cannot find the way out. You hear about it in the street. G
 
 ## Afterwards
 Fire never brings down a wall. It breaks windows, leaves soot, and burns what the shop had to sell, so the shelves are [[supply|empty]] until a van comes. The next morning it is in [[paper|the paper]].`,{pic:'fires',see:['b-fire','v-fire','friends','paper','death']});
+add('city','phone','Your phone','A small window that everybody looks into, so as not to look at each other.',`
+Press \`N\` or the button at the top. The city goes on while you hold it, so do not read it in the middle of a road. \`N\` puts it away again.
+
+- **Blink**: what the residents have seen today, with their eyes. See [[blink]].
+- **People**: everybody who has ever spoken to you, where they are at this minute, and the way there. Who likes you may have a favour for you on the phone. A friend can tell others how ordinary you are, once a day, and suspicion drops by ${VOUCH}.
+- **Map**: drag to move it, click a place, and the phone finds the way along the streets. The way is drawn on the small map as well.
+- **Camera**, **Paper** and **Notebook**: the ones you know.`,{pic:'phone',see:['blink','residents','paper','camera']});
+add('city','blink','Blink','Everybody posts. Nobody knows what for. Everybody posts about that, too.',`
+Residents write down what being human was like today. When something happens, whoever stood there writes about it, and at a chase or an explosion somebody **films** it. If the film is about you, you see yourself as they do.
+
+## Posting
+Take a picture with the camera and post it, up to ${DAILY_POSTS} a day. You choose one of three captions. One sounds exactly like them, and calms suspicion. One is harmless. One is what a human would really write: very many look at it, few of them follow you, and some of them wonder.
+
+## Followers
+Good pictures with good captions bring followers. The makers of Blink send a present for ${GIFTS.map(g=>g[0]).join(', ')} of them: ${GIFTS.map(g=>'$'+g[1]).join(', ')}.`,{pic:'phone',covers:Object.keys(SAID).map(k=>'said:'+k),see:['phone','paper']});
 add('city','paper','The Daily Sunbreak','All the news they could carry.',`
 There is a news stand on many corners. Press \`E\` there to read the paper. It is free: they are not sure what the slot is for.
 

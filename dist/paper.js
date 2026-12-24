@@ -82,7 +82,7 @@ export class Paper{
  log(kind,o={},x=this.E.player.x,z=this.E.player.z){
   const E=this.E,ch=E.chunkAt(x,z),t=this.now,e={kind,t,...o};if(!e.place&&ch?.buildings){let d=30;for(const b of ch.buildings){const q=Math.hypot(Math.max(0,Math.abs(b.x-x)-b.w/2),Math.max(0,Math.abs(b.z-z)-b.d/2));if(q<d){d=q;e.place=b.use==='house'?'a house':b.use==='apartments'?'the flats':b.name}}e.place||=ch.l.landmark}
   if(!e.say&&ch&&!ch.l.estate&&!ch.l.valley){const L=E.town.of(ch).people.filter(p=>p.kind!=='child'&&!E.town.out(p.id));if(L.length)e.say=L[Math.floor(Math.random()*L.length)].name}
-  this.events.push(e);this.events=this.events.filter(q=>t-q.t<KEEP).slice(-60);const P=this.events.filter(q=>q.pic);for(const q of P.slice(0,-PICS))q.pic=null;this.save();return e
+  this.events.push(e);this.events=this.events.filter(q=>t-q.t<KEEP).slice(-60);const P=this.events.filter(q=>q.pic);for(const q of P.slice(0,-PICS))q.pic=null;E.phone?.news(e,x,z);this.save();return e
  }
  // A photograph of a place, as soon as the player looks at it. give(src) gets the picture.
  snap(x,y,z,give,wait=0){if(!this.due)this.due={x,y,z,give,left:3+wait,wait}}
