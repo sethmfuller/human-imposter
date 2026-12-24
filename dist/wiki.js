@@ -771,7 +771,7 @@ Every witness remembers one thing: a hat, glasses, hair, the colour of your top.
 - From **${Math.round(LIKE*100)}%** people look twice, and [[suspicion]] rises slowly
 - From **${Math.round(KNOWN*100)}%** whoever has studied it knows you, and it rises fast
 
-They describe what you wore **at the time**. So a uniform, a hat, other hair or other clothes make you somebody else: see [[disguises]].
+They describe what you wore **at the time**. So a uniform, a hat, other hair or other clothes make you somebody else: see [[outfits]].
 
 ## Getting rid of it
 - **Tear it down** with E. Nobody on that block remembers your face afterwards. Do it unseen.
