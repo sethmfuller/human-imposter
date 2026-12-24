@@ -30,7 +30,7 @@ import {FUSE,MAX_CHARGES,MAX_ROCKETS,MAX_ROUNDS} from './weapons.js';
 import {SPEED as SHIP} from './flight.js';
 import {OFFENCES} from './infiltration.js';
 import {LOAD as SEATS,WAIT} from './relief.js';
-import {RELICS} from './museum.js';import {FARE} from './transit.js';import {TRAITS,SET,DAILY,HOTEL,breath} from './vigor.js';import {GOODS as HOME_GOODS,NEEDS,REDO} from './flat.js';
+import {RELICS} from './museum.js';import {FARE} from './transit.js';import {EVENTS as FEST,STALLS,RUNNERS,medal} from './events.js';import {TEAMS as SIDES} from './football.js';import {TRAITS,SET,DAILY,HOTEL,breath} from './vigor.js';import {GOODS as HOME_GOODS,NEEDS,REDO} from './flat.js';
 import {PICTURES} from './art.js';
 
 // The shelves of the guide, in order.
@@ -872,6 +872,26 @@ Gyms have everything. Press \`E\` beside a machine, and then \`E\` again wheneve
 Only ${DAILY} sets of each help in one day. What you have trained stays, in every world. The Body page of your [[phone]] shows how you are doing.
 
 When you run, a thin line under your health shows your breath. Without any left you run a little slower until you have stood or walked for a moment.`,{pic:'vigor',covers:Object.keys(TRAITS).map(k=>'trait:'+k),see:['home','weapons','throwing','phone'],facts:[['Running at first',Math.round(breath(0,false))+' seconds'],['Running, fully trained and fed',Math.round(breath(1,true))+' seconds'],['Hotel bed',money(HOTEL)]]});
+const clock=h=>Math.floor(h)+':'+String(Math.round(h%1*60)).padStart(2,'0');
+add('city','events','What is on','A market, a parade, a run or a match: every day has something.',`
+The residents have read that humans gathered in large numbers for no clear reason. They have decided to do the same, once a day, on a timetable. The page What's on of your [[phone]] shows today and the days to come, and marks the place.
+
+${Object.values(FEST).map(e=>'## '+e.name+'\n'+e.say+' From '+clock(e.at)+' to about '+clock(e.to)+'.').join('\n\n')}
+
+## At the market
+Stand at a stall and press \`E\`. What you eat counts as food, a human souvenir calms suspicion, and flowers are for giving away: press \`E\` near somebody. They will not forget it, although they may name the plant.
+
+## In the run
+Stand under the arch before the whistle and press \`E\`. ${RUNNERS} others run with you, once round and back. Nobody finds it odd that you are running, which is rare. The first three get a medal and money, and everybody up to the tenth gets a ribbon. Saving your [[body|breath]] at the start helps.
+
+Streets are closed while something is on, and drivers find another way. Standing in a crowd that looks at something else is a good way of not being looked at.`,{pic:'parade',covers:['market','parade','marathon'].flatMap(k=>['story:'+k,'said:'+k]).concat(Object.keys(FEST).map(k=>'event:'+k)),see:['stadium','phone','customs','listening'],facts:[['First in the run',money(medal(1).cash)],['Second',money(medal(2).cash)],['Third',money(medal(3).cash)],['Flowers',money(STALLS.find(s=>s.gift).price)]]});
+add('city','stadium','Sunbreak Field','Football: one ball, fourteen residents, and rules that nobody has read to the end.',`
+East of the [[plaza]] stands the stadium. On match days ${SIDES[0].name} play ${SIDES[1].name} there, and the seats fill up with people who have come in the right colour. The gates are open, the seats are free, and it is one of the few places where shouting is a [[customs|custom]].
+
+- The match lasts about four minutes, with a pause in the middle, in which everybody stands up because the others do.
+- The board shows the score. The players are honest and rather good. The referee is honest.
+- During a match the grass belongs to the players. Walking onto it is noticed by the whole stadium at once.
+- When nobody is playing, there is often a ball on the grass. Walk into it to push it, run to kick it.`,{pic:'stadium',covers:['use:stadium','offence:pitch','story:match','said:match'],see:['events','games','plaza']});
 add('city','weather','Weather','It does what it wants. You cannot change it, and neither can they.',`
 Clear skies turn to clouds, clouds to rain or a storm, and sometimes fog rolls in from the river. Every change is announced by the sky before it arrives.
 

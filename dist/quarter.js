@@ -11,7 +11,7 @@ const IN=21,OUT=27,TAU=Math.PI*2,pick=(r,a)=>a[Math.floor(r()*a.length)],CLOTH=[
 export const strideAt=l=>(u,v)=>{const a=Math.abs(u)>=Math.abs(v),s=a?(u>0?'e':'w'):(v>0?'s':'n'),q=l.sides?.[s];return q?q.kind==='parking'||q.kind==='fuel'?.035:.155:null};
 
 export function between(E,ch,l){
- if(!l.sides)return;const X=l.x,Z=l.z;
+ if(!l.sides||l.stadium)return;const X=l.x,Z=l.z;
  for(const s in SIDES){
   const q=l.sides[s];if(!q)continue;const[a,b]=SIDES[s],k=a+b,x=(u,t)=>a?X+k*u:X+t,z=(u,t)=>a?Z+t:Z+k*u;
   const at={x,z,turn:a?Math.PI/2:0,face:Math.atan2(-a,-b), // face: looking back at the block

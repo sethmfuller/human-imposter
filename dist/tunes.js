@@ -4,6 +4,7 @@ const stream=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imu
 const pick=(a,r)=>a[Math.floor(r()*a.length)],MAJOR=[0,2,4,5,7,9,11],MINOR=[0,2,3,5,7,8,10],DORIAN=[0,2,3,5,7,9,10];
 // bpm: from, to. swing: how late every second sixteenth comes. ways: chords, as steps of the scale. roots: the lowest note of the key.
 export const STYLES={
+ march:{bpm:[96,96],swing:0,scales:[MAJOR],ways:[[0,4,0,4],[3,0,4,0],[0,3,4,0],[0,0,4,4]],roots:[46,48,51,53],lead:'saw',level:1.1},
  slow:{bpm:[72,84],swing:.15,scales:[MAJOR,DORIAN],ways:[[3,2,1,4],[1,4,0,5],[0,5,1,4],[3,4,2,5]],roots:[48,50,53,55],lead:'vibes'},
  drive:{bpm:[98,112],swing:0,scales:[MINOR],ways:[[0,5,2,6],[0,3,5,6],[0,6,5,6],[5,6,0,0]],roots:[45,47,48,50],lead:'saw'},
  lounge:{bpm:[116,130],swing:.04,scales:[MAJOR],ways:[[0,5,1,4],[1,4,2,5],[0,3,1,4],[3,2,1,0]],roots:[48,50,51,53],lead:'flute'},
@@ -34,6 +35,9 @@ export function bar(s,i){
  }else if(s.style==='drive'){
   for(const n of C.slice(0,3))add('pad',0,b,near(n),.42);const arp=[0,1,2,3,2,1,2,1];for(let k=0;k<16;k++){if(part==='C'&&k%2)continue;add('arp',k*.25,.22,near(C[arp[k%8]])+(k%8>5?12:0),(thin?.30:.36)*(k%4?.8:1))}
   if(full||q>1){for(let k=0;k<b;k++)add('kick',k,1,0,1);for(let k=0;k<8;k++)add('bass',k*.5,.40,k%2?low+12:low,k%2?.55:.8);for(let k=0;k<4;k++)add('hat',k+.5,.2,0,.42)}else add('bass',0,b,low,.6);if(full){add('clap',1,1,0,.75);add('clap',3,1,0,.75);if(q===3&&part!=='A')for(let k=0;k<3;k++)add('tom',3.25+k*.25,.4,52-k*5,.6)}
+ }else if(s.style==='march'){
+  const V=C.map(near).sort((x,y)=>x-y);add('kick',0,1,0,1);add('kick',2,1,0,.95);add('tom',0,.5,40,.7);add('tom',2,.5,38,.6);add('bass',0,.6,low,.8);add('bass',1,.4,low,.3);add('bass',2,.6,fifth,.75);add('bass',3,.4,fifth,.3);
+  for(const[t,g]of[[0,.55],[.5,.3],[.75,.34],[1,.62],[1.5,.3],[1.75,.34],[2,.55],[2.5,.3],[2.75,.34],[3,.62],[3.25,.3],[3.5,.36],[3.75,.4]])add('snare',t,.2,0,g);if(q%2)add('clap',3,.3,0,.3);if(!thin)for(const t of[.5,1.5,2.5,3.5])V.forEach(n=>add('strum',t,.3,n,.5));if(q===3)add('hat',3,.4,0,.9);if(full&&part==='B')V.forEach(n=>add('flute',0,1.8,n+12,.3))
  }else if(s.style==='lounge'){
   const V=C.map(near).sort((x,y)=>x-y),hits=q%2?[0,1.5,2.5]:[.5,1.5,3];for(const h of hits)V.forEach((n,k)=>add('nylon',h+k*.012,.9,n,.40));add('bass',0,1.4,low,.75);add('bass',1.5,.5,fifth,.5);add('bass',2,1.4,fifth,.7);add('bass',3.5,.5,low,.5);
   if(full||q>1){for(let k=0;k<16;k++)add('shake',k*.25,.1,0,k%4===2?.36:.18);for(const t of q%2?[1,2.5]:[0,1.5,3])add('rim',t,.1,0,.42);add('kick',0,1,0,.45);add('kick',2,1,0,.4)}

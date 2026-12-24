@@ -99,6 +99,8 @@ const ACT={
 // up: 0 for the rifle held low across the body, 1 for the shoulder. The chest turns with it, so that both hands reach.
 // Both hands under a box, held in front.
 export const towArms=o=>{arms(o,-.32,.28,.12,-.32,.28,.12);o[J.lean]+=.10};
+// What people carry in a parade.
+export const propArms=(o,k,t)=>{const s=sin(t*10.05);k==='drum'?arms(o,.66+s*.10,1.02,.10,.66-s*.10,1.02,.10):k==='bass'?arms(o,.50+s*.16,1.15,-.30,.50-s*.16,1.15,-.30,.35,.35):k==='horn'?arms(o,1.05,1.05,.45,1.15,1.10,.40):k==='flute'?arms(o,1.05,1.30,.55,1.15,1.35,-.15):k==='baton'?arms(o,.05,.6,.3,1.5+s*.35,.7,.1):k==='rope'?arms(o,2.1,.5,.25,1.9,.7,.25):k==='sign'?arms(o,.75,1.55,.5,1.15,1.25,.35):arms(o,.05,.25,.1,1.25,1.0,.1)};
 export const carryArms=o=>arms(o,.62,1.05,-.02,.62,1.05,-.02);
 export const boundArms=o=>arms(o,-.42,.55,.75,-.42,.55,.75,.02,.02);
 export function soldierArms(o,up){if(up){arms(o,1.42,.12,1.15,.58,1.83,.63,-.21,.51);set(o,{twist:-.55,look:.52,nod:.05,side:0})}else{arms(o,.76,.07,1.2,-.17,1.58,.32,-.16,.09);set(o,{twist:-.08})}}
