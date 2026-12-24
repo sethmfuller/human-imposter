@@ -729,6 +729,11 @@ An accident, an argument between two drivers or an explosion draws a crowd. Ever
 When the paramedics arrive, they step aside and leave a way free. Drivers who go past slow down to look. After that it takes a few seconds until everybody has remembered an appointment.
 
 A crowd looks at what has happened, and not at you. That is worth knowing, whoever caused it.`,{pic:'onlookers',covers:Object.keys(EVENTFUL).map(k=>'crowd:'+k),see:['services','scenes','suspicion']});
+add('people','hands','Hands','They take hold of what they use, and so do you.',`Residents put a hand on the door handle, slide it along railings and lift their cups all the way to their mouths. Drivers keep both hands on the wheel, and whoever rides a [[bikes|bicycle]] or a [[motorbikes|motorbike]] holds the grips, also in curves.
+
+Your own hand reaches out when you open a door, press the button of a lift or take a bandage from a cabinet. Press Y and you see the same from behind.
+
+Nobody has ever asked why you use a door handle with only one hand. Residents were told that humans have two for a reason.`,{pic:'hands'})
 add('city','weather','Weather','It does what it wants. You cannot change it, and neither can they.',`
 Clear skies turn to clouds, clouds to rain or a storm, and sometimes fog rolls in from the river. Every change is announced by the sky before it arrives.
 

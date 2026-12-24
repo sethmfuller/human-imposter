@@ -273,6 +273,14 @@ export function fistGeometry(){
  parts.push({g:SPH,m:M(-.014,-.045,-.0595,.0150,.0120,.0060,0,.1,0),c:NAIL});
  const a=forearm([0,-.004,.130],[.02,-.10,1],1.1);return{skin:merge(parts),...a}
 }
+// An open right hand reaching forward, palm down, the fingers a little bent as if around a handle. Knuckles at the origin; mirror it for the left.
+export function openHandGeometry(){
+ const parts=[],add=(g,c=SKIN)=>parts.push({g,c});
+ add(tube([[0,-.003,.140,.024,.020],[0,-.001,.098,.029,.022],[0,.002,.060,.040,.022],[0,.003,.020,.044,.020],[.001,.001,-.006,.043,.016]],22));
+ [[-.0335,0,.0108,.86],[-.0112,.003,.0114,1],[.0112,.002,.0112,.95],[.0325,-.003,.0098,.76]].forEach(([x,y,r,l],i)=>{const s=1+(i-1.5)*.05;add(tube([[x*.95,.004+y,.004,r*1.08],[x*s,.007+y,-.026*l,r*1.04],[x*s*1.03,.002+y,-.054*l,r],[x*s*1.04,-.014+y,-.077*l,r*.94],[x*s*1.03,-.034+y,-.088*l,r*.80]],14));parts.push({g:SPH,m:M(x*s*1.04,-.021+y,-.0885*l,.0100,.0150,.0060,-.35,0,0),c:NAIL})});
+ add(tube([[-.014,-.004,.090,.017],[-.040,-.012,.052,.0165],[-.058,-.020,.018,.0138],[-.064,-.028,-.012,.0118],[-.062,-.034,-.032,.0092]],14));
+ const a=forearm([0,-.004,.130],[.04,-.16,1],1.1);return{skin:merge(parts),...a}
+}
 // A right hand holding a flat pack by its right edge: fingers below, thumb on top. The pack is .21 wide, .042 thick, and lies in x and z.
 export function packHandGeometry(){
  const parts=[],add=(g,c=SKIN)=>parts.push({g,c});

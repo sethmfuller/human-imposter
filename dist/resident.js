@@ -263,12 +263,15 @@ function photograph(R,g,map){
 }
 
 // ---------- A design ----------
+// Where the mouth is, from the joint of the head: the foremost place on the middle line at the height of the jaw.
+function lips(P,T){let z=-1;if(!T.jaw)return[0,.1];const[a,b]=[T.jaw[2],T.jaw[1]];for(let i=0;i<P.count;i++)if(Math.abs(P.getX(i))<.015&&P.getY(i)>a&&P.getY(i)<b)z=Math.max(z,P.getZ(i));return[(a+b)/2-T.centre.head[1]-.012,z-T.centre.head[2]+.022]}
 export class Model{
  constructor(table){this.table=table;this.index={};this.names=[];const T=table;for(const n in T.centre)this.name(n);for(const s of['_l','_r'])for(const n in T.side)this.name(n+s)}
  name(n){this.index[n]=this.names.length;this.names.push(n)}
  async load(renderer){
   const{GLTFLoader}=await import('./addons/loaders/GLTFLoader.js'),L=new GLTFLoader(),files=await Promise.all(['','-mid','-far'].map(v=>L.loadAsync(new URL('./assets/'+this.table.file+v+'.glb',import.meta.url).href)));
   this.levels=[];for(const[i,f]of files.entries()){let mesh;f.scene.updateMatrixWorld(true);f.scene.traverse(o=>{if(o.isMesh)mesh=o});const g=mesh.geometry;g.applyMatrix4(mesh.matrixWorld);if(this.table.unit)g.scale(this.table.unit,this.table.unit,this.table.unit);g.translate(this.table.aside||0,this.table.lift??LIFT,0);await skinWeights(g,this.table,this.index,[5,2,1][i],this.table.later?6:Infinity);this.levels.push(g);if(!i){this.source=mesh.material;if(this.source.map)this.source.map.anisotropy=8}await new Promise(r=>setTimeout(r))}
+  this.lips=lips(this.levels[0].attributes.position,this.table);
   if(!this.table.colours)this.photo=photograph(renderer,this.levels[0],this.source.map);return this
  }
 }
@@ -277,9 +280,11 @@ export class Model{
 const UP_CLOSE=8,NEARBY=22;
 // The mouth follows what is being said (voices.js).
 const jaw=(p,t)=>p.voice?1.25*mouth(p.voice.u,t-p.voice.t0):0;
+// Where elbows point: down, a little out and back.
+const NATURAL={_l:[.45,-1,-.35],_r:[-.45,-1,-.35]};
 export class Resident{
  constructor(scene,model){this.scene=scene;this.model=model;this.D=new Map();this.G={L:new THREE.Matrix4(),R:new THREE.Matrix4()};this.grip=0;this.clock=0;this.level=-1;
-  const c=()=>({value:new THREE.Color(1,1,1)});this.u={uTalk:{value:0},uLap:{value:new THREE.Vector2()},uLid:{value:0},uTint:{value:1},uKit:{value:0},uPrint:{value:0},uExtra:c(),uSkin:c(),uShirt:c(),uShorts:c(),uBall:c(),uEye:c()};this.id=new THREE.Quaternion();this.q=new THREE.Quaternion();this.q2=new THREE.Quaternion();this.yawI=new THREE.Quaternion();this.m=new THREE.Matrix4();this.root=new THREE.Matrix4();this.v=new THREE.Vector3();this.w=new THREE.Vector3();
+  const c=()=>({value:new THREE.Color(1,1,1)});this.u={uTalk:{value:0},uLap:{value:new THREE.Vector2()},uLid:{value:0},uTint:{value:1},uKit:{value:0},uPrint:{value:0},uExtra:c(),uSkin:c(),uShirt:c(),uShorts:c(),uBall:c(),uEye:c()};this.id=new THREE.Quaternion();this.q=new THREE.Quaternion();this.q2=new THREE.Quaternion();this.yawI=new THREE.Quaternion();this.m=new THREE.Matrix4();this.root=new THREE.Matrix4();this.v=new THREE.Vector3();this.w=new THREE.Vector3();for(const n of['p1','p2','d1','d2','there'])this[n]=new THREE.Vector3();this.turn=new THREE.Quaternion();this.now=new THREE.Quaternion();this.PALM=[.012,-.085,.012];this.poles=NATURAL;
   this.sway={a:0,b:0,va:0,vb:0,p:new THREE.Vector3(),v:new THREE.Vector3(),on:false};this.build(model)}
  build(model){
   const M=model.table,B=this.B={},list=this.bones=[],group=this.group=new THREE.Group(),PAR=M.parent?{...PARENT,...M.parent}:PARENT;
@@ -318,11 +323,32 @@ export class Resident{
  goal(n,q){const b=this.B[n];b.goal||=new THREE.Quaternion();b.goal.copy(q);if(b.down)b.goal.multiply(b.down)}
  pose(){for(const b of this.bones){const par=b.parent;b.now.copy(b.goal||(par?par.now:this.id));b.o.quaternion.copy(par?this.q.copy(par.now).invert():this.id).multiply(b.now)}this.group.updateMatrixWorld(true)}
  lowest(f){let y=1e9;for(const v of f.pts)y=Math.min(y,this.v.copy(v).applyMatrix4(this.B['foot'+f.s].o.matrixWorld).y);return y}
+ // From the wrist to what the hand holds, for a hand turned by q (as in the poses), in the wearer's own directions.
+ palm(s,q,out){const[x,y,z]=this.PALM;return out.set(s==='_l'?-x:x,y,z).applyQuaternion(q)}
+ // Bends one arm so that its hand holds `at` (in the world). The hand keeps its place on the forearm.
+ bendTo(s,at,curl){
+  const B=this.B,S=this.S,up=B['upperarm'+s],lo=B['lowerarm'+s],ha=B['hand'+s],from=this.p1.setFromMatrixPosition(up.o.matrixWorld).sub(this.group.position).applyQuaternion(this.yawI),to=this.p2,hand=this.now.copy(this.D.get('hand'+s)),a=up.pos.distanceTo(lo.pos)*S,b=lo.pos.distanceTo(ha.pos)*S;
+  for(let i=0;i<3;i++){to.copy(at).sub(this.group.position).applyQuaternion(this.yawI).sub(this.palm(s,hand,this.w));const P=from.toArray(),Q=to.toArray(),K=bend(P,Q,a,b,(this.poles||ELBOW)[s],[0,0,0]);
+   this.d1.set(K[0]-P[0],K[1]-P[1],K[2]-P[2]).normalize();this.d2.set(Q[0]-K[0],Q[1]-K[1],Q[2]-K[2]).normalize();
+   for(const[n,d]of[['upperarm',this.d1],['lowerarm',this.d2]]){const q=this.D.get(n+s);this.turn.setFromUnitVectors(this.v.copy(DOWN).applyQuaternion(q),d);this.goal(n+s,this.q.copy(q).premultiply(this.turn))}
+   hand.copy(this.D.get('hand'+s)).premultiply(this.turn)}
+  this.goal('hand'+s,hand);for(const n of['fingers','thumb'])B[n+s].goal.copy(B['hand'+s].goal).multiply(this.q.setFromAxisAngle(Z,(s==='_l'?1:-1)*(n==='thumb'?.35:-.75)*(curl??this.grip)));
+  B['sleeve'+s].goal.slerpQuaternions(B['clavicle'+s].goal,up.goal,.5)
+ }
+ // Hands that touch something (reach.js): each arm is bent from where the pose has it to the place, as far as it is on its way.
+ hold(touch,p){
+  const B=this.B,g=this.group;let bent=false;for(const i of[0,1]){const h=touch[i],s=i?'_r':'_l';if(h.k<=0&&!h.level)continue;
+   const at=this.there.setFromMatrixPosition(B['hand'+s].o.matrixWorld).add(this.palm(s,this.D.get('hand'+s),this.w).applyQuaternion(g.quaternion));let low=false;
+   if(h.level&&at.y<h.level+.02){at.y=h.level+.02;low=true}
+   if(h.mouth){const[y0,y1]=this.model.lips;this.v.set(-.014,y0,y1).applyMatrix4(B.head.o.matrixWorld);at.lerp(this.v,h.k)}else if(h.k>0){this.v.set(h.x,h.y,h.z);at.lerp(this.v,h.k)}else if(!low)continue;
+   this.bendTo(s,at,h.k>0?h.curl*h.k:undefined);const D=this.D.get('hand'+s);D.copy(this.now);this.q.copy(g.quaternion).multiply(D);const G=i?this.G.R:this.G.L,k=p.scale;G.compose(this.v.setFromMatrixPosition(G),this.q,this.w.setScalar(k));bent=true}
+  if(bent)this.pose()
+ }
  // What the antennae feel: how the head was thrown about since the last frame.
  whip(dt){const B=this.B,w=this.sway;
   const hp=this.v.setFromMatrixPosition(B.head.o.matrixWorld);if(dt>0){if(!w.on||hp.distanceTo(w.p)>1){w.on=true;w.v.set(0,0,0);w.a=w.b=w.va=w.vb=0}else{const nv=this.w.subVectors(hp,w.p).divideScalar(dt).applyQuaternion(this.yawI),ax=nv.x-w.v.x,ay=nv.y-w.v.y,az=nv.z-w.v.z;w.va+=(-w.a*190-w.va*7)*dt-clamp(az*.9+ay*.8,-2,2);w.vb+=(-w.b*190-w.vb*7)*dt+clamp(ax*.9,-2,2);w.a=clamp(w.a+w.va*dt,-.55,.55);w.b=clamp(w.b+w.vb*dt,-.55,.55);w.v.copy(nv)}w.p.copy(hp)}
  }
- finish(p,t,{grip=false,seated=false,lying=false,airborne=false,feet=null}={}){
+ finish(p,t,{grip=false,seated=false,lying=false,airborne=false,feet=null,touch=null}={}){
   const B=this.B,D=this.D,u=this.u,g=this.group,S=this.size*p.scale,SW=S*this.wide,dt=clamp(t-this.clock,0,.05);this.clock=t;
   const blink=(t+p.seed)%4.3;u.uLid.value=p.act==='sleep'||p.act==='down'?1:blink<.17?Math.sin(blink/.17*Math.PI):0;u.uTalk.value=jaw(p,t);
   g.position.set(p.x,p.y,p.z);g.quaternion.setFromAxisAngle(Y,p.yaw);g.scale.set(SW,S,SW);
@@ -345,7 +371,7 @@ export class Resident{
    // These legs have other proportions than the simple body's. Sitting: slide the feet forward until they rest on the floor. Otherwise: stand on it.
    if(seated){let moved=false;this.soles.forEach((f,i)=>{if(low[i]>=0)return;const n='calf'+f.s,L=B['foot'+f.s].pos.distanceTo(B[n].pos)*S,d=this.v.copy(DOWN).applyQuaternion(D.get(n)),now=Math.acos(clamp(-d.y,-1,1)),want=Math.acos(clamp(-d.y+low[i]/L,-1,1));this.goal(n,q.setFromAxisAngle(X,-(want-now)*(d.z<-.02?-1:1)).multiply(D.get(n)));moved=true});if(moved)this.pose()}
    else{const m=Math.min(...low),fix=m<0?-m:airborne?0:-Math.min(m,.07);if(Math.abs(fix)>.0005){po.y+=fix/S;g.updateMatrixWorld(true)}}}
-  this.whip(dt);
+  this.S=S;if(touch&&!lying)this.hold(touch,p);this.whip(dt);
   // Things are held in the palm, which is further from the wrist than on the simple body.
   for(const[k,n,i]of[['L','hand_l',-1],['R','hand_r',1]]){this.v.set(i*.035,-.075,-.025).applyQuaternion(this.q.copy(g.quaternion).multiply(D.get(n))).add(this.w.setFromMatrixPosition(B[n].o.matrixWorld));this.G[k].setPosition(this.v)}
  }
@@ -353,22 +379,11 @@ export class Resident{
 
 // ---------- The trooper ----------
 // The poses say roughly where the hands are. The rifle is laid from the right hand, level and at the shoulder when it is raised, and both arms are then bent to it.
-const FORE=.27,ELBOW={_l:[.35,-1,0],_r:[-.75,-.75,-.15]};
+const FORE=.27;
+const ELBOW={_l:[.35,-1,0],_r:[-.75,-.75,-.15]};
 export class Trooper extends Resident{
- constructor(...a){super(...a);this.raised=0;this.gun=new THREE.Vector3();this.barrel=new THREE.Vector3();this.fore=new THREE.Vector3();this.yawQ=new THREE.Quaternion();this.p1=new THREE.Vector3();this.p2=new THREE.Vector3();this.d1=new THREE.Vector3();this.d2=new THREE.Vector3();this.turn=new THREE.Quaternion();this.now=new THREE.Quaternion()}
+ constructor(...a){super(...a);this.raised=0;this.PALM=[.035,-.150,-.015];this.poles=null;this.gun=new THREE.Vector3();this.barrel=new THREE.Vector3();this.fore=new THREE.Vector3()}
  wear(p){super.wear(p);this.raised=0}
- // From the wrist to what the hand holds, for a hand turned by q (as in the poses), in the wearer's own directions.
- palm(s,q,out){return out.set(s==='_l'?-.035:.035,-.150,-.015).applyQuaternion(q)}
- // Bends one arm so that its hand holds `at` (in the world). The hand keeps its place on the forearm.
- bendTo(s,at){
-  const B=this.B,S=this.S,up=B['upperarm'+s],lo=B['lowerarm'+s],ha=B['hand'+s],from=this.p1.setFromMatrixPosition(up.o.matrixWorld).sub(this.group.position).applyQuaternion(this.yawI),to=this.p2,hand=this.now.copy(this.D.get('hand'+s)),a=up.pos.distanceTo(lo.pos)*S,b=lo.pos.distanceTo(ha.pos)*S;
-  for(let i=0;i<3;i++){to.copy(at).sub(this.group.position).applyQuaternion(this.yawI).sub(this.palm(s,hand,this.w));const P=from.toArray(),Q=to.toArray(),K=bend(P,Q,a,b,ELBOW[s],[0,0,0]);
-   this.d1.set(K[0]-P[0],K[1]-P[1],K[2]-P[2]).normalize();this.d2.set(Q[0]-K[0],Q[1]-K[1],Q[2]-K[2]).normalize();
-   for(const[n,d]of[['upperarm',this.d1],['lowerarm',this.d2]]){const q=this.D.get(n+s);this.turn.setFromUnitVectors(this.v.copy(DOWN).applyQuaternion(q),d);this.goal(n+s,this.q.copy(q).premultiply(this.turn))}
-   hand.copy(this.D.get('hand'+s)).premultiply(this.turn)}
-  this.goal('hand'+s,hand);for(const n of['fingers','thumb'])B[n+s].goal.copy(B['hand'+s].goal).multiply(this.q.setFromAxisAngle(Z,(s==='_l'?1:-1)*(n==='thumb'?.35:-.75)*this.grip));
-  B['sleeve'+s].goal.slerpQuaternions(B['clavicle'+s].goal,up.goal,.5)
- }
  finish(p,t,o){
   const dt=clamp(t-this.clock,0,.05);super.finish(p,t,o);if(p.state==='down'||p.unarmed)return;
   const S=this.S=this.size*p.scale,B=this.B,f=this.barrel,g=this.gun,w=this.raised+=((p.act==='ready'?1:0)-this.raised)*Math.min(1,dt*9),wrist=(s,out)=>out.setFromMatrixPosition(B['hand'+s].o.matrixWorld).add(this.palm(s,this.D.get('hand'+s),this.w).applyQuaternion(this.group.quaternion));

@@ -1,4 +1,4 @@
-import {Acoustics} from './acoustics.js';import {Drivers} from './drivers.js';import {Voices,alien,ours} from './voices.js';import {Services} from './services.js';import {Onlookers} from './onlookers.js';
+import {Acoustics} from './acoustics.js';import {Drivers} from './drivers.js';import {Hands} from './reach.js';import {Voices,alien,ours} from './voices.js';import {Services} from './services.js';import {Onlookers} from './onlookers.js';
 import * as THREE from './three.module.min.js';
 import {makeMaterials,tune,Atmosphere,Post,U} from './gfx.js';
 import {light,carLights,choose,MAX} from './nightlights.js';
@@ -28,6 +28,9 @@ import {Menu} from './menu.js';import {Guide} from './guide.js';import {Title,CI
 import {Pursuit} from './pursuit.js';import {Storm,Forecast,WEATHER,wet,sight} from './storm.js';
 import {Heist,dollars} from './heist.js';
 import {Human} from './human.js';import {Outside} from './outside.js';import {Wardrobe} from './look.js';
+const hands=new Hands(null);
+// The player's own hand goes to a door (or to a place), in both views.
+function reachFor(o,long){if(!E.weapons)return;const h=o.leaves?hands.handle(o,player):o;if(!h||h.d>2.2)return;if(E.outside?.live){const p=E.outside.figure();if(!o.leaves&&h.y<p.y+.2)h.y=p.y+.2;hands.touch(p,h.x,h.y,h.z,long||.9,o.leaves?()=>hands.handle(o,p):null)}else weapons.reach(h,long)}
 const recorded=new Sounds(),voices=new Voices(null,at=>{if(!audio||audio.state==='suspended')return null;return[audio,ears?.bus('voice',at)||recorded.out||audio.destination]}),music=new Music();let ears=null,dest=null; // where sounds are (acoustics.js), and where the one being made goes
 const $=id=>document.getElementById(id), W=$('world');
 let renderer;
@@ -315,10 +318,10 @@ const AUTOMATIC=['hospital','grocery','hotel'];
 function hangDoor(ch,p,b,isX,s,[x,y,z],dw,hh,color,house){
  const door={p,x,y,z,isX,s,dw,house,slide:AUTOMATIC.includes(b.use),t:0,hold:0,dir:-1,open:false,stay:false,leaves:[],c:aabb(x,y+hh/2,z,isX?.12:dw,hh,isX?dw:.12)},W=dw/2-.015,H=hh-.09,mid=.05+H/2;
  // q: distance from the hinge, h: height above the step, then width, height and thickness.
- const add=(k,q,h,w,t,d,c,m)=>door.leaves.push({k,q,h,w,t,d,e:shape(ch,x,y+h,z,w,t,d,c,'door',m,p)});
+ const add=(k,q,h,w,t,d,c,m,grip=false)=>door.leaves.push({k,q,h,w,t,d,grip,e:shape(ch,x,y+h,z,w,t,d,c,'door',m,p)});
  for(const k of [-1,1]){
-  if(house){add(k,W/2,mid,W,H,.06,color,'wood');for(const v of [.27,.70])add(k,W/2,.05+H*v,W*.66,H*.30,.085,color,'wood');add(k,W-.09,1.08,.05,.16,.17,0xc9a44e,'metal');add(k,W/2,.14,W-.10,.16,.075,0xc9a44e,'metal');if(k>0)add(k,W/2,1.12,.26,.06,.10,0xc9a44e,'metal')}
-  else{add(k,W/2,mid,W-.08,H-.08,.03,0xd8f0f2,'glass');for(const q of [.03,W-.03])add(k,q,mid,.06,H,.055,color,'metal');for(const h of [.12,H])add(k,W/2,h,W-.12,h<1?.14:.10,.055,color,'metal');add(k,W-.14,1.15,.035,.70,.14,0xc4c8ca,'metal');add(k,W/2,.28,W-.14,.20,.06,0xb0b5b7,'metal')}
+  if(house){add(k,W/2,mid,W,H,.06,color,'wood');for(const v of [.27,.70])add(k,W/2,.05+H*v,W*.66,H*.30,.085,color,'wood');add(k,W-.09,1.08,.05,.16,.17,0xc9a44e,'metal',true);add(k,W/2,.14,W-.10,.16,.075,0xc9a44e,'metal');if(k>0)add(k,W/2,1.12,.26,.06,.10,0xc9a44e,'metal')}
+  else{add(k,W/2,mid,W-.08,H-.08,.03,0xd8f0f2,'glass');for(const q of [.03,W-.03])add(k,q,mid,.06,H,.055,color,'metal');for(const h of [.12,H])add(k,W/2,h,W-.12,h<1?.14:.10,.055,color,'metal');add(k,W-.14,1.15,.035,.70,.14,0xc4c8ca,'metal',true);add(k,W/2,.28,W-.14,.20,.06,0xb0b5b7,'metal')}
  }
  poseDoor(door);ch.doors.push(door)
 }
@@ -347,7 +350,7 @@ function poseDoor(o){
 // A point relative to a door: [along the wall, out of the building].
 const doorSide=(o,x,z)=>o.isX?[z-o.z,(x-o.x)*o.s]:[x-o.x,(z-o.z)*o.s];
 const doorShut=o=>!o.slide&&o.t<(o.shutter?.62:.45)&&activePart(o.p);
-function openDoor(o,from,stay=false){if(!o.open&&o.t===0)o.dir=doorSide(o,from.x,from.z)[1]>0?-1:1;if(!o.open)doorSound(o,true);o.open=true;o.stay=stay;o.hold=stay?0:2.5}
+function openDoor(o,from,stay=false){if(!o.open&&o.t===0)o.dir=doorSide(o,from.x,from.z)[1]>0?-1:1;if(!o.open){doorSound(o,true);from===player?reachFor(o):hands.door(o,from)}o.open=true;o.stay=stay;o.hold=stay?0:2.5}
 function closeDoor(o){if(o.open)doorSound(o,false);o.open=o.stay=false;o.hold=0}
 function doorSound(o,open){if(started&&Math.abs(player.y-o.y)<2&&Math.hypot(player.x-o.x,player.z-o.z)<9)sound(o.shutter?'shutter':open?o.slide?'doorSlide':'doorOpen':'doorClose')}
 // The hand-operated door in front of the player.
@@ -628,7 +631,7 @@ function sound(mode,volume=1,at=null){
 // Continuous city ambience: filtered noise for traffic and rain, driven by the surroundings each second.
 let ambience=null;
 // Two dozen pairs of hands, each at its own speed: short bursts of noise that begin one after another and die away.
-let hands=null;
+let clapping=null;
 // Near thunder cracks first; far away only the rolling is left.
 function thunder(volume){
  if(!hiss)bang([.02,200,100,.0009,0,0,0]);const t=audio.currentTime,len=3.5+Math.random()*2.5,part=(type,a,b,at,l,vol)=>{const s=audio.createBufferSource(),f=audio.createBiquadFilter(),g=audio.createGain();s.buffer=hiss;s.loop=true;f.type=type;f.frequency.setValueAtTime(a,t+at);f.frequency.exponentialRampToValueAtTime(b,t+at+l);g.gain.setValueAtTime(.0008,t+at);g.gain.exponentialRampToValueAtTime(vol,t+at+Math.min(.25,l*.1));g.gain.exponentialRampToValueAtTime(.0008,t+at+l);s.connect(f).connect(g).connect((dest||audio.destination));s.start(t+at,Math.random());s.stop(t+at+l+.05)};
@@ -640,8 +643,8 @@ function wings(volume){
  for(let i=0,at=.01;i<26;i++){const v=.10*volume*(1-i/27)*(.5+Math.random()*.7);g.gain.linearRampToValueAtTime(v,t+at+.012);g.gain.linearRampToValueAtTime(.12*v,t+at+.042);at+=.045+i*.0012+Math.random()*.012}g.gain.linearRampToValueAtTime(0,t+1.8);s.connect(f).connect(g).connect((dest||audio.destination));s.start(t,Math.random());s.stop(t+1.9)
 }
 function applause(volume){
- if(!hands){const r=audio.sampleRate,n=Math.round(r*4.4),d=(hands=audio.createBuffer(1,n,r)).getChannelData(0);for(let k=0;k<24;k++){const gap=.17+Math.random()*.10,own=.3+Math.random()*.7,stop=3.3+Math.random()*.9;for(let t=Math.random()*.9;t<stop;t+=gap*(.9+Math.random()*.2)){const a=Math.floor(t*r),v=own*(t>3?Math.max(0,(4.3-t)/1.3):1)*.22;for(let i=0;i<r*.03&&a+i<n;i++)d[a+i]+=(Math.random()*2-1)*v*Math.exp(-i/(r*.006))}}}
- const s=audio.createBufferSource(),f=audio.createBiquadFilter(),g=audio.createGain();s.buffer=hands;f.type='bandpass';f.frequency.value=1300;f.Q.value=.6;g.gain.value=.42*volume;s.connect(f).connect(g).connect((dest||audio.destination));s.start()
+ if(!clapping){const r=audio.sampleRate,n=Math.round(r*4.4),d=(clapping=audio.createBuffer(1,n,r)).getChannelData(0);for(let k=0;k<24;k++){const gap=.17+Math.random()*.10,own=.3+Math.random()*.7,stop=3.3+Math.random()*.9;for(let t=Math.random()*.9;t<stop;t+=gap*(.9+Math.random()*.2)){const a=Math.floor(t*r),v=own*(t>3?Math.max(0,(4.3-t)/1.3):1)*.22;for(let i=0;i<r*.03&&a+i<n;i++)d[a+i]+=(Math.random()*2-1)*v*Math.exp(-i/(r*.006))}}}
+ const s=audio.createBufferSource(),f=audio.createBiquadFilter(),g=audio.createGain();s.buffer=clapping;f.type='bandpass';f.frequency.value=1300;f.Q.value=.6;g.gain.value=.42*volume;s.connect(f).connect(g).connect((dest||audio.destination));s.start()
 }
 // The siren of the nearest police car: one tone that rises and falls.
 function wail(){const o=audio.createOscillator(),l=audio.createOscillator(),d=audio.createGain(),f=audio.createBiquadFilter(),v=audio.createGain();o.type='sawtooth';o.frequency.value=820;l.frequency.value=.55;d.gain.value=290;f.type='lowpass';f.frequency.value=1900;v.gain.value=0;l.connect(d).connect(o.frequency);o.connect(f).connect(v).connect(audio.destination);o.start();l.start();return v}
@@ -740,10 +743,10 @@ function interact(){
  if(flight.on){flight.leave();return}if(giant.on){giant.leave();return}if(jobs.press())return;if(sports.foot){sports.stop();return}if(vehicle){exitCar();return}if(climb.on){climb.drop();return}if(hide.on){hide.leave();return}if(rides.on){rides.leave();return}if(bikes.on){bikes.leave();return}if(fire.interact()||caper.interact()||happen.interact()||favours.interact()||sports.interact()||leaders.interact()||base.interact()||reign.interact()||cover.interact()||weapons.interact()||heist.interact()||store.interact()||wardrobe.interact()||jobs.interact()||business.interact()||basement.interact()||capture.interact()||giant.interact()||flight.interact())return;
  // In a chase, the way out comes before a chat.
  if(cover.cover.exposed&&(climb.interact()||hide.interact()))return;if(toss.interact())return;
- const who=life.talkTarget(),door=doorInReach(who,findLift(),findCar());if(door){if(door.open)closeDoor(door);else openDoor(door,player,!!(door.house||door.shutter));return}
+ const who=life.talkTarget(),door=doorInReach(who,findLift(),findCar());if(door){if(door.open){closeDoor(door);if(!door.shutter)reachFor(door)}else openDoor(door,player,!!(door.house||door.shutter));return}
  if(who&&!findLift()){if(who.soldier||!favours.talk(who)&&!cover.talk(who)){speak(life.talk(who));sound('voice')}return}
  if(rides.interact()||climb.interact()||bikes.interact()||hide.interact())return;
- const l=findLift();if(l){let b=l.b,f=l.f===b.n?0:l.f+1;let y=f===b.n?b.roof:b.floors[f];const slabs=b.parts.filter(p=>p.kind==='slab'&&Math.abs(p.y-(y-.12))<.3);if(slabs.length&&slabs.every(p=>!p.alive)){notify('This level has collapsed. Repair the structure first.');return}Object.assign(player,{x:l.x,z:l.z,y:y+.03,vy:0,grounded:true});fly=false;notify(f===b.n?'Rooftop · E returns to street':(f===0?'Ground floor':'Floor '+(f+1))+' · '+b.name);roomClock=0;roomsUpdate(0,true);return}
+ const l=findLift();if(l){{const s=Math.sin(player.yaw),c=Math.cos(player.yaw);reachFor({x:player.x-s*.7+c*.12,y:player.y+1.2,z:player.z-c*.7-s*.12,d:0},.5)}let b=l.b,f=l.f===b.n?0:l.f+1;let y=f===b.n?b.roof:b.floors[f];const slabs=b.parts.filter(p=>p.kind==='slab'&&Math.abs(p.y-(y-.12))<.3);if(slabs.length&&slabs.every(p=>!p.alive)){notify('This level has collapsed. Repair the structure first.');return}Object.assign(player,{x:l.x,z:l.z,y:y+.03,vy:0,grounded:true});fly=false;notify(f===b.n?'Rooftop · E returns to street':(f===0?'Ground floor':'Floor '+(f+1))+' · '+b.name);roomClock=0;roomsUpdate(0,true);return}
  let p=findCar();if(p){enterCar(p);return}if(firstAid.interact()||paper.interact()||labels.interact()||toss.putDown())return;notify('Approach a door, a person, a parked car, or a lift pad inside a building.')
 }
 function selectTool(i){if(E.sports?.foot)E.sports.stop();toss?.putDown();fire?.drop();if(!weapons.arms.owns(i)){notify('Buy one at a weapons store first (W on the map)');return}keys.delete('Fire');if(started&&tool!==i&&[PISTOL,MACHINEGUN,BAZOOKA].includes(i))sound('load');tool=i;document.querySelectorAll('.tool').forEach(b=>b.classList.toggle('active',+b.dataset.tool===i));$('touchAct').textContent=['','Punch','Fire','Set charge','Repair','Hold to fire','Fire rocket'][i];if(started)notify(['','Fists · knock out anyone within reach','Pistol · unlimited ammunition','Charges · '+weapons.supply.left+' left · blow up any structure','Repair · restore nearby damage','Machine gun · '+weapons.arms.rounds+' rounds · hold to keep firing','Bazooka · '+weapons.arms.rockets+(weapons.arms.rockets===1?' rocket':' rockets')][i])}
@@ -1091,7 +1094,7 @@ const guide=new Guide(),title=E.title=new Title(E,readWiki);menu.close=()=>leave
 // Straight line of sight between two points. Colliders and shut wooden doors stop it; panes of glass have none of their own.
 const sightO=new THREE.Vector3(),sightD=new THREE.Vector3();
 function clearLine(ax,ay,az,bx,by,bz){sightO.set(ax,ay,az);sightD.set(bx-ax,by-ay,bz-az);const l=sightD.length();if(l<.4)return true;if(!seeThrough(ax,ay,az,bx,by,bz))return false;sightD.divideScalar(l);for(const ch of localChunks((ax+bx)/2,(az+bz)/2)){for(const c of ch.colliders)if(activePart(c.p)&&!(c.door&&!doorShut(c.door))){const t=rayAABB(c,sightO,sightD,l-.25);if(t!==null&&t>.12)return false}for(const o of ch.doors)if(o.house&&o.t<.25&&activePart(o.p)&&rayAABB(o.p.bounds,sightO,sightD,l-.25)!==null)return false}return true}
-E.drivers=new Drivers(E);E.services=new Services(E);E.onlookers=new Onlookers(E);ears=E.ears=new Acoustics(E);voices.E=E;E.voices=voices;
+E.drivers=new Drivers(E);E.services=new Services(E);E.onlookers=new Onlookers(E);hands.E=E;E.hands=hands;E.reachFor=reachFor;ears=E.ears=new Acoustics(E);voices.E=E;E.voices=voices;
 const bodywork=E.bodywork=new Bodywork(E),physics=E.physics=new Physics(E),rides=E.rides=new Rides(E),hide=E.hide=new Hide(E),jobs=E.jobs=new Jobs(E),labels=E.labels=new Labels(E),firstAid=E.firstAid=new FirstAid(E),climb=E.climb=new Climb(E),bikes=E.bikes=new Bikes(E),driving=E.driving=new Driving(E),estate=new Estate(E),life=new Life(E),valley=E.valley=new Valley(E),clock=new Clock(E),address=E.address=new Address(E,life),town=E.town=new Town(E),business=E.business=new Business(E),sports=E.sports=new Sports(E),fire=E.fire=new Fire(E,storm.shared),paper=E.paper=new Paper(E),favours=E.favours=new Favours(E),pocket=E.phone=new Phone(E),happen=E.scenes=new Scenes(E),garage=E.garage=new Garage(E),radio=E.radio=new Radio(E,recorded,music),you=E.you=life.crowd.you=new Human(E),outside=E.outside=new Outside(E),wardrobe=E.wardrobe=new Wardrobe(E),caper=E.caper=new Caper(E);E.toolNow=()=>tool;E.isStarted=()=>started;E.flying=()=>fly;E.photosOn=()=>photos.on;E.forecast=forecast;E.showPaper=on=>newspaper(on);E.showNotes=()=>journal(true);E.drawMap=bigMap;E.lock=()=>{if(started&&!paused)start()};E.street=street;
 fire.calm=location.hash==='#dev';E.segmentsOf=segmentsOf;const neon=E.neon=new Neon(scene,E),pigeons=E.pigeons=new Pigeons(scene,E);
 const photos=E.photos=new Photos({camera,vector:new THREE.Vector3(),people:()=>life.people,clear:clearLine,describe:p=>life.describe(p),sound,when:()=>clockText(),taken:who=>favours.seen(who),recorded:l=>{for(const k of l)cover.noted(k)}});

@@ -78,7 +78,7 @@ export class FirstAid{
  near(){const E=this.E,p=E.player,now=performance.now();if(now-this.t>150){this.t=now;this.at=null;for(const ch of E.localChunks(p.x,p.z,0))for(const a of ch.parts)if(a.aid&&a.alive&&Math.abs(a.y-a.h/2-p.y)<1.2&&Math.hypot(a.x-p.x,a.z-p.z)<1.7)this.at=a}return this.at}
  state(max){const s=this.used.get(this.at.id);return treat(this.E.pursuit.health.value,max,s===undefined?1e9:(performance.now()-s)/1000)}
  hint(){return'E · First aid'}
- interact(max=100){this.t=0;const p=this.near();if(!p)return false;const E=this.E,k=this.state(max);
+ interact(max=100){this.t=0;const p=this.near();if(!p)return false;const E=this.E,k=this.state(max);E.reachFor?.({x:p.x,y:p.y,z:p.z,d:0});
   if(k==='help'){E.pursuit.health.fill();E.pursuit.render();this.used.set(p.id,performance.now());E.notify('Patched up. Hide the bandage: it is the wrong colour.')}
   else E.notify(k==='well'?'You are in good health, for a human':'The cabinet is being refilled');return true}
 }

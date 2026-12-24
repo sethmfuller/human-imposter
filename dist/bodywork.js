@@ -139,6 +139,6 @@ export class Bodywork{
   const s=VEHICLES[c.type],b=s.cab,y=Math.max(...b.map(q=>q[3]))+.03,w=b[1][1]*.94,z0=b[0][0]+.12,z1=b.at(-1)[0]-.12,front=s.roof[0]+.72,D=0x15181a,F=0x3a3d40,box=(...a)=>L.prim('box',m,...a);
   box(0,y,(z0+z1)/2,w*2,.03,z1-z0,D);box(0,y+.03,s.roof[0]-.30,w*1.9,.09,.30,0x1e2123);L.prim('cyl',m,-w*.48,y+.10,s.roof[0]+.02,.36,.03,.36,0x0c0d0e,1.15);
   for(const k of[-1,1]){box(k*w*.48,y+.14,front+.10,.46,.32,.13,F,-.12);box(k*w*.48,y+.36,front+.13,.25,.15,.09,F,-.12)}if(s.roof[1]-front>.55)box(0,y+.12,s.roof[1]-.06,w*1.72,.28,.14,F,-.12);
-  for(let i=0;i<sitters;i++){const x=(i?1:-1)*w*.48;box(x,y+.12,front-.05,.42,.36,.22,0x15181f);L.prim('ball',m,x,y+.40,front-.06,.21,.25,.22,c.unit?0x58b08a:0xc99a78)}
+  for(let i=0;i<sitters;i++){const x=(i?1:-1)*w*.48;box(x,y+.12,front-.05,.42,.36,.22,0x15181f);L.prim('ball',m,x,y+.40,front-.06,.21,.25,.22,c.unit?0x58b08a:0xc99a78);if(!i)for(const k of[-1,1]){const z=s.roof[0]+.05;box(x+k*.17,y+.15,(front-.1+z)/2,.075,.075,front-.1-z,0x15181f,.10);L.prim('ball',m,x+k*.155,y+.17,z,.08,.09,.08,c.unit?0x58b08a:0xc99a78)}}
  }
 }

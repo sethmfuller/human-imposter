@@ -32,6 +32,13 @@ export function lap(s){
 // Hip and knee angles that put a foot on its pedal. a: angle of the crank. The hip is .68 above the axle of the pedals and .18 behind it.
 export function legs(a){const f=.18+Math.sin(a)*CRANK,h=.60-Math.cos(a)*CRANK,A=.44,B=.42,d=Math.min(A+B-.005,Math.hypot(f,h)),c=v=>Math.acos(Math.max(-1,Math.min(1,v)));return{hip:Math.atan2(f,h)+c((A*A+d*d-B*B)/(2*A*d)),knee:Math.PI-c((A*A+B*B-d*d)/(2*A*B))}}
 
+// Where the grips are, from the steering head: half width, height, and how far back; and where the head is.
+export const GRIPS={bike:[.29,1.02,.10,-.40],scooter:[.265,.97,.085,-.46],road:[.285,.95,.14,-.52],trail:[.31,1.14,.145,-.46]};
+// The two places to hold in the world, for the left and the right hand, of a bike that leans and has its bars turned.
+export function grips(kind,x,y,z,yaw,lean=0,turn=0){
+ const[w,h,b,head]=GRIPS[kind||'bike'],c=Math.cos(turn),s=Math.sin(turn),C=Math.cos(yaw),S=Math.sin(yaw),cl=Math.cos(lean),sl=Math.sin(lean);
+ return[-1,1].map(k=>{const u=k*w*c+b*s,v=-k*w*s+b*c+head,X=u*cl-h*sl,Y=u*sl+h*cl;return[x+X*C+v*S,y+Y,z-X*S+v*C]})
+}
 export class Bikes{
  constructor(E){
   this.E=E;this.on=null;this.loose=[];this.taken=new Set();this.riders=[];this.slow=0;this.stop=rnd(20,40);this.halt=0;this.count=0;this.crash=0;
@@ -39,6 +46,11 @@ export class Bikes{
   const trim=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.45,metalness:.35});
   this.paint=mk(G.paint,new THREE.MeshStandardMaterial({roughness:.35,metalness:.25}));this.trim=mk(G.trim,trim);this.front=mk(G.front,trim);this.wheel=mk(G.wheel,trim,96);this.crank=mk(G.crank,trim);this.fleet=new Fleet(E,trim);this.rest=0;
   this.a=new THREE.Matrix4();this.b=new THREE.Matrix4();this.l=new THREE.Matrix4();this.e=new THREE.Euler();this.o=new THREE.Object3D()
+ }
+ // What the hands of a rider hold: residents, and the player's own figure.
+ gripsOf(p){
+  const pl=this.E.player,b=p===this.rider?this.on:null;if(b)return b.up>.06?null:grips(b.kind,pl.x,pl.y,pl.z,b.yaw,b.lean,b.turn);const B=p.bike;if(!B)return null;
+  const k=B.kind?MOTOS[B.kind].back:BACK;return grips(B.kind,p.x-Math.sin(B.yaw)*k,p.y,p.z-Math.cos(B.yaw)*k,B.yaw,B.lean,B.turn)
  }
  // ---------- The player ----------
  near(){
