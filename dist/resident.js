@@ -276,7 +276,7 @@ export class Model{
 // ---------- The resident ----------
 const UP_CLOSE=8,NEARBY=22;
 // The mouth follows what is being said (voices.js).
-const jaw=(p,t)=>p.said?1.25*mouth(p.said.u,t-p.said.t0):0;
+const jaw=(p,t)=>p.voice?1.25*mouth(p.voice.u,t-p.voice.t0):0;
 export class Resident{
  constructor(scene,model){this.scene=scene;this.model=model;this.D=new Map();this.G={L:new THREE.Matrix4(),R:new THREE.Matrix4()};this.grip=0;this.clock=0;this.level=-1;
   const c=()=>({value:new THREE.Color(1,1,1)});this.u={uTalk:{value:0},uLap:{value:new THREE.Vector2()},uLid:{value:0},uTint:{value:1},uKit:{value:0},uPrint:{value:0},uExtra:c(),uSkin:c(),uShirt:c(),uShorts:c(),uBall:c(),uEye:c()};this.id=new THREE.Quaternion();this.q=new THREE.Quaternion();this.q2=new THREE.Quaternion();this.yawI=new THREE.Quaternion();this.m=new THREE.Matrix4();this.root=new THREE.Matrix4();this.v=new THREE.Vector3();this.w=new THREE.Vector3();

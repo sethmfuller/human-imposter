@@ -65,9 +65,9 @@ export class Voices{
   for(const s of L){const p=this.who(s),c=C.shift();if(!p&&!c)continue;const at=p?[p.x,p.z,(p.y||0)+1.5*(p.scale||1)]:c?.[1];this.say(p,s.line,{at:/radio|phone/i.test(s.what||'')?null:at,volume:s.loud??c?.[0]??E.nearness(p.x,p.z)*.8,radio:/radio|phone|computer|Loudspeaker/i.test(s.what||''),name:s.name,what:s.what})}
   for(const[v,at]of C){let p=null,d=2;if(at)for(const q of E.life.people){const e=Math.hypot(q.x-at[0],q.z-at[1]);if(e<d&&!q.dead){d=e;p=q}}if(p&&this.busy(p))continue;this.say(p,MUMBLE[Math.floor(Math.random()*MUMBLE.length)],{at:p?[p.x,p.z,(p.y||0)+1.5]:at,volume:v})}
  }
- busy(p){return!!p.said&&this.E.life.t<p.said.t0+p.said.u.dur}
+ busy(p){return!!p.voice&&this.E.life.t<p.voice.t0+p.voice.u.dur}
  say(p,line,{at,volume=1,radio=false,name='',what=''}={}){
-  const E=this.E,v=voiceOf(p||{seed:num(name||line)%1000/10,look:num(name)%2}),u=prosody(ours(p,{what})?line:alien(line),v);if(!u.notes.length)return null;if(p){p.said={u,t0:E.life.t};if(!(p.talk>0))p.talk=Math.min(5,u.dur)}
+  const E=this.E,v=voiceOf(p||{seed:num(name||line)%1000/10,look:num(name)%2}),u=prosody(ours(p,{what})?line:alien(line),v);if(!u.notes.length)return null;if(p){p.voice={u,t0:E.life.t};if(!(p.talk>0))p.talk=Math.min(5,u.dur)}
   const now=performance.now();this.on=this.on.filter(o=>o>now);if(this.on.length>=HEARD||volume<.02)return u;const o=this.out(at);if(!o)return u;this.on.push(now+u.dur*1000);sing(o[0],o[1],u,v,volume,radio);return u
  }
 }

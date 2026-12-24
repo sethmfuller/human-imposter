@@ -534,7 +534,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - Whoever shows a line with `speak()` or `caption()` makes it heard as well: `Voices.line()` looks for the person of that name. `sound('voice',volume,at)` in the same breath only sets how loud; without a line it is a murmur. `what` with radio, phone or loudspeaker in it takes away the lows and the highs.
 - The language is worked out from the English word alone, so it is the same in every world. `HEAD`, `V`, `TAIL` and `ENDS` are its sounds: changing them changes every word. `ODD` keeps out what would mean something in ours; a test reads all texts of the game for it.
 - A voice follows from `p.seed` and who somebody is. Soldiers, leaders and humans speak as the player does (`ours()`).
-- `p.said` is what somebody is saying; the jaw follows it (`jaw()` in `resident.js`).
+- `p.voice` is what somebody is saying; the jaw follows it (`jaw()` in `resident.js`).
 
 ### Driving
 - The player's car has `speed` (forward) and `side` (to its right), both in its own directions. `drive()` changes them; `across()` gives the movement in the world. Anything that sets `speed` from outside should also think of `side` and `spin`.
