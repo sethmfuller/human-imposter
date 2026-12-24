@@ -47,13 +47,15 @@ export class Children{
  }
  start(g=this.field(),n=3+Math.floor(Math.random()*3)){
   if(!g||this.game)return null;const E=this.E,L=E.life,T=E.town,Q=T?.of(g.ch),pool=(Q?.people||[]).filter(w=>w.kind==='child'&&T.free(w)&&['home','out'].includes(T.plan(w).what)).sort(()=>Math.random()-.5),kids=[];
-  for(let i=0;i<n;i++){const p=pool[i]?T.body(pool[i]):L.person({kid:true}),a=i/n*TAU,x=g.x+Math.cos(a)*2.5,z=g.z+Math.sin(a)*2.5;Object.assign(p,{x,z,ch:g.ch,room:null,yaw:a,state:'beam',act:'idle',game:g,jog:true,bag:null,dist:Math.hypot(x-E.player.x,z-E.player.z)});p.y=L.groundAt(p);kids.push(p)}
+  for(let i=0;i<n;i++){const p=pool[i]?T.body(pool[i]):L.person({kid:true}),a=i/n*TAU,[x,z]=this.clear(g,g.x+Math.cos(a)*2.5,g.z+Math.sin(a)*2.5);Object.assign(p,{x,z,ch:g.ch,room:null,yaw:a,state:'beam',act:'idle',game:g,jog:true,bag:null,dist:Math.hypot(x-E.player.x,z-E.player.z)});p.y=L.groundAt(p);kids.push(p)}
   return this.game=Object.assign(g,{kids,it:kids[0],last:null,wait:1.2,t:rnd(90,200),wave:0})
  }
+ // The nearest place to x, z that is free. A child that stood inside a bench could never take a step.
+ clear(g,x,z){for(let r=0;r<9;r+=.5)for(let k=0;k<12;k++){const a=x+Math.cos(k*TAU/12)*r,b=z+Math.sin(k*TAU/12)*r;if(isFree(g.n,a,b))return[a,b]}return[x,z]}
  stop(){const g=this.game;if(!g)return;this.game=null;for(const p of g.kids){p.game=null;p.jog=false;if(p.state==='beam')Object.assign(p,{state:'think',act:'idle'})}this.rest=rnd(50,140)}
  run(p,x,z,v,g,dt){
   p.yaw=turning(p.yaw,Math.atan2(x,z),dt,9,8);for(const a of[0,.6,-.6,1.2,-1.2,2]){const nx=p.x+Math.sin(p.yaw+a)*v*dt,nz=p.z+Math.cos(p.yaw+a)*v*dt;if(!isFree(g.n,nx,nz))continue;if(a)p.yaw+=a*.35;p.x=nx;p.z=nz;p.v=v;p.speed=v;p.ph+=v*dt*TAU/(2.3*p.scale);p.y+=(this.E.life.groundAt(p)-p.y)*Math.min(1,dt*14);return}
-  p.v=0;p.yaw+=dt*4
+  if(!isFree(g.n,p.x,p.z))[p.x,p.z]=this.clear(g,p.x,p.z);p.v=0;p.yaw+=dt*4
  }
  play(dt){
   const E=this.E,L=E.life,pl=E.player,g=this.game;g.t-=dt;g.wave+=dt*1.7;g.kids=g.kids.filter(p=>{const on=p.state==='beam'&&!p.dead&&!(p.fear>0);if(!on){p.game=null;p.jog=false}return on});
