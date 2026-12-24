@@ -14,6 +14,7 @@
 - River valleys below street level, with a winding road, a road tunnel, street bridges and boats
 - A title page with a live camera flight over the city, and a game wiki with every character, building, vehicle and mission, tested for completeness
 - Fires with a brigade that puts them out, hydrants for the player, and people to lead out
+- A car radio with six stations: songs written by a small composer, hosts who misunderstand them, and bulletins about what really happened
 - Motorbikes at the kerb: three kinds that lean, lift the front wheel, jump and throw their rider
 - Garages that repair, paint and tune cars, keep four of them and bring them when called
 - Crashes leave dents, dead lamps and lost parts, and a folded nose costs speed

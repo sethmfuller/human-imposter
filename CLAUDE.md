@@ -50,6 +50,8 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/drive.js`: the player's car. `HANDLING` (per type), `drive()`, `gears()`, `slide()`, `across()` and `scrape()` (pure), `rig()` (turning wheels, brake lamps) and `Driving` (camera, lean, tire marks, smoke).
 - `dist/stride.js`: moving on foot (pure): `glide()` (getting up to speed), `Leap` (forgiving jumps) and `Eyes` (soft kerbs, landings, sidesteps).
 - `dist/bike.js`: bicycles. `pedal()`, `steer()`, `lap()` and `legs()` (pure) and `Bikes` (taking one, riding it, residents who ride round their block).
+- `dist/tunes.js`: songs nobody recorded. `STYLES`, `compose()`, `chord()` and `bar()` (pure: the notes of a song, bar by bar) and `Band` (plays them with oscillators and noise, also offline).
+- `dist/radio.js`: the car radio. `STATIONS`, `playlist()`, `onAir()`, `tuneTo()`, `news()` and `shade()` (pure: who sends what when, the bulletin, what a colour is called) and `Radio` (key R in a car).
 - `dist/moto.js`: motorbikes. `MOTOS` (scooter, road bike, trail bike), `throttle()`, `swing()`, `lean()`, `rear()`, `leap()`, `thrown()` and `stands()` (pure: speed, curves, front wheel up, leaving the ground, falling off, where they stand), `motoGeometry()`, `Fleet` (draws them) and `park()`.
 - `dist/physics.js`: what tumbles. `contact()`, `closing()`, `ease()` and `lanePose()` (pure) and `Physics` (rubble, cars out of control, what they fall on).
 - `dist/rapier/`: the Rapier physics engine, unmodified `@dimforge/rapier3d-compat` v0.21.0 (`rapier.mjs` renamed to `rapier.js`, source map comment removed). Only `physics.js` imports it, once the game runs.
@@ -628,6 +630,14 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - Cyclists have `p.bike` and the activity `cycle`; `Bikes.cycle()` moves them along `lap()`, between parked cars and traffic, always round the same block. `Life.step()` does nothing else with them until they are knocked out.
 - In the pose `cycle`, `t` is the angle of the pedals (`p.crank`), not time. `p.roll` leans a whole body to the side.
 - Moving the player elsewhere must call `bikes.drop()` first, as with `rides.drop()`.
+
+### The car radio
+- Only in cars (`vehicle`, not tanks). While `radio.heard`, `Music` and the loop of a chase are silent. The volume is the one of the music.
+- A station is always at the same place in its list for a given `radio.clock`; nothing is stored but the station (`human-imposter-radio-v1`).
+- Songs follow from station and number. `perform()` hands the band one bar at a time, `AHEAD` seconds early; never schedule a whole song, or the browser chokes on thousands of oscillators.
+- A new instrument is a case in `Band.play()`; a new style an entry in `STYLES` and a branch in `bar()`. Render it with an `OfflineAudioContext` and compare the loudness with the others. A new station needs `talk`, `songs` and a `style`; the wiki lists it by itself.
+- `E.bulletin()` gives `news()` what happened: stories of the paper, the sky, and the player's car while they are hunted.
+- No vocals and no real songs: everything on it must be our own.
 
 ### Motorbikes
 - They are bicycles with a `kind` (`bikes.on.kind`, `loose`, `p.bike.kind`): taking, leaving, `drop()` and residents on scooters are shared. `Bikes.drive()` and `rolled()` replace `push()` and `moved()`.

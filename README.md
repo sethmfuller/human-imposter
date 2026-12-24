@@ -25,6 +25,7 @@ Alternatively, run `python3 -m http.server 8000 --directory dist`.
 - `dist/weapons.js` — fists, pistol, explosive charges and restocking, machine gun and bazooka
 - `dist/store.js` — weapons and clothing stores, and improvements of the embassy: goods, prices and the counter
 - `dist/tuning.js` — garages: repairs, paint, wheels, tuning, and cars you keep and send for
+- `dist/tunes.js`, `dist/radio.js` — the car radio: songs composed and played in the browser, six stations, their hosts and the news
 - `dist/moto.js` — motorbikes: scooter, road bike and trail bike, with wheelies, jumps and falls
 - `dist/dents.js` — cars that dent where they are hit, and lose bumpers, bonnets, lamps and mirrors
 - `dist/caper.js` — bank robberies with a plan: scouting, three ways in, a crew of two, and the getaway
