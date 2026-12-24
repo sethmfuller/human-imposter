@@ -129,7 +129,7 @@ export class Scenes{
  // It goes again: the driver walks back to the door, gets in and drives on.
  mend(p){
   const o=this.on,E=this.E,L=E.life,c=o.car;o.mended=true;const s=[-1,1].map(k=>fromCar(c,k*(c.W/2+.5),.1)).find(q=>!E.blocked(q[0],.05,q[1],.22));if(!s)return;
-  p.talk=1.5;p.place={x:s[0],z:s[1],yaw:c.yaw,act:'idle',then:()=>{if(L.cars.includes(c)&&c.empty&&!c.wreck&&E.getVehicle()!==c){L.remove(p);c.empty=null;c.parked=false;c.bail=null;c.v=0;c.s=c.axis==='z'?c.z:c.x;c.stuck=0;L.plan(c);E.sound('carOpen',E.nearness(c.x,c.z))}this.drop()}};p.path=[s];p.i=0;p.then='scene';p.state='walk'
+  p.talk=1.5;p.place={x:s[0],z:s[1],yaw:c.yaw,act:'idle',then:()=>{if(L.cars.includes(c)&&c.empty&&!c.wreck&&E.getVehicle()!==c){L.remove(p);c.empty=null;c.parked=false;c.bail=null;c.v=0;c.s=c.axis==='z'?c.z:c.x;c.stuck=0;L.plan(c);E.sound('carOpen',E.nearness(c.x,c.z),[c.x,c.z])}this.drop()}};p.path=[s];p.i=0;p.then='scene';p.state='walk'
  }
  // ---------- Frame ----------
  update(dt){

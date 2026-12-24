@@ -174,7 +174,7 @@ export class Heist{
   for(const V of this.banks())if(V.leaf.dial&&c?.V!==V){V.leaf.dial*=Math.max(0,1-dt*6);if(Math.abs(V.leaf.dial)<.01)V.leaf.dial=0;swing(E,V.leaf)}
   if(c){const a=this.at(c.V);if(!a||E.getVehicle()||!c.V.door.alive||Math.hypot(a.u-c.V.u0,a.w-c.V.v)>2)this.crack=null;else{c.t+=dt;c.V.leaf.dial=Math.sin(c.t*1.9)*.55+Math.sin(c.t*4.3)*.12;swing(E,c.V.leaf);if((c.tick-=dt)<=0){c.tick=.75;E.sound('beep')}if(c.t>=this.time(c.V))this.unlock(c.V)}}
   const a=this.alarm;if(a){
-   a.t+=dt;if((a.next-=dt)<=0){a.next=1.7;E.sound('alarm',E.nearness(a.x,a.z))}
+   a.t+=dt;if((a.next-=dt)<=0){a.next=1.7;E.sound('alarm',E.nearness(a.x,a.z),[a.x,a.z])}
    const wait=E.caper?.grace(WARNING)??WARNING;if(a.t>=wait&&!a.called){a.called=true;if(Math.hypot(pl.x-a.x,pl.z-a.z)<NEAR_ALARM)E.cover.expose('Bank alarm',SQUAD)}if(a.t>Math.max(RING,wait+6))this.alarm=null
   }
  }
@@ -183,7 +183,7 @@ export class Heist{
   const s=this.near;if(!s)return;const o=s.leaf,pl=this.E.player;this.turn(o,dt,WHEEL,1.5);if(!o.open&&o.t===0&&o.w===0){this.near=null;return}
   if(this.safe!==s||this.shown)return;if(!s.p.alive||Math.hypot(pl.x-s.p.x,pl.z-s.p.z)>3.2){this.closeSafe();return}if(o.t>=.85){this.shown=true;this.E.showSafe(true)}
  }
- turn(o,dt,spin,time){const t=o.t,w=o.w;for(const s of work(o,dt,spin,time))this.E.sound(s,this.E.nearness(o.x,o.z));if(t!==o.t||w!==o.w)swing(this.E,o)}
+ turn(o,dt,spin,time){const t=o.t,w=o.w;for(const s of work(o,dt,spin,time))this.E.sound(s,this.E.nearness(o.x,o.z),[o.x,o.z]);if(t!==o.t||w!==o.w)swing(this.E,o)}
  render(){
   const{cash,safe}=this.wallet;for(const e of document.querySelectorAll('.cash-now'))e.textContent=dollars(cash);for(const e of document.querySelectorAll('.cash-safe'))e.textContent=dollars(safe);
   const b=$('deposit');b.disabled=!cash;b.textContent=cash?'Deposit '+dollars(cash):'Nothing to deposit';const w=$('withdraw');w.disabled=!safe;w.textContent=safe?'Take out '+dollars(Math.min(WITHDRAW,safe)):'Safe is empty'

@@ -116,7 +116,7 @@ export class Garage{
  call(c){
   const E=this.E,pl=E.player;if(this.v)return'You are sitting in a car';const p=E.getParked();if(p?.own===c.id&&Math.hypot(p.x-pl.x,p.z-pl.z)<60)return'It stands close by';if(E.chased())return'Not while they are after you';if(E.deepOrHigh())return'Nobody can bring a car here';
   const ch=E.chunkAt(pl.x,pl.z);let at=null;if(ch?.l.estate){const g=E.court();if(!E.wedged({type:c.type,...g}))at=g}else if(ch){for(const q of[ch,...E.localChunks()]){if(q.l.estate||q.l.valley)continue;at=E.jobs.kerb(q,pl);if(at){at={...at,y:0};break}}}
-  if(!at)return'There is no free kerb here';if(!E.heist.wallet.settle(PRICE.call))return'That costs '+dollars(PRICE.call);E.heist.saveMoney();const v=E.placeCar({...at,type:c.type,color:c.color,tune:{...c.tune},own:c.id,harm:c.harm?{...fresh(),...c.harm,dent:c.harm.dent.slice(),holes:[]}:null});this.dress(v);E.sound('carClose',E.nearness(v.x,v.z));E.phone.set(v.x,v.z,'Your car');return null
+  if(!at)return'There is no free kerb here';if(!E.heist.wallet.settle(PRICE.call))return'That costs '+dollars(PRICE.call);E.heist.saveMoney();const v=E.placeCar({...at,type:c.type,color:c.color,tune:{...c.tune},own:c.id,harm:c.harm?{...fresh(),...c.harm,dent:c.harm.dent.slice(),holes:[]}:null});this.dress(v);E.sound('carClose',E.nearness(v.x,v.z),[v.x,v.z]);E.phone.set(v.x,v.z,'Your car');return null
  }
  title(c){return(PAINT.find(p=>p[1]===c.color)?.[0]||'As it came')+' · '+({sedan:'Saloon',hatch:'Hatchback',suv:'Family car',pickup:'Pickup',van:'Van',taxi:'Former taxi',police:'Former police car'}[c.type]||c.type)}
  screen(B,el,phone){

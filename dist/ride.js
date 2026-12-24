@@ -59,7 +59,7 @@ export class Rides{
  doors(dt){
   for(const c of this.moving){
    if(c.wait>0&&(c.wait-=dt)<=0)c.want=0;const to=c.want||0,d=c.door||0;c.door=d<to?Math.min(to,d+dt*2.4):Math.max(to,d-dt*2.4);
-   if(c.door!==to||c.wait>0)continue;this.moving.delete(c);if(!to&&d)this.E.sound('carClose',this.E.nearness(c.x,c.z))
+   if(c.door!==to||c.wait>0)continue;this.moving.delete(c);if(!to&&d)this.E.sound('carClose',this.E.nearness(c.x,c.z),[c.x,c.z])
   }
  }
  pry(dt){

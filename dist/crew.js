@@ -107,7 +107,7 @@ export class Crew {
             f.m.position.lerpVectors(f.from, f.to, e); f.m.position.y += Math.sin(u * Math.PI) * 2.2; f.m.quaternion.setFromAxisAngle(UP, (1 - e) * 2.4).multiply(f.turn); f.m.scale.copy(f.size).multiplyScalar(.12 + .88 * e * e); f.m.material.emissiveIntensity = .15 + .55 * (1 - e);
             if (f.beam.visible = !!by && by.state === 'act' && by.talk <= 0) { const a = by.tipped === E.life.t ? by.tip.clone() : new THREE.Vector3(by.x + Math.sin(by.yaw) * 1.05, by.y + 1.72 * by.scale, by.z + Math.cos(by.yaw) * 1.05), d = f.m.position.clone().sub(a), l = d.length() || .01; f.beam.position.copy(a).addScaledVector(d, .5); f.beam.quaternion.setFromUnitVectors(UP, d.divideScalar(l)); f.beam.scale.set(.045, l, .045) }
             if (u < 1) continue; const p = f.p; f.p = null; f.m.visible = f.beam.visible = false; if (!this.broken(p) || this.held(p)) continue;
-            if (this.restore(p)) j.done++; if ((j.chime -= 1) <= 0) { j.chime = 4; E.puff(f.to.x, f.to.y, f.to.z, .9, 2); E.sound('set', .55 * E.nearness(f.to.x, f.to.z) * E.openAir()) }
+            if (this.restore(p)) j.done++; if ((j.chime -= 1) <= 0) { j.chime = 4; E.puff(f.to.x, f.to.y, f.to.z, .9, 2); E.sound('set', .55 * E.nearness(f.to.x, f.to.z) * E.openAir(),[f.to.x, f.to.z]) }
         }
     }
     // ---------- The workers ----------
@@ -118,7 +118,7 @@ export class Crew {
             const s = P.s + (i - 1) * 1.3, x = z ? ch.l.x - P.in[0] * PAVEMENT : s, w = z ? s : ch.l.z - P.in[1] * PAVEMENT, p = L.person({ role: i === 2 ? 'Foreman' : 'Repair crew', staff: true });
             Object.assign(p, { x, z: w, y: .16, ch, works: j, tool: i === 2 ? 'hammer' : 'mend', bag: null, speed: rnd(1.7, 2), state: 'pause', until: L.t + .4 + i * .5, yaw: Math.atan2(P.in[0], P.in[1]), dist: Math.hypot(x - E.player.x, w - E.player.z) }); j.hands.push(p)
         }
-        E.sound('carOpen', E.nearness(c.x, c.z) * E.openAir());
+        E.sound('carOpen', E.nearness(c.x, c.z) * E.openAir(),[c.x, c.z]);
         // Wardens keep an eye on whatever keeps a crew busy for longer.
         if (j.total >= SITE && E.cover.story) for (const k of [-4.6, 4.6]) { const s = P.s + k, x = z ? ch.l.x - P.in[0] * PAVEMENT : s, w = z ? s : ch.l.z - P.in[1] * PAVEMENT; if (!E.blocked(x, .2, w, .3)) j.guards.push(E.pursuit.warden({ x, z: w, y: .16, ch, patrol: true, guard: true, site: true, state: 'act', act: 'guard', until: 1e9, yaw: Math.atan2(-P.in[0], -P.in[1]) })) }
     }
@@ -158,7 +158,7 @@ export class Crew {
         if (flying) return; this.scan(j); if (j.list.length) return;
         // Only things in the player's way are left. Give the player a while to move.
         if (j.left) { if (!j.told && Math.hypot(j.ch.l.x - E.player.x, j.ch.l.z - E.player.z) < 45) { j.told = true; E.notify('The repair crew is politely waiting for you to get out of the way') } if ((j.wait += dt) < PATIENCE) return; this.schedule.touch(j.key) }
-        else { E.forget(j.key); this.mended.set(j.key, E.life.t); E.paper.log('mended', { n: j.done }, j.ch.l.x, j.ch.l.z); E.sound('good', E.nearness(c.x, c.z)); E.notify('Repairs finished · ' + j.done + (j.done === 1 ? ' piece' : ' pieces') + ' put back. It never happened.') }
+        else { E.forget(j.key); this.mended.set(j.key, E.life.t); E.paper.log('mended', { n: j.done }, j.ch.l.x, j.ch.l.z); E.sound('good', E.nearness(c.x, c.z),[c.x, c.z]); E.notify('Repairs finished · ' + j.done + (j.done === 1 ? ' piece' : ' pieces') + ' put back. It never happened.') }
         j.state = 'pack'; j.t = 0; this.rest = REST; for (const p of j.hands) if (p.state === 'act') p.until = E.life.t + rnd(.2, 1.4)
     }
     // What is still broken here. Rooms that are furnished while the crew is at work bring their own damage.

@@ -47,12 +47,12 @@ export class Relief{
  arrived(){const c=this.job.c,P=c.park;return P&&!c.turn&&c.axis===P.axis&&c.line===P.line&&c.dir===P.dir&&Math.abs((P.s-c.s)*c.dir)<1.8&&c.v<.7}
  // Shot at on the way: after a few hits, or on a flat tire, they get out where they are.
  struck(c){const j=this.job;if(j?.c!==c||j.state!=='come')return;c.hits++;if(c.harm?.flat||c.hits>=HITS){c.held=true;j.ambush=true}}
- unload(){const c=this.job.c;Object.assign(c,{v:0,parked:true,brake:false,stuck:0});this.job.state='unload';this.job.t=0;this.job.next=.9;this.E.rides.swing(c,1);this.E.sound('carOpen',this.E.nearness(c.x,c.z))}
+ unload(){const c=this.job.c;Object.assign(c,{v:0,parked:true,brake:false,stuck:0});this.job.state='unload';this.job.t=0;this.job.next=.9;this.E.rides.swing(c,1);this.E.sound('carOpen',this.E.nearness(c.x,c.z),[c.x,c.z])}
  climb(){
   const E=this.E,j=this.job,c=j.c,i=j.out,at=[[-.5,.9],[.5,.9],[0,1.7],[-1.6,1.2],[1.6,1.2]].map(([u,v])=>fromCar(c,u*(i%2?-1:1),c.L/2+v)).find(([x,z])=>!E.blocked(x,.2,z,.26))||fromCar(c,0,c.L/2+1),ch=E.chunkAt(...at)||j.ch;
   const p=E.pursuit.warden({x:at[0],z:at[1],y:E.groundAt(at[0],at[1],(c.y||0)+.6)+.015,yaw:c.yaw+Math.PI,ch,state:'think',act:'idle',dist:Math.hypot(at[0]-E.player.x,at[1]-E.player.z),reload:rnd(.6,1.6)});j.out++;j.make(p,i);
   // Into the middle of a fight: they do not ask where their post is.
-  if(j.ambush||E.pursuit.chasing||E.squad.quiet<4&&E.squad.fought)E.life.alert(p,E.player.x,E.player.z);E.sound('step',E.nearness(c.x,c.z))
+  if(j.ambush||E.pursuit.chasing||E.squad.quiet<4&&E.squad.fought)E.life.alert(p,E.player.x,E.player.z);E.sound('step',E.nearness(c.x,c.z),[c.x,c.z])
  }
  fail(){const j=this.job;this.job=null;if(j.list.length)this.roster.back(j.ch.key,j.list.slice(j.out))}
  reset(){if(this.job){const i=this.E.life.cars.indexOf(this.job.c);if(i>=0)this.E.life.cars.splice(i,1)}this.job=null;this.roster=new Roster();this.rest=0}
@@ -61,7 +61,7 @@ export class Relief{
   if(j){const c=j.c;j.t+=dt;if(!E.life.cars.includes(c)||c.wreck){if(j.state==='come'&&Math.hypot(c.x-E.player.x,c.z-E.player.z)<60)E.notify('The troop carrier is out of action. It will take them a while to send another');this.fail();return}
    if(j.state==='come'){if(this.arrived()||c.held&&c.v<.5){c.held=false;this.unload()}else if(j.t>PATIENT){this.fail();c.carrier=false;E.crew.leave(c)}return}
    if(j.state==='unload'){if((j.next-=dt)<=0){if(j.out<j.n){j.next=GAP;this.climb()}else{j.state='off';j.next=2.2}}return}
-   if((j.next-=dt)<=0){E.rides.swing(c,0);E.sound('carClose',E.nearness(c.x,c.z));c.carrier=false;this.job=null;this.rest=8;if(c.harm?.flat)Object.assign(c,{works:false,park:null,steer:null,empty:{carColor:c.color.getHex()},age:0});else E.crew.leave(c)}return}
+   if((j.next-=dt)<=0){E.rides.swing(c,0);E.sound('carClose',E.nearness(c.x,c.z),[c.x,c.z]);c.carrier=false;this.job=null;this.rest=8;if(c.harm?.flat)Object.assign(c,{works:false,park:null,steer:null,empty:{carColor:c.color.getHex()},age:0});else E.crew.leave(c)}return}
   if((this.slow-=dt)>0)return;this.slow=1;
   // Where the player is far away nobody has to watch them arrive.
   for(const[key,L]of[...this.roster.gaps]){if(!E.chunks.get(key)?.detail){if(this.roster.t-L.t>WAIT*1.5)this.roster.forget(key)}}

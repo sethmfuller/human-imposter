@@ -56,7 +56,7 @@ export class Capture{
  // ---------- Wounded ----------
  wound(p){p.wound={left:BLEED,help:0,seize:0};p.until=1e9;p.tend=null}
  // Back on their feet.
- raise(p,hp=45){p.wound=null;Object.assign(p,{state:'squad',act:'rifle',hp,calm:0,path:null,re:0,crumb:-1,stuck:0,near:null,floor:null,reload:1});this.E.sound('set',this.E.nearness(p.x,p.z));this.squad.render()}
+ raise(p,hp=45){p.wound=null;Object.assign(p,{state:'squad',act:'rifle',hp,calm:0,path:null,re:0,crumb:-1,stuck:0,near:null,floor:null,reload:1});this.E.sound('set',this.E.nearness(p.x,p.z),[p.x,p.z]);this.squad.render()}
  // The player helps: E, then stay beside them.
  patient(){const E=this.E,pl=E.player;if(E.getVehicle()||E.rides.on)return null;return nearest(this.wounded.filter(p=>Math.abs(p.y-pl.y)<1.4),pl,REACH)}
  tend(dt){
@@ -98,7 +98,7 @@ export class Capture{
   if(p.state==='captive'){
    const w=p.escort;p.act='captive';if(!w||w.dead&&p.dist>70){this.jail(p);return}if(w.dead||w.state==='down'){this.loose(p,'got away');S.say('loose');return}p.waited+=dt;const j=this.job,c=this.wagon;
    // Without a wagon they wait where they are; if none gets through, they are led away on foot.
-   if(c&&c.parked&&j.state==='load'&&dist(w,p)<4){const[x,z]=fromCar(c,0,c.L/2+.75);if(dist(p,{x,z})<.7){p.state='caged';p.escort=null;this.back(w);E.sound('carClose',E.nearness(c.x,c.z));j.t=Math.min(j.t,24);return}S.walk(p,{x,z,y:p.y,slow:1.7},dt)}
+   if(c&&c.parked&&j.state==='load'&&dist(w,p)<4){const[x,z]=fromCar(c,0,c.L/2+.75);if(dist(p,{x,z})<.7){p.state='caged';p.escort=null;this.back(w);E.sound('carClose',E.nearness(c.x,c.z),[c.x,c.z]);j.t=Math.min(j.t,24);return}S.walk(p,{x,z,y:p.y,slow:1.7},dt)}
    else if(p.waited>75&&!E.life.inView(p)&&p.dist>22){p.escort=null;this.back(w);this.jail(p);return}
    p.ph+=p.v*dt*TAU/(1.42*p.scale);p.y+=(E.floorAt(p.x,p.z,p.y,p.y)-p.y)*Math.min(1,dt*14);return
   }
@@ -125,7 +125,7 @@ export class Capture{
   if(!L.cars.includes(c)){ // blown up, or it landed on its side and was taken away
    const list=this.aboard;this.wagon=this.job=null;this.rest=10;for(const[i,p]of list.entries()){Object.assign(p,{x:c.x+Math.cos(i*2)*1.1,z:c.z+Math.sin(i*2)*1.1,y:E.floorAt(c.x,c.z,(c.y||0)+1,(c.y||0)+1)});this.loose(p,c.wreck?'climbed out of the wreck':'');if(!c.wreck&&!p.dead)this.squad.hurt(p,999,c.x,c.z,true)}return}
   if(c.wreck){this.halt();return}
-  if(j.state==='come'){if(this.arrived()){Object.assign(c,{v:0,parked:true,brake:false,stuck:0});j.state='load';j.t=0;L.E.rides.swing(c,1);E.sound('carOpen',E.nearness(c.x,c.z))}else if(j.t>120||!this.captives.length&&!this.wounded.length&&j.t>20)this.dismiss();return}
+  if(j.state==='come'){if(this.arrived()){Object.assign(c,{v:0,parked:true,brake:false,stuck:0});j.state='load';j.t=0;L.E.rides.swing(c,1);E.sound('carOpen',E.nearness(c.x,c.z),[c.x,c.z])}else if(j.t>120||!this.captives.length&&!this.wounded.length&&j.t>20)this.dismiss();return}
   if(j.state==='load'){
    const on=this.aboard.length,more=this.captives.some(p=>p.state==='captive')||this.wounded.some(p=>p.wound.seize>0);if((on&&!more||j.t>45)&&(on||j.t>12)){if(!on){E.rides.swing(c,0);this.dismiss();return}this.depart()}return}
   if(j.state==='go'){
@@ -136,7 +136,7 @@ export class Capture{
  }
  depart(){
   const E=this.E,c=this.wagon,j=this.job,P={...kerbs(PRISON.ix,PRISON.iz).find(k=>k.axis==='x'&&k.line===PRISON.iz),s:PRISON.ix*E.CELL+4,pull:.9};E.rides.swing(c,0);j.state='go';j.t=0;Object.assign(c,{park:P,parked:false,stuck:0,v:0});
-  c.steer=k=>directions({axis:c.axis,line:c.line,dir:c.dir,k},P,street,60)?.[0];E.life.plan(c);E.sound('carClose',E.nearness(c.x,c.z));E.notify('The wagon is leaving for the prison. Stop it: shoot the tires, or block the road')
+  c.steer=k=>directions({axis:c.axis,line:c.line,dir:c.dir,k},P,street,60)?.[0];E.life.plan(c);E.sound('carClose',E.nearness(c.x,c.z),[c.x,c.z]);E.notify('The wagon is leaving for the prison. Stop it: shoot the tires, or block the road')
  }
  // Whether something of the player's stands in its way.
  blocked(c){const E=this.E,f=[-Math.sin(c.yaw),-Math.cos(c.yaw)];return[E.getVehicle(),E.getParked(),...E.life.cars.filter(o=>o.empty)].some(o=>{if(!o)return false;const dx=o.x-c.x,dz=o.z-c.z,a=dx*f[0]+dz*f[1];return a>0&&a<c.L/2+7&&Math.abs(dx*f[1]-dz*f[0])<2.6})}
@@ -144,14 +144,14 @@ export class Capture{
  struck(c){if(c!==this.wagon)return;c.hits++;if(c.harm?.flat||c.hits>=SHOTS)this.halt()}
  // It stops, and the two in front get out and fight.
  halt(){
-  const E=this.E,c=this.wagon,j=this.job;if(!c||j.state!=='go'||c.held)return;c.held=true;j.held=.01;if(j.fought)return;j.fought=true;E.notify('The wagon has stopped. Get them out of the back!');E.sound('carOpen',E.nearness(c.x,c.z));const was=E.cover.cover.exposed;
+  const E=this.E,c=this.wagon,j=this.job;if(!c||j.state!=='go'||c.held)return;c.held=true;j.held=.01;if(j.fought)return;j.fought=true;E.notify('The wagon has stopped. Get them out of the back!');E.sound('carOpen',E.nearness(c.x,c.z),[c.x,c.z]);const was=E.cover.cover.exposed;
   for(const k of[-1,1]){let[x,z]=fromCar(c,k*(c.W/2+.55),-c.L/2+1.4);if(E.blocked(x,.2,z,.24))[x,z]=fromCar(c,-k*(c.W/2+.55),-c.L/2+2.4);const w=E.pursuit.warden({x,z,y:.16,ch:E.chunkAt(x,z),state:'hunt',dist:dist({x,z},E.player),yaw:c.yaw});if(!w.ch){w.dead=true;continue}E.life.people.push(w);if(E.cover.story)E.cover.wardens.push(w)}
   if(E.cover.story&&!was&&dist(c,E.player)<40)E.cover.expose('Stopping a prison wagon')
  }
  // A stopped wagon: a soldier who is near opens it when it is quiet. The player does it with E (rides.js).
  open(dt){const c=this.wagon,[x,z]=fromCar(c,0,c.L/2+.8),by=this.squad.quiet>2&&nearest(this.squad.up,{x,z},9);this.job.pry=by?(this.job.pry||0)+dt*(TEAMS[by.team].doctor||1):0;if(this.job.pry>3.5)this.unlock(c)}
  unlock(c){
-  if(c!==this.wagon||!this.aboard.length)return false;const E=this.E;E.rides.swing(c,1);E.sound('carOpen',E.nearness(c.x,c.z));const list=this.aboard;list.forEach((p,i)=>{const[x,z]=fromCar(c,(i%3-1)*.7,c.L/2+.8+Math.floor(i/3)*.8);Object.assign(p,{x,z,y:E.floorAt(x,z,(c.y||0)+.5,(c.y||0)+.5)});this.loose(p)});
+  if(c!==this.wagon||!this.aboard.length)return false;const E=this.E;E.rides.swing(c,1);E.sound('carOpen',E.nearness(c.x,c.z),[c.x,c.z]);const list=this.aboard;list.forEach((p,i)=>{const[x,z]=fromCar(c,(i%3-1)*.7,c.L/2+.8+Math.floor(i/3)*.8);Object.assign(p,{x,z,y:E.floorAt(x,z,(c.y||0)+.5,(c.y||0)+.5)});this.loose(p)});
   E.sound('good');E.notify(list.length===1?list[0].name+' is free!':list.length+' soldiers are free!');this.squad.say('freed');c.held=true;this.wagon=null;this.job=null;this.rest=20;Object.assign(c,{wagon:false,works:false,held:false,parked:true,v:0,park:null,steer:null,empty:{carColor:c.color.getHex()},age:0});return true
  }
  arrive(){const E=this.E,L=this.aboard;for(const p of L){this.captives.splice(this.captives.indexOf(p),1);this.army.jail(p);E.life.remove(p)}this.save();if(this.wagon){if(this.wagon.door)E.rides.swing(this.wagon,0)}this.dismiss();if(L.length)E.notify(L.map(p=>p.name).join(', ')+(L.length===1?' is':' are')+' in prison now. They stay there until somebody gets them out.')}

@@ -97,7 +97,7 @@ export class Fire{
  start(b,q={x:b.x,y:b.base+1.2,z:b.z+b.d/2},why='kitchen'){
   const E=this.E;if(this.list.length>=COLS||!this.burns(b)||this.at(b)||!b.ch.detail)return null;const wins=this.windows(b,q);if(wins.length<2)return null;
   const slot=[0,1].find(i=>!this.list.some(f=>f.slot===i)),f={b,ch:b.ch,slot,wins,blaze:new Blaze(why==='blast'?.2:.1),why,t:0,water:0,job:null,called:0,floor:[],trapped:null,wanted:wins.some(w=>w.level===0)&&Math.random()<.6,helped:0,crowd:[],name:b.name,first:!!E.town.runs(b)};this.list.push(f);b.burning=true;
-  this.alarm(f,true);if(Math.hypot(b.x-E.player.x,b.z-E.player.z)<120)E.notify('Fire! Smoke is coming out of '+this.title(f));E.sound('alarm',E.nearness(b.x,b.z)*.8);return f
+  this.alarm(f,true);if(Math.hypot(b.x-E.player.x,b.z-E.player.z)<120)E.notify('Fire! Smoke is coming out of '+this.title(f));E.sound('alarm',E.nearness(b.x,b.z)*.8,[b.x,b.z]);return f
  }
  title(f){return f.b.use==='house'?'a house':f.b.use==='apartments'?'the flats':f.name}
  // An explosion sets the building beside it alight, more often than not.
@@ -126,7 +126,7 @@ export class Fire{
   const E=this.E,b=f.b,park=E.crew.bay(f.ch,[{x:f.wins[0].x,z:f.wins[0].z}]),c=park&&E.crew.arrive(park,'fire',ENGINE);if(!c)return;Object.assign(c,{siren:true,cruise:16,v:12});f.job={c,park,state:'drive',t:0,hands:[]}
  }
  alight(f){
-  const E=this.E,L=E.life,j=f.job,P=j.park,z=P.axis==='z',l=f.ch.l;E.sound('carOpen',E.nearness(j.c.x,j.c.z)*E.openAir());
+  const E=this.E,L=E.life,j=f.job,P=j.park,z=P.axis==='z',l=f.ch.l;E.sound('carOpen',E.nearness(j.c.x,j.c.z)*E.openAir(),[j.c.x,j.c.z]);
   CREW.forEach((role,i)=>{const s=P.s+(i-1)*1.5,x=z?l.x-P.in[0]*PAVEMENT:s,w=z?s:l.z-P.in[1]*PAVEMENT,p=L.person({role,staff:true,six:0});Object.assign(p,{x,z:w,y:.16,ch:f.ch,brigade:f,bag:null,speed:3.4,state:'pause',until:L.t+.3+i*.4,yaw:Math.atan2(P.in[0],P.in[1]),dist:Math.hypot(x-E.player.x,w-E.player.z),n:i});j.hands.push(p)})
  }
  // Where to stand: in front of a burning window, as far out as the pavement allows.
@@ -196,7 +196,7 @@ export class Fire{
   // Flames indoors, once the player can see them.
   const low=f.wins.findIndex(w=>w.level===0);if(b.rooms[0]?.spots&&low>=0&&!f.floor.length&&f.blaze.heat>.2){const r=b.rooms[0],door=b.doors[0];for(let i=0;i<60&&f.floor.length<3;i++){const x=b.x+rnd(-.42,.42)*b.w,z=b.z+rnd(-.42,.42)*b.d;if(E.blocked(x,r.y+.05,z,.45)||door&&Math.hypot(door.x-x,door.z-z)<3.4||f.trapped&&Math.hypot(f.trapped.x-x,f.trapped.z-z)<2.2||f.floor.some(q=>Math.hypot(q.x-x,q.z-z)<3)||Math.hypot(pl.x-x,pl.z-z)<2.5)continue;f.floor.push({x,y:r.y+.55,z})}}
   // Panes burst one after another.
-  for(let i=0;i<f.wins.length;i++)if(this.power(f,i)>.75&&!f.wins[i].burst){const w=f.wins[i];w.burst=true;let n=0;for(const e of w.p.entries)if(['glass','window'].includes(e.batch.mat)&&!e.broken&&n++<4)E.breakPane(e);if(n){E.sound('glass',E.nearness(w.x,w.z));if(Math.hypot(w.x-pl.x,w.z-pl.z)<40)E.puff(w.x+w.nx*.6,w.y,w.z+w.nz*.6,1,2)}break}
+  for(let i=0;i<f.wins.length;i++)if(this.power(f,i)>.75&&!f.wins[i].burst){const w=f.wins[i];w.burst=true;let n=0;for(const e of w.p.entries)if(['glass','window'].includes(e.batch.mat)&&!e.broken&&n++<4)E.breakPane(e);if(n){E.sound('glass',E.nearness(w.x,w.z),[w.x,w.z]);if(Math.hypot(w.x-pl.x,w.z-pl.z)<40)E.puff(w.x+w.nx*.6,w.y,w.z+w.nz*.6,1,2)}break}
   for(let i=0;i<f.wins.length;i++){const w=f.wins[i],k=Math.min(1,this.power(f,i)*1.1);if(k>.25){let s=w.soot;if(!s){s=w.soot={x:w.x,y:w.y,z:w.z,nx:w.nx,nz:w.nz,w:w.w,h:w.h,k:0,ch:f.ch};this.soot.push(s);this.dirty=true}if(k>s.k+.05){s.k=Math.min(k,s.k+dt*.12);this.dirty=true}}}
   const over=f.blaze.step(dt,f.water,E.life.rain?1:0);f.water=0;if(over)this.finish(f,f.blaze.fuel<=0?'burnt':'out')
  }

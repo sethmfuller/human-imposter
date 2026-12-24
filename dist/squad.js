@@ -177,7 +177,7 @@ export class Squad{
  // Wardens' shots at soldiers. Those at the player are in pursuit.js.
  duel(dt){
   const E=this.E;for(const w of E.life.people){if(!w.warden||!w.foe||w.state!=='hunt'){continue}const q=w.foe;if(q.dead||q.state==='down'){w.foe=null;w.aim=0;continue}if(w.stun>0){w.aim=0;continue}
-   w.reload=(w.reload??rnd(.6,1.6))-dt;if(w.aim>0){w.aim-=dt;if(w.aim>0)continue;w.aim=0;w.reload=rnd(1.2,2.3);const d=Math.hypot(q.x-w.x,q.z-w.z),y=w.y+1.42*w.scale;if(!this.sees(w,q))continue;E.sound('shot',.5*E.nearness(w.x,w.z));E.life.rouse(w.x,w.z,42);if(E.weapons.incoming(w.x+Math.sin(w.yaw)*.75,y,w.z+Math.cos(w.yaw)*.75,q.x,q.y+1.2,q.z,Math.random()<aimChance(d,q.v||0)*.75))this.hurt(q,WOUND,w.x,w.z)}
+   w.reload=(w.reload??rnd(.6,1.6))-dt;if(w.aim>0){w.aim-=dt;if(w.aim>0)continue;w.aim=0;w.reload=rnd(1.2,2.3);const d=Math.hypot(q.x-w.x,q.z-w.z),y=w.y+1.42*w.scale;if(!this.sees(w,q))continue;E.sound('shot',.5*E.nearness(w.x,w.z),[w.x,w.z]);E.life.rouse(w.x,w.z,42);if(E.weapons.incoming(w.x+Math.sin(w.yaw)*.75,y,w.z+Math.cos(w.yaw)*.75,q.x,q.y+1.2,q.z,Math.random()<aimChance(d,q.v||0)*.75))this.hurt(q,WOUND,w.x,w.z)}
    else if(w.reload<=0)w.aim=AIM}
  }
  // ---------- Where to go ----------
