@@ -377,7 +377,7 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
    if(stop>-1.2&&stop<3&&sig==='g'&&D.asleep(c,this.signal(I,K).ago)){gap=.05;lead=0;c.dozes=true}else c.dozes=false
    if(dist-6.2<=c.v*dt+.05&&dist>4&&c.move!=='S'){
     let yieldTo=false;if(c.move==='L'&&sig!=='r'&&c.stuck<6)for(const o of this.cars)if(o.axis===c.axis&&o.line===c.line&&o.dir===-c.dir&&(o.turn||o.move!=='L')){if(o.turn){if(o.move==='L'&&o.next===c.next)yieldTo=true;continue}const od=(mid-o.s)*o.dir;if(od>-7&&od<24&&(o.v>1.5||od<4))yieldTo=true}
-    if(yieldTo){gap=.05;lead=0}else{c.pull=0;const R=c.move==='R'?1:-1,cx=c.axis==='z'?(c.line+.5)*C:mid,cz=c.axis==='z'?mid:(c.line+.5)*C,nx=rx*R,nz=rz*R,mx=-nz,mz=nx,o=1.75;c.turn={u:0,p:[[c.x,c.z],[cx+rx*o+mx*o,cz+rz*o+mz*o],[cx+nx*6.2+mx*o,cz+nz*6.2+mz*o]],nx,nz,cx,cz};const q=c.turn.p;c.turn.len=(Math.hypot(q[1][0]-q[0][0],q[1][1]-q[0][1])+Math.hypot(q[2][0]-q[1][0],q[2][1]-q[1][1])+Math.hypot(q[2][0]-q[0][0],q[2][1]-q[0][1]))/2}
+    if(yieldTo){gap=.05;lead=0}else{c.pull=0;const R=c.move==='R'?1:-1,cx=c.axis==='z'?(c.line+.5)*C:mid,cz=c.axis==='z'?mid:(c.line+.5)*C,nx=rx*R,nz=rz*R,mx=-nz,mz=nx,wide=c.siren&&D.shut(cx+nx*11+mx*1.75,cz+nz*11+mz*1.75)?-3.4:0,o=1.75+wide;c.turn={u:0,p:[[c.x,c.z],[cx+rx*1.75+mx*o,cz+rz*1.75+mz*o],[cx+nx*6.2+mx*o,cz+nz*6.2+mz*o]],nx,nz,cx,cz,wide};const q=c.turn.p;c.turn.len=(Math.hypot(q[1][0]-q[0][0],q[1][1]-q[0][1])+Math.hypot(q[2][0]-q[1][0],q[2][1]-q[1][1])+Math.hypot(q[2][0]-q[0][0],q[2][1]-q[0][1]))/2}
    }
   }else v0=4.6;
   if(bay>-2&&bay<30&&bay+2<gap){gap=Math.max(.05,bay+2);lead=0}
@@ -389,7 +389,7 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
   // The horn: for whoever dreams at a green light, or stands in the way for longer than this driver can bear.
   if(ahead&&gap===near&&gap<5&&c.v<.4&&!c.works){const S=ahead.v<.4&&(D.stands(ahead)||ahead.dozes);c.fume=S?(c.fume||0)+dt:0;if(c.fume>D.of(c).patience*(ahead.dozes?.35:1)&&!person)D.honk(c,.7)}else c.fume=0;
   if(c.turn){const T=c.turn;T.u=Math.min(1,T.u+c.v*dt/T.len);const u=T.u,[A,B,D]=T.p,w=1-u;c.x=w*w*A[0]+2*w*u*B[0]+u*u*D[0];c.z=w*w*A[1]+2*w*u*B[1]+u*u*D[1];const tx=w*(B[0]-A[0])+u*(D[0]-B[0]),tz=w*(B[1]-A[1])+u*(D[1]-B[1]);c.yaw=Math.atan2(-tx,-tz);
-   if(u>=1){c.axis=Math.abs(T.nx)>.5?'x':'z';c.dir=Math.sign(c.axis==='x'?T.nx:T.nz);c.line=Math.round((c.axis==='x'?T.cz:T.cx)/C-.5);c.s=c.axis==='x'?c.x:c.z;c.turn=null;this.plan(c);this.lane(c)}}
+   if(u>=1){c.axis=Math.abs(T.nx)>.5?'x':'z';c.dir=Math.sign(c.axis==='x'?T.nx:T.nz);c.line=Math.round((c.axis==='x'?T.cz:T.cx)/C-.5);c.s=c.axis==='x'?c.x:c.z;c.pull=T.wide||0;c.turn=null;this.plan(c);this.lane(c)}}
   else{c.s+=c.v*dt*c.dir;this.lane(c)}
  }
  // ---------- Drivers who are shot at ----------
