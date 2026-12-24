@@ -3,7 +3,8 @@
 // Supply and Arsenal are pure and tested in tests/. Weapons connects it to the running game through E, the engine helpers from game.js.
 import { below } from './ground.js';
 import * as THREE from './three.module.min.js';
-import { VEHICLES, MUZZLE, MG_MUZZLE, TUBE_MUZZLE, pistolGeometry, gripGeometry, fistGeometry, packHandGeometry, foreGeometry, machineGunGeometry, bazookaGeometry } from './models.js';
+import { clasp } from './reach.js';
+import { openHandGeometry, VEHICLES, MUZZLE, MG_MUZZLE, TUBE_MUZZLE, pistolGeometry, gripGeometry, fistGeometry, packHandGeometry, foreGeometry, machineGunGeometry, bazookaGeometry } from './models.js';
 import { GLASS, paneHit, Shards } from './glass.js';
 
 export const MAX_CHARGES = 5, FUSE = 5;      // charges carried when full, and seconds from setting one to the bang
@@ -61,6 +62,7 @@ export class Weapons {
         const hand = (g, H) => { solid(g, H.skin, .58); solid(g, H.cuff, .85, 0, 0xdfe3e1); solid(g, H.sleeve, .9, 0, 0x27343c) }, flame = (g, [x, y, z], s) => { const m = g.flame = new THREE.Mesh(E.geo.ball, new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: .95, depthWrite: false })); m.position.set(x, y, z - .05 * s); m.scale.set(.07 * s, .07 * s, .13 * s); m.visible = false; g.add(m) };
         const fist = fistGeometry(), grip = gripGeometry(), fore = foreGeometry();
         this.fists = [1, -1].map(k => { const g = group(), h = group(g); hand(h, fist); h.scale.x = k; return g });
+        const open = openHandGeometry(); this.open = [1, -1].map(k => { const g = group(), h = group(g); hand(h, open); h.scale.x = k; g.visible = false; return g });
         const gun = this.gun = group(), P = pistolGeometry(); this.slide = solid(gun, P.slide, .34, .55); solid(gun, P.frame, .62, .1); hand(gun, grip); flame(gun, MUZZLE, 1);
         const mg = this.mg = group(), M = machineGunGeometry(); this.bolt = solid(mg, M.bolt, .34, .55); solid(mg, M.body, .5, .25); hand(mg, grip); hand(mg, fore); flame(mg, MG_MUZZLE, 1.5);
         const tube = this.tube = group(), B = bazookaGeometry(); this.round = solid(tube, B.round, .5, .15); solid(tube, B.body, .62, .1); hand(tube, grip); hand(tube, fore); flame(tube, TUBE_MUZZLE, 3); this.rocketGeo = B.rocket;
@@ -251,8 +253,17 @@ export class Weapons {
         this.shards.update(dt);
         for (const f of this.flashes.slice()) { f.age += dt; const k = f.age / f.life; if (k >= 1) { E.scene.remove(f.m); f.m.material.dispose(); this.flashes.splice(this.flashes.indexOf(f), 1); continue } if (f.size) f.m.scale.setScalar(f.size * (.3 + .7 * Math.sqrt(k))); f.m.material.opacity = .9 * (1 - k) }
         if (this.shake > .01) { const s = this.shake * .035, c = E.camera; c.rotation.x += (Math.random() - .5) * s; c.rotation.y += (Math.random() - .5) * s; c.rotation.z += (Math.random() - .5) * s; this.shake *= Math.pow(.03, dt) }
-        this.held.visible = shown; if (shown) { this.hands(slot); this.carry(dt) }
+        this.held.visible = shown; if (shown) { this.hands(slot); this.carry(dt); this.reaching(slot, dt) }
         const next = this.live[0], text = next ? (this.live.length > 1 ? this.live.length + ' charges · ' : 'Charge · ') + Math.ceil(next.left) + ' s' : ''; if (text !== this.fuse) { this.fuse = text; const el = document.getElementById('fuse'); el.textContent = text; el.classList.toggle('hidden', !text) }
+    }
+    // The player's own hand goes to something: a door handle, a button, a thing on a shelf. at: a place in the world.
+    reach(at, long = .62) { this.far = { at: V(at.x, at.y, at.z), t: 0, long } }
+    reaching(slot, dt) {
+        const f = this.far; for (const g of this.open) g.visible = false; if (!f) return; if ((f.t += dt) > f.long) { this.far = null; return }
+        const i = slot === FISTS || slot === CHARGE ? 0 : 1, k = i ? -1 : 1, g = this.open[i], c = this.E.camera; c.updateMatrixWorld(true); const q = (this.goal ||= V()).copy(f.at); c.worldToLocal(q); if (q.z > -.12) return;
+        const l = q.length(), far = Math.min(l - .05, .66), u = clasp(f.t, f.long); q.multiplyScalar(far / l); const x = k * .30 + (q.x - k * .30) * u, y = -.46 + (q.y + .02 + .46) * u, z = -.22 + (q.z + .06 + .22) * u; g.visible = true; g.position.set(x, y, z);
+        // The forearm points back to the shoulder, which is below and beside the eyes.
+        const dx = k * .27 - x, dy = -.40 - y, dz = .12 - z; g.rotation.set(-Math.atan2(dy, Math.hypot(dx, dz)) * .85, Math.atan2(dx, dz), k * -.35 * u, 'YXZ')
     }
     hands(slot) {
         const s = Math.sin(this.swing * Math.PI), k = this.kick * this.kick;

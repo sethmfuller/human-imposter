@@ -446,6 +446,7 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
  // The player alone, while the game is paused: in front of the mirror.
  still(dt){const n=new Map();for(const k in this.M)n.set(k,this.M[k].count);this.t+=dt;this.E.outside.draw(this,dt);for(const[k,v]of n)this.M[k].count=v}
  drawAll(dt){
+  this.step1=Math.min(dt,.1);
   const E=this.E,cam=E.camera;if(this.crowd.you)this.crowd.you.group.visible=false;for(const k in this.M)this.M[k].count=0;for(const t in this.V)for(const q of this.V[t])q.count=0;this.view.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);this.fr.setFromProjectionMatrix(this.view);
   const seen=[];for(const p of this.people){
    const camd=Math.hypot(p.x-cam.position.x,p.z-cam.position.z);if(camd>92||p.still&&cam.position.y>.5||!p.still&&cam.position.y<-8&&p.y>-3&&E.player.y<-9)continue;if(p.room&&p.room.f>0&&Math.abs(cam.position.y-p.y-1.5)>4&&(p.room.b.n>3||camd>40))continue;if(p.room?.group&&!p.room.group.visible)continue;this.sph.center.set(p.x,p.y+.9,p.z);if(!this.fr.intersectsSphere(this.sph))continue;seen.push({p,d:camd})
@@ -496,7 +497,7 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
   let RH=null,LH=null;const sw=p.female?.162:.186;
   for(const k of[1,-1]){const a=k>0?J.LP:J.RP,A=this.local(M[3],T,k*sw,.435,0,-c[a],0,k*c[a+1]);if(on)R.limb(A,k>0?3:6,0,-1,s*wide,s);else R?.take(k>0?3:6,A);put('uarm',A,p.top);const F=this.local(M[4],A,0,-.275,0,-c[a+2],-k*c[a+3],0,'YXZ');if(on)R.limb(F,k>0?3:6,1,-1,s*wide,s);else R?.take(k>0?4:7,F);put('farm',F,p.sleeve);const Q=k>0?M[5]:M[6];this.local(Q,F,0,-.24,0,0,0,0);if(R&&!on)R.take(k>0?5:8,Q);if(!far)put('hand',Q,p.skin);if(k>0)LH=Q;else RH=Q;
    const b=k>0?J.lP:J.rP,h=this.local(M[7],root,k*.086,-.02,0,-c[b],0,k*c[b+1]);if(on)R.limb(h,k>0?9:12,0,1,s*wide,s);else R?.take(k>0?9:12,h);put('thigh',h,p.skirt?p.shin:p.bottom);const n=this.local(M[8],h,0,-.44,0,c[b+2]);if(on)R.limb(n,k>0?9:12,1,1,s*wide,s);else R?.take(k>0?10:13,n);put('shin',n,p.shin);const foot=on?.45:lie>.5?-.35:(c[b]-c[b+2])*(p.state==='walk'||p.state==='crossing'?.55:1)-(p.bear?.feet?p.bear.tilt[k>0?0:1]:0);put('shoe',this.local(M[9],n,0,-.42,0,foot),p.shoe);if(R&&!on)R.take(k>0?11:14,M[9]);if(own)own.limbs(k,A,F,Q,h,n,M[9])}
-  if(own){own.finish(p,this.t,{grip:umb||p.fist&&2||p.act==='aim'&&2||p.soldier&&!p.unarmed&&p.state!=='down'&&1.6||p.state==='act'&&p.talk<=0&&!!PROP[p.act],seated:!!sit,lying:lie>.05||on,airborne:c[J.drop]>.01||p.fear>0,feet:p.bear?.feet?p.bear.h:null,...(p.six?this.footing(p,c,umb):null)});RH=own.G.R;LH=own.G.L}
+  if(own){own.finish(p,this.t,{grip:umb||p.fist&&2||p.act==='aim'&&2||p.soldier&&!p.unarmed&&p.state!=='down'&&1.6||p.state==='act'&&p.talk<=0&&!!PROP[p.act],seated:!!sit,lying:lie>.05||on,airborne:c[J.drop]>.01||p.fear>0,feet:p.bear?.feet?p.bear.h:null,touch:this.E.hands?.of(p,this.t,this.step1,camd,p.state==='walk'||p.state==='crossing'),...(p.six?this.footing(p,c,umb):null)});RH=own.G.R;LH=own.G.L}
   if(p.soldier){if(!p.unarmed)this.rifle(p,RH,LH,T,own);if(R&&!on)this.topple(p,R);return}
   if(camd<38)this.props(p,RH,LH,T,umb);if(p.dog)this.dog(p,LH);if(R&&!on)this.topple(p,R)
  }

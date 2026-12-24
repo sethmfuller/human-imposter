@@ -23,10 +23,13 @@ uniform float uSit,uTint;varying vec4 vCabA,vCabB;varying vec3 vCabP,vCabD,vCabW
 vec3 cabTone,cabN;float cabT;
 void slab(vec3 o,vec3 d,vec3 c,vec3 h,vec3 tone){vec3 a=(c-o)/d,b=abs(h/d),n=a-b,f=a+b;float t=max(max(n.x,n.y),n.z);if(t>0.&&t<min(min(f.x,f.y),f.z)&&t<cabT){cabT=t;cabTone=tone;cabN=-sign(d)*step(n.yzx,n.xyz)*step(n.zxy,n.xyz);}}
 bool blob(vec3 o,vec3 d,vec3 c,vec3 r,vec3 tone){vec3 p=(o-c)/r,q=d/r;float a=dot(q,q),b=dot(p,q),k=b*b-a*(dot(p,p)-1.);if(k<0.)return false;float t=(-b-sqrt(k))/a;if(t<0.||t>cabT)return false;cabT=t;cabTone=tone;cabN=normalize((p+q*t)/r);return true;}
+// A round rod from a to b, for arms.
+void rod(vec3 o,vec3 d,vec3 a,vec3 b,float r,vec3 tone){vec3 u=b-a,q=o-a;float l=dot(u,u),m=dot(u,d),n=dot(u,q),A=l*dot(d,d)-m*m,B=l*dot(d,q)-n*m,C=l*dot(q,q)-n*n-r*r*l,h=B*B-A*C;if(h<0.)return;float t=(-B-sqrt(h))/A,y=n+t*m;if(t<0.||t>cabT||y<0.||y>l)return;cabT=t;cabTone=tone;cabN=normalize((q+d*t-u*y/l)/r);}
+vec3 sleeve,palm;
 void sitter(vec3 o,vec3 d,float x,float z,float y,float s){
- vec3 cloth=mix(vec3(.10,.13,.20),vec3(.42,.30,.24),fract(s*7.3));cloth=mix(cloth,vec3(.55,.55,.52),step(.7,fract(s*3.7)));
+ vec3 cloth=mix(vec3(.10,.13,.20),vec3(.42,.30,.24),fract(s*7.3));cloth=mix(cloth,vec3(.55,.55,.52),step(.7,fract(s*3.7)));sleeve=cloth;palm=mix(vec3(.62,.42,.30),vec3(.20,.11,.07),fract(s*5.1));
  blob(o,d,vec3(x,y-.10,z),vec3(.215,.33,.13),cloth);vec3 c=vec3(x,y+.29,z-.03);
- if(blob(o,d,c,vec3(.090,.128,.108),mix(vec3(.62,.42,.30),vec3(.20,.11,.07),fract(s*5.1)))){}
+ if(blob(o,d,c,vec3(.090,.128,.108),palm)){}
  blob(o,d,c+vec3(0.,.040,.034),vec3(.098,.108,.104),mix(vec3(.025,.018,.014),vec3(.22,.13,.06),fract(s*9.7)));
 }
 vec3 beyond(vec3 w){
@@ -56,7 +59,9 @@ vec3 throughGlass(){
  for(float k=-1.;k<2.;k+=2.){slab(o,d,vec3(k*x,belt-.12,seat+.10),vec3(.235,.34,.06),cloth);slab(o,d,vec3(k*x,belt+.30,seat+.13),vec3(.115,.070,.04),cloth);}
  if(vCabA.z-seat>.55){slab(o,d,vec3(0.,belt-.10,vCabA.z+.02),vec3(half0*.88,.26,.07),cloth);slab(o,d,vec3(0.,belt-.01,vCabA.z+.36),vec3(half0*.95,.02,.32),dark);}
  slab(o,d,vec3(0.,roof-.105,vCabA.y+.04),vec3(.115,.028,.012),dark);
- float sit=vSit+uSit;if(sit>.5)sitter(o,d,-x,seat-.05,belt,fract(sit)+.13);if(sit>1.95)sitter(o,d,x,seat-.05,belt,fract(sit*1.7)+.41);
+ float sit=vSit+uSit;if(sit>.5){sitter(o,d,-x,seat-.05,belt,fract(sit)+.13);
+  // Both arms reach for the wheel.
+  for(float k=-1.;k<2.;k+=2.){vec3 S=vec3(-x+k*.175,belt+.08,seat-.08),W=vec3(-x+k*.158,belt+.085,vCabA.y+.185),E=mix(S,W,.48)+vec3(k*.055,-.115,.02);rod(o,d,S,E,.047,sleeve);rod(o,d,E,W,.037,sleeve);blob(o,d,E,vec3(.047),sleeve);blob(o,d,W,vec3(.036,.045,.040),palm);}}if(sit>1.95)sitter(o,d,x,seat-.05,belt,fract(sit*1.7)+.41);
  // The steering wheel: a ring, tipped towards the driver.
  vec3 c=vec3(-x,belt+.02,vCabA.y+.20),n=vec3(0.,.42,.91);v=dot(d,n);float q=dot(c-o,n)/v;if(q>0.&&q<cabT){float r=length(o+d*q-c);if(abs(r-.172)<.015||(r<.17&&abs(o.y+d.y*q-c.y)<.02)){cabT=q;cabTone=dark*.6;cabN=n;}}
  vec3 tint=vec3(.80,.86,.83);if(o.z>mid)tint*=.80;
