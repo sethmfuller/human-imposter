@@ -1,5 +1,5 @@
 // Who comes when something has happened: an ambulance for whoever lies in the street, a tow truck for cars that nobody can drive any more. Nothing here vanishes in a puff while somebody watches.
-// trail(), order(), deck(), hoist() and HELP are pure. Vehicles are sent by Crew.arrive() and drive like everybody else until they stop.
+// trail(), order(), deck(), hoist(), clearOf() and HELP are pure. Vehicles are sent by Crew.arrive() and drive like everybody else until they stop.
 import * as THREE from './three.module.min.js';
 import {VEHICLES} from './models.js';
 import {fromCar} from './nav.js';
@@ -13,6 +13,8 @@ export function trail(hx,hz,rx,rz,l){const x=hx-rx,z=hz-rz,d=Math.hypot(x,z)||1;
 export const order=(list,x,z,far=REACH,n=BEDS)=>list.map(p=>[Math.hypot(p.x-x,p.z-z),p]).filter(a=>a[0]<far).sort((a,b)=>a[0]-b[0]).slice(0,n).map(a=>a[1]);
 // Where a car of length L stands on the tow truck, in the truck's own metres [height, middle], or null if it is too long and has to be pulled.
 export const deck=L=>{const D=VEHICLES.tow.deck;return L<=D.long+.2?[D.y,D.front+Math.max(L/2+.25,D.long/2)]:null};
+// The nearest place from s onwards where a truck does not stand in a crossing. A car that gave up in the middle of one is pulled out from beyond it.
+export function clearOf(s,dir,C){const mid=Math.floor(s/C+.5)*C,u=(s-mid)*dir;return u>12?mid+dir*(C-15):u<-15?mid-dir*15:s}
 // How far a car on the winch has come: k from 0 to 1 gives [part of the way to the ramp, part of the way up it].
 export const hoist=(k,far)=>{const a=far/(far+5);return k<a?[ease(k/a),0]:[1,ease((k-a)/(1-a))]};
 export const LINES={
@@ -100,8 +102,8 @@ export class Services{
  }
  // Where the truck stops: in front of the car, in its lane or the other one, so that its bed points at it.
  place(c){
-  const E=this.E,C=E.CELL,axis=Math.abs(Math.sin(c.yaw))>.7?'x':'z',s=axis==='z'?c.z:c.x,o=axis==='z'?c.x:c.z,line=Math.floor(o/C),off=o-(line+.5)*C,mid=Math.floor(s/C+.5)*C,own=axis==='z'?(off<0?1:-1):off>0?1:-1;if(Math.abs(off)>6)return null;
-  for(const dir of[own,-own]){const q=s+dir*(c.L/2+VEHICLES.tow.L/2+(dir===own?5:1.6)),k=dir>0?Math.ceil(q/C-.5):Math.floor(q/C-.5);if((q-mid)*dir>12||(q-mid)*dir<-15||!street(axis,line,Math.floor(q/C+.5)))continue;return{axis,line,dir,k,s:q,pull:dir===own?0:.9,in:[0,0]}}return null
+  const E=this.E,C=E.CELL,axis=Math.abs(Math.sin(c.yaw))>.7?'x':'z',s=axis==='z'?c.z:c.x,o=axis==='z'?c.x:c.z,line=Math.floor(o/C),off=o-(line+.5)*C,own=axis==='z'?(off<0?1:-1):off>0?1:-1;if(Math.abs(off)>6)return null;
+  for(const dir of[own,-own]){const q=clearOf(s+dir*(c.L/2+VEHICLES.tow.L/2+(dir===own?5:1.6)),dir,C),k=dir>0?Math.ceil(q/C-.5):Math.floor(q/C-.5);if(Math.abs(q-s)>30||!street(axis,line,Math.floor(q/C+.5)))continue;return{axis,line,dir,k,s:q,pull:dir===own?0:.9,in:[0,0]}}return null
  }
  driver(p,j){
   const E=this.E,L=E.life,c=j.o.c;
