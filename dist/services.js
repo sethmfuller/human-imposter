@@ -5,7 +5,7 @@ import {VEHICLES} from './models.js';
 import {fromCar} from './nav.js';
 import {street} from './ground.js';
 const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)],angle=a=>Math.atan2(Math.sin(a),Math.cos(a)),ease=u=>u*u*(3-2*u);
-export const REACH=24,BEDS=3,PATIENCE=150,BAR=2.15;  // metres round the first patient in which others are fetched too; how many fit in; seconds until nobody waits for help any longer; metres between those who carry
+export const REACH=24,BEDS=3,PATIENCE=240,LATE=110,BAR=2.15;  // metres round the first patient in which others are fetched too; how many fit in; seconds until nobody waits for help any longer; seconds after which an ambulance that is still far away gives up; metres between those who carry
 export const HELP=55;                                // health under which the player is patched up as well
 // Something pulled along on a bar of length l: where its rear end is, once the front has moved to hx, hz.
 export function trail(hx,hz,rx,rz,l){const x=hx-rx,z=hz-rz,d=Math.hypot(x,z)||1;return[hx-x/d*l,hz-z/d*l]}
@@ -37,6 +37,8 @@ export class Services{
   Object.assign(c,{siren:true,cruise:13.5});this.job={c,ch,park,state:'come',t:0,list:order(this.sick.filter(q=>q.ch===p.ch),p.x,p.z),hands:[],aboard:0};if(Math.hypot(p.x-pl.x,p.z-pl.z)<70)E.notify('Somebody has called an ambulance')
  }
  arrived(j){const c=j.c,P=j.park;return!c.turn&&c.axis===P.axis&&c.line===P.line&&c.dir===P.dir&&Math.abs((P.s-c.s)*c.dir)<1.7&&c.v<.7}
+ // Held up by a queue for a while, but close by: they walk the rest.
+ near(j,dt){const c=j.c,p=j.list[0];j.held=c.v<.6?(j.held||0)+dt:0;return j.held>6&&!!p&&Math.hypot(p.x-c.x,p.z-c.z)<34}
  person(role,at,j){const E=this.E,L=E.life,p=L.person({role,staff:true,six:0});return Object.assign(p,{x:at[0],z:at[1],y:E.groundAt(at[0],at[1],.6)+.01,ch:j.ch,bag:null,dog:null,speed:1.9,scene:this,caper:true,job:j,state:'pause',act:'idle',until:L.t+.6,yaw:j.c.yaw+Math.PI,dist:Math.hypot(at[0]-E.player.x,at[1]-E.player.z)})}
  rear(c,far=1.1){return fromCar(c,0,c.L/2+far)}
  unload(j){
@@ -82,7 +84,7 @@ export class Services{
  fail(j){const E=this.E,L=E.life,q=j.on;if(q&&!q.dead){q.state='down';q.act='down';q.until=0;q.y=E.groundAt(q.x,q.z,.6);q.floor=undefined;j.on=null}j.over=true;if(j.bed)j.bed.visible=false;for(const p of j.hands)if(!p.dead&&p.state!=='down')this.let(p);const c=j.c;c.siren=false;if(L.cars.includes(c)&&!c.wreck&&!c.empty){Object.assign(c,{empty:{carColor:0xf1f0ea},age:0,parked:true,park:null,works:false})}this.job=null;this.rest=25}
  ambulance(j,dt){
   const E=this.E,L=E.life,pl=E.player,c=j.c;j.t+=dt;if(!L.cars.includes(c)||c.wreck||c.empty||c.bail){this.fail(j);return}
-  if(j.state==='come'){if(this.arrived(j))this.unload(j);else if(j.t>110){c.siren=false;E.crew.leave(c);this.job=null;this.rest=10}return}
+  if(j.state==='come'){if(this.arrived(j)||this.near(j,dt))this.unload(j);else if(j.t>LATE&&(j.t>LATE*2||Math.hypot(j.ch.l.x-c.x,j.ch.l.z-c.z)>60)){c.siren=false;E.crew.leave(c);this.job=null;this.rest=10}return}
   const[a,b]=j.hands;if(a.dead||b.dead||a.state==='down'||b.state==='down'||j.t>170){this.fail(j);return}
   // Who walks behind is pulled along; the stretcher hangs between them.
   const kneel=a.step==='treat'&&a.state==='act',ox=b.x,oz=b.z,[x,z]=trail(a.x,a.z,b.x,b.z,BAR);b.x=x;b.z=z;b.ch=a.ch;b.room=a.room;b.y=E.groundAt(x,z,a.y+.4)+.01;b.v=Math.hypot(x-ox,z-oz)/Math.max(dt,.001);b.ph+=b.v*dt*Math.PI*2/(1.42*b.scale);b.yaw+=angle(Math.atan2(a.x-x,a.z-z)-b.yaw)*Math.min(1,dt*8);b.dist=Math.hypot(x-pl.x,z-pl.z);b.hold=!kneel;b.act=kneel?'kneel':'idle';a.tow=!kneel;
