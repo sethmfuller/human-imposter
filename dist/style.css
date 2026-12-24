@@ -177,3 +177,5 @@ body.phoning .map-wrap,body.phoning .bottom-right{visibility:hidden}@media(max-w
 .shop .goods .primary{width:122px;border:0;border-radius:8px;font-weight:800;background:var(--accent);color:var(--ink)}
 .radio{position:absolute;left:50%;top:78px;transform:translateX(-50%);z-index:5;max-width:min(520px,86vw);padding:8px 16px;text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;pointer-events:none}.radio b{display:block;color:var(--accent);font-size:13px;font-variant-numeric:tabular-nums}.radio span{font-size:14px;line-height:1.35}.radio-btn{display:none}body.driving:not(.cycling) .radio-btn{display:block}
 .turn{display:flex;align-items:center;gap:10px;font-size:13px;margin:4px 0 10px}.turn input{flex:1}
+
+.app.firms i{background:#2f7a63}#firmAbout{margin:8px 0;font-size:14px;line-height:1.45}#firmNote{min-height:20px;margin:4px 0;color:var(--accent);font-size:14px}#firm .goods .primary{min-height:40px}

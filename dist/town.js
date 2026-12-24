@@ -136,7 +136,7 @@ export class Town{
  missing(s){if(!s)return null;const Q=this.census.of(s.ix,s.iz),L=s.crew.filter(w=>doing(w,this.hour,Q).what==='work');return L.length&&L.every(w=>this.out(w.id))?L[0]:null}
  // For the counters the player uses: null, or why nothing is to be had.
  closed(b){if(!GOODS[b.use]||!this.runs(b))return null;const s=this.shop(b);if(!s)return null;const m=this.missing(s);return m?m.first+' did not come to work. Nobody serves here today':this.ledger.stock(s)<1?'Sold out. The next van brings more '+GOODS[b.use].what:null}
- sold(b,k=1){const s=this.shop(b);if(s)this.ledger.sale(s,k);this.touched()}
+ sold(b,k=1){const s=this.shop(b);if(s&&this.ledger.sale(s,k))this.E.business?.sold(b,k);this.touched()}
  // The player has served somebody: whoever stands at the counter likes it.
  served(b){this.sold(b);const p=this.E.life.people.find(p=>p.who&&p.room?.b===b&&!p.staff&&p.spot?.act==='order')||this.E.life.people.find(p=>p.who&&p.room?.b===b&&!p.staff&&p.state==='act');this.liked(p,'served');return p?.name||null}
  view(s){const c=this.E.chunks.get(s.ix+','+s.iz),pl=this.E.player;return!!c?.detail&&Math.hypot(c.l.x-pl.x,c.l.z-pl.z)<62}
@@ -149,7 +149,7 @@ export class Town{
  // A shop the player can see gets its goods from a van that drives up; for all others it happens out of sight.
  call(){
   const E=this.E,h=this.hour;if(this.van||h<CALLS[0]||h>=CALLS[1]||E.atWar||E.cover.cover.exposed&&E.cover.story)return;const pl=E.player;let best=null,d=95;
-  for(const ch of E.chunks.values())if(ch.detail&&!ch.l.estate&&!ch.l.valley)for(const b of ch.buildings){if(!this.runs(b)||!GOODS[b.use]?.from||b.collapsing)continue;const s=this.shop(b);if(!s||!short(b.use,this.ledger.stock(s)))continue;const q=Math.hypot(b.x-pl.x,b.z-pl.z);if(q<d&&this.ledger.supplier(s,this.shopsOf(this.of(ch)))){d=q;best={ch,b,s}}}
+  for(const ch of E.chunks.values())if(ch.detail&&!ch.l.estate&&!ch.l.valley)for(const b of ch.buildings){if(!this.runs(b)||!GOODS[b.use]?.from||b.collapsing)continue;const s=this.shop(b);if(!s||E.business.of(s.key)||!short(b.use,this.ledger.stock(s)))continue;const q=Math.hypot(b.x-pl.x,b.z-pl.z);if(q<d&&this.ledger.supplier(s,this.shopsOf(this.of(ch)))){d=q;best={ch,b,s}}}
   if(!best)return;const{ch,b,s}=best,park=E.crew.bay(ch,[{x:b.x,z:b.z}]),c=park&&E.crew.arrive(park,'van',VAN);if(!c)return;const from=this.ledger.supplier(s,this.shopsOf(this.of(ch)));this.van={c,park,ch,b,s,from,n:this.ledger.load(from,s),state:'drive',t:0,trips:0,p:null}
  }
  drive(dt){
@@ -184,7 +184,7 @@ export class Town{
   const E=this.E,L=E.life,h=this.hour;this.t+=dt;this.said-=dt;if(this.last!==null&&h<this.last-.01)this.day++;const now=this.now,was=this.was??now;this.last=h;this.was=now;
   if(this.saveT>0&&(this.saveT-=dt)<=0)this.save();this.drive(dt);if((this.slow-=dt)>0)return;this.slow=.5;
   const whole=Math.min(24,Math.floor(now)-Math.floor(this.hourly??now));if(this.hourly===undefined)this.hourly=now;
-  if(whole>0){const pl=E.player,Q=this.census.get(quarter(Math.round(pl.x/E.CELL)),quarter(Math.round(pl.z/E.CELL))),shops=this.shopsOf(Q);for(let i=whole-1;i>=0;i--){const t=((Math.floor(now)-i)%24+24)%24;this.ledger.hour(shops,t,(s,h)=>this.staffed(s,h),s=>whole<2&&this.view(s))}this.hourly=now;this.bonds.pass(whole,now);this.mend();this.touched()}
+  if(whole>0){const pl=E.player,Q=this.census.get(quarter(Math.round(pl.x/E.CELL)),quarter(Math.round(pl.z/E.CELL))),shops=this.shopsOf(Q);for(let i=whole-1;i>=0;i--){const t=((Math.floor(now)-i)%24+24)%24;this.ledger.hour(shops,t,(s,h)=>this.staffed(s,h),s=>!!E.business?.of(s.key)||whole<2&&this.view(s))}this.hourly=now;this.bonds.pass(whole,now);this.mend();this.touched()}
   // Whose day has moved on gets up, a few seconds after one another.
   for(const p of L.people)if(p.who&&p.state==='act'&&p.until>L.t+7){const e=this.want(p),k=e?e.what+(e.at?.k||'')+(e.at?.i??''):'';if(p.did!==undefined&&p.did!==k)p.until=L.t+p.seed%6;p.did=k}
   for(const ch of E.chunks.values())if(ch.detail)for(const b of ch.buildings)if(b.rooms[0]?.spots&&GOODS[b.use]&&this.runs(b))this.shelves(ch,b);

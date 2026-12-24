@@ -3,6 +3,7 @@
 // tests/wiki.test.mjs fails when something in the game has no article. A new feature needs its article here, in the same commit.
 // Text: paragraphs are separated by an empty line; '## ' starts a heading, '- ' a list item, '1. ' a step; [[id]] or [[id|words]] links to an article; `E` is a key.
 import {USES} from './purposes.js';
+import {TRADES,EXTRAS,WAITS,LIMIT} from './business.js';
 import {TOPS,LEGS,HAIR,BEARDS} from './look.js';
 import {PRESS,EXTRA,STORIES} from './paper.js';import {SAID,GIFTS} from './feed.js';import {SCENES} from './scenes.js';import {LOOSE,NAMES,engine} from './dents.js';import {MOTOS,FALL} from './moto.js';import {STATIONS} from './radio.js';import {STAGES,PRICE,FINISH,RIMS,SPACES,COMFORT} from './tuning.js';import {SIGHTS,WAYS,CREW,REST as REST_CAPER} from './caper.js';import {DAILY_POSTS,VOUCH} from './phone.js';
 import {FAVOURS,HOURS as TIME} from './favours.js';
@@ -727,6 +728,28 @@ The time runs from the moment you touch the vault. Leave with the money, get int
 The buyers pay more than the money is worth. Nobody knows why, and nobody asks. There are three stars: one if nobody came after you, one if you were in time, one if the vault is empty. Each makes them pay a little more. Afterwards everybody lies low for ${REST_CAPER} hours.
 
 If you are caught on the way, the others get away without you, and what you carried is gone.`,{pic:'heist',covers:[...Object.keys(CREW).map(k=>'crew:'+k),...Object.keys(WAYS).map(k=>'way:'+k)],see:['phone','money','weapons']});
+add('city','business','Owning a shop','They keep asking who is in charge. It might as well be you.',`
+Some shops have a red board beside the door: for sale. Press \`E\` at it, or open **Shops** on your [[phone]] to see which ones are near. The safe pays too, so you do not have to walk around with the money.
+
+${Object.entries(TRADES).map(([u,t])=>'- **'+USES[u].label+'**, '+money(t.price)+'. '+t.perk).join('\n')}
+
+## A day in business
+Every hour while the shop is open and [[neighbours|somebody has come to work]], things are sold and wages paid. What is left waits in the till until you fetch it at the board. If the ${KEY.cafe.toLowerCase()} is in hospital, a café sells nothing that day.
+
+## Something to sell
+[[supply|The vans]] no longer come by themselves. **Order** a load on the phone, and it is there ${WAITS} hours later. Or **fetch it yourself** for half: drive a van, a truck or a pickup to the place on your map, stop beside it, press \`F\`, and do the same at your shop.
+
+## Prices and stars
+Cheap brings many people and little money, dear the other way round, and people remember it. Empty shelves cost stars. More stars bring more people.
+
+## To spend it on
+${Object.values(EXTRAS).map(x=>'- **'+x.name+'**, '+money(x.price)+'. '+x.text).join('\n')}
+
+## Good to know
+- Now and then the staff have a question for you. If nobody answers by the next morning, they decide themselves, and not well.
+- Owners may be inside after closing time.
+- A [[fires|fire]] burns the stock, not the shop.
+- You can own ${LIMIT} shops. In a new world they are gone.`,{pic:'business',covers:[...Object.keys(TRADES).map(k=>'trade:'+k),...Object.keys(EXTRAS).map(k=>'extra:'+k)],see:['money','supply','phone','jobs']});
 add('city','phone','Your phone','A small window that everybody looks into, so as not to look at each other.',`
 Press \`N\` or the button at the top. The city goes on while you hold it, so do not read it in the middle of a road. \`N\` puts it away again.
 
