@@ -53,6 +53,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/physics.js`: what tumbles. `contact()`, `closing()`, `ease()` and `lanePose()` (pure) and `Physics` (rubble, cars out of control, what they fall on).
 - `dist/rapier/`: the Rapier physics engine, unmodified `@dimforge/rapier3d-compat` v0.21.0 (`rapier.mjs` renamed to `rapier.js`, source map comment removed). Only `physics.js` imports it, once the game runs.
 - `dist/bodywork.js`: what bullets do to cars. `panes()`, `paneOf()`, `wheels()`, `wheelAt()`, `lean()` and `limp()` (pure) and `Bodywork` (the exact hit, broken windows, flat tires, bullet holes, the cabin behind the glass).
+- `dist/dents.js`: dents and lost parts. `span()`, `where()`, `bash()`, `crush()`, `lamps()` and `engine()` (pure: where metal gives, what comes off, what still works), `measure()` and `dented()` (the same in the shaders).
 - `dist/glass.js`: `paneHit()` (which pane a bullet meets) and `Shards` (the pieces falling out of the frame).
 - `dist/audio.js`: `Sounds`, the recorded effects and background loops, with their volumes, and `Motor`, the recorded engine and tires of the player's car, whose pitch follows the speed. `sound()` in `game.js` plays these and falls back to its generated cues. Files are cut from the raw library (`assets/sounds/`, not in git) by `tools/pack_sounds.py`; the safe, bullets on metal and the bursting tire are computed by `tools/make_sounds.py`, which needs no library.
 - `dist/music.js`: the songs. `lay()` and `loud()` (pure: when each song of a set plays, and how loud) and `Music`. A set is every song in `SONGS`, blended over `BLEND` seconds, then `REST` seconds of silence. Pausing and chases hold it (a chase has its own loop in `ambient()`). The MP3s in `dist/assets/music/` are made from `assets/music/` by `tools/pack_music.py`, which makes them equally loud; the recordings stop abruptly, so all fades happen here.
@@ -597,6 +598,12 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - Window numbers come from `paneOf()` and again from the shader in `glass()`: change both together. Only cars with a `roof` in `VEHICLES` are hollow; vans, trucks and buses show a dark opening.
 - The driver of ordinary traffic that is shot at stops and runs (`Life.bail()`, `halt()`, `jumpOut()`). The car then is `empty` without a part (`c.empty.ch` is missing), so `tidy()` removes it instead of parking it. Traffic goes round it (`Life.passing()`). Police and the repair crew never bail out, and in a river valley drivers speed up instead.
 
+### Dents
+- `Bodywork.dent(c,x,z,speed)` is the only way a car gets dented; `Physics.crash()` and grazed walls call it. It is kept in `c.harm` as `dent` (one depth for each of `ZONES`) and `off` (bits of `LOOSE`). `fresh()` makes an empty `harm`; `mend(c)` clears it.
+- `crush()` and the shader in `dented()` do the same sums, so that bullet holes stay on the metal: change both together. The windscreen does not move, so the front only gives up to where the glass begins.
+- Traffic brings its dents as attributes (`aDentA`, `aDentB`), the player's car as uniforms (`userData.hurt`). An attribute that is missing reads 0,0,0,1: the fourth value is therefore stored the other way round, and other things with car paint stay whole.
+- A part that came off is cut out in the shader by its place on the car. What is behind it is drawn by `Bodywork.bay()`.
+
 ### Cars up close
 - Windows are opaque geometry: `lookInside()` follows the line of sight through the glass and finds seats, dashboard, steering wheel, people, and beyond them the surroundings from `Probe`. There is nothing to move or hide, and the picture's alpha stays alone.
 - `cabin()` takes its measures from `VEHICLES`; types without a `roof` keep dark glass. Where the seats stand is `SEAT`, and again in `Bodywork.cabin()`, which draws real ones once a window is gone: change both together.
@@ -645,6 +652,6 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - All `dist/` modules are browser-only (DOM, pointer lock, touch, `localStorage`). Don't use Node APIs in them.
 
 ## Known limits
-Only people and traffic near the player have a body; they are recreated when an area loads again. Residents of the census are the same people wherever they are met, but away from the player they are only a place in their day. Traffic follows lanes and signals; only rubble and cars that have just been hit are moved by the physics engine. Cars do not show dents.
+Only people and traffic near the player have a body; they are recreated when an area loads again. Residents of the census are the same people wherever they are met, but away from the player they are only a place in their day. Traffic follows lanes and signals; only rubble and cars that have just been hit are moved by the physics engine.
 
 The roadmap and library decisions are in `docs/GAME_PLAN.md`.

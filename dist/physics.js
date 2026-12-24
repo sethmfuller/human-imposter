@@ -53,6 +53,8 @@ export class Physics{
    this.pieces.push(d);if(this.world)this.embody(d)
   }this.scan=0
  }
+ // One flat piece, such as the bonnet of a car.
+ sheet(p,q,s,v,w,color){const max=PIECES[this.E.lowQuality()?0:1];while(this.pieces.length>=max)this.discard(this.pieces.shift());const d={s:s.clone().divideScalar(.84),p,q,v,w,color:new THREE.Color(color),age:0,rest:false,body:null};this.pieces.push(d);if(this.world)this.embody(d);this.scan=0;return d}
  embody(d){const R=this.R,T=d.thing,b=this.world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(d.p.x,d.p.y,d.p.z).setRotation(d.q).setLinvel(d.v.x,d.v.y,d.v.z).setAngvel(d.w).setAngularDamping(T?.9:.6).setLinearDamping(.05).setCcdEnabled(!!T)),D=R.ColliderDesc.cuboid(d.s.x*.42,d.s.y*.42,d.s.z*.42).setFriction(T?.7:.85).setRestitution(T?.26:.08);this.world.createCollider(T?D.setMass(T.K.m):D.setDensity(1.8),b);d.body=b;d.rest=false}
  discard(d){if(d.body){this.world.removeRigidBody(d.body);d.body=null}d.gone=true;d.thing?.drop()}
  // Something the player threw or put down (toss.js): it tumbles like rubble, but is drawn as what it is (d.thing.g).
@@ -89,7 +91,7 @@ export class Physics{
  // Two cars have met: n points from a to b.
  crash(a,b,n,hard){
   const E=this.E,x=b?(a.x+b.x)/2:a.x-Math.sin(a.yaw)*2,z=b?(a.z+b.z)/2:a.z-Math.cos(a.yaw)*2,y=(a.y||0)+.7;this.release(a);if(b)this.release(b);if(n&&b){this.tip(a,-n.nx,-n.nz,hard*.5);this.tip(b,n.nx,n.nz,hard)}
-  const own=E.getVehicle(),k=E.nearness(x,z);E.sound('punch',Math.min(1.8,.5+hard*.09)*k);E.puff(x,y,z,.7+hard*.05,4);if(own&&(a===own||b===own)){E.jolt(Math.min(.8,hard*.035));own.crash=1.5;if(b)E.cover.event('crash',x,z)}
+  const own=E.getVehicle(),k=E.nearness(x,z),back=!b&&a.speed<0?-1:1;E.bodywork.dent(a,b?x:a.x+(x-a.x)*back,b?z:a.z+(z-a.z)*back,hard);if(b)E.bodywork.dent(b,x,z,hard);E.sound('punch',Math.min(1.8,.5+hard*.09)*k);E.puff(x,y,z,.7+hard*.05,4);if(own&&(a===own||b===own)){E.jolt(Math.min(.8,hard*.035));own.crash=1.5;if(b)E.cover.event('crash',x,z)}
  }
  // A hard blow in direction x, z also lifts a car a little and tips it that way; heavy ones hardly notice.
  tip(c,x,z,hard){if(hard<9)return;const b=this.wrecks.get(c).body,k=Math.min(1,(hard-9)/14)*Math.min(1,1400/b.mass()),v=b.linvel(),w=b.angvel();b.setLinvel({x:v.x,y:v.y+k*3.2,z:v.z},true);b.setAngvel({x:w.x+z*k*2.4,y:w.y,z:w.z-x*k*2.4},true)}

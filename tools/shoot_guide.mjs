@@ -29,6 +29,7 @@ const setup=()=>{
 const parade=(type,color,d=1)=>`dev.time(15.6);H.go(20,-2);H.at=[29,-6];H.shoot();H.tick=()=>H.clear(29,-6,34);H.car('${type}',${color},29,-6,-.35);H.pose([${29-4.6*d},${1.5+.35*d},${-6-5.4*d}],[29,${.75*Math.sqrt(d)},-6],42)`;
 const S={
  // people
+ dents:`dev.time(15.6);H.go(20,-2);H.at=[29,-6];H.shoot();const crash=(type,c,x,z,yaw,L)=>{const q=dev.E.physics.idle(type,c,{x,y:0,z,yaw},{carColor:c});q.age=-1e4;q.shot=true;const s=Math.sin(yaw),k=Math.cos(yaw);for(const[u,v,h]of L)dev.E.bodywork.dent(q,x+u*k+v*s,z-u*s+v*k,h);L_.push(q)};const L_=H.wrecks=[];crash('sedan',0x9a2f2a,28.4,-8,2.5,[[-.6,-2.3,24],[.3,-2.3,17],[-.9,.1,15]]);crash('hatch',0x2f5a8a,30.6,-13.5,.75,[[.8,2,20],[0,2,12]]);H.tick=()=>{H.clear(29,-6,34);dev.life.cars.push(...H.wrecks)};for(let i=0;i<160;i++)dev.E.physics.update(.03);H.pose([25.4,1.9,-3.2],[29,.65,-9],46)`,
  neighbours:`dev.time(8.2);H.go(4,17);const role=['Baker','Nurse',null,'Mechanic'];role.forEach((role,i)=>H.person({role},1.2+i*1.5,12.9-(i%2)*1.1,-1.35,{act:'stand',state:'walk',path:[[-40,12]],i:0,speed:0,ph:i*1.7}));H.pose([-1.6,1.55,17.2],[3.6,1,12.3],40)`,
  friends:`H.go(4,17);H.person({},2.6,12.4,1.45,{act:'talk'});H.person({},3.75,12.45,-1.6,{act:'cheer'});H.person({},7.4,11.2,-2.6,{act:'idle'});H.pose([3.2,1.5,16.2],[3.7,1.05,12.3],40)`,
  supply:`dev.time(9.5);const b=H.outside('bakery',{d:9,h:2.2,side:.35,fov:50,ly:1.6}),z=b.z+b.d/2;H.person({role:'Delivery driver'},b.x+.6,z+3.4,Math.PI-1.25,{load:true,bag:null});H.car('van',0xe9e4d6,b.x-3.4,z+5.4,-Math.PI/2,.16)`,

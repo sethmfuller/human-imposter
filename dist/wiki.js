@@ -3,7 +3,7 @@
 // tests/wiki.test.mjs fails when something in the game has no article. A new feature needs its article here, in the same commit.
 // Text: paragraphs are separated by an empty line; '## ' starts a heading, '- ' a list item, '1. ' a step; [[id]] or [[id|words]] links to an article; `E` is a key.
 import {USES} from './purposes.js';
-import {PRESS,EXTRA,STORIES} from './paper.js';import {SAID,GIFTS} from './feed.js';import {SCENES} from './scenes.js';import {SIGHTS,WAYS,CREW,REST as REST_CAPER} from './caper.js';import {DAILY_POSTS,VOUCH} from './phone.js';
+import {PRESS,EXTRA,STORIES} from './paper.js';import {SAID,GIFTS} from './feed.js';import {SCENES} from './scenes.js';import {LOOSE,NAMES,engine} from './dents.js';import {SIGHTS,WAYS,CREW,REST as REST_CAPER} from './caper.js';import {DAILY_POSTS,VOUCH} from './phone.js';
 import {FAVOURS,HOURS as TIME} from './favours.js';
 import {VEHICLES} from './models.js';
 import {HANDLING} from './drive.js';
@@ -439,10 +439,25 @@ What you see in the distance is really there. The city goes on in every directio
 Above the clouds something hangs that the residents do not mention. You need [[ship|a ship]] to get there.`,{see:['ship','mothership','districts']});
 
 // ---------- Transport ----------
+add('transport','wrecks','Dents and lost parts','A car remembers every wall it has met.',`
+Whatever hits a car leaves a mark there. Metal folds, paint comes off, and lamps on that corner go out for good. This holds for your car, for traffic, and for cars that were only standing about.
+
+## What comes off
+${Object.values(NAMES).map(n=>'- The '+n+'.').join('\n')}
+
+They fall in the street and stay there for a while. Without the bonnet you can see the engine.
+
+## What it means for you
+- A folded nose reaches the engine. It smokes, and gives you down to ${Math.round(engine({dent:[1,1,0,0,0,0]}).speed*100)}% of the usual speed.
+- With both front lamps gone you drive in the dark. So do they.
+- Hard blows also break windows. A side window that is gone does not stop bullets.
+- Vans, trucks and buses are made of thicker metal at the front. Their sides are not.
+
+Residents buy their cars dented or not. They believe it is a colour.`,{pic:'dents',covers:Object.keys(LOOSE).map(k=>'loose:'+k),see:['driving']});
 add('transport','driving','Driving','Walk up to a parked car and press `E`. Nobody locks anything.',`
 \`W\` and \`S\` drive and brake, \`A\` and \`D\` steer, \`Space\` is the handbrake: the back slides out, and you go round the corner sideways. In the rain everything grips less.
 
-- Cars take damage: windows break, tires burst and pull you to one side.
+- Cars take damage: windows break, tires burst and pull you to one side, and [[wrecks|metal bends]].
 - Hitting people is a serious offence. Slowly, they step aside.
 - Under fire, drivers leave their cars and run. Then there is a car for you.
 - A car stops bullets better than you do.
