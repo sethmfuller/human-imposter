@@ -1,9 +1,9 @@
 // The elevated highway as it is built, and who drives on it. Where it runs and what is solid is in freeway.js.
 // The road, walls and pillars are plain meshes and cannot be damaged; what stands below the ramps is made of ordinary parts, named so that nothing else on the block changes its number.
 import * as THREE from './three.module.min.js';import {VEHICLES} from './models.js';import {street} from './ground.js';
-import {CRUISE,EDGE,TOP,THICK,HALF,WALL,LANES,WIDE,FROM,FAR,LOWEST,LEAVES,LONG,MOUTH,PATH,along,ramp,onRamp,exitX,exitLine,nextExit,lineZ,freeRow,upOn,gap,follow,exitName,exitNumber,freeName} from './freeway.js';
+import {CRUISE,TOP,THICK,HALF,WALL,LANES,WIDE,FROM,FAR,LOWEST,LEAVES,LONG,MOUTH,PATH,along,ramp,onRamp,exitX,exitLine,nextExit,lineZ,freeRow,upOn,gap,follow,exitName,exitNumber,freeName} from './freeway.js';
 
-const TAPER=64,CELL=54,H=CELL/2,FEW=.6,PAINT=[0x2f7a86,0xc8643c,0x5a7a3c,0x8a4a7a,0xd19a2f,0x3f5f9c],rnd=(a,b)=>a+Math.random()*(b-a),pick=L=>L[Math.floor(Math.random()*L.length)],clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const CELL=54,H=CELL/2,FEW=.6,PAINT=[0x2f7a86,0xc8643c,0x5a7a3c,0x8a4a7a,0xd19a2f,0x3f5f9c],rnd=(a,b)=>a+Math.random()*(b-a),pick=L=>L[Math.floor(Math.random()*L.length)],clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const COLORS=[0x8c2a24,0x27405c,0xc9ccce,0xf0f0ec,0x1c1f22,0x5a6266,0x2f4a3c,0xb08a4a,0x3f6f8c,0x6b2230];
 let M=null;const materials=E=>M||=(()=>{const r=E.mats.road,c=E.mats.concrete;return{road:new THREE.MeshStandardMaterial({map:r.map,normalMap:r.normalMap,color:0x86837e,roughness:.9,side:THREE.DoubleSide}),wall:new THREE.MeshStandardMaterial({map:c.map,normalMap:c.normalMap,color:0xbcb6aa,roughness:.92,side:THREE.DoubleSide}),line:new THREE.MeshStandardMaterial({color:0xe6e1d2,roughness:.8}),art:new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85})}})();
 // Named parts: their IDs depend on the name alone.
@@ -46,8 +46,7 @@ export function buildHighway(E,ch,l){
 function buildRamp(E,ch,l,{road,wall,line,solid,box}){
  const art=new Sheet(),R=l.ramp,at=(a,b,y)=>[R.x+R.sx*a,y,R.z+R.sz*b],S=[],n=Math.round(LONG/1.05);for(let i=0;i<=n;i++){const p=along(i/n*LONG);if(p.a<6.1)break;S.push({...p,y:p.h})}
  // o: metres from the middle, towards the yard inside the bend.
- // At its top the outer wall comes in towards the deck, so that nobody drives against the end of the lane.
- const w=(p,o,y)=>{if(o>0)o-=Math.max(0,p.a-TAPER)/(FROM-TAPER)*(WIDE+EDGE-HALF);return at(p.a+p.db*o,p.b-p.da*o,y)},dir=(v)=>[R.sx*v[0],v[1],R.sz*v[2]];
+ const w=(p,o,y)=>{if(p.a>LEAVES)o=Math.max(o,HALF-.8-p.b); /* the deck's own road goes on beside it */return at(p.a+p.db*o,p.b-p.da*o,y)},dir=(v)=>[R.sx*v[0],v[1],R.sz*v[2]];
  S.forEach((q,i)=>{if(!i)return;const p=S[i-1],m={a:(p.a+q.a)/2,h:(p.h+q.h)/2},strip=(s,o0,y0,o1,y1,nx)=>s.quad(w(p,o0,p.y+y0),w(q,o0,q.y+y0),w(q,o1,q.y+y1),w(p,o1,p.y+y1),nx),low=m.h<LOWEST,out=dir([m0(p,q).db,0,-m0(p,q).da]),inn=out.map(v=>-v);
   strip(road,-WIDE+.2,0,WIDE-.2,0,[0,1,0]);const deep=e=>low?-e.y-.02:-.55;
   for(const e of[-1,1]){const open=m.h<.32||e<0&&m.a>LEAVES+.5,N=e>0?out:inn;const foot=(p2,q2)=>wall.quad(w(p2,e*WIDE,p2.y),w(q2,e*WIDE,q2.y),w(q2,e*WIDE,q2.y+deep(q2)),w(p2,e*WIDE,p2.y+deep(p2)),N);
@@ -128,14 +127,14 @@ export class Freeway{
    // Whether to leave at the next ramp is decided well before it.
    const n=nextExit(c.u,c.dir);if(c.seen!==n.I&&n.left<170){c.seen=n.I;c.leave=n.left>45&&Math.random()<.32}
    const free=l=>!cars.some(o=>o!==c&&o.way?.hw===k&&o.dir===c.dir&&Math.abs((o.ramp?LANES[1]:o.lat)-LANES[l])<1.4&&(o.x-c.x)*c.dir>-13-Math.max(0,o.v-c.v)*2&&(o.x-c.x)*c.dir<11);c.calm=(c.calm||0)-dt;
-   if(c.leave){if(c.lane===0&&free(1)){c.lane=1;c.calm=4}if(n.left<2&&n.I===c.seen){if(c.lat>LANES[1]-.5){c.ramp=ramp(k,n.I,-c.dir,c.dir);c.s=6;c.leave=false}else c.leave=false}}
+   if(c.leave){if(c.lane===0&&free(1)){c.lane=1;c.calm=4}if(n.left<2&&n.I===c.seen){if(c.lat>LANES[1]-.5){c.ramp=ramp(k,n.I,-c.dir,c.dir);c.s=1;c.leave=false}else c.leave=false}}
    else if(c.calm<=0&&gap<26&&lead<c.cruise-1.5&&c.type!=='truck'&&free(1-c.lane)){c.lane=1-c.lane;c.calm=6}else if(c.calm<=0&&c.lane===0&&gap>60&&free(1)&&Math.random()<dt*.15){c.lane=1;c.calm=8}
    const m=LANES[c.lane]-c.lat;c.shift=clamp(m,-1.3,1.3);c.lat+=c.shift*dt*Math.min(1,c.v*.08)
   }
   const fx=-Math.sin(c.yaw),fz=-Math.cos(c.yaw);for(const o of obst){if(Math.abs((o.y||0)-c.y)>2)continue;const dx=o.x-c.x,dz=o.z-c.z,f=dx*fx+dz*fz;if(f<=0||f>55||Math.abs(dx*-fz+dz*fx)>c.W/2+o.r+.3)continue;const g=f-c.L/2-o.r;if(g<gap){gap=g;lead=0}}
   for(const o of cars){if(o===c||o.way||Math.abs((o.y||0)-c.y)>2||Math.abs(o.x-c.x)>45||Math.abs(o.z-c.z)>45)continue;const dx=o.x-c.x,dz=o.z-c.z,f=dx*fx+dz*fz;if(f<=0||Math.abs(dx*-fz+dz*fx)>(c.W+o.W)/2+.2)continue;const g=f-(c.L+o.L)/2;if(g<gap){gap=g;lead=o.v||0}}
   const a=follow(c.v,cruise,gap,lead);c.v=Math.max(0,c.v+a*dt);c.brake=a<-.8||c.v<.3;c.stuck=c.v<.25?c.stuck+dt:0;
-  if(R){c.s+=(R.off?1:-1)*c.v*dt;if(R.off&&c.s>=LONG)return this.down(c);if(!R.off&&c.s<=0){c.ramp=null;c.u=R.x+R.sx*FROM;c.lane=1;c.lat=6.9;c.calm=2}}else c.u+=c.dir*c.v*dt;this.put(c)
+  if(R){c.s+=(R.off?1:-1)*c.v*dt;if(R.off&&c.s>=LONG)return this.down(c);if(!R.off&&c.s<=0){c.ramp=null;c.u=R.x+R.sx*FROM;c.lane=1;c.lat=LANES[1];c.calm=2}}else c.u+=c.dir*c.v*dt;this.put(c)
  }
  // At the foot of the ramp it becomes ordinary traffic.
  down(c){const R=c.ramp;Object.assign(c,{axis:'z',line:R.I,dir:R.sz,way:null,ramp:null,s:R.z+R.sz*along(LONG).b,cruise:rnd(8.2,11.5),y:0,slope:0,turn:null,pull:0,asked:R.k+','+R.sz});for(const k of['u','lat','lane','shift','seen','leave','calm'])delete c[k];this.E.life.plan(c);this.E.life.lane(c)}
