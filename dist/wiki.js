@@ -498,6 +498,15 @@ They fall in the street and stay there for a while. Without the bonnet you can s
 - Vans, trucks and buses are made of thicker metal at the front. Their sides are not.
 
 Residents buy their cars dented or not. They believe it is a colour.`,{pic:'dents',covers:Object.keys(LOOSE).map(k=>'loose:'+k),see:['driving']});
+add('transport','drivers','Other drivers','They passed the test. The test had pictures.',`
+No two of them drive alike. Most take it easy. Some are in a hurry: they keep close, use the horn early and overtake whenever the other lane is free. Some crawl. And some dream at the lights until somebody behind them reminds them.
+
+- **Indicators** tell you what comes next: turning, pulling in, pulling out. All of them at once means that the car stands there for a while.
+- **Parking.** They look for a free place at the kerb, lock up and walk off. Others come back, get in and wait for a gap.
+- **In the second row.** Taxis and vans stop in the lane "only for a moment". Everybody else goes round, or honks.
+- **A bump.** Now and then somebody drives into the car in front. Both get out, say what has to be said, and drive on. Stand close to hear it.
+
+Drive into somebody yourself and they get out to tell you what they think. If you hit them hard, they stay with what is left of the car, so it is yours if you want it. See [[driving]] and [[wrecks]].`,{pic:'drivers',covers:[],see:['driving','wrecks','scenes']});
 add('transport','driving','Driving','Walk up to a parked car and press `E`. Nobody locks anything.',`
 \`W\` and \`S\` drive and brake, \`A\` and \`D\` steer, \`Space\` is the handbrake: the back slides out, and you go round the corner sideways. In the rain everything grips less.
 

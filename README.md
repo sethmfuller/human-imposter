@@ -26,6 +26,7 @@ Alternatively, run `python3 -m http.server 8000 --directory dist`.
 - `dist/store.js` — weapons and clothing stores, and improvements of the embassy: goods, prices and the counter
 - `dist/tuning.js` — garages: repairs, paint, wheels, tuning, and cars you keep and send for
 - `dist/look.js`, `dist/human.js`, `dist/outside.js` — the player's own look: choices and wardrobe, the human body (sculpted by `tools/sculpt_human.py`), and the view from behind
+- `dist/drivers.js` — how others drive: overtaking, parking, the horn, arguments after a bump
 - `dist/ragdoll.js` — bodies that fall by their own weight
 - `dist/race.js`, `hoops.js`, `angling.js`, `arcade.js`, `sports.js` — street races, basketball, fishing, arcade machines, and what joins them
 - `dist/business.js` — shops the player owns: buying, stock, prices, staff, the till

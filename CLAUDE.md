@@ -46,6 +46,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/relief.js`: new wardens for empty posts. `Roster` (pure: who is missing where, and when somebody sets out) and `Relief` (the troop carrier, climbing out).
 - `dist/toss.js`: small things to pick up and throw. `KINDS`, `kindOf()`, `sort()`, `force()`, `speed()`, `outcome()` and `arc()` (pure), `litter()` (bottles and cans on the street) and `Toss` (taking, aiming, throwing, breaking, hitting).
 - `dist/ride.js`: riding along with traffic. `reach()`, `inBed()`, `overSide()`, `atDoors()` and `intoHold()` (pure) and `Rides` (climbing on, being carried, hopping off, being out of sight).
+- `dist/drivers.js`: people at the wheel. `TEMPERS`, `temper()`, `room()`, `mayPass()`, `slots()` and `quarrel()` (pure: how somebody drives, and when they may overtake) and `Drivers` (overtaking, parking, pulling out, stopping in the second row, the horn, bumps and arguments).
 - `dist/coach.js`: what a car looks like up close. `cabin()` and `panels()` (pure: the room behind the windows, and the seams), `fit()` (hands both to the shaders), `lookInside()` (the cabin behind the glass) and `coat()` (seams, metal flakes, road dirt).
 - `dist/drive.js`: the player's car. `HANDLING` (per type), `drive()`, `gears()`, `slide()`, `across()` and `scrape()` (pure), `rig()` (turning wheels, brake lamps) and `Driving` (camera, lean, tire marks, smoke).
 - `dist/stride.js`: moving on foot (pure): `glide()` (getting up to speed), `Leap` (forgiving jumps) and `Eyes` (soft kerbs, landings, sidesteps).
@@ -504,6 +505,15 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - Parked cars are parts until something hits them. `loosen()` turns one into an entry of `life.cars` with `empty` (its part), and `E.claim()` hides the part as if it had been driven away. `tidy()` puts it back when nobody looks.
 - `surroundings()` adds colliders and squares of ground near what moves, and `leave()` drops them. A fast car is checked at its nose in `impact()`: if the engine gets a car that is already halfway through a wall, it pushes it out on the wrong side.
 - Damage still only happens in `detonate()`: crashes never break parts.
+
+### Drivers
+- `Life.drive()` moves a car; `Drivers` says why. `c.temper` is a key of `TEMPERS`, given once.
+- `c.over` is the slow car somebody passes, `c.back` that they gave up and fall in behind it again. Only one overtakes on a street at a time, and only with a gap to come back into (`gap()`, `boxed()`).
+- `c.errand` (`park`, `double`) with `c.park` says where a car stops; crews and vans use `c.park` without an errand. `c.leaving` waits at the kerb until `clear()`.
+- `stands(o)` is what others drive round: empty cars, `c.double` and `c.bump`. Anything new that stops in the lane belongs there.
+- Whoever gets out has `p.scene` (the `Drivers`), `p.caper` and a `script`: steps `go`, `wait`, `say`, `do`, taken one by one in `think()`.
+- `out()` makes the driver visible and leaves the seat empty (`c.sit`); `aboard()` is the way back in. If the driver is lost, `abandon()` leaves the car for anybody.
+- With `#dev` nothing starts by itself (`calm`).
 
 ### Driving
 - The player's car has `speed` (forward) and `side` (to its right), both in its own directions. `drive()` changes them; `across()` gives the movement in the world. Anything that sets `speed` from outside should also think of `side` and `spin`.

@@ -36,7 +36,7 @@ export function directions(from, to, open = () => true, limit = 9) {
 
 const SITE = 15; // pieces of damage that wardens guard
 const HANDS = 3, FLYING = 14, FLIGHT = 1.15;     // workers; pieces in the air at once; seconds each is in the air
-const BAY = 22.25, PAVEMENT = 20.3;              // metres from the middle of a block to a parked truck, and to the people beside it
+export const BAY = 22.25, PAVEMENT = 20.3;              // metres from the middle of a block to a parked truck, and to the people beside it
 const PATIENCE = 20, REST = 12, SETBACK = 60;    // seconds they wait for the player to get out of the way; between jobs; after a job went wrong
 const rnd = (a, b) => a + Math.random() * (b - a), angle = a => Math.atan2(Math.sin(a), Math.cos(a)), UP = new THREE.Vector3(0, 1, 0);
 
