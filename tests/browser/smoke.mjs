@@ -10,7 +10,7 @@ let browser,page,code=0;const errors=[];
 async function step(name,fn){const t=Date.now();await fn();assert.deepEqual(errors,[],'errors in the page');console.log(`ok   ${name} (${((Date.now()-t)/1000).toFixed(1)} s)`)}
 // Drawing without a graphics card takes most of the time, so only one frame in twelve is drawn, on Low quality. The game itself runs in all of them.
 // Count frames, not callbacks: while a step waits, Playwright asks for one in every frame too, and the game's own might then never be the twelfth.
-function thin(){let n=0,last=-1;const raf=requestAnimationFrame;requestAnimationFrame=f=>raf.call(window,t=>{if(t!==last){last=t;n++}f(t)});const wait=setInterval(()=>{if(!window.dev)return;clearInterval(wait);const q=document.querySelector('#quality'),r=dev.renderer,draw=r.render;q.value='low';q.onchange();r.render=function(...a){if(n%12===0)return draw.apply(this,a)}},5)}
+function thin(){let n=0,last=-1;const raf=requestAnimationFrame;requestAnimationFrame=f=>raf.call(window,t=>{if(t!==last){last=t;n++}f(t)});const wait=setInterval(()=>{if(!window.dev)return;clearInterval(wait);const q=document.querySelector('#quality'),r=dev.renderer,draw=r.render;q.value='low';q.onchange();r.render=function(...a){if(n%12===0||r.getRenderTarget()?.width===1152/* the pictures residents take their colours from */)return draw.apply(this,a)}},5)}
 async function open(again=false){/* going to the same address with a # does not load it again */await(again?page.reload():page.goto(url));await page.waitForFunction(()=>window.dev&&window.imposter.loadedBlocks>4,null,{timeout:120000})}
 const story=()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),STORY);
 try{
@@ -29,6 +29,10 @@ try{
  await step('starts the story',async()=>{await page.evaluate(()=>document.querySelector('#playBtn').click());await page.waitForFunction(()=>dev.cover.story);assert.equal(await page.evaluate(()=>dev.cover.mission.id),'words')});
  await step('walks',async()=>{const at=()=>page.evaluate(()=>({...imposter.position})),a=await at();await page.evaluate(()=>dev.keys.add('KeyW'));await page.waitForFunction(({x,z})=>Math.hypot(imposter.position.x-x,imposter.position.z-z)>1.5,a);await page.evaluate(()=>dev.keys.delete('KeyW'))});
  await step('fills the city with people and traffic',async()=>{await page.evaluate(()=>{dev.time(10);dev.go(19.4,12,0,.16)});await page.waitForFunction(()=>imposter.people>20&&imposter.traffic>0)});
+ // The lighter meshes take their colours from pictures of the full model; without those everybody a few metres away is black.
+ await step('residents a few metres away have colours',async()=>{await page.waitForFunction(()=>dev.life.crowd.models.filter(m=>m?.photo).length>=3);
+  const lit=await page.evaluate(()=>{const R=dev.renderer,gl=R.getContext(),fb=gl.createFramebuffer(),out=[];for(const m of dev.life.crowd.models){if(!m?.photo)continue;gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,R.properties.get(m.photo).__webglTexture,0);const a=new Float32Array(576*1024*4);gl.readPixels(0,0,576,1024,gl.RGBA,gl.FLOAT,a);let n=0;for(let i=0;i<a.length;i+=4)if(a[i]+a[i+1]+a[i+2]>.02)n++;out.push(n/(576*1024))}gl.deleteFramebuffer(fb);R.resetState();return out});
+  assert.ok(lit.every(k=>k>.05),'share of each picture that is not black: '+lit)});
  await step('throws a bottle, which shatters',async()=>{
   await page.evaluate(()=>{const T=dev.toss;for(const c of dev.chunks.values())for(const q of c.small||[])if(!T.held&&q.name==='Bottle'&&!q.gone)T.pick({s:T.middle(q)});if(!T.held)throw new Error('no bottle anywhere');dev.keys.add('Fire')});
   await page.waitForFunction(()=>{dev.toss.press();return dev.toss.pressing&&dev.toss.power>.2});await page.evaluate(()=>dev.keys.delete('Fire'));

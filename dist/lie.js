@@ -126,6 +126,8 @@ class Bend{
  }
  // How far the camera itself is lifted: the edge of a terrace is a step, not a jolt.
  step(camera,x,y,z){const h=lie.up(x,z,y),o=this.old,now=performance.now(),dt=(now-this.at)/1000;this.at=now;if(camera!==this.eye||Math.hypot(x-o[0],y-o[1],z-o[2])>3||!(dt<.5))this.h=h;else this.h+=(h-this.h)*(1-Math.exp(-dt*13));this.eye=camera;this.old=[x,y,z];return this.h}
+ // Draws something that does not stand in the city, such as a portrait, where it is: nothing is moved meanwhile.
+ still(draw){const k=EYE[3];EYE[3]=0;try{return draw()}finally{EYE[3]=k}}
  leave(){if(--this.depth)return;[this.scene.matrixWorldAutoUpdate,this.cam.matrixWorldAutoUpdate]=this.auto;if(lie.k>0)this.cam.updateMatrixWorld(true)}
 }
 export const bend=new Bend();

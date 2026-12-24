@@ -4,6 +4,7 @@ import {SHAPE,AGE} from './builds.js';
 import {mouth} from './voices.js';
 import * as THREE from './three.module.min.js';
 import {U} from './gfx.js';
+import {bend as city} from './lie.js';
 import {Gait,bend} from './legs.js';
 import {J} from './poses.js';
 import {tailor,VERTEX,FRAGMENT,FINE,kitOf,PRINTS,gear,gearMaterial} from './wardrobe.js';
@@ -284,7 +285,7 @@ export class Model{
   const{GLTFLoader}=await import('./addons/loaders/GLTFLoader.js'),L=new GLTFLoader(),files=await Promise.all(['','-mid','-far'].map(v=>L.loadAsync(new URL('./assets/'+this.table.file+v+'.glb',import.meta.url).href)));
   this.levels=[];for(const[i,f]of files.entries()){let mesh;f.scene.updateMatrixWorld(true);f.scene.traverse(o=>{if(o.isMesh)mesh=o});const g=mesh.geometry;g.applyMatrix4(mesh.matrixWorld);if(this.table.unit)g.scale(this.table.unit,this.table.unit,this.table.unit);g.translate(this.table.aside||0,this.table.lift??LIFT,0);await skinWeights(g,this.table,this.index,[5,2,1][i],this.table.later?6:Infinity);this.levels.push(g);if(!i){this.source=mesh.material;if(this.source.map)this.source.map.anisotropy=8}await new Promise(r=>setTimeout(r))}
   this.lips=lips(this.levels[0].attributes.position,this.table);
-  if(!this.table.colours)this.photo=photograph(renderer,this.levels[0],this.source.map);return this
+  if(!this.table.colours)this.photo=city.still(()=>photograph(renderer,this.levels[0],this.source.map));return this
  }
 }
 
