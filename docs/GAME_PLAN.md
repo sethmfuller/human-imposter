@@ -23,6 +23,7 @@
 - Natural movement: turning on the spot, leaning into corners, weight on one leg, feet on stairs and slopes, a walk of their own
 - Hands that touch things: door handles, railings, tables, cups at the mouth, handlebars and steering wheels; the player's own hand reaches for doors, lifts and first aid. *(done)*
 - Faces: eyes that follow the player and jump about, expressions that go with mood and occasion, lids, brows, pupils, and lips that round with the vowels. *(done)*
+- More bodies: slim and stout, tall and short, old residents with sticks and lined faces, children hand in hand with their parents, playing tag, and prams. *(done)*
 - Bodies that fall by their own weight, according to what hit them and what is in the way
 - Games and sports: street races against others through real traffic, basketball with a real ball and the game HUMAN, fishing in the river valleys, three playable arcade machines
 - Shops to buy: real stock and staff, orders or loads fetched by van, prices, stars, questions from the staff

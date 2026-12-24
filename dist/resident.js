@@ -1,5 +1,6 @@
 // Modelled residents: sculpted, textured meshes that are given a skeleton here and driven by the same joint matrices as the simple bodies.
 // Model: one design, shared. Resident: one body in the scene, with its own bones and colours. Crowd: lends bodies to whoever is nearest.
+import {SHAPE,AGE} from './builds.js';
 import {mouth} from './voices.js';
 import * as THREE from './three.module.min.js';
 import {U} from './gfx.js';
@@ -246,12 +247,13 @@ const features=({lip,brow,up=0,gain=1})=>`{ float S=uFace.x*${gain.toFixed(2)}+$
 function surface(M,src,u,photo){const jaw=M.jaw?.map(v=>v.toFixed(4)),R=M.lid.toFixed(4),points=!!M.colours&&!src,W=M===TOURIST||M===SARA?tailor(M):null;
  const m=new THREE.MeshStandardMaterial(photo||points?{roughness:.75,metalness:0,side:THREE.DoubleSide,vertexColors:points}:{map:src.map,roughnessMap:src.roughnessMap,roughness:1,metalness:0});
  m.onBeforeCompile=s=>{Object.assign(s.uniforms,u,{uDay:U.day});if(photo)s.uniforms.uPhoto={value:photo};
-  s.vertexShader='varying vec3 vRest,vRestN;uniform float uTalk;uniform vec2 uLap;uniform vec4 uFace;\n'+(W?'uniform float uKit;'+W.define:'')+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
- vRest=position;vRestN=normal;${M.face?features(M.face):''}${jaw?`{ float j=(1.-smoothstep(${jaw[0]},${jaw[1]},position.y))*smoothstep(${jaw[2]},${jaw[3]},position.y)*smoothstep(.0,.05,position.z);transformed.y-=j*uTalk*.0085; }`:''}${W?VERTEX:''}${M.shape||''}`);
-  s.fragmentShader='varying vec3 vRest,vRestN;uniform float uDay,uLid,uTint,uPupil,uTalk;uniform vec4 uFace;uniform vec2 uGaze;uniform vec3 uLids;uniform vec3 uSkin,uShirt,uShorts,uBall,uEye;float gEye=0.,gSkin=0.;\n'+(W?W.define+FRAGMENT:'')+(photo?'uniform sampler2D uPhoto;\n':'')+s.fragmentShader
+  s.vertexShader='varying vec3 vRest,vRestN;uniform float uTalk;uniform vec2 uLap;uniform vec4 uFace,uBuild;\n'+(W?'uniform float uKit;'+W.define:'')+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+ vRest=position;vRestN=normal;${M.face?features(M.face):''}${jaw?`{ float j=(1.-smoothstep(${jaw[0]},${jaw[1]},position.y))*smoothstep(${jaw[2]},${jaw[3]},position.y)*smoothstep(.0,.05,position.z);transformed.y-=j*uTalk*.0085; }`:''}${W?VERTEX+SHAPE:''}${M.shape||''}`);
+  s.fragmentShader='varying vec3 vRest,vRestN;uniform float uDay,uLid,uTint,uPupil,uTalk,uAge;uniform vec4 uFace;uniform vec2 uGaze;uniform vec3 uLids;uniform vec3 uSkin,uShirt,uShorts,uBall,uEye;float gEye=0.,gSkin=0.;\n'+(W?W.define+FRAGMENT:'')+(photo?'uniform sampler2D uPhoto;\n':'')+s.fragmentShader
    .replace('#include <color_fragment>','').replace('#include <map_fragment>',(points?'diffuseColor.rgb=vColor.rgb*vColor.rgb;':photo?`{ float h=vRest.y/${TALL},x=vRest.x/${(HALF_W*4).toFixed(2)};diffuseColor.rgb=mix(texture2D(uPhoto,vec2(.75-x,h)).rgb,texture2D(uPhoto,vec2(.25+x,h)).rgb,smoothstep(-.12,.12,vRestN.z)); }`:'#include <map_fragment>')+`
  { vec3 c=diffuseColor.rgb;float y=vRest.y,ax=abs(vRest.x),rg=c.r/max(c.g,.01);vec2 e=${M.eye};vec2 gz=vec2(uGaze.x*sign(vRest.x),uGaze.y);float face=step(.03,vRest.z),cover=1.;vec3 skin;${M.paint}${W?'\n   if(uTint>0.)dress(c);':''}
 ${M.face?.open?`{ float w=.030-uFace.y*.010,o=smoothstep(.10,.35,uTalk)*step(.04,vRest.z)*smoothstep(w,w-.006,ax),h=(y-${jaw[0]})/${(M.jaw[1]-M.jaw[0]).toFixed(4)};o*=smoothstep(-.25,.10,h)*smoothstep(1.25,.95,h);c=mix(c,mix(vec3(.16,.030,.035),vec3(.012,.004,.006),smoothstep(.15,.55,h)),o);gSkin*=1.-o*.6; }`:''}
+   ${W?AGE(M.face.lip,M.face.brow,R):''}
    float shut=max(uLid,uLids.x),lid=step(length(e),${R})*face*cover*max(step(${R}*(1.045-2.09*shut)+e.x*uLids.z*(1.-uLid),e.y)*step(.02,shut),step(e.y,-${R}*(1.045-2.09*uLids.y))*step(.02,uLids.y));
    diffuseColor.rgb=mix(c,skin*(.65+.2*smoothstep(-.03,.03,e.y)),lid);gEye*=1.-lid;gSkin=max(gSkin,lid); }`)
    .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
@@ -294,7 +296,7 @@ const jaw=(p,t)=>p.voice?1.25*mouth(p.voice.u,t-p.voice.t0):0;
 const NATURAL={_l:[.45,-1,-.35],_r:[-.45,-1,-.35]};
 export class Resident{
  constructor(scene,model){this.scene=scene;this.model=model;this.D=new Map();this.G={L:new THREE.Matrix4(),R:new THREE.Matrix4()};this.grip=0;this.clock=0;this.level=-1;
-  const c=()=>({value:new THREE.Color(1,1,1)});this.u={uTalk:{value:0},uLap:{value:new THREE.Vector2()},uLid:{value:0},uFace:{value:new THREE.Vector4()},uGaze:{value:new THREE.Vector2()},uLids:{value:new THREE.Vector3()},uPupil:{value:1},uTint:{value:1},uKit:{value:0},uPrint:{value:0},uExtra:c(),uSkin:c(),uShirt:c(),uShorts:c(),uBall:c(),uEye:c()};this.id=new THREE.Quaternion();this.q=new THREE.Quaternion();this.q2=new THREE.Quaternion();this.yawI=new THREE.Quaternion();this.m=new THREE.Matrix4();this.root=new THREE.Matrix4();this.v=new THREE.Vector3();this.w=new THREE.Vector3();for(const n of['p1','p2','d1','d2','there'])this[n]=new THREE.Vector3();this.turn=new THREE.Quaternion();this.now=new THREE.Quaternion();this.PALM=[.012,-.085,.012];this.poles=NATURAL;
+  const c=()=>({value:new THREE.Color(1,1,1)});this.u={uTalk:{value:0},uLap:{value:new THREE.Vector2()},uLid:{value:0},uFace:{value:new THREE.Vector4()},uGaze:{value:new THREE.Vector2()},uLids:{value:new THREE.Vector3()},uPupil:{value:1},uBuild:{value:new THREE.Vector4()},uAge:{value:0},uTint:{value:1},uKit:{value:0},uPrint:{value:0},uExtra:c(),uSkin:c(),uShirt:c(),uShorts:c(),uBall:c(),uEye:c()};this.id=new THREE.Quaternion();this.q=new THREE.Quaternion();this.q2=new THREE.Quaternion();this.yawI=new THREE.Quaternion();this.m=new THREE.Matrix4();this.root=new THREE.Matrix4();this.v=new THREE.Vector3();this.w=new THREE.Vector3();for(const n of['p1','p2','d1','d2','there'])this[n]=new THREE.Vector3();this.turn=new THREE.Quaternion();this.now=new THREE.Quaternion();this.PALM=[.012,-.085,.012];this.poles=NATURAL;
   this.sway={a:0,b:0,va:0,vb:0,p:new THREE.Vector3(),v:new THREE.Vector3(),on:false};this.build(model)}
  build(model){
   const M=model.table,B=this.B={},list=this.bones=[],group=this.group=new THREE.Group(),PAR=M.parent?{...PARENT,...M.parent}:PARENT;
@@ -321,6 +323,7 @@ export class Resident{
   if(this.worn)for(const o of this.worn)o.removeFromParent();this.worn=[];
   if(this.model.table===TOURIST||this.model.table===SARA){const o=p.original,kit=o?'':p.kit||'';u.uKit.value=kitOf(kit);u.uPrint.value=o||kit?0:p.print||0;u.uExtra.value.copy(p.over||p.hair);
    for(const[bone,g]of gear(kit||(o?null:p.extra),p.over||p.hair,this.model.table)){const q=new THREE.Mesh(g,gearMaterial);q.frustumCulled=false;q.receiveShadow=true;this.B[bone].o.add(q);this.worn.push(q)}}
+  {const b=p.original?null:p.build;u.uBuild.value.set(b?.belly||0,b?.chest||0,b?.hips||0,b?.limbs||0);u.uAge.value=b?.age||0}
   this.wide=1+(p.wide-1)*.6;this.level=-1;this.sway.on=false;this.grip=0}
  // Levels overlap a little, so nobody flickers between two of them at the border.
  detail(d,allowFull){const k=this.level,a=UP_CLOSE*(k===0?1.12:1),b=NEARBY*(k>=0&&k<2?1.1:1),n=d<a&&allowFull?0:d<b?1:2;if(n!==k){this.level=n;this.bodies.forEach((q,i)=>q.visible=i===n)}}

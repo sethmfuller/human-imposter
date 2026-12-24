@@ -201,7 +201,7 @@ export class Flight{
   const c=h.c;if(!E.life.cars.includes(c)||!c.wreck){this.held=null;return}const b=c.wreck.body,q=b.translation(),v=b.linvel(),k=Math.min(1,dt*5);c.wreck.t=0;c.wreck.still=0;h.y=q.y;const to=this.y-7;b.setLinvel({x:v.x+((this.x-q.x)*3+this.vx-v.x)*k,y:v.y+(clamp((to-q.y)*1.6,-14,14)+this.vy-v.y)*k+15.5*dt,z:v.z+((this.z-q.z)*3+this.vz-v.z)*k},true)
  }
  grab(g){
-  const E=this.E,L=E.life,R=3.6;if(this.y-g>REACH)return;let best=R,hit=null;for(const p of L.people){if(p.soldier||p.mayor||p.star||p.boss||p.yields||p.state==='down'||p.room||p.bike||p.still)continue;const d=Math.hypot(p.x-this.x,p.z-this.z);if(d<best){best=d;hit={p}}}
+  const E=this.E,L=E.life,R=3.6;if(this.y-g>REACH)return;let best=R,hit=null;for(const p of L.people){if(p.soldier||p.kid||p.mayor||p.star||p.boss||p.yields||p.state==='down'||p.room||p.bike||p.still)continue;const d=Math.hypot(p.x-this.x,p.z-this.z);if(d<best){best=d;hit={p}}}
   if(E.physics.ready){for(const c of L.cars){if(c.type==='tank'||c.wagon)continue;const d=Math.hypot(c.x-this.x,c.z-this.z)-1;if(d<best){best=d;hit={c}}}if(!hit)for(const q of E.physics.parked(this.x,this.z,g))if(Math.hypot(q.x-this.x,q.z-this.z)<R){const c=E.physics.loosen(q.p);if(c)hit={c};break}}
   if(!hit)return;if(hit.p){const p=hit.p;L.down(p,p.x,p.z-1,0);p.rag=null;Object.assign(p,{state:'beam',act:'cheer',path:null,until:1e9});hit.y=p.y;E.sound('voice')}else{E.physics.release(hit.c);hit.y=hit.c.y||0;E.sound('clank')}this.held=hit;this.zap(240,900,.5,.05,'sine');L.scare(this.x,this.z,26);this.alarm(1);E.cover.event('attack',this.x,this.z)
  }

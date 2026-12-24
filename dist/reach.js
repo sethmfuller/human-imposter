@@ -25,6 +25,7 @@ export class Hands{
   const E=this.E,H=p.touching||=[0,1].map(()=>({k:0,x:0,y:0,z:0,curl:0,to:0}));if(d>CLOSE||p.state==='down'||p.six||p.soldier||p.mayor){H[0].k=H[1].k=0;p.grab=null;return null}
   for(const h of H){h.to=0;h.mouth=false;h.level=0}const set=(i,x,y,z,k,curl=.9)=>Object.assign(H[i],{x,y,z,to:k,curl});
   const c=Math.cos(p.yaw),s=Math.sin(p.yaw),seat=p.spot?.h||0;
+  if(p.pram&&moving){for(const i of[0,1])set(i,...E.children.handle(p,i),1,1)}
   const bars=(p.bike||p===E.bikes.rider)&&E.bikes.gripsOf(p);if(bars){for(const i of[0,1])set(i,...bars[i],1,1);H[0].k=H[1].k=1}
   else if(p.state==='act'&&SEATED.has(p.act)||p.act==='drinkup'||p.act==='eatStand'){
    const y=tableOf(p.act,seat),k=p.talk>0&&!SEATED.has(p.act)?0:sip(p.act,t+p.seed);if(y)for(const i of[0,1])H[i].level=p.y+y;if(k>.01){H[1].mouth=true;H[1].to=k;H[1].curl=1}}
