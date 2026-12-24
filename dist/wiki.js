@@ -2,6 +2,7 @@
 // Numbers come from the game's own tables, so they cannot go out of date. `covers` names what an article explains ('use:bank', 'vehicle:taxi'…):
 // tests/wiki.test.mjs fails when something in the game has no article. A new feature needs its article here, in the same commit.
 // Text: paragraphs are separated by an empty line; '## ' starts a heading, '- ' a list item, '1. ' a step; [[id]] or [[id|words]] links to an article; `E` is a key.
+import {EAR,CLOSE,PATIENCE,STASH,TIPS} from './talk.js';
 import {EVENTS} from './race.js';import {value,THREE_FROM,WORD} from './hoops.js';import {FISH} from './angling.js';import {MACHINES,COIN,PURSE} from './arcade.js';import {STAKE} from './sports.js';
 import {USES} from './purposes.js';
 import {TRADES,EXTRAS,WAITS,LIMIT} from './business.js';
@@ -750,6 +751,18 @@ Whoever is retired stoops a little, walks slowly and has lines on their face. Qu
 Children walk at the hand of a parent, skip when they are on their own, and go to school on time. On dry days they play **tag** on the lawns of parks. The one who cheers has just been caught, and has to catch somebody else. Babies travel in prams.
 
 Nobody can hurt a child in this city. They duck, jump aside and are gone before anything happens. If you drive at one, everybody nearby will want to know what you were thinking: see [[suspicion]].`,{pic:'builds',see:['residents','neighbours']})
+add('people','talk','Listening in','Residents talk to each other. Some of them know things.',`When two residents meet, they stop and talk: about their work, their children, whom they are not speaking to, what is missing in the shops and what stands in the paper. All of it is true. They have not learned small talk that is not.
+
+## What you can pick up
+Stay within about ${Math.round(EAR)} metres and in sight until the end, and now and then one of them says something useful:
+- what a **bank** looks like from the inside. It goes into Plans on your phone, as if you had seen it yourself: see [[caper]]
+- that a **shop** nearby is for sale
+- where an **envelope** has been lying that nobody wants. It holds between $${STASH[0]} and $${STASH[1]}
+- one of their **customs**, which goes into your notebook
+- where somebody in **armour** has been standing for days
+
+## How to stand there
+Do not join them. Whoever stands closer than ${CLOSE} metres is noticed after ${PATIENCE} seconds. Looking at your phone (N) or copying somebody (Q) makes you part of the street. Talking to one of them ends the conversation.`,{pic:'talk',covers:Object.keys(TIPS).map(k=>'tip:'+k),see:['residents','neighbours','caper']})
 add('people','hands','Hands','They take hold of what they use, and so do you.',`Residents put a hand on the door handle, slide it along railings and lift their cups all the way to their mouths. Drivers keep both hands on the wheel, and whoever rides a [[bikes|bicycle]] or a [[motorbikes|motorbike]] holds the grips, also in curves.
 
 Your own hand reaches out when you open a door, press the button of a lift or take a bandage from a cabinet. Press Y and you see the same from behind.

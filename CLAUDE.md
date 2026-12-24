@@ -78,6 +78,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/faces.js`: what a face shows. `MIENS`, `mien()`, `blend()`, `gaze()`, `saccade()` and `lips()` (pure: expressions and who has which, moving from one to another, where eyes look, their small jumps, the shape of the mouth for a vowel) and `Faces` (who looks at whom).
 - `dist/builds.js`: what bodies are like (pure). `build()` (belly, chest, hips, limbs, height, age, a stick), `aged()`, `skips()`, `carry()` (the pose of old and young), `SHAPE` and `AGE` (GLSL: the surface of the figure, and lines on the skin).
 - `dist/children.js`: children out and about. `flight()`, `pursue()`, `caught()` and `beside()` (pure: tag, and walking beside a grown-up) and `Children` (hand in hand, prams, games of tag, drawing sticks and prams).
+- `dist/talk.js`: residents who talk to each other. `CHATS`, `TIPS`, `dialogue()` and `seconds()` (pure: what they say, and which line gives something away) and `Talk` (finds two near each other, subtitles, what the player learns, the envelope).
 - `dist/music.js`: the songs. `lay()` and `loud()` (pure: when each song of a set plays, and how loud) and `Music`. A set is every song in `SONGS`, blended over `BLEND` seconds, then `REST` seconds of silence. Pausing and chases hold it (a chase has its own loop in `ambient()`). The MP3s in `dist/assets/music/` are made from `assets/music/` by `tools/pack_music.py`, which makes them equally loud; the recordings stop abruptly, so all fades happen here.
 - `dist/photo.js`: photo mode (P). `review()` and `keep()` (pure) and `Photos` (who is in the picture, taking it, the notebook's pages). Pictures are saved under `human-imposter-photos-v1`. While it is open, `body.photo` hides the interface and tools do nothing; anything a picture shows counts as recorded (`Infiltration.noted()`).
 - `dist/title.js`: the title page. `SHOTS`, `glide()` and `standing()` (pure: the camera's way, and how far the player is) and `Title`.
@@ -496,6 +497,12 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - **Nobody can harm a child** (`p.kid`): `down()` lets them flee, `dodge()` takes them out of the way of a car, and bullets, fists and throws leave them out. Keep it that way in anything new that hurts people.
 - A child with `p.guide` walks at the hand of a grown-up and one with `p.game` plays tag; both have the state `beam`, so `Life.step()` leaves them to `Children`. When the pair or the game ends they go on by themselves (`part()`, `stop()`).
 - `p.grab` with a very long time and `follow` is how two hands stay together. With `#dev` no game starts by itself (`calm`).
+
+### Conversations between residents
+- `p.chat` is the conversation somebody is in (`a`, `b`, `i`: the line). Whoever sits or stands goes on doing it (`still`); passers-by are borrowed with `p.scene` (the `Talk`) and `p.caper`, and `end()` sends them on where they were going (`p.back`).
+- What they say comes from `facts()` (their entry in the census) and `city()`. A new topic is an entry in `CHATS`: `need` returns what goes into the braces, or null.
+- A tip must be true: `know()` finds something in the running game, and `learn()` hands it over once the player was within `EAR` when the line `D.tip` was said. A new kind needs an entry in `TIPS`, a case in both, and a line in the wiki.
+- They show their lines with `caption()`, so they never interrupt anybody who speaks to the player. With `#dev` no conversation starts by itself (`calm`).
 
 ### Throwing
 - `Toss` finds single pieces inside furniture by their shape (`kindOf()`), so a new cup or vase can be taken without doing anything. What cannot be told by its shape is wrapped in `I.as(name, () => …)` in its item. Things of `KINDS` with `whole` are parts, taken with `E.claim()`.

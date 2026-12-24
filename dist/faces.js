@@ -39,6 +39,8 @@ export class Faces{
  at(p,t){
   const E=this.E,pl=E.player;if(p.state==='down'||p.act==='sleep')return null;if(p.mien&&p.eyes)return p.eyes;
   if(p.sight&&p.sight.x!==undefined)return[p.sight.x,.6,p.sight.z];
+  // In a conversation, at each other, but for a glance at whoever is listening.
+  if(p.chat?.i>=0&&Math.sin(t*.5+p.seed*7)<.9){const q=p.chat.a===p?p.chat.b:p.chat.a;return[q.x,q.y+1.55*(q.scale||1),q.z]}
   if(E.flight?.on||E.rides?.hidden(p.x,p.y+1.4,p.z))return null;const x=pl.x-p.x,z=pl.z-p.z,d=Math.hypot(x,z);if(d>SEE||Math.abs(pl.y-p.y)>2.5)return null;const[a]=gaze(x,0,z,p.yaw);if(Math.abs(a)>1.45)return null;
   // Whoever talks to the player looks at them. Others look now and then, and more often the closer, and the stranger, the player is.
   const doubt=this.doubt(),n=Math.sin(t*.37+p.seed*9)+Math.sin(t*.61+p.seed*4)*.7,keen=p.talk>0||p.warden||p.state==='hunt'?9:(d<2.6?1.1:.1)+doubt*2.2-(p.room&&p.act!=='serve'?.25:0);
