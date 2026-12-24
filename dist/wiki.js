@@ -729,6 +729,18 @@ An accident, an argument between two drivers or an explosion draws a crowd. Ever
 When the paramedics arrive, they step aside and leave a way free. Drivers who go past slow down to look. After that it takes a few seconds until everybody has remembered an appointment.
 
 A crowd looks at what has happened, and not at you. That is worth knowing, whoever caused it.`,{pic:'onlookers',covers:Object.keys(EVENTFUL).map(k=>'crowd:'+k),see:['services','scenes','suspicion']});
+add('people','faces','Faces','Eyes follow you, and faces say what their owners think.',`Whoever talks to you looks at you. Everybody else glances over now and then: more often the closer you are, and much more often when you have made yourself suspicious. Eyes, head and body turn one after the other.
+
+Faces are worth reading:
+
+- A smile that reaches the eyes: a friend, or somebody who enjoys what they do.
+- Narrowed eyes and lowered brows: they do not like you. See [[friends|friends and enemies]].
+- One look, half-shut lids and small pupils: they have noticed something about you. See [[suspicion]].
+- Raised brows and wide eyes: something has happened behind you.
+
+[[wardens|Wardens]] have been smiling since they were hatched. It means nothing.
+
+When residents speak, their lips go with the words, round for some vowels and wide for others. It does not help you to understand them.`,{pic:'faces'})
 add('people','hands','Hands','They take hold of what they use, and so do you.',`Residents put a hand on the door handle, slide it along railings and lift their cups all the way to their mouths. Drivers keep both hands on the wheel, and whoever rides a [[bikes|bicycle]] or a [[motorbikes|motorbike]] holds the grips, also in curves.
 
 Your own hand reaches out when you open a door, press the button of a lift or take a bandage from a cabinet. Press Y and you see the same from behind.

@@ -21,15 +21,18 @@ const LIFT=.5008,TOURIST={file:'tourist',
  fit:{collar:.748,top:(x,ax,y)=>[smooth(.748,.785,y),smooth(.795,.840,y),ax>.030?smooth(.940,.972,y):0],arm:(ax,y)=>smooth(.110,.130,ax),
   thumb:[-.71,-.63,.31],thumbX:[.206,.196],thumbY:.405,fingers:[.448,.428],leg:[.425,.505],split:y=>.0005+.022*smooth(.400,.440,y),knee:[.300,.352],ankle:[.078,.116]},
  // Paint, in GLSL. In: colour c, height y, distance from the middle ax, vRest. Out: c recoloured where uTint>0, gSkin, gEye, and `skin` for the eyelids. e is the offset from the eye's centre.
- eye:'vec2(ax-.0475,y-.8855)',lid:.0345,jaw:[.8285,.8325,.792,.808],paint:`
+ eye:'vec2(ax-.0475,y-.8855)',lid:.0345,jaw:[.8285,.8325,.792,.808],face:{lip:.8290,brow:.922,up:.35,gain:1.55,open:1},paint:`
    gSkin=smoothstep(1.3,2.1,c.g/max(c.r,.004))*step(c.r*1.2,c.b)*smoothstep(.05,.12,c.g);
-   gEye=step(length(e),.034)*face*smoothstep(.10,.22,c.r)*step(c.b*2.,c.r);
+   gEye=(1.-smoothstep(.0300,.0318,length(e)))*face;
    skin=mix(vec3(.05,.46,.36),uSkin,uTint);
    if(uTint>0.){
     float shirt=step(.495,y)*step(y,.765)*smoothstep(1.7,2.8,rg)*smoothstep(.06,.16,c.r),shorts=step(.355,y)*step(y,.512)*step(ax,.118)*(1.-gSkin)*(1.-smoothstep(1.5,1.9,rg))*smoothstep(.10,.22,c.r)*smoothstep(.05,.12,c.b);
     float ball=step(.93,y)*step(c.b*3.,c.r)*smoothstep(1.5,2.2,rg),stripe=step(.24,y)*step(y,.35)*smoothstep(1.6,2.4,rg)*(1.-gSkin);
-    vec3 n=c;n=mix(n,uSkin*min(c.g/.46,1.7),gSkin);n=mix(n,uShirt*min(c.r/.62,1.5),shirt);n=mix(n,uShorts*min(c.r/.60,1.5),shorts);n=mix(n,uBall*min(c.r/.85,1.3),ball);n=mix(n,uBall*min(c.r/.22,1.3)*.8,stripe);n=mix(n,uEye*min(c.r/.80,1.3),gEye);c=n;
-   }`};
+    vec3 n=c;n=mix(n,uSkin*min(c.g/.46,1.7),gSkin);n=mix(n,uShirt*min(c.r/.62,1.5),shirt);n=mix(n,uShorts*min(c.r/.60,1.5),shorts);n=mix(n,uBall*min(c.r/.85,1.3),ball);n=mix(n,uBall*min(c.r/.22,1.3)*.8,stripe);c=n;
+   }
+   // The eyes are painted here, so that they can move.
+   { float r=length(e)/.031;vec2 g=vec2(ax-.0475-gz.x,y-.8855-gz.y);float slit=length(g/vec2(.0050*uPupil,.0125));vec3 iris=mix(vec3(.80,.36,.03),uEye,uTint);
+     vec3 ball=iris*mix(1.10,.55,smoothstep(.55,1.,r))*(1.+.10*sin(atan(g.y,g.x)*30.)*smoothstep(1.,1.9,slit));c=mix(c,mix(vec3(.006),ball,smoothstep(.86,1.1,slit)),gEye); }`};
 // Sara wears a dress. It has no bones: below the belt it follows both legs, blended widely across the middle, so that it swings when she walks and lies over her lap when she sits.
 const SARA={file:'sara',
  centre:{pelvis:[0,.502,-.018],spine_01:[0,.540,-.012],spine_02:[0,.600,-.014],spine_03:[0,.660,-.018],neck:[0,.755,-.024],head:[0,.815,-.006]},
@@ -37,7 +40,7 @@ const SARA={file:'sara',
  heel:[.095,0,-.098],toe:[.150,0,.092],spread:.36,
  fit:{collar:.735,top:(x,ax,y,z)=>{if(ax>.060&&y>.797)return[1,1,ax>.093?+(y>.9565):smooth(.945,.970,y)];const h=smooth(.785,.815,y+z*.4);return ax>.028&&y<.797?[0,0,0]:[ax>.028?1:Math.max(h,smooth(.755,.790,y)),h,ax>.026&&!(x<-.062)?smooth(.945,.970,y):0]},
   arm:(ax,y)=>smooth(-.008,.010,ax-.085-(.57-y)*.35),thumb:[-.80,-.60,0],thumbX:[.198,.188],thumbY:.405,fingers:[.446,.426],leg:[.400,.540],split:y=>y<.356?.0005:.055,knee:[.286,.338],ankle:[.076,.114]},
- eye:'vec2(ax-.0485,(y-.8775)*1.55)',lid:.0310,jaw:[.833,.837,.800,.814],
+ eye:'vec2(ax-.0485,(y-.8775)*1.55)',lid:.0310,jaw:[.833,.837,.800,.814],face:{lip:.8345,brow:.916,open:1},
  // Cloth falls onto the lap: as a thigh lifts, that side of the skirt is pressed flat against it. uLap is how far each thigh is raised, left and right.
  shape:`{ float ax=abs(position.x),lap=mix(uLap.y,uLap.x,smoothstep(-.03,.03,position.x))*(1.-smoothstep(.46,.56,position.y))*step(.352,position.y)*step(ax,.085+(.57-position.y)*.35);transformed.z=mix(transformed.z,-.012+(position.z+.018)*.40,lap)+normal.z*.010*lap; }`,paint:`
    // The generated paint has a torn pupil and stray specks between the eyes, so the eyes are painted here instead.
@@ -55,8 +58,8 @@ const SARA={file:'sara',
     float bright=max(flower,warm*max(step(.952,y),step(y,.065)*step(.12,c.r))),sole=step(y,.026)*(1.-bright)*(1.-gSkin);
     vec3 n=c;n=mix(n,uSkin*min(c.g/.19,1.7),gSkin);n=mix(n,uShirt*min(c.r/.42,1.6),dress);n=mix(n,uBall*min(c.r/.50,1.4),bright);n=mix(n,uShorts*min(c.b/.12,1.4),sole);c=n;
    }
-   { float r=length(e)/.0295,slit=length(vec2((ax-.0385)/.0052,(y-.8780)/.0118));vec3 iris=mix(vec3(.75,.36,.03),uEye,uTint);
-     vec3 ball=iris*mix(1.15,.45,smoothstep(.45,1.,r))*(1.+.12*sin(atan(y-.878,ax-.0385)*34.)*smoothstep(1.,1.8,slit));c=mix(c,mix(vec3(.006),ball,smoothstep(.86,1.1,slit)),gEye); }`};
+   { float r=length(e)/.0295,slit=length(vec2((ax-.0385-gz.x)/(.0052*uPupil),(y-.8780-gz.y)/.0118));vec3 iris=mix(vec3(.75,.36,.03),uEye,uTint);
+     vec3 ball=iris*mix(1.15,.45,smoothstep(.45,1.,r))*(1.+.12*sin(atan(y-.878-gz.y,ax-.0385-gz.x)*34.)*smoothstep(1.,1.8,slit));c=mix(c,mix(vec3(.006),ball,smoothstep(.86,1.1,slit)),gEye); }`};
 // The warden: armoured, armed and grinning. Always drawn in the original colours, so that nobody mistakes one for a neighbour.
 const ARMPIT=[[.30,.170],[.34,.160],[.42,.1515],[.46,.155],[.50,.169],[.52,.168],[.56,.127],[.60,.103],[.63,.090]];
 const line=(L,y)=>{for(let i=1;i<L.length;i++)if(y<=L[i][0]){const[a,p]=L[i-1],[b,q]=L[i];return p+(q-p)*clamp((y-a)/(b-a))}return L[L.length-1][1]};
@@ -68,7 +71,7 @@ const WARDEN={file:'warden',
   arm:(ax,y)=>smooth(-.006,.008,ax-line(ARMPIT,y)),thumb:[-.75,-.66,0],thumbX:[.206,.196],thumbY:.405,fingers:[.434,.412],leg:[.400,.500],split:y=>.0005+.026*smooth(.405,.440,y),knee:[.262,.318],ankle:[.074,.114]},
  // Separate pieces of mesh by the middle of their bounds: baton, radio and pouches ride on the belt, partly with the leg.
  loose:c=>{const ax=Math.abs(c.x),s=c.x<0?'_r':'_l';return c.y>.36&&c.y<.61&&ax>.045&&ax<.152?{pelvis:.65,['thigh'+s]:.35}:null},
- eye:'vec2(ax-.0410,(y-.8655-(ax-.041)*.22)*1.42)',lid:.0215,jaw:[.806,.816,.775,.785],glow:1.6,paint:`
+ eye:'vec2(ax-.0410,(y-.8655-(ax-.041)*.22)*1.42)',lid:.0215,jaw:[.806,.816,.775,.785],face:{lip:.8070,brow:.902},glow:1.6,paint:`
    vec3 base=vec3(.060,.180,.135);
    if(length(vec2((ax-.0380)/.0075,(y-.8965)/.0085))<1.&&face>.5)c=base;
    gSkin=smoothstep(1.35,1.9,c.g/max(c.r,.004))*step(c.b,c.g*1.1)*smoothstep(.02,.05,c.g);
@@ -79,7 +82,7 @@ const WARDEN={file:'warden',
      float mouth=step(ax,.0305)*step(.05,vRest.z)*smoothstep(-.06,.04,h)*smoothstep(1.06,.96,h)*step(c.b*1.12,c.r);
      float up=smoothstep(-.05,.05,h-(.36+.62*k)),down=smoothstep(-.05,.05,(.56-.60*k2)-h);
      vec3 ivory=vec3(.62,.53,.33);c=mix(c,mix(vec3(.022,.005,.006),ivory*(.55+.45*smoothstep(0.,.35,min(h,1.-h)+.12)),max(up,down)),mouth); }
-   { float r=length(e)/.0196,slit=length(vec2((ax-.0400)/.0032,(y-.8660)/.0115));vec3 ball=mix(vec3(1.,.62,.05),vec3(.62,.13,.01),smoothstep(.35,1.,r))*(1.+.15*sin(atan(y-.866,ax-.040)*30.));c=mix(c,mix(vec3(.004),ball,smoothstep(.85,1.1,slit)),gEye); }`};
+   { float r=length(e)/.0196,slit=length(vec2((ax-.0400-gz.x*.6)/(.0032*uPupil),(y-.8660-gz.y*.6)/.0115));vec3 ball=mix(vec3(1.,.62,.05),vec3(.62,.13,.01),smoothstep(.35,1.,r))*(1.+.15*sin(atan(y-.866,ax-.040)*30.));c=mix(c,mix(vec3(.004),ball,smoothstep(.85,1.1,slit)),gEye); }`};
 // The trooper: hard plates with dark cloth at every joint. Each plate goes with one bone, and only the cloth between them bends, so it has its own weights.
 // The mesh is 1.903 units tall (`unit`). There is no face: `antenna` only exists because every skeleton has one, and nothing hangs on it.
 const FLANK=[[.38,.140],[.45,.137],[.50,.142],[.54,.135],[.60,.122],[.66,.107],[.70,.093],[.74,.090],[.78,.084],[.82,.080]],GROIN=[[.455,0],[.48,.025],[.50,.036],[.54,.045]];
@@ -234,15 +237,22 @@ async function skinWeights(g,M,index,passes,budget=Infinity){
 // The lighter meshes have no texture coordinates. `photo` holds the full model seen from the front and from the back, and is projected onto them.
 const HALF_W=.28,TALL=1.0016;
 // Designs with `colours` have them in the lighter meshes instead, as square roots, one for each point.
+// Moves the skin of a face: uFace is smile, roundness of the lips, height of the brows, and worry (or, below zero, a frown).
+// up: how much a mouth needs to look neutral, because it was sculpted sulking; gain: how far it moves.
+const features=({lip,brow,up=0,gain=1})=>`{ float S=uFace.x*${gain.toFixed(2)}+${up.toFixed(2)},ax=abs(position.x),sd=sign(position.x),on=smoothstep(.0,.05,position.z),m=on*smoothstep(.030,.004,abs(position.y-${lip.toFixed(4)})),corner=smoothstep(.012,.040,ax)*smoothstep(.090,.055,ax);
+  transformed.y+=m*S*(corner*.0105-(1.-corner)*.0025);transformed.x+=sd*m*corner*(S*.004-uFace.y*.013);transformed.z+=m*(1.-smoothstep(0.,.035,ax))*uFace.y*.007;
+  float b=on*smoothstep(${(brow-.020).toFixed(4)},${(brow-.006).toFixed(4)},position.y)*smoothstep(${(brow+.030).toFixed(4)},${(brow+.014).toFixed(4)},position.y)*smoothstep(.115,.095,ax),inner=smoothstep(.066,.018,ax);
+  transformed.y+=b*(uFace.z*.0075+uFace.w*(inner*.0125-.0040)); }`;
 function surface(M,src,u,photo){const jaw=M.jaw?.map(v=>v.toFixed(4)),R=M.lid.toFixed(4),points=!!M.colours&&!src,W=M===TOURIST||M===SARA?tailor(M):null;
  const m=new THREE.MeshStandardMaterial(photo||points?{roughness:.75,metalness:0,side:THREE.DoubleSide,vertexColors:points}:{map:src.map,roughnessMap:src.roughnessMap,roughness:1,metalness:0});
  m.onBeforeCompile=s=>{Object.assign(s.uniforms,u,{uDay:U.day});if(photo)s.uniforms.uPhoto={value:photo};
-  s.vertexShader='varying vec3 vRest,vRestN;uniform float uTalk;uniform vec2 uLap;\n'+(W?'uniform float uKit;'+W.define:'')+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
- vRest=position;vRestN=normal;${jaw?`{ float j=(1.-smoothstep(${jaw[0]},${jaw[1]},position.y))*smoothstep(${jaw[2]},${jaw[3]},position.y)*smoothstep(.0,.05,position.z);transformed.y-=j*uTalk*.0085; }`:''}${W?VERTEX:''}${M.shape||''}`);
-  s.fragmentShader='varying vec3 vRest,vRestN;uniform float uDay,uLid,uTint;uniform vec3 uSkin,uShirt,uShorts,uBall,uEye;float gEye=0.,gSkin=0.;\n'+(W?W.define+FRAGMENT:'')+(photo?'uniform sampler2D uPhoto;\n':'')+s.fragmentShader
+  s.vertexShader='varying vec3 vRest,vRestN;uniform float uTalk;uniform vec2 uLap;uniform vec4 uFace;\n'+(W?'uniform float uKit;'+W.define:'')+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+ vRest=position;vRestN=normal;${M.face?features(M.face):''}${jaw?`{ float j=(1.-smoothstep(${jaw[0]},${jaw[1]},position.y))*smoothstep(${jaw[2]},${jaw[3]},position.y)*smoothstep(.0,.05,position.z);transformed.y-=j*uTalk*.0085; }`:''}${W?VERTEX:''}${M.shape||''}`);
+  s.fragmentShader='varying vec3 vRest,vRestN;uniform float uDay,uLid,uTint,uPupil,uTalk;uniform vec4 uFace;uniform vec2 uGaze;uniform vec3 uLids;uniform vec3 uSkin,uShirt,uShorts,uBall,uEye;float gEye=0.,gSkin=0.;\n'+(W?W.define+FRAGMENT:'')+(photo?'uniform sampler2D uPhoto;\n':'')+s.fragmentShader
    .replace('#include <color_fragment>','').replace('#include <map_fragment>',(points?'diffuseColor.rgb=vColor.rgb*vColor.rgb;':photo?`{ float h=vRest.y/${TALL},x=vRest.x/${(HALF_W*4).toFixed(2)};diffuseColor.rgb=mix(texture2D(uPhoto,vec2(.75-x,h)).rgb,texture2D(uPhoto,vec2(.25+x,h)).rgb,smoothstep(-.12,.12,vRestN.z)); }`:'#include <map_fragment>')+`
- { vec3 c=diffuseColor.rgb;float y=vRest.y,ax=abs(vRest.x),rg=c.r/max(c.g,.01);vec2 e=${M.eye};float face=step(.03,vRest.z),cover=1.;vec3 skin;${M.paint}${W?'\n   if(uTint>0.)dress(c);':''}
-   float lid=step(length(e),${R})*face*cover*step(${R}*(1.045-2.09*uLid),e.y)*step(.02,uLid);
+ { vec3 c=diffuseColor.rgb;float y=vRest.y,ax=abs(vRest.x),rg=c.r/max(c.g,.01);vec2 e=${M.eye};vec2 gz=vec2(uGaze.x*sign(vRest.x),uGaze.y);float face=step(.03,vRest.z),cover=1.;vec3 skin;${M.paint}${W?'\n   if(uTint>0.)dress(c);':''}
+${M.face?.open?`{ float w=.030-uFace.y*.010,o=smoothstep(.10,.35,uTalk)*step(.04,vRest.z)*smoothstep(w,w-.006,ax),h=(y-${jaw[0]})/${(M.jaw[1]-M.jaw[0]).toFixed(4)};o*=smoothstep(-.25,.10,h)*smoothstep(1.25,.95,h);c=mix(c,mix(vec3(.16,.030,.035),vec3(.012,.004,.006),smoothstep(.15,.55,h)),o);gSkin*=1.-o*.6; }`:''}
+   float shut=max(uLid,uLids.x),lid=step(length(e),${R})*face*cover*max(step(${R}*(1.045-2.09*shut)+e.x*uLids.z*(1.-uLid),e.y)*step(.02,shut),step(e.y,-${R}*(1.045-2.09*uLids.y))*step(.02,uLids.y));
    diffuseColor.rgb=mix(c,skin*(.65+.2*smoothstep(-.03,.03,e.y)),lid);gEye*=1.-lid;gSkin=max(gSkin,lid); }`)
    .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
  roughnessFactor=mix(mix(${W?'mix(clamp(roughnessFactor,.35,1.),.88,gCloth)':'clamp(roughnessFactor,.35,1.)'},.46,gSkin*.7),.06,gEye);`)
@@ -284,7 +294,7 @@ const jaw=(p,t)=>p.voice?1.25*mouth(p.voice.u,t-p.voice.t0):0;
 const NATURAL={_l:[.45,-1,-.35],_r:[-.45,-1,-.35]};
 export class Resident{
  constructor(scene,model){this.scene=scene;this.model=model;this.D=new Map();this.G={L:new THREE.Matrix4(),R:new THREE.Matrix4()};this.grip=0;this.clock=0;this.level=-1;
-  const c=()=>({value:new THREE.Color(1,1,1)});this.u={uTalk:{value:0},uLap:{value:new THREE.Vector2()},uLid:{value:0},uTint:{value:1},uKit:{value:0},uPrint:{value:0},uExtra:c(),uSkin:c(),uShirt:c(),uShorts:c(),uBall:c(),uEye:c()};this.id=new THREE.Quaternion();this.q=new THREE.Quaternion();this.q2=new THREE.Quaternion();this.yawI=new THREE.Quaternion();this.m=new THREE.Matrix4();this.root=new THREE.Matrix4();this.v=new THREE.Vector3();this.w=new THREE.Vector3();for(const n of['p1','p2','d1','d2','there'])this[n]=new THREE.Vector3();this.turn=new THREE.Quaternion();this.now=new THREE.Quaternion();this.PALM=[.012,-.085,.012];this.poles=NATURAL;
+  const c=()=>({value:new THREE.Color(1,1,1)});this.u={uTalk:{value:0},uLap:{value:new THREE.Vector2()},uLid:{value:0},uFace:{value:new THREE.Vector4()},uGaze:{value:new THREE.Vector2()},uLids:{value:new THREE.Vector3()},uPupil:{value:1},uTint:{value:1},uKit:{value:0},uPrint:{value:0},uExtra:c(),uSkin:c(),uShirt:c(),uShorts:c(),uBall:c(),uEye:c()};this.id=new THREE.Quaternion();this.q=new THREE.Quaternion();this.q2=new THREE.Quaternion();this.yawI=new THREE.Quaternion();this.m=new THREE.Matrix4();this.root=new THREE.Matrix4();this.v=new THREE.Vector3();this.w=new THREE.Vector3();for(const n of['p1','p2','d1','d2','there'])this[n]=new THREE.Vector3();this.turn=new THREE.Quaternion();this.now=new THREE.Quaternion();this.PALM=[.012,-.085,.012];this.poles=NATURAL;
   this.sway={a:0,b:0,va:0,vb:0,p:new THREE.Vector3(),v:new THREE.Vector3(),on:false};this.build(model)}
  build(model){
   const M=model.table,B=this.B={},list=this.bones=[],group=this.group=new THREE.Group(),PAR=M.parent?{...PARENT,...M.parent}:PARENT;
@@ -344,13 +354,16 @@ export class Resident{
    this.bendTo(s,at,h.k>0?h.curl*h.k:undefined);const D=this.D.get('hand'+s);D.copy(this.now);this.q.copy(g.quaternion).multiply(D);const G=i?this.G.R:this.G.L,k=p.scale;G.compose(this.v.setFromMatrixPosition(G),this.q,this.w.setScalar(k));bent=true}
   if(bent)this.pose()
  }
+ // What the face shows (faces.js).
+ express(f){const u=this.u;if(!f){u.uFace.value.set(0,0,0,0);u.uGaze.value.set(0,0);u.uLids.value.set(0,0,0);u.uPupil.value=1;return}
+  u.uFace.value.set(f.smile,f.round,f.brow,f.worry);u.uGaze.value.set(f.x*.0165,f.y*.022);u.uLids.value.set(f.lid,f.low,Math.max(0,-f.worry)*.55);u.uPupil.value=f.pupil}
  // What the antennae feel: how the head was thrown about since the last frame.
  whip(dt){const B=this.B,w=this.sway;
   const hp=this.v.setFromMatrixPosition(B.head.o.matrixWorld);if(dt>0){if(!w.on||hp.distanceTo(w.p)>1){w.on=true;w.v.set(0,0,0);w.a=w.b=w.va=w.vb=0}else{const nv=this.w.subVectors(hp,w.p).divideScalar(dt).applyQuaternion(this.yawI),ax=nv.x-w.v.x,ay=nv.y-w.v.y,az=nv.z-w.v.z;w.va+=(-w.a*190-w.va*7)*dt-clamp(az*.9+ay*.8,-2,2);w.vb+=(-w.b*190-w.vb*7)*dt+clamp(ax*.9,-2,2);w.a=clamp(w.a+w.va*dt,-.55,.55);w.b=clamp(w.b+w.vb*dt,-.55,.55);w.v.copy(nv)}w.p.copy(hp)}
  }
- finish(p,t,{grip=false,seated=false,lying=false,airborne=false,feet=null,touch=null}={}){
+ finish(p,t,{grip=false,seated=false,lying=false,airborne=false,feet=null,touch=null,face=null}={}){
   const B=this.B,D=this.D,u=this.u,g=this.group,S=this.size*p.scale,SW=S*this.wide,dt=clamp(t-this.clock,0,.05);this.clock=t;
-  const blink=(t+p.seed)%4.3;u.uLid.value=p.act==='sleep'||p.act==='down'?1:blink<.17?Math.sin(blink/.17*Math.PI):0;u.uTalk.value=jaw(p,t);
+  const blink=(t+p.seed)%4.3;u.uLid.value=p.act==='sleep'||p.act==='down'?1:blink<.17?Math.sin(blink/.17*Math.PI):0;u.uTalk.value=jaw(p,t);this.express(face);
   g.position.set(p.x,p.y,p.z);g.quaternion.setFromAxisAngle(Y,p.yaw);g.scale.set(SW,S,SW);
   const pel=D.get('pelvis'),chest=D.get('chest'),head=D.get('head'),q=this.q2;
   this.goal('pelvis',pel);for(const[n,k]of[['spine_01',.35],['spine_02',.7],['spine_03',1]])this.goal(n,q.slerpQuaternions(pel,chest,k));this.goal('neck',q.slerpQuaternions(chest,head,.5));this.goal('head',head);
