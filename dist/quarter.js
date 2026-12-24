@@ -5,6 +5,8 @@ import {CELL} from './ground.js';
 import {SIDES,stream,rise,climbAt} from './plan.js';
 import {raised} from './embassy.js';
 import {station} from './fuel.js';
+import {lie} from './lie.js';
+import {walls} from './slope.js';
 
 const IN=21,OUT=27,TAU=Math.PI*2,pick=(r,a)=>a[Math.floor(r()*a.length)],CLOTH=[0xc8402c,0x2f7a6a,0xd9952a,0x3b6ea5,0x8a4a7a,0x5f8a3c],FRUIT=[0xd8432e,0xe9b83a,0x7fae3f,0xe08a2c,0x8a3a5a,0xc9d25a];
 // How high somebody stands between two blocks: a car park lies as low as a street.
@@ -161,3 +163,19 @@ function lookout(E,ch,x,z,y,kind,r){raised(ch,y,()=>{
  else if(kind===2){const p=E.part(ch,'Telescope',x,.9,z,.6,1.5,.6,0x2f6a9c,{kind:'prop'});E.shape(ch,x,.65,z,.14,1.1,.14,0x33383b,'cyl','metal',p);E.shape(ch,x,1.35,z,.26,.9,.26,0x2f6a9c,'cyl','metal',p,1.25,.6);for(const k of[-1,1])E.bench(ch,x+k*2,z+.6,k<0?Math.PI/2:-Math.PI/2);for(const s of ch.spots.slice(-4))s.y=.16+y}
  else{const p=E.part(ch,'Flagpole',x,4.2,z,.3,8.2,.3,0xe9e2d0,{kind:'landmark'});E.shape(ch,x,.3,z,1.4,.35,1.4,0xcfc6b2,'cyl','concrete',p);E.shape(ch,x,4.3,z,.12,8,.12,0xf1ede2,'cyl','plain',p);E.box(ch,x+1.1,7.5,z,2.1,1.3,.04,0x2f8f86,p,'fabric');E.shape(ch,x+1.1,7.5,z,.7,.7,.06,0xf4d35e,'ball','plain',p);E.bench(ch,x-1.9,z,Math.PI/2);for(const s of ch.spots.slice(-2))s.y=.16+y}
 })}
+
+// ---------- Terraces ----------
+// Low walls where the land beside a house is higher or lower than the house (slope.js), and steps where that is so before a door. They lie like the streets: solid, but nothing breaks them.
+export function terraces(E,ch,l){
+ const S=lie.slope,T=S.terraces(l.ix,l.iz);if(!T.length||!ch.detail)return;const V=[],N=[],UV=[],put=(x0,x1,z0,z1,lo,hi)=>{
+  // What the picture will lift is taken away here, corner by corner, so that these stay level.
+  const P=[];for(const[a,b,c]of[[x0,lo,z0],[x1,lo,z0],[x1,lo,z1],[x0,lo,z1],[x0,hi,z0],[x1,hi,z0],[x1,hi,z1],[x0,hi,z1]])P.push([a,lie.under(a,c,b),c]);
+  for(const[a,b,c,d,n]of[[4,7,6,5,[0,1,0]],[3,2,6,7,[0,0,1]],[1,0,4,5,[0,0,-1]],[2,1,5,6,[1,0,0]],[0,3,7,4,[-1,0,0]]])for(const i of[a,b,c,a,c,d]){V.push(...P[i]);N.push(...n);UV.push((P[i][0]+P[i][2])*.5,P[i][1]*.5)}};
+ const there=[...ch.colliders],hits=(a,m)=>there.some(c=>c.minY<1.2&&a.minX-m<c.maxX&&a.maxX+m>c.minX&&a.minZ-m<c.maxZ&&a.maxZ+m>c.minZ),escape=(x,z)=>ch.parts.some(p=>p.id.includes(':escape')&&Math.abs(p.x-x)<1.5&&Math.abs(p.z-z)<4);
+ // Doors get steps instead, and the shutters of garages a ramp.
+ const ways=[...ch.buildings.flatMap(b=>b.doors.map(o=>({x:o.x,z:o.z,r:1.6}))),...ch.doors.map(o=>({x:o.x,z:o.z,r:o.shutter?o.dw/2+.5:1.6}))],door=(x,z)=>ways.some(o=>Math.hypot(o.x-x,o.z-z)<o.r+.75);
+ T.forEach(t=>{const b=ch.buildings.find(q=>Math.abs(q.x-(t.x0+t.x1)/2)<.1&&Math.abs(q.z-(t.z0+t.z1)/2)<.1);
+  for(const[x,z,w,d,lo,hi]of walls(S,t)){const c={minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2,minY:0,maxY:.15+Math.min(.9,hi-lo-.4),p:null};if(Math.max(Math.abs(x-l.x),Math.abs(z-l.z))>20.4||hits(c,.04)||escape(x,z)||door(x,z))continue;put(c.minX,c.maxX,c.minZ,c.maxZ,lo,hi);ch.colliders.push(c)}
+  for(const o of b?.doors||[]){const w=o.side==='w',X=t.x0-t.m[0],Z=t.z1+t.m[3],k=(w?S.up(X-1.1,o.z):S.up(o.x,Z+1.1))-t.h,n=Math.round(Math.abs(k)/.15),D=1/n;for(let j=0;j<n;j++){const lo=t.h+k*(j+.5)/n-.3,hi=t.h+.16+k*(j+(k<0?.3:.8))/n;if(w)put(X-(j+1)*D-.02,X-j*D,o.z-1.5,o.z+1.5,lo,hi);else put(o.x-1.5,o.x+1.5,Z+j*D,Z+(j+1)*D+.02,lo,hi)}}});
+ if(!V.length)return;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(V,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(UV,2));const m=new THREE.Mesh(g,E.mats.concrete);m.castShadow=m.receiveShadow=true;ch.group.add(m);(ch.own||=[]).push(g)
+}

@@ -45,6 +45,7 @@ Alternatively, run `python3 -m http.server 8000 --directory dist`.
 - `dist/seasons.js`, `snow.js`: the four seasons, snow, slush, bare trees and the snow plough
 - `dist/change.js`, `sites.js`, `posters.js`: shops that change hands, building sites that grow, and posters
 - `dist/lie.js`, `avenue.js`: streets that bend, boulevards across blocks and roundabouts
+- `dist/slope.js`: hills, terraces and retaining walls
 - `dist/ragdoll.js` — bodies that fall by their own weight
 - `dist/race.js`, `hoops.js`, `angling.js`, `arcade.js`, `sports.js` — street races, basketball, fishing, arcade machines, and what joins them
 - `dist/business.js` — shops the player owns: buying, stock, prices, staff, the till

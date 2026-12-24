@@ -74,15 +74,17 @@ export class Bikes{
  drop(){const b=this.on;if(!b)return;const pl=this.E.player;this.on=null;this.lay(pl.x,this.E.floorAt(pl.x,pl.z,pl.y,pl.y),pl.z,b.yaw,b.color,!!b.fell,b.kind);$('vehicleHud').classList.add('hidden');$('hotbar').classList.remove('hidden');document.body.classList.remove('driving','cycling')}
  lay(x,y,z,yaw,color,fallen=false,kind){this.loose.push({x,y,z,yaw,color,fallen,kind});if(this.loose.length>LOOSE)this.loose.shift()}
  bell(p=null){const E=this.E,k=p?E.nearness(p.x,p.z):1;if(!p&&this.rung>0)return;if(!p)this.rung=.35;E.sound((p?p.bike:this.on)?.kind?'honk':'bell',k);if(!p)for(const q of E.life.people)if(q.dist<7&&q.state==='act'&&q.talk<=0&&!q.warden)q.yaw=Math.atan2(E.player.x-q.x,E.player.z-q.z)}
+ // What a street that climbs takes away, and one that falls adds.
+ hill(b){return Math.abs(b.v)>.8?this.E.climbs(this.E.player.x,this.E.player.z,-Math.sin(b.yaw),-Math.cos(b.yaw))*6.5:0}
  // How far the bike wants to move in this step. game.js then moves it like somebody on foot, so walls, kerbs and stairs work.
  push(dt,forward,strafe,sprint){
-  const b=this.on,pl=this.E.player,was=b.yaw;if(b.kind)return this.drive(b,dt,forward,strafe,sprint);b.v=pedal(b.v,Math.max(-1,Math.min(1,forward)),sprint,dt);const w=-strafe*steer(b.v);b.yaw+=w*dt;b.turn+=(-strafe*.5/(1+Math.abs(b.v)*.18)-b.turn)*Math.min(1,dt*8);b.lean+=(Math.max(-.32,Math.min(.32,w*b.v*.036))-b.lean)*Math.min(1,dt*6);
+  const b=this.on,pl=this.E.player,was=b.yaw;if(b.kind)return this.drive(b,dt,forward,strafe,sprint);b.v=pedal(b.v,Math.max(-1,Math.min(1,forward)),sprint,dt)-this.hill(b)*dt;const w=-strafe*steer(b.v);b.yaw+=w*dt;b.turn+=(-strafe*.5/(1+Math.abs(b.v)*.18)-b.turn)*Math.min(1,dt*8);b.lean+=(Math.max(-.32,Math.min(.32,w*b.v*.036))-b.lean)*Math.min(1,dt*6);
   pl.yaw+=b.yaw-was;if(Math.abs(b.v)>1.2)pl.yaw+=angle(b.yaw-pl.yaw)*Math.min(1,dt*1.6);return[-Math.sin(b.yaw)*b.v*dt,-Math.cos(b.yaw)*b.v*dt]
  }
  // The same with an engine. In the air there is nothing to hold on to: speed and direction stay.
  drive(b,dt,forward,strafe,sprint){
   const E=this.E,pl=E.player,m=MOTOS[b.kind],f=Math.max(-1,Math.min(1,forward)),hand=E.held('Space'),was=b.yaw,k=n=>Math.min(1,dt*n);b.push=f>0&&!hand?f:0;b.braking=hand||f<0&&b.v>.5;
-  if(pl.grounded)b.v=throttle(m,b.v,f,hand,dt);b.bar+=(Math.max(-1,Math.min(1,strafe))-b.bar)*k(7);const w=-b.bar*swing(m,b.v,E.wetness())*(pl.grounded?1:.12)*(b.up>.1?.5:1);b.yaw+=w*dt;
+  if(pl.grounded)b.v=throttle(m,b.v,f,hand,dt)-this.hill(b)*dt;b.bar+=(Math.max(-1,Math.min(1,strafe))-b.bar)*k(7);const w=-b.bar*swing(m,b.v,E.wetness())*(pl.grounded?1:.12)*(b.up>.1?.5:1);b.yaw+=w*dt;
   b.turn+=(-b.bar*.45/(1+Math.abs(b.v)*.22)-b.turn)*k(8);b.lean+=(lean(b.v,w)*(pl.grounded?1:.4)-b.lean)*k(6);
   const nose=Math.max(-.5,Math.min(.7,Math.atan2(pl.grounded?b.rise:pl.vy*.6,Math.max(4,Math.abs(b.v)))));b.up+=(nose+rear(m,b.v,b.push,sprint&&pl.grounded)-(hand&&b.v>4?.05:0)-b.up)*k(pl.grounded?5:2.5);
   pl.yaw+=b.yaw-was;if(Math.abs(b.v)>1.2)pl.yaw+=angle(b.yaw-pl.yaw)*k(3);if(hand&&b.v>6&&pl.grounded&&(b.dust=(b.dust||0)-dt)<0){b.dust=.08;E.puff(pl.x+Math.sin(b.yaw)*.7,pl.y+.15,pl.z+Math.cos(b.yaw)*.7,.5,1)}
