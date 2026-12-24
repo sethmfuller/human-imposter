@@ -17,6 +17,9 @@ try{
  for(let i=0;;i++)try{await fetch(url);break}catch(e){if(i>50)throw e;await new Promise(r=>setTimeout(r,100))}
  browser=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});page=await browser.newPage({viewport:{width:400,height:250}});await page.addInitScript(thin);page.setDefaultTimeout(120000);/* without a graphics card, shaders can take most of a minute, in whichever step first shows them */
  page.on('pageerror',e=>errors.push(e.stack||e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+ // Everything below runs with #dev, where much is switched off. Players start without it.
+ await step('starts as it does for players, without #dev',async()=>{await page.goto(url.replace('#dev',''));await page.waitForFunction(()=>document.querySelector('#loading').classList.contains('hidden'));assert.equal(await page.evaluate(()=>document.querySelector('#error').textContent),'');
+  await page.waitForFunction(()=>window.imposter.loadedBlocks>4);await page.evaluate(()=>document.querySelector('#playBtn').click());const at=()=>page.evaluate(()=>({...imposter.position})),a=await at();await page.keyboard.down('KeyW');await page.waitForFunction(({x,z})=>Math.hypot(imposter.position.x-x,imposter.position.z-z)>1.5,a);await page.keyboard.up('KeyW');await page.evaluate(()=>localStorage.clear());await page.goto('about:blank')});
  await step('loads',open);
  await step('shows the title page and the wiki',async()=>{
   assert.ok(await page.evaluate(()=>dev.title.on&&!dev.guide.open));await page.evaluate(()=>document.querySelector('#wikiBtn').click());assert.ok(await page.evaluate(()=>dev.guide.open));
