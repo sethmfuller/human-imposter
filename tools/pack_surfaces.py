@@ -38,6 +38,16 @@ SURFACES = {
     'fabric': ('rough_linen', (218, 216, 212), .3, 1.6, 512),
 }
 
+# The player's clothes, for dist/assets/you/cloth-name.webp. name: (source, how much light and dark there is in it, how strong its relief is)
+CLOTH = {
+    'jersey': ('cotton_jersey', .05, .09),
+    'sweat': ('jogging_melange', .08, .09),
+    'weave': ('rough_linen', .06, .10),
+    'denim': ('denmin_fabric_02', .13, .13),
+    'wool': ('poly_wool_herringbone', .10, .12),
+    'leather': ('fabric_leather_02', .06, .11),
+}
+
 
 def fetch(cache, path):
     name = os.path.join(cache, os.path.basename(path))
@@ -82,6 +92,21 @@ def surface(cache, name):
     rough = np.clip(arm[..., 1] / arm[..., 1].mean() * .5, 0, 1)
     cavities = arm[..., 0] if arm[..., 0].mean() > .3 else np.ones(rough.shape)  # some have none, which is not black
     write(name + '-r', to8(np.dstack([cavities, rough, np.zeros_like(rough)])), 80)
+
+
+def cloth(cache, name, size=512):
+    """Red and green: relief (normals), blue: light and dark around one half. The colour is the player's choice."""
+    source, tone, relief = CLOTH[name]
+    small = lambda im: np.asarray(im.resize((size, size), Image.LANCZOS), float) / 255
+    c = lin(small(texture(cache, source, 'diff'))) @ (.2126, .7152, .0722)
+    f = np.fft.fft2(c)  # no large patches: they would be seen again and again
+    k = np.hypot(*np.meshgrid(np.fft.fftfreq(size) * size, np.fft.fftfreq(size) * size))
+    c = np.fft.ifft2(f * np.where(k == 0, 1, 1 - .75 * np.exp(-(k / 7) ** 2))).real / c.mean()
+    n = small(texture(cache, source, 'nor_gl'))[..., :2]
+    n = n - n.mean((0, 1))
+    out = np.dstack([.5 + n * relief / n.std(), .5 + (c - 1) * tone / c.std()])
+    path = os.path.join(OUT, '..', 'you', f'cloth-{name}.webp')
+    Image.fromarray(to8(out)).save(path, quality=88, method=6)
 
 
 def leaves(cache, size=1024):
@@ -179,7 +204,11 @@ def clouds(cache, source='kloofendal_48d_partly_cloudy_puresky'):
 
 
 if __name__ == '__main__':
-    cache, names = sys.argv[1], sys.argv[2:] or [*SURFACES, 'leaves', 'clouds']
+    cache, names = sys.argv[1], sys.argv[2:] or [*SURFACES, *CLOTH, 'leaves', 'clouds']
     for n in names:
+        if n in CLOTH:
+            cloth(cache, n)
+            print('cloth', n)
+            continue
         {'leaves': leaves, 'clouds': clouds}.get(n, lambda c: surface(c, n))(cache)
         print(n, *(f'{f} {os.path.getsize(os.path.join(OUT, f)) // 1024} kB' for f in sorted(os.listdir(OUT)) if f.startswith(n)))

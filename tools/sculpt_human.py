@@ -49,7 +49,7 @@ def torso(P, b, grow=0.):
     d = join(d, rod(Q, (.0, 1.40, -.030), (w(.158, .142), 1.398, -.022), .058, w(.050, .043)), .05)          # shoulders
     d = join(d, rod(Q, (.0, 1.48, -.030), (.115, 1.430, -.032), .046, .034), .05)                            # the muscles from neck to shoulder
     return d - grow
-def neck(P, b): return join(limb(P, [(0, 1.42, -.030), (0, 1.50, -.024), (0, 1.60, -.012)], [.062 - .008 * b, .055 - .009 * b, .052 - .008 * b]), rod(mirrored(P), (.018, 1.445, .018), (.052, 1.565, -.018), .011, .012), .022)
+def neck(P, b): return join(limb(P, [(0, 1.42, -.030), (0, 1.50, -.024), (0, 1.60, -.012)], [.062 - .008 * b, .055 - .009 * b, .052 - .008 * b]), rod(mirrored(P), (.018, 1.445, .018), (.050, 1.575, -.018), .0105, .011), .018)
 def arm(P, b, grow=0.):
     Q = mirrored(P); k = 1 - .16 * b; up = lambda t, o=0, z=0: SH + (EL - SH) * t + NOR * o + [0, 0, z]; lo = lambda t, o=0, z=0: EL + (WR - EL) * t + NOR * o + [0, 0, z]
     d = limb(Q, [up(-.05), up(.18), up(.6), up(1), lo(.25), lo(.7), lo(1.02)], [k * r for r in (.050, .055, .045, .039, .042, .033, .027)])
@@ -62,29 +62,43 @@ def leg(P, b, grow=0.):
 
 # ---------- The head ----------
 EYE = np.array([.0318, 1.6590, .0745])
-def skull(P, b): Q = mirrored(P); return join(ball(Q, (0, 1.690, -.010), (.0765 - .003 * b, .086, .098)), ball(Q, (0, 1.640, .020), (.066, .075, .070)), .05)
+def skull(P, b): Q = mirrored(P); return join(ball(Q, (0, 1.690, -.010), (.0755 - .003 * b, .086, .098)), ball(Q, (0, 1.640, .018), (.060, .072, .070)), .05)
+MOUTH = 1.5930  # the height of the line between the lips; the same number is in the skin of human.js
+def groove(P, a, b, w, depth):  # a soft furrow from a to b, only on the front of the face
+    d = rod(P, a, b, 0., 0.); return depth * np.exp(-(d / w) ** 2)
 def face(P, b):
     Q = mirrored(P); f = lambda m, w: m + (w - m) * b
     d = skull(P, b)
-    d = join(d, rod(Q, (.050, 1.606, .004), (.018, 1.560, .066), f(.022, .018), f(.019, .015)), .035)          # jaw
-    d = join(d, ball(Q, (0, 1.5575, .0735), (f(.023, .017), .0165, .0165)), .022)                             # chin
-    d = join(d, ball(Q, (0, 1.592, .066), (.037, .030, .026)), .03)                                            # around the mouth
-    d = join(d, ball(Q, (.043, 1.634, .056), (.024, .019, .024)), .028)                                        # cheekbones
-    d = join(d, ball(Q, (.036, 1.606, .044), (.026, .030, .026)), .03)
-    d = join(d, rod(Q, (.008, 1.6790, .0800), (.044, 1.6810, .0640), f(.0110, .0085), f(.0095, .0080)), .018)  # brow
-    d = cut(d, ball(Q, (.0320, 1.6600, .1000), (.0215, .0125, .0190)), .016)                                   # sockets
-    d = join(d, limb(Q, [(0, 1.6740, .0815), (0, 1.6470, .0945), (0, 1.6240, .1060)], [.0070, .0074, f(.0098, .0086)], k=.012), .016)   # nose
-    d = join(d, ball(Q, (.0100, 1.6195, .0945), (.0072, .0066, .0100)), .012)
-    # Lids: a slightly larger ball than the eye, open in the shape of an almond.
-    e = ball(Q, EYE, .0142); u = (Q[0] - EYE[0]) / .0142; v = (Q[1] - EYE[1] + .0008 - u * .0012) / .0142; top, low = .27 * (1 - np.abs(u) ** 2.4), -.34 * (1 - np.abs(u) ** 2.2); slit = np.maximum(v - top, low - v) * .0142
-    d = join(d, e, .008); d = cut(d, np.maximum(slit, EYE[2] - Q[2]), .0022); d = join(d, np.maximum(np.abs(e + .0002) - .0006, np.abs(slit - .0045) - .0012), .003)
+    d = join(d, rod(Q, (f(.0385, .0350), 1.603, .000), (.017, 1.560, .064), f(.0170, .0145), f(.0170, .0140)), .034)   # jaw
+    d = join(d, ball(Q, (0, 1.5585, .0725), (f(.0190, .0145), .0160, .0170)), .020)                             # chin
+    d = join(d, ball(Q, (0, 1.597, .063), (.034, .029, .0265)), .028)                                            # around the mouth
+    d = join(d, ball(Q, (.0440, 1.6380, .0500), (.0215, .0145, .0235)), .024)                                    # cheekbones
+    d = join(d, ball(Q, (.0310, 1.6140, .0480), (.0215, .0260, .0250)), .028)
+    d = cut(d, ball(Q, (.0980, 1.6930, .0560), (.0220, .0330, .0360)), .036)                                     # temples
+    d = join(d, rod(Q, (.0110, 1.6785, .0800), (.0430, 1.6815, .0640), f(.0108, .0080), f(.0096, .0078)), .016)  # brow
+    d = cut(d, ball(Q, (.0320, 1.6605, .1005), (.0205, .0125, .0190)), .015)                                     # sockets
+    d = cut(d, ball(Q, (.0170, 1.6640, .0960), (.0060, .0090, .0100)), .010)                                     # beside the bridge of the nose
+    d = join(d, limb(Q, [(0, 1.6760, .0822), (0, 1.6500, .0935), (0, 1.6290, .1040)], [.0066, f(.0066, .0060), f(.0086, .0074)], k=.012), .013)   # nose
+    d = join(d, ball(Q, (.0032, 1.6265, .1050), (.0068, .0070, .0072)), .006)                                    # its tip
+    d = join(d, ball(Q, (f(.0124, .0112), 1.6222, .0935), (.0056, .0066, .0094), -.25), .0055)                   # its wings
+    d = join(d, ball(Q, (.0000, 1.6185, .0975), (.0030, .0036, .0080)), .005)
+    d = cut(d, ball(Q, (.0066, 1.6160, .0975), (.0034, .0052, .0056), .35), .0025)                               # nostrils
+    front = step(.055, .070, Q[2])
+    d = d + front * (groove(Q, (.0185, 1.6235, .0840), (.0320, 1.5960, .0740), .0042, .0013 - .0004 * b) + groove(Q, (.0160, 1.6260, .0880), (.0180, 1.6180, .0860), .0022, .0010))  # beside nose and mouth
+    # Lids: a slightly larger ball than the eye, open in the shape of an almond, with a fold above.
+    e = ball(Q, EYE, .0143); u = (Q[0] - EYE[0]) / .0143; w = Q[1] - EYE[1] - u * .0010; v = w / .0143; top, low = (.31 + .03 * b) * (1 - np.abs(u + .10) ** 2.6), -.40 * (1 - np.abs(u - .06) ** 2.3); slit = np.maximum(v - top, low - v) * .0143
+    near = np.exp(-(np.maximum(length(Q[0] - EYE[0], w) - .010, 0) / .006) ** 2) * front
+    d = join(d, e, .0075); d = d + near * .0009 * np.exp(-((v - np.maximum(top, 0) - .27 + .10 * u * u) / .10) ** 2) + near * .0006 * np.exp(-((v - low + .46) / .12) ** 2)
+    d = cut(d, np.maximum(slit, EYE[2] - Q[2]), .0016); d = cut(d, ball(Q, EYE, .0116), .0004); d = join(d, ball(Q, (EYE[0] - .0142, EYE[1] - .0012, EYE[2] + .0052), (.0026, .0022, .0026)), .002)
     # Lips.
-    m = 1.5890 + .0016 * step(0, .024, Q[0]); up = ball(Q, (.0070, 1.5930, .0885), (.0165, .0052, .0092)); lo = ball(Q, (0, 1.5828, .0880), (.0195, .0068, .0092)); d = join(join(d, up, .007), lo, .007)
-    d = d + .0022 * np.exp(-((Q[1] - m) / .0019) ** 2) * (1 - step(.018, .027, Q[0])) * step(.06, .075, Q[2]); d = d + .0010 * np.exp(-((P[0]) / .0034) ** 2) * step(1.596, 1.601, Q[1]) * (1 - step(1.608, 1.612, Q[1])) * step(.07, .08, Q[2])
+    x = Q[0]; m = MOUTH + .0011 * step(0, .010, x) - .0010 * step(.012, .024, x)
+    up = join(ball(Q, (.0068, 1.5975, .0893), (.0108, .0056, .0088)), ball(Q, (.0130, 1.5958, .0850), (.0125, .0036, .0075)), .006); lo = join(ball(Q, (.0055, 1.5866, .0895), (.0105, .0068, .0088)), ball(Q, (.0120, 1.5885, .0850), (.0120, .0044, .0072)), .006)
+    d = join(join(d, up, .0045), lo, .0050); d = d + .0021 * np.exp(-((Q[1] - m) / .0015) ** 2) * (1 - step(.0205, .0265, x)) * front
+    d = d + .0011 * np.exp(-(P[0] / .0030) ** 2) * step(1.601, 1.605, Q[1]) * (1 - step(1.612, 1.616, Q[1])) * front + groove(Q, (0, 1.5765, .0850), (.0120, 1.5785, .0820), .0045, .0016) + groove(Q, (.0262, 1.5925, .0770), (.0275, 1.5895, .0750), .0030, .0012)
     # Ears.
-    s, q = np.sin(.42), np.cos(.42); x, y, z = Q[0] - .0765, Q[1] - 1.6430, Q[2] + .0100; zz, xx = z * q + x * s, x * q - z * s; yy, zz = y - zz * .18, zz + y * .15
-    rim = length(np.maximum(length(yy / .0290, (zz + .002) / .0165) - 1, -.9) * .018, xx); body = length(yy / .0275, zz / .0155) - 1
-    ear = join(length(np.abs(length(yy / 1.62, zz) - .0150), xx - .004) - .0034, np.maximum(body * .015, np.abs(xx) - .0032), .006); ear = join(ear, ball((xx, yy, zz), (-.001, -.026, .006), (.0040, .0070, .0055)), .006); d = join(d, ear, .010)
+    s, q = np.sin(.40), np.cos(.40); x, y, z = Q[0] - .0715, Q[1] - 1.6430, Q[2] + .0080; zz, xx = z * q + x * s, x * q - z * s; yy, zz = y - zz * .18, zz + y * .15; r = length(yy / 1.70, zz * (1 + .10 * np.tanh(yy / .012)))
+    rim = length(np.abs(r - .0160), xx - .0050 - .0015 * step(0, .02, yy)) - .0026; plate = np.maximum((r - .0165), np.abs(xx - .0010) - .0024); fold = rod((xx, yy, zz), (.0045, .0150, -.0010), (.0040, -.0120, -.0060), .0026, .0022)
+    ear = join(join(rim, plate, .004), fold, .004); ear = cut(ear, ball((xx, yy, zz), (.0060, -.0030, .0010), (.0052, .0100, .0058)), .003); ear = join(ear, ball((xx, yy, zz), (.0030, -.0050, .0105), (.0032, .0050, .0034)), .003); ear = join(ear, ball((xx, yy, zz), (.0020, -.0270, .0040), (.0036, .0068, .0056)), .006); d = join(d, ear, .011)
     return d
 def head(P, b): return join(face(P, b), neck(P, b), .022)
 def upper(P, b): return join(join(torso(P, b), arm(P, b), .035), neck(P, b), .035)
@@ -105,40 +119,57 @@ def hand(P, b):
 
 # ---------- Clothes. Hollow only near their openings; under them the body is not drawn ----------
 def folds(P, s, a): return a * noise(P[0] * 26, P[1] * 17, P[2] * 26, s)
+def ridge(t): h = .5 + .5 * np.sin(t); return h * h  # cloth lies in wide hollows between narrow crests
+def drape(P, hem, a=1.):
+    """How far a loose top stands away from the body: pulled from the armpits, bunched at the waist."""
+    Q = mirrored(P); w = noise(P[0] * 15, P[1] * 12, P[2] * 15, 4); x, y = Q[0] - .185, P[1] - 1.350; r = length(x, y); back = P[2] < 0
+    d = .0062 * np.exp(-((r - .070) / .048) ** 2) * ridge(np.arctan2(-y, -x) * 7.5 + 1.6 * w + 1.3 * back)
+    d = d + .0052 * np.exp(-((P[1] - hem - .135) / .062) ** 2) * ridge(P[1] * 118 - Q[0] * 62 + 2.6 * w + P[0] * 13 + back) * step(.0, .07, Q[0] + .5 * np.abs(w) * .1)
+    return a * (d + .0030 * np.exp(-((P[1] - 1.20) / .09) ** 2) * ridge(P[1] * 46 + Q[0] * 55 + 3 * w) + .0016 * w)
+def sleeve_folds(P, s, end, a=1.):
+    w = noise(P[0] * 19, P[1] * 19, P[2] * 23, 7); front = .35 + .65 * step(-.035, .015, P[2])
+    d = .0048 * np.exp(-((s - .285) / .050) ** 2) * ridge(s * 175 + P[2] * 62 + 2.0 * w) * front * (end > .35) + .0036 * np.exp(-((s - end + .085) / .040) ** 2) * ridge(s * 190 - P[2] * 55 + 2.4 * w) * (end > .35)
+    return a * (d + .0034 * np.exp(-((s - .085) / .045) ** 2) * ridge(s * 95 + P[2] * 48 + 2 * w) + .0012 * w)
 def along(P):  # metres along the left arm from the shoulder
     Q = mirrored(P); return (Q[0] - SH[0]) * DIR[0] + (Q[1] - SH[1]) * DIR[1]
 def armside(P): Q = mirrored(P); s = along(P); n = (Q[0] - SH[0]) * NOR[0] + (Q[1] - SH[1]) * NOR[1]; return step(-.02, .02, n + .040 + np.clip(s, 0, .12) * .30) * step(-.02, .03, s)
 def hollow(d, inner, near): return cut(d, np.maximum(inner, -near), .002)
-def crease(P, c, w, a, n, slope=0.): t = (P[1] - c + slope * P[2]) / w; return a * np.exp(-t * t) * np.sin(t * n + P[0] * 11 + 2 * np.sin(P[2] * 21))
-def top(P, b, loose, sleeve, hem, neckline, swell=0., k=.045):
-    s = along(P); t = join(torso(P, b), np.maximum(leg(P, b), P[1] - .97), .05); a = arm(P, b); body = t - loose - .009 * (1 - step(.96, 1.06, P[1])) - .55 * (loose + .014) * np.exp(-((P[1] - 1.105) / .085) ** 2)  # cloth hangs straight past the waist
-    - .010 * (1 - step(hem, hem + .20, P[1])) - swell * np.exp(-((P[1] - hem - .07) / .05) ** 2); sl = a - loose * (.45 + .4 * step(.02, .16, s)) - .005 * step(.05, sleeve, s)
-    body = body + crease(P, 1.10, .11, .0035, 6, .5) + folds(P, 1, .0022); sl = sl + .0030 * np.exp(-((s - .29) / .07) ** 2) * np.sin((s - .29) * 150 + P[2] * 30) * (1 if sleeve > .35 else 0) + folds(P, 2, .0014)
-    sl = np.maximum(sl, s - sleeve); d = join(body, sl, k); d = np.maximum(d, hem - P[1]); n = neck(P, b)
-    if neckline: d = np.maximum(d, -(np.maximum(n - neckline, -(P[1] - 1.415 + P[2] * .80)))); d = join(d, np.maximum(np.abs(n - neckline - .002) - .0035, np.abs(P[1] - 1.452 + P[2] * .80) - .0060), .006)
-    near = np.maximum(.05 - (P[1] - hem), np.where(a < t, .05 - (sleeve - s), -1.)); return hollow(d, join(t, a, .035) + .0010, near)
-def collar(P, b, h=.040): n = neck(P, b); y = P[1] + P[2] * .62; fold = np.maximum(np.abs(n - .0135 - .25 * np.maximum(1.500 - y, 0)) - .0026, np.abs(y - 1.478) - h * .5); return np.maximum(fold, .010 - np.abs(P[0]) + (y - 1.455) * -.12 - (P[2] < .02) * 1.)
-def tee(P, b): return top(P, b, .010, .165, .885, .012)
-def shirt(P, b): d = top(P, b, .011, .520, .870, .011, k=.04); d = join(d, collar(P, b), .003); return join(d, np.maximum(np.abs(P[0]) - .011, np.maximum(torso(P, b) - .0165, .02 - P[2])), .004)
+def throat(P, b): return join(neck(P, b), torso(P, b), .035)  # as in the head
+def neckline(P): return P[1] - 1.470 + .446 * (P[2] + .022)  # above zero is over the edge of the cloth
+def top(P, b, loose, sleeve, hem, rib=.0050, k=.045, band=0., stiff=1., rise=0.):
+    s = along(P); t = join(throat(P, b), np.maximum(leg(P, b), P[1] - .97), .05); a = arm(P, b); body = t - loose - .55 * (loose + .014) * np.exp(-((P[1] - 1.105) / .085) ** 2)  # cloth hangs straight past the waist
+    sl = a - loose * (.45 + .4 * step(.02, .16, s)) - .005 * step(.05, sleeve, s)
+    body = body - drape(P, hem, stiff); sl = sl - sleeve_folds(P, s, sleeve, stiff)
+    if band: body = body - .0050 * step(hem + band - .012, hem + band + .020, P[1]) * step(hem + .20, hem + .07, P[1]) + .0040 * step(hem + band + .004, hem + band - .004, P[1]); sl = sl - .0045 * step(sleeve - band + .010, sleeve - band - .012, s) * step(sleeve - .20, sleeve - .08, s) + .0050 * step(sleeve - band - .004, sleeve - band + .004, s)
+    sl = both(sl, s - sleeve, .009); d = join(body, sl, k); d = both(d, hem - P[1], .008); n = neck(P, b); e = neckline(P) - rise; full = d
+    d = cut(d, np.maximum(n - .055, -e), .003); near = np.maximum(.05 - (P[1] - hem), np.maximum(np.where(a < t, .05 - (sleeve - s), -1.), np.where(length(P[0], P[2] + .02) < .135, P[1] - 1.37, -1.))); d = hollow(d, join(join(t, a, .035), n, .02) + .0015, near)
+    d = join(d, np.maximum(length(full + .0022, e + .0030) - rib, n - .060), .003)  # the edge is rolled: a thin sharp one frays in the mesh
+    return d
+def collar(P, b):  # folded over: it rises along the neck and lies on the shoulders with two points in front
+    n = throat(P, b); y = P[1] + P[2] * .55; x = np.abs(P[0]); low = 1.464 - .026 * step(.030, .075, P[2]) * step(.0, .030, x); d = both(np.abs(n - .0165 - .22 * np.maximum(1.500 - y, 0)) - .0040, np.maximum(np.maximum(low - y, y - 1.502), np.maximum(neck(P, b) - .046, np.where(P[2] > .0, .010 + .55 * (1.502 - y) - x, -1.))), .006); return join(d, both(np.abs(n - .0125) - .0036, np.maximum(np.maximum(1.440 - y, y - 1.500), np.maximum(neck(P, b) - .046, np.where(P[2] > .0, .004 - x, -1.))), .006), .003)
+def tee(P, b): return top(P, b, .010, .165, .885)
+def shirt(P, b): d = join(top(P, b, .011, .520, .870, .0040, k=.04, rise=.020), collar(P, b), .002); d = join(d, np.maximum(np.maximum(np.abs(P[0]) - .0135, d - .0014), np.maximum(.02 - P[2], neckline(P))), .0015); return join(d, np.maximum(along(P) - .520, np.maximum(.462 - along(P), np.abs(arm(P, b) - .0125) - .0020)), .003)
 def hoodie(P, b):
-    d = top(P, b, .020, .535, .880, .020, .008, .055); Q = mirrored(P); h = join(limb(Q, [(0, 1.440, -.085), (.055, 1.462, -.070), (.082, 1.470, -.015), (.045, 1.445, .052)], [.034, .032, .024, .015], k=.03), d, .02)
+    d = top(P, b, .017, .535, .875, k=.055, band=.055, stiff=1.25, rise=.014 + .035 * step(.040, .070, np.abs(P[0]))); Q = mirrored(P); h = join(limb(Q, [(0, 1.468, -.118), (.050, 1.488, -.096), (.080, 1.500, -.040), (.066, 1.470, .034), (.016, 1.418, .080)], [.040, .037, .025, .018, .014], k=.03) + .003 * noise(P[0] * 40, P[1] * 40, P[2] * 40, 2), d, .012)
     p = np.maximum(torso(P, b) - .029, np.maximum(np.abs(P[1] - 1.005) - .072, np.maximum(np.abs(P[0]) - .118 + .30 * np.maximum(P[1] - .99, 0), .03 - P[2]))); h = join(h, p, .006)
-    return cut(h, np.maximum(neck(P, b) - .014, 1.43 - P[1] - P[2] * .5), .006)
+    return cut(h, np.maximum(neck(P, b) - .014, 1.40 - P[1]), .006)
 def open_front(P, w0, w1): return np.maximum(np.abs(P[0]) - (w0 + (w1 - w0) * step(.90, 1.45, P[1])), .0 - P[2])
 def jacket(P, b):
-    d = top(P, b, .022, .530, .895, .020, .010, .05); n = neck(P, b); y = P[1] + P[2] * .5; d = join(d, np.maximum(np.abs(n - .019) - .0045, np.abs(y - 1.478) - .024), .006); d = cut(d, open_front(P, .030, .062), .008); d = hollow(d, torso(P, b) - .0115, .10 - np.abs(P[0]) if False else np.where(P[2] > .03, .09 - np.abs(P[0]), -1.))
+    d = top(P, b, .020, .530, .895, k=.05, stiff=1.15, rise=.012); n = throat(P, b); y = P[1] + P[2] * .5; d = join(d, both(np.abs(n - .0205) - .0055, np.maximum(np.abs(y - 1.476) - .032, neck(P, b) - .058), .009), .006); d = cut(d, open_front(P, .030, .062), .008); d = hollow(d, torso(P, b) - .0115, np.where(P[2] > .03, .09 - np.abs(P[0]), -1.))
     return d
 def blazer(P, b):
-    d = top(P, b, .019, .520, .800, .018, .0, .04); v = (P[1] - 1.135); w = np.where(v > 0, v * .245, np.where(v < -.10, -(v + .10) * .20, -.02)) - .004 ; o = np.maximum(np.abs(P[0]) - w, -P[2]); d = cut(d, o, .004); d = hollow(d, torso(P, b) - .0115, np.where(P[2] > .03, .040 + w - np.abs(P[0]), -1.))
-    lw = w + .040 * step(1.135, 1.20, P[1]) * (1 - .35 * step(1.36, 1.44, P[1])) + .010 * step(1.330, 1.345, P[1]) * (1 - step(1.345, 1.352, P[1])); lap = np.maximum(np.maximum(np.abs(P[0]) - lw, w - .002 - np.abs(P[0])), np.maximum(np.abs(torso(P, b) - .0215) - .0032, np.maximum(1.14 - P[1], .015 - P[2]))); d = join(d, lap, .0025)
-    n = neck(P, b); d = join(d, np.maximum(np.abs(n - .017) - .004, np.maximum(np.abs(P[1] + P[2] * .62 - 1.470) - .022, P[2] - .045)), .004); pk = np.maximum(np.maximum(np.abs(np.abs(P[0]) - .098) - .046, np.abs(P[1] - .985 + np.abs(P[0]) * .10) - .020), np.maximum(torso(P, b) - .0255, -P[2])); return join(d, pk, .002)
+    d = top(P, b, .019, .520, .800, k=.04, stiff=.55, rise=.010); v = (P[1] - 1.135); w = np.where(v > 0, v * .245, np.where(v < -.10, -(v + .10) * .20, -.02)) - .004 ; o = np.maximum(np.abs(P[0]) - w, -P[2]); d = cut(d, o, .004); d = hollow(d, torso(P, b) - .0115, np.where(P[2] > .03, .040 + w - np.abs(P[0]), -1.))
+    lw = w + .040 * step(1.135, 1.20, P[1]) * (1 - .35 * step(1.36, 1.44, P[1])) + .010 * step(1.330, 1.345, P[1]) * (1 - step(1.345, 1.352, P[1])); lap = both(np.maximum(np.abs(P[0]) - lw, w - .002 - np.abs(P[0])), np.maximum(np.abs(torso(P, b) - .0215) - .0040, np.maximum(1.14 - P[1], .015 - P[2])), .007); d = join(d, lap, .0025)
+    n = throat(P, b); d = join(d, both(np.abs(n - .021) - .0045, np.maximum(np.maximum(np.abs(P[1] + P[2] * .62 - 1.468) - .018, P[2] - .045), neck(P, b) - .045), .007), .004); pk = np.maximum(np.maximum(np.abs(np.abs(P[0]) - .098) - .046, np.abs(P[1] - .985 + np.abs(P[0]) * .10) - .020), np.maximum(torso(P, b) - .0255, -P[2])); return join(d, pk, .002)
 def bottoms(P, b, loose, hem, flare):
-    Q = mirrored(P); t = np.maximum(torso(P, b), P[1] - 1.03); l = leg(P, b); y = P[1]; k = loose + flare * (1 - step(hem, hem + .30, y)); l = l - k + crease(P, .50, .075, .0045, 7, .6) * step(.0, .01, l + .1) + folds(P, 3, .0024)
-    if hem < .2: l = l + .0045 * np.exp(-((y - .135) / .045) ** 2) * np.sin((y - .135) * 190 + Q[2] * 40 + Q[0] * 30) - .004 * np.exp(-((y - .14) / .05) ** 2)
-    d = join(t - loose * .75, l, .05); d = np.maximum(d, hem - y); d = np.maximum(d, y - 1.015); w = np.maximum(np.abs(torso(P, b) - loose * .75 - .001) - .0035, np.abs(y - .998) - .018); d = join(d, w, .003); return hollow(d, join(leg(P, b), torso(P, b), .035) + .0005, np.maximum(.05 - (y - hem), y - .97))
+    Q = mirrored(P); t = np.maximum(torso(P, b), P[1] - 1.03); l = leg(P, b); y = P[1]; k = loose + flare * (1 - step(hem, hem + .30, y)); l = l - k 
+    n = noise(P[0] * 17, y * 15, P[2] * 17, 3); back = P[2] < .0; l = l - .0052 * np.exp(-((y - .505) / .060) ** 2) * ridge(y * 128 + Q[2] * 58 * (1 - 2 * back) + 2.4 * n) * (.45 + .55 * back) - .0040 * np.exp(-((y - .84) / .050) ** 2) * ridge(y * 90 - Q[0] * 95 + 1.6 * n) * step(-.02, .03, P[2]) - .0014 * n
+    if hem < .2: l = l - .0052 * np.exp(-((y - .155) / .055) ** 2) * ridge(y * 150 + Q[2] * 42 + 2.8 * n + Q[0] * 20)
+    d = join(t - loose * .75, l, .05); d = np.maximum(d, hem - y); d = np.maximum(d, y - 1.015); w = np.maximum(np.abs(torso(P, b) - loose * .75 - .001) - .0035, np.abs(y - .998) - .018); d = join(d, w, .003); d = both(d, join(leg(P, b), torso(P, b), .035) - .0045 - 2 * k * step(.915, .855, y), .006)  # close to the body where a top hangs over it
+    return hollow(d, join(leg(P, b), torso(P, b), .035) + .0005, np.maximum(.05 - (y - hem), y - .97))
 def jeans(P, b):
-    d = bottoms(P, b, .0105, .062, .010); Q = mirrored(P); fly = np.maximum(np.abs(P[0] - .006) - .018, np.maximum(np.abs(P[1] - .925) - .055, np.maximum(torso(P, b) - .0112, .02 - P[2]))); d = join(d, fly, .003)
-    pocket = np.maximum(np.maximum(np.abs(Q[0] - .078) - .044, np.abs(P[1] - .895) - .050), np.maximum(torso(P, b) - .0125, P[2] + .02)); return join(d, pocket, .002)
+    d = bottoms(P, b, .0105, .062, .010); Q = mirrored(P); fly = np.maximum(np.abs(P[0] - .006) - .018, np.maximum(np.abs(P[1] - .872) - .010, np.maximum(torso(P, b) - .0112, .02 - P[2]))); d = join(d, fly, .003)
+    pocket = np.maximum(np.maximum(np.abs(Q[0] - .078) - .044, np.abs(P[1] - .857) - .022), np.maximum(torso(P, b) - .0125, P[2] + .02)); return join(d, pocket, .002)
 def shorts(P, b): return bottoms(P, b, .017, .530, .016)
 def foot(P, grow=0.): Q = mirrored(P); T = np.array([.022, 0, 0]); a = ANK * [1, 0, 1]; return join(limb(Q, [a + [0, .030, -.036], a + [.004, .032, .040], a + [.015, .024, .125], a + [.020, .020, .165]], [.030, .036, .036, .026], k=.03), rod(Q, ANK + [0, .03, 0], ANK + [.003, -.03, .02], .036, .036), .04) - grow
 def shoe(P, high, sole, toe):
@@ -152,23 +183,28 @@ def boots(P, b): return shoe(P, .085, .030, .2)
 
 
 # ---------- Hair: a shell over the skull, combed ----------
-def scalp(P, b, front=1.727, back=1.565, side=1.640):  # below zero where hair grows
+def scalp(P, b, front=1.733, back=1.565, side=1.640):  # below zero where hair grows
     Q = mirrored(P); z = P[2]; line = back + (side + .010 - back) * step(-.075, -.018, z) + (front - side - .010) * step(.012, .052 - .1 * np.maximum(Q[0] - .05, 0), z) + .012 * step(.030, .055, Q[0]) * -step(.03, .06, z); return (line - P[1]) * .8
 def comb(P, f, a, twist=0.): ang = np.arctan2(P[0], P[2] + .02); return a * (np.sin(ang * f + twist * (P[1] - 1.7) * 60 + 1.5 * np.sin(P[1] * 60)) + .6 * np.sin(ang * f * 2.3 + 2 + twist * (P[1] - 1.7) * 90))
 def parted(P, f, a): u = P[0] + .028; return a * (np.sin((P[2] * 1.0 + u * .35) * f + 1.2 * np.sin(u * 55)) + .6 * np.sin((P[2] - u * .2) * f * 2.1 + 1))
-def shell(P, b, t, *line): s = scalp(P, b, *line); return both(skull(P, b) - .0025 - (t - .0025) * step(.0, .026, -s), s, .010)  # thin where it begins
+def shell(P, b, t, *line): s = scalp(P, b, *line); Q = mirrored(P); return both(cut(skull(P, b), ball(Q, (.0980, 1.6930, .0560), (.0220, .0330, .0360)), .036) - .0018 - (t - .0018) * step(.0, .040, -s), s, .004)  # thin where it begins
 def ears_free(P, d): Q = mirrored(P); return cut(d, ball(Q, (.084, 1.643, -.006), (.020, .031, .020)), .008)
 def buzz(P, b): return ears_free(P, shell(P, b, .0045))
-def short(P, b): t = .0055 + .017 * step(1.67, 1.765, P[1]) + .007 * step(.02, .08, P[2]) * step(1.73, 1.76, P[1]); return ears_free(P, shell(P, b, t + comb(P, 34, .0011) * step(1.62, 1.70, P[1]) + parted(P, 330, .0016) * step(1.73, 1.76, P[1])))
-def side(P, b): u = P[0] + .030; t = .0060 + .021 * step(1.67, 1.755, P[1]) * (.62 + .38 * step(-.02, .03, u)) - .013 * np.exp(-(u / .0042) ** 2) * step(1.73, 1.75, P[1]) * step(-.05, .0, P[2]); return ears_free(P, shell(P, b, t + parted(P, 300, .0018) * step(1.70, 1.74, P[1]) + comb(P, 34, .0009), 1.727))
+def short(P, b): t = .0045 + .0135 * step(1.665, 1.765, P[1]) + .004 * step(.02, .07, P[2]) * step(1.735, 1.77, P[1]); return ears_free(P, shell(P, b, t + comb(P, 23, .0010) * step(1.64, 1.72, P[1]) + parted(P, 190, .0013) * step(1.73, 1.76, P[1])))
+def side(P, b): u = P[0] + .030; t = .0060 + .021 * step(1.67, 1.755, P[1]) * (.62 + .38 * step(-.02, .03, u)) - .013 * np.exp(-(u / .0042) ** 2) * step(1.73, 1.75, P[1]) * step(-.05, .0, P[2]); return ears_free(P, shell(P, b, t + parted(P, 300, .0018) * step(1.70, 1.74, P[1]) + comb(P, 34, .0009), 1.733))
 def curls(P, b): n = length(np.sin(P[0] * 175 + np.sin(P[1] * 60)), np.sin(P[1] * 175 + np.sin(P[2] * 60)), np.sin(P[2] * 175 + np.sin(P[0] * 60))); t = .030 + .012 * step(1.66, 1.74, P[1]) + .0060 * (n - 1.2); return both(skull(P, b) - t, scalp(P, b, 1.722, 1.560, 1.612), .03)
-def lengths(P, b, low, out): Q = mirrored(P); y = P[1]; f = step(1.70, low + .02, y) if False else np.clip((1.69 - y) / (1.69 - low), 0, 1); z = P[2] + .012 + .010 * f; r = length(P[0] / (.0905 + out * f - .02 * f * f), z / (.105 - .012 * f)) - 1; d = np.maximum(np.abs(r * .09 + .008) - .0125, np.maximum(y - 1.71, low + .25 * np.maximum(P[2], 0) + .006 * np.sin(np.arctan2(P[0], P[2]) * 23) - y)); return np.maximum(d, P[2] - .040 + .030 * f + .25 * np.maximum(1.66 - y, 0) * 0)
-def bob(P, b): d = shell(P, b, .021 + .006 * step(1.70, 1.76, P[1]) - .010 * np.exp(-((P[0] + .012) / .0038) ** 2) * step(1.72, 1.74, P[1]), 1.727); return join(d, lengths(P, b, 1.525, .006), .035) + comb(P, 46, .0011) + parted(P, 300, .0009) * step(1.74, 1.77, P[1])
-def long(P, b): d = shell(P, b, .020 + .006 * step(1.70, 1.76, P[1]) - .010 * np.exp(-(P[0] / .0038) ** 2) * step(1.72, 1.74, P[1]), 1.727); l = lengths(P, b, 1.545, .004); back = both(np.maximum(np.abs(length(P[0] / .098, (P[2] + .034) / .070) - 1) * .07 - .014, P[2] + .030), np.maximum(1.335 + .5 * np.abs(P[0]) - P[1], P[1] - 1.62), .02); return join(join(d, l, .035), back, .03) + comb(P, 44, .0013, .15)
-def pony(P, b): d = shell(P, b, .0105 + comb(P, 44, .0009), 1.727); d = ears_free(P, d); t = limb(P, [(0, 1.716, -.108), (0, 1.722, -.142), (0, 1.660, -.158), (0, 1.560, -.140), (0, 1.470, -.128)], [.013, .025, .027, .021, .005], k=.02) + .0014 * np.sin(P[0] * 420 + P[1] * 25); return np.minimum(join(d, t, .012), length(np.abs(length(P[0], P[1] - 1.717) - .0155), P[2] + .114) - .0045)
-def bun(P, b): d = ears_free(P, shell(P, b, .0105 + comb(P, 44, .0009), 1.727)); q = ball(P, (0, 1.762, -.078), (.036, .032, .034)); a = np.arctan2(P[1] - 1.762, P[0]); return join(d, q + .0018 * np.sin(a * 7 + length(P[0], P[1] - 1.762) * 260), .008)
-def jaw(P, b, t): Q = mirrored(P); y = 1.648 - .072 * step(.0, .040, P[2]) + .045 * step(.052, .075, P[2]) * (1 - step(.020, .034, Q[0])); d = both(face(P, b) - t, np.maximum((P[1] - y) * .7, np.maximum(1.530 - P[1], .000 - P[2])), .010); lips = ball(Q, (0, 1.5885, .092), (.0225, .0085, .020)); return cut(cut(d, lips, .004), ball(Q, (0, 1.632, .10), (.017, .020, .03)), .006)
-def beard(P, b): Q = mirrored(P); t = .0060 + .0085 * step(1.590, 1.555, P[1]) if False else .0050 + .0085 * (1 - step(1.552, 1.592, P[1])); return jaw(P, b, t + .0011 * np.sin(P[0] * 460 + P[1] * 60) + .0008 * np.sin(P[1] * 210 + P[0] * 300))
+LOW = {'bob': 1.535, 'long': 1.325}
+def fringe(P, low, front=0.):  # above zero where hair hangs: how far from its ends, and from where it leaves the face free
+    y = P[1]; ang = np.arctan2(P[0], P[2]); behind = step(1.500, 1.425, y); return np.minimum(.054 - .030 * step(1.70, 1.60, y) - .085 * behind + .004 * np.sin(y * 55) + front - P[2], y - low - .10 * np.abs(P[0]) - .005 * np.sin(ang * 17) - .003 * np.sin(ang * 41))
+def hanging(P, b, t, low):
+    y = P[1]; f = np.clip((1.69 - y) / .16, 0, 1.6); behind = step(1.500, 1.425, y); s = np.maximum(-scalp(P, b, 1.735), np.minimum(fringe(P, low), (1.76 - y) * 2)); t = .0018 + (t - .0018) * (step(.0, .040, s) * (1 - .45 * step(1.68, 1.62, y)) + .45 * step(1.68, 1.62, y)); d = skull((P[0] * (1 - .05 * f + .10 * behind), np.maximum(y, 1.69), P[2] + .046 * behind), b) - t
+    thick = .0085; return both(np.where(y > 1.66, d, np.maximum(d, -(d + thick * 2) - .06 * step(1.60, 1.66, y))), -s, .012)
+def bob(P, b): return hanging(P, b, .017 + .007 * step(1.69, 1.76, P[1]) + .006 * step(1.66, 1.56, P[1]) - .009 * np.exp(-((P[0] + .012) / .0045) ** 2) * step(1.73, 1.75, P[1]) + comb(P, 31, .0010), LOW['bob'])
+def long(P, b): return hanging(P, b, .016 + .007 * step(1.69, 1.76, P[1]) + .003 * step(1.66, 1.50, P[1]) - .009 * np.exp(-(P[0] / .0045) ** 2) * step(1.73, 1.75, P[1]) + comb(P, 27, .0015, .10), LOW['long'])
+def pony(P, b): d = shell(P, b, .0105 + comb(P, 44, .0009), 1.733); d = ears_free(P, d); t = limb(P, [(0, 1.716, -.108), (0, 1.722, -.142), (0, 1.660, -.158), (0, 1.560, -.140), (0, 1.470, -.128)], [.013, .025, .027, .021, .005], k=.02) + .0014 * np.sin(P[0] * 420 + P[1] * 25); return np.minimum(join(d, t, .012), length(np.abs(length(P[0], P[1] - 1.717) - .0155), P[2] + .114) - .0045)
+def bun(P, b): d = ears_free(P, shell(P, b, .0105 + comb(P, 44, .0009), 1.733)); q = ball(P, (0, 1.762, -.078), (.036, .032, .034)); a = np.arctan2(P[1] - 1.762, P[0]); return join(d, q + .0018 * np.sin(a * 7 + length(P[0], P[1] - 1.762) * 260), .008)
+def jaw(P, b, t): Q = mirrored(P); y = 1.648 - .072 * step(.0, .040, P[2]) + .045 * step(.052, .075, P[2]) * (1 - step(.020, .034, Q[0])); d = both(face(P, b) - t, np.maximum((P[1] - y) * .7, np.maximum(1.530 - P[1], .000 - P[2])), .010); lips = ball(Q, (0, 1.5925, .092), (.0245, .0105, .020)); return cut(cut(d, lips, .004), ball(Q, (0, 1.634, .10), (.0185, .020, .03)), .006)
+def beard(P, b): Q = mirrored(P); t = .0050 + .0085 * (1 - step(1.552, 1.592, P[1])); return jaw(P, b, t + .0011 * np.sin(P[0] * 460 + P[1] * 60) + .0008 * np.sin(P[1] * 210 + P[0] * 300))
 
 
 # ---------- Weights ----------
@@ -212,29 +248,49 @@ def nets(f, lo, hi, h, keep=None):
     P -= (f(tuple(P.T)) / 1.)[:, None] * (lambda G: G / np.maximum(np.linalg.norm(G, axis=1, keepdims=True), 1e-6))(g(P)) * .6; N = g(P); N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
     if keep is not None: k = keep(tuple(P.T)); T = T[k[T].any(1)]
     used = np.unique(T); m = np.full(len(P), -1); m[used] = np.arange(len(used)); return P[used], N[used], m[T]
+def patches(f, lo, hi, h, keep, fine):
+    """The whole at h, and boxes of finer mesh in it. They overlap by a little on the same surface, so there is no seam."""
+    inside = lambda P, B, m: np.all([(np.abs(P[0]) if B[3] and i == 0 else P[i]) > (-1 if B[3] and i == 0 else B[0][i] + m) for i in range(3)] + [(np.abs(P[0]) if B[3] and i == 0 else P[i]) < B[1][i] - m for i in range(3)], 0)
+    out = [nets(f, lo, hi, h, lambda P: keep(P) & ~np.any([inside(P, B, h) for B in fine], 0))]
+    for B in fine: L, H = np.array(B[0]) - .006, np.array(B[1]) + .006; L[0] = -H[0] if B[3] else L[0]; out.append(nets(f, L, H, B[2], lambda P: inside(P, B, 0) & ~np.any([inside(P, C, B[2]) for C in fine if C[2] < B[2]] or [np.zeros(len(P[0]), bool)], 0)))
+    n = np.cumsum([0] + [len(P) for P, _, _ in out]); return np.concatenate([o[0] for o in out]), np.concatenate([o[1] for o in out]), np.concatenate([o[2] + k for o, k in zip(out, n)])
+def shade(f, P, N):  # how open a place is: 1 on a plain surface, 0 at the bottom of a hole
+    a = np.zeros(len(P)); 
+    for h, w in ((.003, .30), (.008, .28), (.018, .24), (.036, .18)): a += w * np.clip(f(tuple((P + N * h).T)) / h, -.2, 1.05)
+    return np.clip(.12 + .88 * a, 0, 1)
 def relax(W, T, n):
     E = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]); c = np.bincount(E.ravel(), minlength=len(W)).astype(F)[:, None]
     for _ in range(n): S = np.zeros_like(W); [np.add.at(S, E[:, a], W[E[:, 1 - a]]) for a in (0, 1)]; W = W * .5 + S / np.maximum(c, 1) * .5
     return W
-def write(name, b, P, N, T, W):
-    """'YOU1', points, triangles (uint32); positions int16 of 1/16000 m from y=.9 up; normals int8 x4; bones uint8 x4; weights uint8 x4; triangles uint16 or uint32."""
+def write(name, b, P, N, T, W, A):
+    """'YOU1', points, triangles (uint32); positions int16 of 1/16000 m from y=.9 up; normals int8 x3 and how open the place is (hair: how far from its edge) 0 to 127; bones uint8 x4; weights uint8 x4; triangles uint16 or uint32."""
     o = np.argsort(-W, axis=1)[:, :4]; w = np.take_along_axis(W, o, 1); w = w / np.maximum(w.sum(1, keepdims=True), 1e-6); wi = np.round(w * 255).astype(int); wi[:, 0] += 255 - wi.sum(1); os.makedirs(OUT, exist_ok=True); path = os.path.join(OUT, name + ('' if name in SHARED else '-b' if b else '-a') + '.bin'); pad = lambda r: r + b'\0' * (-len(r) % 4)
     with open(path, 'wb') as f:
-        f.write(b'YOU1' + np.array([len(P), len(T)], np.uint32).tobytes()); f.write(pad(np.round((P - [0, .9, 0]) * 16000).astype(np.int16).tobytes())); f.write(np.pad(np.round(N * 127).astype(np.int8), ((0, 0), (0, 1))).tobytes()); f.write(o.astype(np.uint8).tobytes()); f.write(wi.astype(np.uint8).tobytes()); f.write(pad(T.astype(np.uint16 if len(P) < 65536 else np.uint32).tobytes()))
+        f.write(b'YOU1' + np.array([len(P), len(T)], np.uint32).tobytes()); f.write(pad(np.round((P - [0, .9, 0]) * 16000).astype(np.int16).tobytes())); f.write(np.round(np.column_stack([N, A]) * 127).astype(np.int8).tobytes()); f.write(o.astype(np.uint8).tobytes()); f.write(wi.astype(np.uint8).tobytes()); f.write(pad(T.astype(np.uint16 if len(P) < 65536 else np.uint32).tobytes()))
     print(f'{os.path.basename(path):16} {len(P):6} points {len(T):6} triangles {os.path.getsize(path) // 1024} KB', flush=True)
 
 HB = ((-.14, 1.30, -.20), (.14, 1.83, .14)); TB = ((-.56, .78, -.19), (.56, 1.56, .22)); LB = ((-.24, .02, -.18), (.24, 1.05, .19)); FB = ((-.20, -.01, -.13), (.20, .24, .22))
-HAIR = {n: (globals()[n], ((-.14, 1.31, -.20), (.14, 1.83, .13)), .0040) for n in ('buzz', 'short', 'side', 'curls', 'bob', 'long', 'pony', 'bun', 'beard')}
+HAIR = {n: (globals()[n], ((-.14, 1.31, -.20), (.14, 1.83, .13)), .0048) for n in ('buzz', 'short', 'side', 'curls', 'bob', 'long', 'pony', 'bun', 'beard')}
 SHARED = {*HAIR, 'sneakers', 'boots'}  # one size fits both builds
 PIECES = {
-    'head': (lambda P, b: join(head(P, b), torso(P, b), .035), ((-.17, 1.36, -.14), (.17, 1.80, .13)), .0032, lambda P: P[1] > 1.385),
+    'head': (lambda P, b: join(head(P, b), torso(P, b), .035), ((-.17, 1.36, -.14), (.17, 1.80, .13)), .0044, lambda P: P[1] > 1.385),
     'hands': (lambda P, b: join(hand(P, b), arm(P, b), .012), ((.40, .74, -.07), (.66, 1.06, .10)), .0033, lambda P: along(P) > .490),
     'limbs': (lambda P, b: np.minimum(arm(P, b), np.maximum(join(leg(P, b), foot(P), .03), P[1] - .72)), ((-.56, .03, -.16), (.56, 1.42, .18)), .0088, lambda P: ((along(P) > .06) & (P[1] > .75) & (along(P) < .505)) | (P[1] < .68)),
-    'tee': (tee, TB, .0080), 'shirt': (shirt, TB, .0078), 'hoodie': (hoodie, TB, .0086), 'jacket': (jacket, TB, .0080), 'blazer': (blazer, TB, .0076), 'jeans': (jeans, LB, .0088), 'shorts': (shorts, LB, .0088), 'sneakers': (sneakers, FB, .0046), 'boots': (boots, FB, .0048), **HAIR}
+    'tee': (tee, TB, .0068), 'shirt': (shirt, TB, .0068), 'hoodie': (hoodie, TB, .0074), 'jacket': (jacket, TB, .0072), 'blazer': (blazer, TB, .0076), 'jeans': (jeans, LB, .0088), 'shorts': (shorts, LB, .0088), 'sneakers': (sneakers, FB, .0046), 'boots': (boots, FB, .0048), **HAIR}
+# Finer parts: from, to, how fine, on both sides.
+COLLAR = ((0, 1.375, -.170), (.135, 1.550, .125), .0036, True)
+FINE = {**{n: [COLLAR] for n in ('shirt', 'hoodie', 'jacket')}, 'tee': [COLLAR, ((.200, 1.190, -.095), (.370, 1.360, .095), .0042, True)], 'blazer': [((0, 1.10, .015), (.110, 1.390, .150), .0042, True), COLLAR], 'head': [((0, 1.572, .045), (.056, 1.690, .125), .0021, True), ((0, 1.578, .068), (.052, 1.676, .125), .00135, True), ((.058, 1.600, -.045), (.105, 1.685, .025), .0020, True)]}
+def edge(name, b, P):  # how far from where the hair ends, in parts of 14 mm
+    P = tuple(P.T); s = -scalp(P, b, 1.733)
+    if name == 'beard': return np.clip(np.minimum((1.648 - .072 * step(.0, .040, P[2]) + .045 * step(.052, .075, P[2]) * (1 - step(.020, .034, np.abs(P[0]))) - P[1]), np.minimum(P[2] + .004, P[1] - 1.524)) / .014, 0, 1)
+    if name == 'curls': s = np.maximum(-scalp(P, b, 1.722, 1.560, 1.612), 0) + .009
+    if name in LOW: s = np.maximum(s, np.where(P[1] < 1.76, fringe(P, LOW[name], .016) * .7, -1.))
+    if name in ('pony', 'bun'): s = np.where(P[2] < -.112, .014 if name == 'bun' else np.minimum(.014, (P[1] - 1.455) * .25), s)
+    return np.clip(s / .014, 0, 1)
 def make(name, b):
-    f, (lo, hi), h, *keep = PIECES[name]; f1 = lambda P: f(P, b); P, N, T = nets(f1, lo, hi, h, keep[0] if keep else None)
-    if name == 'hands': n = len(P); P = np.concatenate([P, P * [-1, 1, 1]]); N = np.concatenate([N, N * [-1, 1, 1]]); T = np.concatenate([T, T[:, ::-1] + n])
-    write(name, b, P, N, T, relax(weights(tuple(P.T), name), T, 6 if name in ('tee', 'shirt', 'hoodie', 'jacket', 'blazer', 'jeans', 'shorts', 'limbs') else 2))
+    f, (lo, hi), h, *keep = PIECES[name]; f1 = lambda P: f(P, b); P, N, T = patches(f1, lo, hi, h, keep[0] if keep else lambda P: np.ones(len(P[0]), bool), FINE[name]) if name in FINE else nets(f1, lo, hi, h, keep[0] if keep else None); A = edge(name, b, P) if name in HAIR else shade(f1, P, N)
+    if name == 'hands': n = len(P); A = np.concatenate([A, A]); P = np.concatenate([P, P * [-1, 1, 1]]); N = np.concatenate([N, N * [-1, 1, 1]]); T = np.concatenate([T, T[:, ::-1] + n])
+    write(name, b, P, N, T, relax(weights(tuple(P.T), name), T, 6 if name in ('tee', 'shirt', 'hoodie', 'jacket', 'blazer', 'jeans', 'shorts', 'limbs') else 2), A)
 if __name__ == '__main__':
     for n in sys.argv[1:] or PIECES:
         for b in (0, 1)[:1 if n in SHARED else 2]: make(n, b)

@@ -62,7 +62,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/sports.js`: `Sports` joins those four: what is near, the panel, the display while playing, records, the page on the phone. `book()` and `reward()` are pure.
 - `dist/business.js`: shops the player owns. `TRADES`, `PRICES`, `EXTRAS`, `ASKS`, `forSale()`, `pull()`, `profit()`, `load()`, `worth()`, `tidy()`, `hour()` and `stars()` (pure: what a shop costs, sells and leaves) and `Business` (the board beside the door, the books, the page on the phone, fetching loads).
 - `dist/look.js`: the player's own look. `SKINS`, `HAIR`, `TOPS`…, `START`, `DRESSED` (what a disguise looks like), `tidy()`, `pieces()` and `Look` (pure: what is worn, owned and what it costs) and `Wardrobe` (the panel; embassy, clothing stores, barbers).
-- `dist/human.js`: `Human`, the player's body: a `Resident` put together from the pieces in `dist/assets/you/`. `HUMAN` (joints), `readPiece()` (pure), the shaders of skin, hair and cloth, `wearables()` (hats, glasses, collars). The pieces are sculpted by `tools/sculpt_human.py` (numpy).
+- `dist/human.js`: `Human`, the player's body: a `Resident` put together from the pieces in `dist/assets/you/`. `HUMAN` (joints), `readPiece()` (pure), the shaders of skin, hair and cloth, `wearables()` (hats, glasses). The pieces are sculpted by `tools/sculpt_human.py` (numpy).
 - `dist/outside.js`: the player seen from behind (key Y). `facing()`, `backwards()` and `room()` (pure) and `Outside` (camera, pose, mirror).
 - `dist/radio.js`: the car radio. `STATIONS`, `playlist()`, `onAir()`, `tuneTo()`, `news()` and `shade()` (pure: who sends what when, the bulletin, what a colour is called) and `Radio` (key R in a car).
 - `dist/moto.js`: motorbikes. `MOTOS` (scooter, road bike, trail bike), `throttle()`, `swing()`, `lean()`, `rear()`, `leap()`, `thrown()` and `stands()` (pure: speed, curves, front wheel up, leaving the ground, falling off, where they stand), `motoGeometry()`, `Fleet` (draws them) and `park()`.
@@ -881,7 +881,11 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - All rules belong to the eyes. `Outside` puts its camera in place only between `enter()` and `leave()`, around `life.draw()` and the picture; anything in between that asks for the camera gets the one behind. Never aim or measure from there.
 - `outside.free` says where the view exists at all (on foot, no special view), `live` whether it is shown now. It looks at what the eyes look at, so the ring is right in both.
 - In the tool, joints repeat those of `HUMAN`: change both together. Skin under cloth is left out in the shader (`uCover`), and so is the shirt under a jacket (`uU`).
-- A new piece of clothing: a function and a line in `PIECES` of the tool, an entry in `TOPS` or `LEGS`, and `pieces()`.
+- A new piece of clothing: a function and a line in `PIECES` of the tool, an entry in `TOPS` or `LEGS`, its cloth in `WOVEN`, and `pieces()`. Give edges some thickness and round them (`both()` with a radius), or they fray in the mesh; `FINE` lists the boxes with a finer mesh.
+- Trousers lie close to the body above 0.9 m, or they come through the top that hangs over them.
+- The fourth number of a normal says how open a place is (`aOpen`, for shade in folds); for hair it is how far a place is from where the hair ends.
+- Cloth is a photograph (`dist/assets/you/cloth-*.webp`, packed by `tools/pack_surfaces.py`: relief in red and green, light and dark in blue), tinted with the colour chosen. If one is missing, the cloth is plain. Skin is painted by the shader, pores included.
+- Hair is drawn in `LAYERS`, each a little farther out and with fewer strands; `COMB` says which way they lie. The upper ones are only drawn close up.
 
 ### The car radio
 - Only in cars (`vehicle`, not tanks). While `radio.heard`, `Music` and the loop of a chase are silent. The volume is the one of the music.

@@ -46,3 +46,9 @@ trooper.glb, trooper-mid.glb, trooper-far.glb
 okafor.glb, okafor-mid.glb, okafor-far.glb
   Concept image and 3D model: assets/characters/okafor/, supplied by the author of this project.
   Changes: as above, from 100,000 triangles. The mid and far files carry one colour per point.
+
+you/*.bin
+  The player's body and clothes, sculpted for this project with tools/sculpt_human.py.
+you/cloth-*.webp
+  Cloth photographed by Poly Haven (https://polyhaven.com), CC0: cotton_jersey, jogging_melange, rough_linen, denmin_fabric_02,
+  poly_wool_herringbone, fabric_leather_02. Changes: relief and light and dark packed into one picture with tools/pack_surfaces.py.
