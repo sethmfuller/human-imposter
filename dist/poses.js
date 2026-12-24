@@ -26,6 +26,9 @@ const ACT={
  look(o,t){arms(o,-.42,.55,.75,-.42,.55,.75,.02,.02);set(o,{look:sin(t*.25)*.3,side:sin(t*.3)*.05,nod:-.06})},
  photo(o,t){arms(o,1.25,1.25,.5,1.25,1.25,.5);set(o,{nod:.0,twist:sin(t*.4)*.1})},
  watchStand(o,t){arms(o,.38,1.65,1.25,.34,1.60,1.25);set(o,{look:sin(t*.35)*.2,side:sin(t*.6)*.03})},
+ // A ball in both hands: held in front, and up over the head to be thrown.
+ ball(o,t){arms(o,.62,1.05,.10,.62,1.05,.10);set(o,{nod:-.05,look:sin(t*.5)*.2,lK:.12,rK:.12})},
+ hoop(o,t){const k=.5+.5*sin(t*3);arms(o,1.75+k*.35,1.15-k*.35,.18,1.75+k*.35,1.15-k*.35,.18);set(o,{nod:-.22,lP:.18,lK:.32-k*.2,rP:.06,rK:.28-k*.2,drop:-.04+k*.03})},
  guard(o,t){arms(o,.30,.9,1.1,.30,.9,1.1);set(o,{look:sin(t*.3)*.6})},
  aim(o){arms(o,1.42,.30,.50,1.50,.06,.06,-.05,0);set(o,{twist:-.10,lP:.16,lK:.12,rP:-.16,rK:.08,drop:-.015,lean:.04})},
  // A rifle in both hands: carried low, and at the shoulder. Soldiers keep these arms while they walk and run (soldierArms()).

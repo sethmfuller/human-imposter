@@ -364,7 +364,7 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
  // ---------- Drivers who are shot at ----------
  // They stop, jump out and run. The car stays where it is, and anybody can take it. Out in a river valley there is nowhere to run, so they step on it.
  bail(c){
-  if(c.wagon)this.E.capture.struck(c);if(c.carrier)this.E.relief.struck(c);if(c.bail||c.unit||c.works||c.empty||c.enemy)return false;if(c.way){c.cruise=Math.min(19,c.cruise*1.6);return false}
+  if(c.wagon)this.E.capture.struck(c);if(c.carrier)this.E.relief.struck(c);if(c.bail||c.unit||c.works||c.empty||c.enemy||c.race)return false;if(c.way){c.cruise=Math.min(19,c.cruise*1.6);return false}
   c.bail={t:0,left:c.type==='bus'?5:1+(Math.random()<(c.type==='taxi'?.7:.35)?1:0),out:0};c.pull=0;delete c.off;return true
  }
  halt(c,dt){
@@ -385,11 +385,11 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
  // ---------- Frame ----------
  update(dt,hour,rain,live){
   this.t+=dt;this.hour=hour;this.rain=rain;const E=this.E,pl=E.player,det=[...E.chunks.values()].filter(c=>c.detail&&!c.l.estate&&!c.l.valley);
-  const target=Math.round((hour>7&&hour<20?72:hour>=20&&hour<23?50:hour>=5&&hour<=7?34:20)*(rain?.6:1)*(this.E.atWar?.45:1)),flow=this.cars.filter(c=>!c.unit&&!c.way&&!c.empty).length,cars=Math.round((this.E.atWar?.35:1)*(hour>6.5&&hour<21?30:hour>=21&&hour<24?18:9)*(E.lowQuality()?.6:1));
+  const target=Math.round((hour>7&&hour<20?72:hour>=20&&hour<23?50:hour>=5&&hour<=7?34:20)*(rain?.6:1)*(this.E.atWar?.45:1)),flow=this.cars.filter(c=>!c.unit&&!c.way&&!c.empty&&!c.race).length,cars=Math.round((this.E.atWar?.35:1)*(hour>6.5&&hour<21?30:hour>=21&&hour<24?18:9)*(E.lowQuality()?.6:1));
   // Fill the streets at once when the game starts in them. Coming down from the embassy they fill up ahead of the player instead.
   if(!this.primed&&onGrounds(pl.x,pl.z,E.CELL))this.primed=true;if(!this.primed&&det.length>=4){this.primed=true;for(let i=0;i<110&&this.cars.length<cars;i++)this.spawnCar(true);for(let i=0;i<target;i++)this.spawnPed(det,true)}
   if((this.slow-=dt)<=0){this.slow=.5;let out=0;for(const p of this.people.slice()){if(p.soldier)continue;if(!p.room&&!p.staff&&!p.still)out++;if(p.dist>98||p.room?.gone||p.leaving&&p.state!=='down'&&p.dist>10&&!this.inView(p))this.remove(p)}
-   for(const c of this.cars.slice()){const d=Math.hypot(c.x-pl.x,c.z-pl.z);if(d>150&&!c.works||c.stuck>25&&d>35)this.cars.splice(this.cars.indexOf(c),1)}
+   for(const c of this.cars.slice()){const d=Math.hypot(c.x-pl.x,c.z-pl.z);if(!c.race&&(d>150&&!c.works||c.stuck>25&&d>35))this.cars.splice(this.cars.indexOf(c),1)}
    for(let i=0;i<(out<target*.6?14:3)&&out+i<target;i++)this.spawnPed(det,false);if(flow<cars)for(let i=0;i<3;i++)this.spawnCar(false);
    for(const ch of det){for(const s of ch.spots)if(s.staff&&!s.used&&!(s.rest>this.t)&&hour>7.5&&hour<21&&!rain&&this.people.length<this.max-6){const p=this.person({role:s.role,staff:true,same:E.hash(Math.round(s.x*4),Math.round(s.z*4),77)});p.ch=ch;this.occupy(p,s);p.until=1e9}else if(s.staff&&s.used&&(rain||hour>21||hour<7.5)){const p=s.used;s.used=null;p.spot=null;p.staff=false;p.role=null;p.state='think'}
     // Off-screen shift changes keep rooms in step with the clock.
@@ -402,7 +402,7 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
    if(veh&&!p.soldier&&Math.abs(veh.speed)>=RUNOVER&&p.dist<5&&p.y<1&&p.state!=='down'){const[u,v]=toCar(veh,p.x,p.z),V=VEHICLES[veh.type];if(Math.abs(u)<V.W/2+.3&&Math.abs(v)<V.L/2+.35&&E.clear(veh.x,1.1,veh.z,p.x,p.y+1.1,p.z)){this.runOver(p,veh);continue}}
    if(veh&&Math.abs(veh.speed)>.5&&(p.soldier||Math.abs(veh.speed)<RUNOVER)&&p.dist<5&&p.y<.5&&p.state!=='down'&&!SEATED.has(p.act)){const s=Math.sin(veh.yaw),q=Math.cos(veh.yaw),dx=p.x-veh.x,dz=p.z-veh.z,l=dx*q-dz*s,f=-(dx*s+dz*q)*Math.sign(veh.speed);if(Math.abs(l)<1.6&&f>-2.6&&f<4.6){const k=(l<0?-1:1)*dt*7;if(!E.blocked(p.x+q*k,p.y+.02,p.z-s*k,.25)){p.x+=q*k;p.z-=s*k}}}}
   if(!veh&&!E.rides?.on&&(pl.y<.12||valleyRow(Math.floor(pl.z/E.CELL+.5))))obst.push({x:pl.x,z:pl.z,y:pl.y,r:.6,you:true});if(veh)obst.push({x:veh.x,z:veh.z,y:veh.y,r:1.5});const pv=E.getParked();if(pv)obst.push({x:pv.x,z:pv.z,y:pv.y,r:1.3});
-  const h=Math.min(dt,.06);for(const c of this.cars){if(c.wreck||c.unit||c.parked)continue;if(c.bail){this.halt(c,h);continue}E.physics.before(c);if(c.way)E.valley.drive(c,h,obst);else this.drive(c,h,obst);E.physics.after(c,h)}
+  const h=Math.min(dt,.06);for(const c of this.cars){if(c.wreck||c.unit||c.parked||c.race)continue;if(c.bail){this.halt(c,h);continue}E.physics.before(c);if(c.way)E.valley.drive(c,h,obst);else this.drive(c,h,obst);E.physics.after(c,h)}
   this.draw(dt);this.sky(dt,det)
  }
  spawnPed(det,first){if(!det.length||this.people.length>=this.max-10)return;const pl=this.E.player,ch=pick(det),s=rnd(-18,18),k=Math.random()<.5?19.6:-19.6,sw=Math.random()<.5,x=ch.l.x+(sw?s:k),z=ch.l.z+(sw?k:s),d=Math.hypot(x-pl.x,z-pl.z);if(d<(first?7:26))return;const n=ch.nav||=buildNav(ch,null,this.E.activePart);if(!isFree(n,x,z))return;const p=this.E.town.walker(ch)||this.person({dog:Math.random()<.13,kid:Math.random()<.08,formal:Math.random()<.18});p.ch=ch;p.x=x;p.z=z;p.dist=d;if(p.dog){p.dog.x=x-.8;p.dog.z=z}if(Math.random()<.07&&!p.dog&&!p.kid&&!p.six&&!p.kit&&(!p.who||p.errand)){p.jog=true;p.speed=3.1;p.top.set(pick([0x2aa39a,0xe8791c,0xd0305a]));p.bag=null}}

@@ -15,6 +15,7 @@
 - A title page with a live camera flight over the city, and a game wiki with every character, building, vehicle and mission, tested for completeness
 - Fires with a brigade that puts them out, hydrants for the player, and people to lead out
 - A body and a look of the player's own: skin, hair, clothes from stores and barbers, disguises that can be seen, and a view over the shoulder
+- Games and sports: street races against others through real traffic, basketball with a real ball and the game HUMAN, fishing in the river valleys, three playable arcade machines
 - Shops to buy: real stock and staff, orders or loads fetched by van, prices, stars, questions from the staff
 - A car radio with six stations: songs written by a small composer, hosts who misunderstand them, and bulletins about what really happened
 - Motorbikes at the kerb: three kinds that lean, lift the front wheel, jump and throw their rider

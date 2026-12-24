@@ -143,7 +143,7 @@ export class Physics{
     continue
    }
    if(E.rides.car===c&&w.up<.6)E.rides.leave();
-   if(w.still>.7&&w.up>.85&&!w.lost){this.free(c);c.stuck=0;c.v=0;if(c.unit||c.empty)continue;if(!c.turn&&!c.way)c.s=c.axis==='z'?c.z:c.x;c.off={fresh:true,ax:c.x,az:c.z,ayaw:c.yaw};continue}
+   if(w.still>.7&&w.up>.85&&!w.lost){this.free(c);c.stuck=0;c.v=0;if(c.unit||c.empty||c.race)continue;if(!c.turn&&!c.way)c.s=c.axis==='z'?c.z:c.x;c.off={fresh:true,ax:c.x,az:c.z,ayaw:c.yaw};continue}
    // It cannot drive on. The crew of a police car climbs out; the car is taken away the way everything here is, in a puff.
    if(w.still>.7&&c.unit&&c.crew.length)E.pursuit.alight(c);if(w.t>GONE&&w.still>1){E.puff(c.x,c.y+.8,c.z,2.4,8);if(E.rides.car===c)E.rides.leave();this.free(c);if(c.unit)E.pursuit.remove(c);else L.splice(L.indexOf(c),1)}
   }
