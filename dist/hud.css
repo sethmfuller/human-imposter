@@ -79,7 +79,7 @@ body:not(.playing) :is(.hud-left,.hud-right,.hud-map,.hotbar,#threat,.vehicle-he
 .hotbar .tool>span:last-child{display:none}
 .tool.active{width:92px;background:#f4ca83;color:#17242a}
 .hotbar[data-on=true] .tool.active>span:last-child{display:block;font-size:12px;font-weight:750}
-#game:has(#wheel:not(.hidden)) :is(.hotbar,.target-hint){display:none}
+#game:has(#wheel:not(.hidden)) :is(.hotbar,.target-hint){display:none}#game:has(#wheel:not(.hidden)) :is(.lesson,.speech){visibility:hidden}
 .tool-icon{font-size:27px;line-height:1.2}.tool-icon svg{display:block}
 .ammo{position:absolute;right:7px;bottom:4px;font-size:13px;font-weight:850;font-variant-numeric:tabular-nums}
 .ammo.empty{color:#ff8a78}.tool.active .ammo.empty{color:#a3200f}
@@ -165,6 +165,7 @@ body.playing #reticle{display:block}body.driving #reticle,#game:has(#wheel:not(.
  .wheel{pointer-events:auto}.wheel-face{zoom:min(1,calc(100vh/440px),calc(100vw/440px))}
  .speech,#game:has(.job:not(.hidden):not(.racing)) .speech{bottom:96px;max-width:min(430px,calc(100vw - 330px))}
 }
-@media(pointer:coarse) and (max-width:650px){.speech,#game:has(.job:not(.hidden):not(.racing)) .speech{bottom:300px;max-width:none}.hud-right .squad{width:150px}.hud-beside{max-width:150px}}
+@media(pointer:coarse) and (max-width:650px){.speech,#game:has(.job:not(.hidden):not(.racing)) .speech{bottom:300px;max-width:none}#game:has(#speech.show) .target-hint{visibility:hidden}.hud-right .squad{width:150px}#weather{display:none}.speech,#game:has(.job:not(.hidden):not(.racing)) .speech{bottom:352px}
+ .hud-beside{position:fixed;left:14px;bottom:240px;width:222px;max-width:none;padding:0;flex-direction:column}}
 @media(pointer:coarse) and (max-height:500px){#game:has(#radio:not(.hidden)) .lesson,#game:has(#speech.show) .lesson{visibility:hidden}.touch-actions{bottom:14px;display:grid;grid-template-columns:1fr 1fr;width:250px;gap:7px}.touch-actions button{width:auto;margin:0}#joystick{bottom:24px}.mission>button{display:none}.lesson{position:fixed;left:50%;top:104px;transform:translateX(-50%);width:270px;padding:8px 12px}.hud-right{gap:3px}}
 @media(prefers-reduced-motion:reduce){#notice p,.delta.show,#reticle.met:after{animation-duration:.01s}.delta.show{animation:hold 4.6s}#reticle.met:after{animation:hold .34s}.radar path,.fade,.banner{transition:none!important}@keyframes hold{0%,95%{opacity:1}100%{opacity:0}}}
