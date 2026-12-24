@@ -18,6 +18,7 @@
 - Sound that knows where it is: echo in halls and tunnels, voices through walls, left and right, footsteps by surface
 - Drivers with tempers: they overtake, park, pull out, stop in the second row, use the horn, and get out to argue after a bump
 - Ambulances with a stretcher and tow trucks with a winch: nobody and no wreck vanishes in front of the player
+- Crowds that react: somebody calls for help, somebody kneels down, others film, and all make way for the ambulance
 - Bodies that fall by their own weight, according to what hit them and what is in the way
 - Games and sports: street races against others through real traffic, basketball with a real ball and the game HUMAN, fishing in the river valleys, three playable arcade machines
 - Shops to buy: real stock and staff, orders or loads fetched by van, prices, stars, questions from the staff

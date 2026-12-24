@@ -29,7 +29,7 @@ export class Drivers{
  constructor(E){this.E=E;this.next=3;this.bumps=rnd(70,130);this.jobs=[];this.calm=location.hash==='#dev'}
  // Everybody at the wheel gets a temper; the crew of a siren, trucks at work and the like have none.
  of(c){return TEMPERS[c.temper||='works'in c&&c.works||c.unit?'easy':temper(Math.random())]}
- pace(c){return this.of(c).pace}
+ pace(c){return this.of(c).pace*(c.siren?1:this.E.onlookers.gape(c))}
  near(c){return this.of(c).near}
  // What others drive round: cars nobody drives, and those that stand in the lane for a while.
  stands(o){return!!(o.empty||o.bail||o.double||o.bump||o.works&&o.parked&&(o.pull||0)<2)}
@@ -146,7 +146,7 @@ export class Drivers{
   if(r<.34&&stood<3){for(const c of near)if(['sedan','hatch','suv','pickup','van'].includes(c.type)){const s=this.slot(c);if(s){c.park=s;c.errand='park';break}}}
   else if(r<.5&&stood<2)this.second(near.find(c=>c.type==='taxi'||c.type==='van'));
   else if(r<.9)this.fetch();
-  if((this.bumps-=4)<0&&!this.jobs.length&&!E.chased()){const o=this.bump();if(o){this.jobs.push(o);this.bumps=rnd(150,320)}else this.bumps=6}
+  if((this.bumps-=4)<0&&!this.jobs.length&&!E.chased()){const o=this.bump();if(o){this.jobs.push(o);E.onlookers.see('bump',o.a.x,o.a.z,o);this.bumps=rnd(150,320)}else this.bumps=6}
  }
  // Stop in the lane, half over to the side, somewhere with room before the next crossing.
  second(c){if(!c)return false;const C=this.E.CELL,mid=Math.round(c.s/C)*C,s=mid+rnd(-7,7);if((s-c.s)*c.dir<14)return false;const ch=this.E.chunkAt(c.x,c.z);if(!ch?.detail||ch.l.estate||ch.l.valley)return false;c.park={axis:c.axis,line:c.line,dir:c.dir,s,pull:.9};c.errand='double';return true}
