@@ -92,7 +92,7 @@ export class Weapons {
     trace(o, d, limit, skip = null) {
         const E = this.E, open = new Set(), panes = new Map(), near = (p, b, t) => ['x', 'y', 'z'].every(a => { const q = o[a] + d[a] * t, A = a.toUpperCase(); return q > b['min' + A] - .15 && q < b['max' + A] + .15 }); let at;
         while ((at = this.cast(o, d, limit, b => open.has(b) || skip?.(b)))?.box?.p) {
-            const { box: b } = at, p = b.p; let hit = null; for (const e of p.entries) if (GLASS.has(e.batch.mat)) { const t = paneHit(e, E.rayAABB, o, d, limit); if (t !== null && near(p, b, t) && (p.window || t < at.t + .15) && (!hit || t < hit.t)) hit = { e, t } }
+            const { box: b } = at, p = b.p; if (E.scars?.misses(p, o, d, at.t)) { open.add(b); continue } let hit = null; for (const e of p.entries) if (GLASS.has(e.batch.mat)) { const t = paneHit(e, E.rayAABB, o, d, limit); if (t !== null && near(p, b, t) && (p.window || t < at.t + .15) && (!hit || t < hit.t)) hit = { e, t } }
             if (hit && !hit.e.broken) panes.set(hit.e, hit.t); if (!hit || !p.window) break; open.add(b)
         }
         // Glass doors that stand open or slide have no box of their own.
@@ -174,7 +174,7 @@ export class Weapons {
         // A parked car is part of its block until it is hit. Then it becomes a car that can be damaged.
         if (!hit) { look(); const p = w.at?.box?.p; if (p?.carType && E.physics.loosen(p)) look(); if (w.at) auto = null }
         const t = hit ? hit.t : w.at?.t ?? auto?.t ?? PISTOL_RANGE, end = this.o.clone().addScaledVector(this.d, t);
-        this.tracer(end); if (hit) { const p = hit.p; p.shots = (p.shots || 0) + 1; if (p.warden && !hit.head && p.shots < WARDEN_SHOTS) { p.stun = .4; E.sound('punch', .7); E.puff(end.x, end.y, end.z, .25, 2); E.notify('Warden hit! One more, or aim for the head') } else if (E.life.down(p, pl.x, pl.z, 1.6, hit.head ? 'head' : 'shot')) { E.notify(hit.head ? 'Headshot! ' + p.name + ' is out cold' : p.name + ' is out cold') } } else if (t < PISTOL_RANGE) { const did = auto && E.bodywork.mark(auto, this.d), metal = did ? did === 'metal' : w.at?.box?.p?.entries.some(e => e.batch.mat === 'carPaint'); if (did && E.life.bail(auto.c)) E.notify('The driver is making a run for it'); this.flash(end, metal ? 0xfff2c8 : 0xffd9a0, metal ? .22 : .10, .12); if (!metal && !did) E.puff(end.x, end.y, end.z, .22, 2); }
+        this.tracer(end); if (hit) { const p = hit.p; p.shots = (p.shots || 0) + 1; if (p.warden && !hit.head && p.shots < WARDEN_SHOTS) { p.stun = .4; E.sound('punch', .7); E.puff(end.x, end.y, end.z, .25, 2); E.notify('Warden hit! One more, or aim for the head') } else if (E.life.down(p, pl.x, pl.z, 1.6, hit.head ? 'head' : 'shot')) { E.notify(hit.head ? 'Headshot! ' + p.name + ' is out cold' : p.name + ' is out cold') } } else if (t < PISTOL_RANGE) { const did = auto && E.bodywork.mark(auto, this.d), metal = did ? did === 'metal' : w.at?.box?.p?.entries.some(e => e.batch.mat === 'carPaint'); if (did && E.life.bail(auto.c)) E.notify('The driver is making a run for it'); this.flash(end, metal ? 0xfff2c8 : 0xffd9a0, metal ? .22 : .10, .12); if (!did && w.at) this.scar(w.at) }
         this.shatter((hit || w).panes);
         if (heard) { E.cover.event('shot', pl.x, pl.z); E.life.scare(pl.x, pl.z, 24) } if (hit) E.cover.event('attack', hit.p.x, hit.p.z); if (hit) { const n = E.life.scare(hit.p.x, hit.p.z, 12); if (n || hit.p.warden) E.pursuit.provoke() }
     }
@@ -186,8 +186,10 @@ export class Weapons {
         // Behind the wheel, the car takes the marks as well, but keeps its tires.
         if (own) { const h = E.bodywork.cast(own, this.o, this.d, PISTOL_RANGE); if (h) E.bodywork.mark(h, this.d, false) }
         if (hit && car > l) { this.tracer(from.clone().addScaledVector(this.d, Math.max(1, l - .7)), from, color); this.flash(from, color || 0xffd27a, .22, .07); return true }
-        const w = this.trace(this.o, this.d, car), t = w.at?.t ?? car, end = from.clone().addScaledVector(this.d, t); this.tracer(end, from, color); this.flash(from, color || 0xffd27a, .22, .07); if (t < PISTOL_RANGE) { this.flash(end, 0xffd9a0, .12, .12); if (!w.at && auto) E.bodywork.mark(auto, this.d); if (w.at) E.puff(end.x, end.y, end.z, .22, 2) } this.shatter(w.panes); return false
+        const w = this.trace(this.o, this.d, car), t = w.at?.t ?? car, end = from.clone().addScaledVector(this.d, t); this.tracer(end, from, color); this.flash(from, color || 0xffd27a, .22, .07); if (t < PISTOL_RANGE) { this.flash(end, 0xffd9a0, .12, .12); if (!w.at && auto) E.bodywork.mark(auto, this.d); if (w.at) this.scar(w.at) } this.shatter(w.panes); return false
     }
+    // What a bullet leaves where it stops.
+    scar(at) { const E = this.E, p = at.box?.p, m = p && E.scars.meet(p, this.o, this.d, at.t + 1.6); if (m || at.ground) E.scars.bullet(m ? this.o.clone().addScaledVector(this.d, m.t) : at.point.clone(), this.d.clone(), m, p); else E.puff(at.point.x, at.point.y, at.point.z, .22, 2) }
     shatter(panes) {
         let first = null; for (const { e, t } of panes) if (this.E.breakPane(e)) { const at = this.o.clone().addScaledVector(this.d, t); this.shards.burst(e, at, this.d); if (!first || t < first.t) first = { t, at } }
         // Heard just after the shot, which would drown it out.
@@ -222,7 +224,7 @@ export class Weapons {
         let n = 0; for (const p of E.life.people.slice()) if (p.state !== 'down' && Math.hypot(p.x - q.x, p.y + .9 - q.y, p.z - q.z) < r) { if (p.soldier) { E.squad.hurt(p, hostile ? 45 : 60, q.x, q.z, !hostile); continue } E.life.down(p, q.x, q.z, 4); n++ }
         for (const v of E.life.cars.slice()) if (Math.hypot(v.x - q.x, v.z - q.z) < r * .75 && q.y - (v.y || 0) < 4 && q.y - (v.y || 0) > -2) { if (v.armor > 1) { v.armor--; E.notify('The tank is hit. Once more!'); continue } if (v.enemy) E.notify('Tank destroyed'); E.life.cars.splice(E.life.cars.indexOf(v), 1); E.fragment({ x: v.x, y: (v.y || 0) + .8, z: v.z, w: v.W, h: 1.3, d: v.L, color: v.color.getHex() }, 12); E.puff(v.x, (v.y || 0) + 1, v.z, 3, 5) }
         // The player may have driven far enough for the block to unload. Its damage waits until it is loaded again.
-        const cut = E.chunkAt(q.x, q.z)?.detail ? this.wreck(q, r) : (this.late.push({ q, r }), 0); E.physics.blast(q, r); E.fire.blast(q, r + 1); if (below(q.x, q.y, q.z) < 3) E.onlookers.see('blast', q.x, q.z); if (!hostile && below(q.x, q.y, q.z) < .5) { const e = E.paper.log('blast', {}, q.x, q.z); E.paper.snap(q.x, q.y + 1, q.z, s => { e.pic = s; E.paper.save() }, .15) }
+        const cut = E.chunkAt(q.x, q.z)?.detail ? this.wreck(q, r) : (this.late.push({ q, r }), 0); E.scars.blast(q, r); E.physics.blast(q, r); E.fire.blast(q, r + 1); if (below(q.x, q.y, q.z) < 3) E.onlookers.see('blast', q.x, q.z); if (!hostile && below(q.x, q.y, q.z) < .5) { const e = E.paper.log('blast', {}, q.x, q.z); E.paper.snap(q.x, q.y + 1, q.z, s => { e.pic = s; E.paper.save() }, .15) }
         E.cover.event('destroy', q.x, q.z); E.life.scare(q.x, q.z, 34); if (hostile) { const pl = E.player, d = Math.hypot(pl.x - q.x, pl.y + .9 - q.y, pl.z - q.z); if (d < r + 1.5) E.pursuit.hurt((E.getVehicle() ? 14 : 34) * (1 - d / (r + 1.5)) + 4, 'shell'); return } E.notify(cut || n ? [cut && cut + ' pieces destroyed', n && n + (n === 1 ? ' resident' : ' residents') + ' out cold'].filter(Boolean).join(' · ') : what)
     }
     // Money survives a blast, so a vault can be blown open. In the subway the ground keeps a blast from the city above.
