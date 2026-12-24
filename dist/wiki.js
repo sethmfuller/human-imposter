@@ -3,7 +3,7 @@
 // tests/wiki.test.mjs fails when something in the game has no article. A new feature needs its article here, in the same commit.
 // Text: paragraphs are separated by an empty line; '## ' starts a heading, '- ' a list item, '1. ' a step; [[id]] or [[id|words]] links to an article; `E` is a key.
 import {USES} from './purposes.js';
-import {PRESS,EXTRA,STORIES} from './paper.js';import {SAID,GIFTS} from './feed.js';import {SCENES} from './scenes.js';import {LOOSE,NAMES,engine} from './dents.js';import {MOTOS,FALL} from './moto.js';import {STAGES,PRICE,FINISH,RIMS,SPACES,COMFORT} from './tuning.js';import {SIGHTS,WAYS,CREW,REST as REST_CAPER} from './caper.js';import {DAILY_POSTS,VOUCH} from './phone.js';
+import {PRESS,EXTRA,STORIES} from './paper.js';import {SAID,GIFTS} from './feed.js';import {SCENES} from './scenes.js';import {LOOSE,NAMES,engine} from './dents.js';import {MOTOS,FALL} from './moto.js';import {STATIONS} from './radio.js';import {STAGES,PRICE,FINISH,RIMS,SPACES,COMFORT} from './tuning.js';import {SIGHTS,WAYS,CREW,REST as REST_CAPER} from './caper.js';import {DAILY_POSTS,VOUCH} from './phone.js';
 import {FAVOURS,HOURS as TIME} from './favours.js';
 import {VEHICLES} from './models.js';
 import {HANDLING} from './drive.js';
@@ -513,6 +513,16 @@ add('transport','bikes','Bicycles','Quiet, quick, and nobody asks where you are 
 Take one from a rack with \`E\`. Doing it while somebody looks is an offence, though a small one. \`F\` rings the bell.
 
 Residents ride round their block, always the same way, and wave at nobody.`,{pic:'bikes',covers:['offence:bike'],see:['driving','valley']});
+add('transport','radio','Car radio','They have heard that humans drive to music.',`
+In a car, press \`R\` for the next station, \`Shift\` and \`R\` for the one before. After the last one comes silence. The car remembers what you like.
+
+${STATIONS.map(s=>'- **'+s.name+' '+s.fm+'**, with '+s.host+'. '+s.about).join('\n')}
+
+## Good to know
+- The stations go on while nobody listens, so you always land in the middle of something.
+- Fact Radio reads what is in [[paper|the paper]], and it is in it because it happened. If the wardens are after your car, they say what it looks like. Take another one, or see [[garage|a garage]].
+- The songs were written by residents. That explains the words, and that there are none.
+- Motorbikes and tanks have no radio. How loud it is depends on Music and radio in the settings.`,{pic:'radio',covers:STATIONS.map(s=>'station:'+s.id),see:['driving','paper','garage']});
 add('transport','motorbikes','Motorbikes','Two wheels, one engine, and an opinion about walls.',`
 They stand at the kerb between the parked cars. Walk up to one and press \`E\`. Doing it while somebody looks is the same small offence as with a [[bikes|bicycle]].
 

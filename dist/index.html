@@ -15,6 +15,7 @@
 <div id="photo" class="photo-frame hidden"><i></i><p id="photoSay" role="status"></p><div class="photo-bar"><button id="photoTake" class="primary">Take picture <kbd>F</kbd></button><button id="photoClose" class="secondary">Put away <kbd>P</kbd></button></div></div>
 <div id="speech" class="speech" role="status" aria-live="polite"><div><b id="speechName"></b><i id="speechWhat"></i></div><p id="speechLine"></p><div id="speechChoices" class="choices"></div></div>
 <div id="health" class="health" role="img" aria-label="Health"><span>HEALTH</span><div class="bar"><i id="healthFill"></i></div><b id="healthValue">100</b></div>
+<div id="radio" class="radio hidden"><b id="radioName"></b><span id="radioLine"></span></div>
 <div id="vehicleHud" class="vehicle-hud hidden"><b id="speed">0</b> <small>KM/H</small><span id="vehicleHelp">E · EXIT VEHICLE</span></div>
 <div id="job" class="job hidden" role="status"><b id="jobTitle"></b><p id="jobSay"></p><div id="jobCup" class="cup"><i class="zone"></i><i class="line"></i><i id="jobFill" class="fill"></i></div><div class="job-bar"><button id="jobAct" class="primary"></button><button id="jobQuit" class="secondary">Stop working</button></div></div>
 <div id="rideHud" class="vehicle-hud ride-hud hidden"><b id="rideSpeed">0</b> <small>KM/H</small><span id="rideWhat"></span><button id="rideDuck" class="subbutton">C · Lie down</button></div>
@@ -27,7 +28,7 @@
 <button class="tool hidden" data-tool="6" title="Fire a rocket. Buy more at a weapons store"><span class="key">6</span><span class="ammo" id="rocketCount">0</span><span class="tool-icon"><svg viewBox="0 0 32 32" width="34" height="30" fill="currentColor" aria-hidden="true"><path d="M1 10l5 1.500h18v-1l7 3-7 3v-1h-6v6h-3v-6h-3v4H9v-4H6L1 17z"/></svg></span><span>Bazooka</span></button></div>
 <div class="bottom-left"><span><kbd>W A S D</kbd> Move</span><span><kbd>SHIFT</kbd> Run</span><span><kbd>SPACE</kbd> Jump</span><span><kbd>E</kbd> Interact</span><span class="story-only"><kbd>Q</kbd> Mimic</span><span class="free-only"><kbd>G</kbd> Fly</span></div>
 <div class="bottom-right"><button id="helpBtn" class="subbutton">Controls</button><button id="resetBtn" class="subbutton">Restore world</button></div>
-<div id="touchControls"><div id="joystick"><div id="joystickThumb"></div></div><div class="touch-actions"><button id="touchAct">Punch</button><button id="touchJump">Jump / up</button><button id="touchInteract">Interact</button><button id="touchMimic" class="story-only">Hold to mimic</button><button id="missileBtn" class="missile">Missile</button></div></div>
+<div id="touchControls"><div id="joystick"><div id="joystickThumb"></div></div><div class="touch-actions"><button id="touchAct">Punch</button><button id="touchJump">Jump / up</button><button id="touchInteract">Interact</button><button id="touchMimic" class="story-only">Hold to mimic</button><button id="missileBtn" class="missile">Missile</button><button id="radioBtn" class="radio-btn">Radio</button></div></div>
 <div id="veil" aria-hidden="true"></div>
 <section id="welcome" class="welcome" aria-labelledby="welcomeTitle"><div class="welcome-main"><h2 id="welcomeTitle"><span class="welcome-eyes" aria-hidden="true"><i></i><i></i></span>human<br><em>imposter</em></h2><p class="welcome-tag">Everyone here is pretending. So are you.</p>
 <div class="pause-list"><button id="playBtn">Go undercover<small id="playLine">The story. You are the only human here</small></button><button id="freeBtn">Free roam<small>No suspicion, no missions, and you can fly</small></button><button id="wikiBtn">Game wiki<small>Who everybody is, and how everything works</small></button><button data-menu="controls">Controls</button><button data-menu="settings">Settings</button><button data-menu="game">Story and city</button></div></div>
@@ -48,6 +49,7 @@
 <div class="free-only"><dt>Fly<small>Space rises, Shift descends</small></dt><dd><kbd>G</kbd></dd></div></dl>
 <dl id="keysVehicle" class="keys hidden" role="tabpanel" aria-labelledby="tabVehicle"><div><dt>Get in or out</dt><dd><kbd>E</kbd></dd></div>
 <div><dt>Drive or ride</dt><dd><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></dd></div>
+<div><dt>Car radio: next station<small>With Shift: the one before</small></dt><dd><kbd>R</kbd></dd></div>
 <div><dt>Call your ship<small>Under open sky, or find it on the pad by the embassy</small></dt><dd><kbd>K</kbd></dd></div>
 <div><dt>Ship: up and down</dt><dd><kbd>Space</kbd> <kbd>C</kbd></dd></div>
 <div><dt>Ship: boost</dt><dd>Hold <kbd>Shift</kbd></dd></div>
@@ -73,7 +75,7 @@
 <div><dt>Pause</dt><dd><kbd>Esc</kbd></dd></div></dl></div>
 <div class="pause-view hidden" data-view="settings"><button class="pause-back"><span aria-hidden="true">‹</span> Back</button><h2 id="settingsTitle">Settings</h2>
 <div class="settings-row"><label for="quality">Graphics quality</label><select id="quality"><option value="auto">Auto</option><option value="high">High</option><option value="low">Performance</option></select></div>
-<div class="settings-row"><label for="music">Music</label><input id="music" type="range" min="0" max="100" step="5"><output id="musicLevel" for="music"></output></div></div>
+<div class="settings-row"><label for="music">Music and radio</label><input id="music" type="range" min="0" max="100" step="5"><output id="musicLevel" for="music"></output></div></div>
 <div class="pause-view hidden" data-view="game"><button class="pause-back"><span aria-hidden="true">‹</span> Back</button><h2 id="gameTitle">Story and city</h2>
 <div class="settings-row"><label for="mode">Mode<small>Free roam has no suspicion and no missions</small></label><select id="mode"><option value="story">Undercover</option><option value="free">Free roam</option></select></div>
 <div class="settings-row"><p>Restart story<small>Back to the first mission, in the same city</small></p><button id="restartStory" class="secondary">Restart</button></div>
