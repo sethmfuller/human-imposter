@@ -51,6 +51,9 @@ export class Drivers{
  boxed(c){return this.E.life.cars.find(o=>o!==c&&o.axis===c.axis&&o.line===c.line&&o.dir===c.dir&&!o.turn&&(o.pull||0)>-1&&(o.pull||0)<2&&!this.stands(o)&&Math.abs(o.s-c.s)<(o.L+c.L)/2+.8)||null}
  // -1 left, 1 right, 2 both, 0 none.
  signal(c){if(c.bump||c.double)return 2;if(c.over)return-1;if(c.leaving)return-1;if(c.park&&!c.works&&!c.parked)return 1;if(c.turn)return c.move==='L'?-1:1;if(c.move!=='S'&&c.near<26)return c.move==='L'?-1:1;return 0}
+ // For a car with its siren on: whether there is anybody ahead to go past, and whether a crossing with a red light is empty.
+ queue(c){return this.E.life.cars.some(o=>{if(o===c||o.axis!==c.axis||o.line!==c.line||o.dir!==c.dir||o.turn||(o.pull||0)>2)return false;const f=(o.s-c.s)*c.dir;return f>-(c.L+o.L)/2-1&&f<(c.pull<-.5?24:17)})}
+ free(c,x,z){return!this.E.life.cars.some(o=>o!==c&&o.v>1&&(o.turn||o.axis!==c.axis)&&Math.hypot(o.x-x,o.z-z)<9)}
  // How long somebody still stands there although it is green.
  asleep(c,ago){const d=this.of(c).dream;return d>0&&c.v<.5&&ago<d}
  honk(c,k=1){const E=this.E,t=E.life.t;if(t<c.honk)return;c.honk=t+rnd(3.5,8);if(Math.hypot(c.x-E.player.x,c.z-E.player.z)<70)E.sound('honk',E.nearness(c.x,c.z)*k*Math.max(.25,E.openAir()),[c.x,c.z])}

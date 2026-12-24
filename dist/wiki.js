@@ -6,7 +6,7 @@ import {EVENTS} from './race.js';import {value,THREE_FROM,WORD} from './hoops.js
 import {USES} from './purposes.js';
 import {TRADES,EXTRAS,WAITS,LIMIT} from './business.js';
 import {TOPS,LEGS,HAIR,BEARDS} from './look.js';
-import {PRESS,EXTRA,STORIES} from './paper.js';import {SAID,GIFTS} from './feed.js';import {SCENES} from './scenes.js';import {LOOSE,NAMES,engine} from './dents.js';import {MOTOS,FALL} from './moto.js';import {STATIONS} from './radio.js';import {STAGES,PRICE,FINISH,RIMS,SPACES,COMFORT} from './tuning.js';import {SIGHTS,WAYS,CREW,REST as REST_CAPER} from './caper.js';import {DAILY_POSTS,VOUCH} from './phone.js';
+import {BEDS,HELP as CARE} from './services.js';import {PRESS,EXTRA,STORIES} from './paper.js';import {SAID,GIFTS} from './feed.js';import {SCENES} from './scenes.js';import {LOOSE,NAMES,engine} from './dents.js';import {MOTOS,FALL} from './moto.js';import {STATIONS} from './radio.js';import {STAGES,PRICE,FINISH,RIMS,SPACES,COMFORT} from './tuning.js';import {SIGHTS,WAYS,CREW,REST as REST_CAPER} from './caper.js';import {DAILY_POSTS,VOUCH} from './phone.js';
 import {FAVOURS,HOURS as TIME} from './favours.js';
 import {VEHICLES} from './models.js';
 import {HANDLING} from './drive.js';
@@ -507,6 +507,16 @@ No two of them drive alike. Most take it easy. Some are in a hurry: they keep cl
 - **A bump.** Now and then somebody drives into the car in front. Both get out, say what has to be said, and drive on. Stand close to hear it.
 
 Drive into somebody yourself and they get out to tell you what they think. If you hit them hard, they stay with what is left of the car, so it is yours if you want it. See [[driving]] and [[wrecks]].`,{pic:'drivers',covers:[],see:['driving','wrecks','scenes']});
+add('transport','services','Ambulances and tow trucks','They come for people, and for cars. Do not mix them up.',`
+Whoever is knocked down stays there until somebody fetches them. After a few seconds a resident calls for help, and an ambulance comes with its siren on. Everybody moves over, and it goes through the middle.
+
+Two paramedics kneel down, lift whoever it is onto a stretcher and carry them to the doors. There is room for \`${BEDS}\` in one ambulance. They wake up in [[b-hospital|hospital]] and are back in a day.
+
+If your health is below \`${CARE}\` and you stand beside the paramedics, they patch you up as well. They ask no questions, except the wrong ones.
+
+A car that will not drive any more, or that somebody has left in the road, is fetched by a **tow truck**. The driver hooks it up, the winch pulls it onto the bed, and off it goes. Long vehicles roll along behind. If you want something out of a wreck, be quick.
+
+In a chase and during the [[invasion]] nobody comes.`,{pic:'services',covers:['vehicle:ambulance','vehicle:tow'],facts:[['Ambulance',kmh(HANDLING.ambulance.top)],['Tow truck',kmh(HANDLING.tow.top)]],see:['drivers','wrecks','death','b-hospital']});
 add('transport','driving','Driving','Walk up to a parked car and press `E`. Nobody locks anything.',`
 \`W\` and \`S\` drive and brake, \`A\` and \`D\` steer, \`Space\` is the handbrake: the back slides out, and you go round the corner sideways. In the rain everything grips less.
 

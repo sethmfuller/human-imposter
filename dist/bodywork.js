@@ -10,11 +10,11 @@ const HOLES=28,SIZE=.042,DROP=.30;      // holes kept per car, their radius in m
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
 // Side windows, front to rear: [where the first begins, how long each is, how many]. z runs to the rear, as everywhere on a car.
-export function panes(type){const s=VEHICLES[type];if(s.bus)return[-5.3,1.2,9];if(s.box)return[-11.33,10,2];if(s.fire)return[-3.8,1.2,2];if(!s.roof)return[-9,18,1];const mid=(s.roof[0]+s.roof[1])/2+.02;return[mid-10,10,2]}
+export function panes(type){const s=VEHICLES[type];if(s.bus)return[-5.3,1.2,9];if(s.box)return[-11.33,10,2];if(s.fire)return[-3.8,1.2,2];if(s.tow)return[-4,1.6,1];if(!s.roof)return[-9,18,1];const mid=(s.roof[0]+s.roof[1])/2+.02;return[mid-10,10,2]}
 // The number of a window. face: 0 windscreen, 1 rear window, 2 left side, 3 right side. The shader below does the same sum.
 export function paneOf(type,face,z){if(face<2)return face;const[a,w,n]=panes(type);return 2+(face-2)*n+clamp(Math.floor((z-a)/w),0,n-1)}
 // Wheels: front left, front right, rear left, rear right.
-export function wheels(type){const s=VEHICLES[type];if(s.tank)return[];/* tracks do not go flat */const tw=s.truck||s.bus||s.fire?.32:.23,x=s.W/2-tw/2;return s.wb.flatMap(z=>[{x:-x,y:s.wr,z,r:s.wr},{x,y:s.wr,z,r:s.wr}])}
+export function wheels(type){const s=VEHICLES[type];if(s.tank)return[];/* tracks do not go flat */const tw=s.truck||s.bus||s.fire||s.tow?.32:.23,x=s.W/2-tw/2;return s.wb.flatMap(z=>[{x:-x,y:s.wr,z,r:s.wr},{x,y:s.wr,z,r:s.wr}])}
 export function wheelAt(type,x,y,z){return wheels(type).findIndex(w=>Math.abs(x-w.x)<.3&&Math.hypot(y-w.y,z-w.z)<w.r+.02)}
 // How a car stands on flat tires (a bit for each wheel): lower, and tipped towards them.
 export function lean(type,flat){

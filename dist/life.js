@@ -5,7 +5,7 @@ import * as THREE from './three.module.min.js';
 import {USES,isOpen} from './purposes.js';
 import {VEHICLES,MUZZLE,peopleGeometry,pistolGeometry} from './models.js';
 import {buildNav,findPath,isFree,toCar,fromCar,aroundCar} from './nav.js';
-import {pose,walk,run,soldierArms,boundArms,carryArms,PROP,SEATED,J,N} from './poses.js';
+import {pose,walk,run,soldierArms,boundArms,carryArms,towArms,PROP,SEATED,J,N} from './poses.js';
 import {U} from './gfx.js';
 import {Crowd,MAYOR} from './resident.js';
 import {casual} from './wardrobe.js';
@@ -19,7 +19,7 @@ import {alienName,SKIN,ACCENT,EYE,LINES} from './culture.js';
 const TAU=Math.PI*2,pick=a=>a[Math.floor(Math.random()*a.length)],rnd=(a,b)=>a+Math.random()*(b-a),angle=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const TOP=[0x2f3d52,0x8c3b32,0xe8e4da,0x4f6a52,0xc9a24a,0x5d7f95,0x222629,0xb5654a,0x7a6a8c,0xd9c7a8,0x3f5e58,0x9c4a5e],BOTTOM=[0x26303f,0x34465e,0x1f2224,0x5a4c3c,0x6b6f72,0x8a7a5e,0x3a3f36],DRESSES=[0xd9a02c,0xd8553f,0x2f8f8a,0xe08aa0,0x6a5bb0,0x4f8fc4,0x7fa84a,0xe9dcc0];
 const SUIT={chef:{top:0xf4f3ef,bottom:0x2a2d30,hat:0xf8f8f5},med:{top:0x3f8f94,bottom:0x3f8f94},doctor:{top:0xf6f7f7,bottom:0x34465e,coat:0xf6f7f7},police:{top:0x1c2a4a,bottom:0x161c2a,hat:0x141b2c},fire:{top:0x8c1f1a,bottom:0x26282a},apron:{top:0xe6e0d0,bottom:0x2c3440,apron:0x2f4a40},hivis:{vest:0xe8791c,bottom:0x34404a,hat:0xf0c020},mech:{top:0x2c4a6a,bottom:0x2c4a6a},suit:{top:0x23282f,bottom:0x1f242b},patient:{top:0xbfd6dc,bottom:0xbfd6dc},red:{top:0x8c1f2a,bottom:0x17191b},warden:{top:0x15181f,bottom:0x101218,vest:0x2a2f3a},sport:{top:0x2aa39a,bottom:0x17191b}};
-export const DRESS={Warden:'warden','Repair crew':'hivis',Foreman:'hivis',Barista:'apron','Aquarium guide':'apron',Baker:'chef',Chef:'chef',Nurse:'med','Ward nurse':'med',Doctor:'doctor',Pharmacist:'doctor','Police officer':'police','Desk sergeant':'police',Detective:'suit','Security guard':'police',Security:'police','Museum guard':'suit','Fire captain':'fire',Firefighter:'fire','Warehouse worker':'hivis',Machinist:'hivis',Assembler:'hivis','Shift manager':'suit','Delivery driver':'mech',Mechanic:'mech',Florist:'apron',Cashier:'apron','Hotel concierge':'red',Usher:'red',Concierge:'suit',Patient:'patient','Street food vendor':'apron',Trainer:'sport','Yoga instructor':'sport','Bank teller':'suit','Loan officer':'suit',Host:'suit'};
+export const DRESS={Warden:'warden','Repair crew':'hivis',Foreman:'hivis',Barista:'apron','Aquarium guide':'apron',Baker:'chef',Chef:'chef',Nurse:'med','Ward nurse':'med',Doctor:'doctor',Pharmacist:'doctor','Police officer':'police','Desk sergeant':'police',Detective:'suit','Security guard':'police',Security:'police','Museum guard':'suit','Fire captain':'fire',Firefighter:'fire','Warehouse worker':'hivis',Machinist:'hivis',Assembler:'hivis','Shift manager':'suit','Delivery driver':'mech',Mechanic:'mech',Florist:'apron',Cashier:'apron','Hotel concierge':'red',Usher:'red',Concierge:'suit',Patient:'patient',Paramedic:'med','Tow driver':'mech','Street food vendor':'apron',Trainer:'sport','Yoga instructor':'sport','Bank teller':'suit','Loan officer':'suit',Host:'suit'};
 // Which piece of armour takes the place of which piece of a resident.
 const ARMOUR={torso:'s_torso',pelvis:'s_pelvis',uarm:'s_uarm',farm:'s_farm',hand:'s_hand',thigh:'s_thigh',shin:'s_shin',shoe:'s_shoe'},WHITE=new THREE.Color(1,1,1),GLOW=new THREE.Color(BLUE);
 const HEAR=1.8,ALARM=15,LIE=40; // how much further wardens hear than others are frightened; seconds they look round where they heard something; that somebody lies there while the player looks
@@ -33,7 +33,7 @@ export class Life{
   const sc=document.createElement('canvas');sc.width=sc.height=64;const c=sc.getContext('2d'),gr=c.createRadialGradient(32,32,2,32,32,32);gr.addColorStop(0,'rgba(0,0,0,.62)');gr.addColorStop(.6,'rgba(0,0,0,.34)');gr.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=gr;c.fillRect(0,0,64,64);
   this.M.blob=mk(E.geo.plane,new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(sc),transparent:true,depthWrite:false}),n+90,false);this.M.blob.renderOrder=1;
   this.M.beam=mk(E.geo.plane,E.mats.lightpool,90,false);this.M.beam.renderOrder=2;
-  this.V={};for(const t of['sedan','hatch','suv','taxi','van','pickup','bus','truck','police','tank','fire'])this.V[t]=E.CARMATS.map(([k,m])=>k==='glass'?mk(...E.bodywork.instanced(t,16),16):mk(E.bodywork.dents(E.geo['v_'+t+'_open_'+k]||E.geo['v_'+t+'_'+k],16),E.mats[m],16,k==='paint'));
+  this.V={};for(const t of['sedan','hatch','suv','taxi','van','pickup','bus','truck','police','tank','fire','ambulance','tow'])this.V[t]=E.CARMATS.map(([k,m])=>k==='glass'?mk(...E.bodywork.instanced(t,16),16):mk(E.bodywork.dents(E.geo['v_'+t+'_open_'+k]||E.geo['v_'+t+'_'+k],16),E.mats[m],16,k==='paint'));
   this.M.hole=mk(E.bodywork.hole,E.bodywork.holeMat,500,false);
   // The wardens' pistol, turned from the way it is modelled to the way it lies in a hand: barrel along the arm. Their hands are large.
   {const g=pistolGeometry().whole,m=new THREE.Matrix4().set(-GUN,0,0,0, 0,0,GUN,-.100, 0,GUN,0,.066, 0,0,0,1);this.M.gun=mk(g.applyMatrix4(m),std({vertexColors:true,roughness:.42,metalness:.4}),40,false)}
@@ -174,7 +174,7 @@ export class Life{
   p.fall=Math.cos(at-p.yaw)>=0?1:-1;p.fyaw=p.fall>0?at:at+Math.PI;const room=(a,b)=>[.5,1.1,1.65].every(k=>!E.blocked(p.fx+a*k,p.y+.02,p.fz+b*k,.2));
   // No room either way: along the wall.
   if(!room(ux,uz)){if(room(-ux,-uz))p.fall=-p.fall;else for(const t of[.8,-.8,1.57,-1.57,2.35,-2.35]){const a=ux*Math.cos(t)-uz*Math.sin(t),b=ux*Math.sin(t)+uz*Math.cos(t);if(room(a,b)){p.fall=1;p.fyaw=Math.atan2(-a,-b);break}}}
-  Object.assign(p,{state:'down',act:'down',path:null,then:null,cross:null,fear:0,talk:0,v:0,floor:p.up||p.soldier?p.y:null,vy:force>2?3+force*.5:0,until:this.t+14});if(!p.six&&!p.mayor)p.rag=this.limp(p,ux,uz,force,how);if(p.who)this.E.town.fell(p);return true
+  Object.assign(p,{state:'down',act:'down',path:null,then:null,cross:null,fear:0,talk:0,v:0,floor:p.up||p.soldier?p.y:null,vy:force>2?3+force*.5:0,until:this.t+14});if(!p.six&&!p.mayor)p.rag=this.limp(p,ux,uz,force,how);if(p.who)this.E.town.fell(p);this.E.services.call(p);return true
  }
  runOver(p,veh){
   const E=this.E,v=Math.abs(veh.speed);p.killed=true;this.down(p,veh.x,veh.z,Math.min(4.5,1+v*.16),'car');veh.speed*=.93;E.sound('punch',1.5);E.puff(p.x,p.y+.6,p.z,.6,3);E.notify('You ran over '+p.name);E.cover.event('runover',p.x,p.z);this.scare(p.x,p.z,18)
@@ -194,7 +194,7 @@ export class Life{
   if(!this.tumble(p,dt)){const k=Math.min(1,dt*6);p.x+=(p.fx-p.x)*k;p.z+=(p.fz-p.z)*k;p.yaw+=angle(p.fyaw-p.yaw)*Math.min(1,dt*9);p.vy-=14*dt;const g=p.floor??this.groundAt(p);p.y=Math.max(g,p.y+p.vy*dt);if(p.y===g)p.vy=0}
   if(this.t>p.until&&p.soldier){this.E.squad.fallen(p);return}
   // Nobody dissolves in front of the player: they lie there as long as somebody looks, up to a point.
-  if(this.t>p.until&&(!this.inView(p)||p.dist>45||this.t>p.until+LIE)){if(p.dist<45&&this.inView(p))this.E.puff(p.x,p.y+.3,p.z,.8,4);this.remove(p)}
+  if(this.t>p.until&&!this.E.services.awaits(p)&&(!this.inView(p)||p.dist>45||this.t>p.until+LIE)){if(p.dist<45&&this.inView(p))this.E.puff(p.x,p.y+.3,p.z,.8,4);this.remove(p)}
  }
  near(p){return this.hash.get(Math.floor(p.x/3)+','+Math.floor(p.z/3))||[]}
  // Returns how many wardens heard it.
@@ -346,18 +346,20 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
  }
  drive(c,dt,obstacles){
   const C=this.E.CELL,D=this.E.drivers;let v0=c.cruise*(this.rain?.8:1)*D.pace(c),gap=1e3,lead=v0;const fx=-Math.sin(c.yaw),fz=-Math.cos(c.yaw),rx=-fz,rz=fx,see=(o,hl,hw,ov)=>{if(Math.abs((o.y||0)-(c.y||0))>2.5)return;const dx=o.x-c.x,dz=o.z-c.z,f=dx*fx+dz*fz,l=Math.abs(dx*rx+dz*rz);if(f<=0||f>32||l>c.W/2+hw+.12)return;const g=f-c.L/2-hl;if(g<gap){gap=g;lead=ov}};
-  const patient=c.stuck<(c.behind?40:9),siren=!c.turn&&!c.siren&&c!==this.E.rides.car&&[...this.E.pursuit.sirens,...this.E.fire.sirens].some(q=>Math.hypot(q.x-c.x,q.z-c.z)<40);if(siren)v0=2.5;
+  const patient=c.stuck<(c.behind?40:9),siren=!c.turn&&!c.siren&&c!==this.E.rides.car&&[...this.E.pursuit.sirens,...this.E.fire.sirens,...this.E.services.sirens].some(q=>Math.hypot(q.x-c.x,q.z-c.z)<40);if(siren)v0=2.5;
   // c.park: where to stop, and how far to move over for it. bay: metres to go on that road.
   const P=c.park,bay=P&&!c.turn&&P.axis===c.axis&&P.line===c.line&&P.dir===c.dir?(P.s-c.s)*c.dir:1e3,over=bay<(c.errand?6:9)&&bay>-2?P.pull:siren?.9:c.leaving&&c.hold!==-1?c.pull:0,was=c.pull||0;const boxed=c.pull<-1&&!c.over?D.boxed(c):null;if(boxed)v0=Math.max(.4,Math.min(v0,boxed.v-2.5));else if(!c.turn&&this.passing(c,fx,fz)===null)c.pull=was<over?Math.min(over,was+(c.errand?2.1:P?1.5:1.2)*dt):Math.max(over,was-(was>.9?1.1:.6)*dt);if(bay>-2&&bay<30)v0=Math.min(v0,2.6+Math.max(0,bay-7)*.4);
   // An empty car in the way: round it, if nobody is coming and there is room before the crossing.
   const round=!c.turn&&!P&&!siren?this.passing(c,fx,fz):null;if(round!==null){v0=Math.min(v0,4.5);c.pull=c.pull>round?Math.max(round,c.pull-1.5*dt):c.pull}
+  // With the siren on, through the middle: everybody else keeps to the side.
+  if(c.siren&&!c.turn&&bay>16&&D.queue(c)){c.pull=Math.max(-1.6,(c.pull||0)-2.6*dt);v0=Math.min(v0,8)}
   // A slow one: past it, if the road is free.
   {const l=D.beside(c);if(l!==null){c.pull=Math.max(l,(c.pull||0)-2.6*dt);v0=c.back?Math.max(.2,Math.min(v0,c.over.v-3.5)):Math.min(14.5,v0*1.25)}}
   // ahead: the car that is the reason for stopping, if it is one.
   let ahead=null;if(patient)for(const o of this.cars){if(o===c||(o.pull>2&&!o.leaving&&!(c.pull>1)))continue;const was=gap;const al=Math.cos(o.yaw-c.yaw);if(al<-.7&&!c.turn&&!o.turn)continue;see(o,Math.abs(al)>.7?o.L/2:o.W/2,Math.abs(al)>.7?o.W/2:o.L/2,Math.max(0,o.v*al));if(gap<was)ahead=o}c.behind=!!ahead&&D.stands(ahead);const near=gap;
   let person=false,you=false;const g0=gap;for(const o of obstacles){const g=gap;see(o,o.r,o.r,0);if(gap<g)you=!!o.you}person=gap<g0;
   if(!c.turn){
-   const k=c.dir>0?Math.ceil((c.s+6)/C-.5):Math.floor((c.s-6)/C-.5),mid=(k+.5)*C,dist=(mid-c.s)*c.dir,I=c.axis==='z'?c.line+1:k+1,K=c.axis==='z'?k+1:c.line+1,sig=this.signal(I,K)[c.axis],stop=dist-10.1-c.L/2;
+   const k=c.dir>0?Math.ceil((c.s+6)/C-.5):Math.floor((c.s-6)/C-.5),mid=(k+.5)*C,dist=(mid-c.s)*c.dir,I=c.axis==='z'?c.line+1:k+1,K=c.axis==='z'?k+1:c.line+1,light=this.signal(I,K)[c.axis],sig=c.siren&&light!=='g'&&D.free(c,(c.axis==='z'?(c.line+.5)*C:mid),(c.axis==='z'?mid:(c.line+.5)*C))?'g':light,stop=dist-10.1-c.L/2;
    if(ahead)D.pass(c,ahead,gap,dist);c.near=dist;
    if(c.next!==k)this.plan(c); // past a crossing: decide about the next one
    if(c.move!=='S')v0=Math.min(v0,4.2+Math.max(0,dist-8)*.32);
@@ -422,7 +424,7 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
    if(veh&&Math.abs(veh.speed)>.5&&(p.soldier||Math.abs(veh.speed)<RUNOVER)&&p.dist<5&&p.y<.5&&p.state!=='down'&&!SEATED.has(p.act)){const s=Math.sin(veh.yaw),q=Math.cos(veh.yaw),dx=p.x-veh.x,dz=p.z-veh.z,l=dx*q-dz*s,f=-(dx*s+dz*q)*Math.sign(veh.speed);if(Math.abs(l)<1.6&&f>-2.6&&f<4.6){const k=(l<0?-1:1)*dt*7;if(!E.blocked(p.x+q*k,p.y+.02,p.z-s*k,.25)){p.x+=q*k;p.z-=s*k}}}}
   if(!veh&&!E.rides?.on&&(pl.y<.12||valleyRow(Math.floor(pl.z/E.CELL+.5))))obst.push({x:pl.x,z:pl.z,y:pl.y,r:.6,you:true});if(veh)obst.push({x:veh.x,z:veh.z,y:veh.y,r:1.5});const pv=E.getParked();if(pv)obst.push({x:pv.x,z:pv.z,y:pv.y,r:1.3});
   const h=Math.min(dt,.06);for(const c of this.cars){if(c.wreck||c.unit||c.parked||c.race||c.bump)continue;if(c.bail){this.halt(c,h);continue}E.physics.before(c);if(c.way)E.valley.drive(c,h,obst);else this.drive(c,h,obst);E.physics.after(c,h)}
-  E.drivers.update(dt);this.draw(dt);this.sky(dt,det)
+  E.drivers.update(dt);E.services.update(dt);this.draw(dt);this.sky(dt,det)
  }
  spawnPed(det,first){if(!det.length||this.people.length>=this.max-10)return;const pl=this.E.player,ch=pick(det),s=rnd(-18,18),k=Math.random()<.5?19.6:-19.6,sw=Math.random()<.5,x=ch.l.x+(sw?s:k),z=ch.l.z+(sw?k:s),d=Math.hypot(x-pl.x,z-pl.z);if(d<(first?7:26))return;const n=ch.nav||=buildNav(ch,null,this.E.activePart);if(!isFree(n,x,z))return;const p=this.E.town.walker(ch)||this.person({dog:Math.random()<.13,kid:Math.random()<.08,formal:Math.random()<.18});p.ch=ch;p.x=x;p.z=z;p.dist=d;if(p.dog){p.dog.x=x-.8;p.dog.z=z}if(Math.random()<.07&&!p.dog&&!p.kid&&!p.six&&!p.kit&&(!p.who||p.errand)){p.jog=true;p.speed=3.1;p.top.set(pick([0x2aa39a,0xe8791c,0xd0305a]));p.bag=null}}
  // Whether the player's own body is among the figures.
@@ -440,19 +442,19 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
   }
   this.crowd.lend(seen);
   for(const{p,d:camd}of seen){
-   const moving=p.state==='walk'||p.state==='crossing'||(p.state==='hunt'||p.state==='escort'||p.soldier&&(p.state==='squad'||p.state==='captive'))&&p.v>.1,o=p.to;if(moving){o.fill(0);p.state==='hunt'||p.soldier&&p.v>3.4||p.fear>0||p.jog&&!p.room?run(o,p.ph,1):walk(o,p.ph,(p.speed-1.1)*1.2);if(p.soldier)p.unarmed?boundArms(o):soldierArms(o,0)}else if(p.bike&&p.bike.kind){pose(o,p.act,0,0)}else if(p.act==='cycle'){pose(o,'cycle',p.crank,0);if(E.bikes.halt>0)o[J.nod]=-.95}else pose(o,p.talk>0&&!SEATED.has(p.act)?'chat':p.act,this.t+p.seed,p.seed);if(p.load&&p.state!=='down')carryArms(o);
+   const moving=p.state==='walk'||p.state==='crossing'||(p.state==='hunt'||p.state==='escort'||p.soldier&&(p.state==='squad'||p.state==='captive')||p.state==='beam'&&p.job)&&p.v>.1,o=p.to;if(moving){o.fill(0);p.state==='hunt'||p.soldier&&p.v>3.4||p.fear>0||p.jog&&!p.room?run(o,p.ph,1):walk(o,p.ph,(p.speed-1.1)*1.2);if(p.soldier)p.unarmed?boundArms(o):soldierArms(o,0)}else if(p.bike&&p.bike.kind){pose(o,p.act,0,0)}else if(p.act==='cycle'){pose(o,'cycle',p.crank,0);if(E.bikes.halt>0)o[J.nod]=-.95}else pose(o,p.talk>0&&!SEATED.has(p.act)?'chat':p.act,this.t+p.seed,p.seed);if((p.load||p.hold)&&p.state!=='down')carryArms(o);else if(p.tow&&p.state!=='down')towArms(o);
    const umb=this.rain&&!p.works&&!p.soldier&&p.state!=='down'&&!p.room&&!p.bike&&p.y<.3&&!p.kid&&!p.fear&&!SEATED.has(p.act);if(umb){o[J.RP]=.75;o[J.RE]=1.65;o[J.RY]=.2;o[J.RR]=.08}
    const k=p.act==='cycle'?1:Math.min(1,dt*(moving?16:9)),c=p.cur;if(p.rag){if(p.state!=='down')this.rise(p);else{this.body(p,c,camd,false);continue}}for(let i=0;i<N;i++)c[i]+=(o[i]-c[i])*k;this.body(p,c,camd,umb)
   }
   {const r=E.giant?.climber();if(r){const k=Math.sin(r.t)*r.hang,c=r.cur;pose(c,'idle',this.t,0);if(r.hang){c[J.LP]=2.5+k*.45;c[J.RP]=2.5-k*.45;c[J.LE]=c[J.RE]=.35;c[J.lP]=.55-k*.4;c[J.rP]=.55+k*.4;c[J.lK]=c[J.rK]=.9}this.body(r,c,Math.hypot(r.x-cam.position.x,r.z-cam.position.z),false)}}
   E.scenes?.draw(this,this.m[0]);{const r=E.bikes.on&&E.bikes.rider;if(r){r.act==='cycle'?pose(r.cur,'cycle',r.crank,0):pose(r.cur,r.act,0,r.tip||0);this.body(r,r.cur,Math.hypot(r.x-cam.position.x,r.z-cam.position.z),false)}}
-  const Y=.045;for(const c of this.cars){const cy=c.y||0;if(cy>-1&&E.player.y<-9)continue;this.sph.center.set(c.x,cy+1,c.z);this.sph.radius=5.5;const vis=this.fr.intersectsSphere(this.sph);this.sph.radius=1.6;if(!vis&&Math.hypot(c.x-cam.position.x,c.z-cam.position.z)>45)continue;const m=E.bodywork.matrix(c,this.m[0]);
+  const Y=.045;for(const c of[...this.cars,...E.services.cargo.map(j=>j.load)]){const cy=c.y||0;if(cy>-1&&E.player.y<-9)continue;this.sph.center.set(c.x,cy+1,c.z);this.sph.radius=5.5;const vis=this.fr.intersectsSphere(this.sph);this.sph.radius=1.6;if(!vis&&Math.hypot(c.x-cam.position.x,c.z-cam.position.z)>45)continue;const m=E.bodywork.matrix(c,this.m[0]);
    const V=this.V[c.type];for(let i=0;i<4;i++){const q=V[i],n=q.count;if(n>=16)continue;m.toArray(q.instanceMatrix.array,n*16);if(i===0)c.color.toArray(q.instanceColor.array,n*3);else {q.instanceColor.array.fill(1,n*3,n*3+3);if(c.armour&&E.CARMATS[i][0]==='trim')q.instanceColor.array.set([.27,.33,.40],n*3)}if(i===1){q.geometry.attributes.aGone.array[n]=c.harm?.gone||0;q.geometry.attributes.aSit.array[n]=c.empty||c.sit===0?0:(c.look??=Math.random()*.9)+(c.unit?Math.min(2,c.crew.length):c.look>.6?2:1)}else E.bodywork.shape(q.geometry,n,c.harm);q.count=n+1}
    E.bodywork.draw(this,c,m,c.unit?Math.min(2,c.crew.length):0);if(c.type==='truck')this.doors(m,c.door||0,c.armour);
    // The armoured wagon of the wardens: plates, a stripe, and a blue lamp.
    if(c.armour){const H=VEHICLES.truck.hold,w=H.wide/2+.07,z=(H.front+H.door)/2,l=H.door-H.front,y=H.floor+H.high/2;for(const k of[-1,1]){this.prim('box',m,k*w,y-.35,z,.05,.22,l*.98,0xe0a63a);for(const u of[-.33,0,.33])this.prim('box',m,k*w,y,z+u*l,.06,H.high*.96,.09,0x151b20);this.prim('box',m,k*w,y+.5,z,.05,.22,.8,0x0c1013)}}
-   if(c.siren){const k=Math.floor(this.t*5)%2?1:-1,F=c.type==='fire';this.prim('brake',m,k*(F?.62:.28),F?VEHICLES.fire.H-.02:1.57,F?-3.1:.3,.50,.15,.28,F?0x2450ff:k<0?0xff2010:0x2450ff)}
-   if(c.works&&c.type!=='fire'&&Math.floor(this.t*3)%2)this.prim('brake',m,0,2.56,-2.7,.9,.16,.22,c.wagon||c.carrier?0x3a7cff:0xffa01c);
+   if(c.siren){const k=Math.floor(this.t*5)%2?1:-1,F=c.type==='fire',M=c.type==='ambulance';this.prim('brake',m,k*(F?.62:M?.42:.28),F?VEHICLES.fire.H-.02:M?2.46:1.57,F?-3.1:M?-1:.3,M?.64:.50,.17,.32,F||M?0x2450ff:k<0?0xff2010:0x2450ff)}
+   if(c.works&&c.type!=='fire'&&c.type!=='ambulance'&&c.type!=='van'&&c.type!=='taxi'&&Math.floor(this.t*3)%2)this.prim('brake',m,0,c.type==='tow'?2.5:2.56,c.type==='tow'?-3:-2.7,.9,.16,.22,c.wagon||c.carrier?0x3a7cff:0xffa01c);
    if(!c.wreck||c.wreck.up>.95)this.prim('blob',m,0,Y,0,c.W*1.45,1,c.L*1.22,0xffffff);if(c.brake)for(const k of[-1,1])this.prim('brake',m,k*c.W*.34,c.type==='bus'||c.type==='truck'?.98:.80,c.L/2-.045,.30,.10,.10,0xff2a18);if(U.night.value>.15&&!c.empty){const D=c.harm?.dent;if(!D||D[0]<.34||D[1]<.34)this.prim('beam',m,0,.06,-c.L/2-5.2,5.4,1,12,0xfff0d0);this.prim('beam',m,0,.06,c.L/2+1.2,2.6,1,2.6,0x8a1008)}}
   // Indicators: slow, on both ends.
   for(const c of this.cars){const s=c.empty||c.wreck?0:E.drivers.signal(c);if(!s||(this.t*1.4+c.L*7)%1>.5||Math.hypot(c.x-cam.position.x,c.z-cam.position.z)>70)continue;const m=E.bodywork.matrix(c,this.m[0]),y=c.type==='bus'||c.type==='truck'?1.0:.72;for(const k of s===2?[-1,1]:[s])for(const e of[-1,1])this.prim('brake',m,k*c.W*.42,y,e*(c.L/2-.05),.16,.09,.12,0xff9a1c)}
