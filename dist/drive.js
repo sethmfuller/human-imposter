@@ -17,7 +17,7 @@ export function drive(c,h,{throttle=0,steer=0,hand=false,wet=0,limit=1},dt){
  let wheel=c.steer||0;{const rate=steer*wheel<=0?8:4.5,d=steer-wheel;wheel+=clamp(d,-rate*dt,rate*dt)}
  const before=v;
  if(throttle>0)v=v<0?Math.min(0,v+BRAKE*hold*throttle*dt):v<top?Math.min(top,v+h.pull*(1-.82*(v/top)**2)*throttle*(hand?.45:1)*dt):Math.max(top,v-4*dt);
- else if(throttle<0)v=v>0?Math.max(0,v+BRAKE*hold*throttle*dt):Math.max(-REVERSE,v+h.pull*.7*throttle*dt);
+ else if(throttle<0)v=v>0?Math.max(0,v+BRAKE*(h.brake||1)*hold*throttle*dt):Math.max(-REVERSE,v+h.pull*.7*throttle*dt);
  else{const drag=(.7+Math.abs(v)*.22)*dt;v=v>0?Math.max(0,v-drag):Math.min(0,v+drag)}
  if(hand&&throttle<=0){const d=11*hold*dt;v=v>0?Math.max(0,v-d):Math.min(0,v+d)}
  // The wheels can only turn a car that rolls. When it is fast, grip sets the curve; the handbrake lets the rear step out.

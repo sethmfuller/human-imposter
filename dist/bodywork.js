@@ -4,7 +4,7 @@
 import * as THREE from './three.module.min.js';
 import {VEHICLES} from './models.js';
 import {lookInside} from './coach.js';
-import {fresh,bash,crush,engine,lamps,span,LOOSE,NAMES} from './dents.js';
+import {fresh,bash,crush,engine,lamps,span,LOOSE,NAMES} from './dents.js';import {tough} from './tuning.js';
 
 const HOLES=28,SIZE=.042,DROP=.30;      // holes kept per car, their radius in metres, and how far a flat tire sinks, as a part of the wheel's radius
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -57,7 +57,7 @@ export class Bodywork{
  // The player's own car is a model of its own.
  dress(v){
   if(v?.model&&v.harm?.dent){const u=v.model.userData.hurt,D=v.harm.dent;if(u){u.a.value=D.slice(0,4);u.b.value=[D[4],D[5],v.harm.off||0]}}
-  if(!v?.model||!v.harm?.gone)return;const{g,m}=this.glass(v.type),mesh=v.model.children[1];if(!v.model.userData.panes){v.model.userData.panes=true;mesh.geometry=g.clone();mesh.geometry.setAttribute('aGone',new THREE.BufferAttribute(new Float32Array(g.attributes.position.count),1));mesh.material.dispose();mesh.material=Object.assign(m.clone(),{onBeforeCompile:(s,r)=>{m.onBeforeCompile(s,r);s.uniforms.uSit=v.model.userData.sit},customProgramCacheKey:m.customProgramCacheKey})}
+  if(!v?.model||!v.harm?.gone)return;const{g,m}=this.glass(v.type),mesh=v.model.children[1];if(!v.model.userData.panes){v.model.userData.panes=true;mesh.geometry=g.clone();mesh.geometry.setAttribute('aGone',new THREE.BufferAttribute(new Float32Array(g.attributes.position.count),1));mesh.material.dispose();mesh.material=Object.assign(m.clone(),{onBeforeCompile:(s,r)=>{m.onBeforeCompile(s,r);s.uniforms.uSit=v.model.userData.sit;if(v.model.userData.looks)s.uniforms.uTint=v.model.userData.looks.uTint},customProgramCacheKey:m.customProgramCacheKey})}
   const a=mesh.geometry.attributes.aGone;a.array.fill(v.harm.gone);a.needsUpdate=true
  }
  // ---------- Where a car is ----------
@@ -95,7 +95,7 @@ export class Bodywork{
  // ---------- Crashes ----------
  // Something met the car at x, z with so many metres a second.
  dent(c,x,z,hard){
-  const E=this.E,s=Math.sin(c.yaw),q=Math.cos(c.yaw),dx=x-c.x,dz=z-c.z,u=dx*q-dz*s,v=dx*s+dz*q,H=c.harm||fresh(),was=Math.round(100*(H.dent||[]).reduce((a,b)=>a+b,0)),lost=bash(H,c.type,u,v,hard);
+  const E=this.E,s=Math.sin(c.yaw),q=Math.cos(c.yaw),dx=x-c.x,dz=z-c.z,u=dx*q-dz*s,v=dx*s+dz*q,H=c.harm||fresh(),was=Math.round(100*(H.dent||[]).reduce((a,b)=>a+b,0)),lost=bash(H,c.type,u,v,tough(hard,c.tune));
   if(Math.round(100*(H.dent||[]).reduce((a,b)=>a+b,0))===was&&!lost.length)return lost;c.harm=H;const M=this.matrix(c,new THREE.Matrix4()),near=E.nearness(c.x,c.z);for(const n of lost)this.drop(c,n,M,hard);if(lost.length)setTimeout(()=>E.sound('clank',near),160);
   // Hard blows also cost windows: the windscreen, the one at the back, or those of a side.
   const D=H.dent,w=panes(c.type)[2],break_=i=>{if(!(H.gone>>i&1)){H.gone|=1<<i;const m=this.frame(c.type,i).clone().premultiply(M);E.weapons.shards.burst({matrix:m,batch:{geometry:'box'}},P.setFromMatrixPosition(m).clone(),N.set(0,-1,0).clone());setTimeout(()=>E.sound('glass',near),70)}};

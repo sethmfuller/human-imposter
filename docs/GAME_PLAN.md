@@ -14,6 +14,7 @@
 - River valleys below street level, with a winding road, a road tunnel, street bridges and boats
 - A title page with a live camera flight over the city, and a game wiki with every character, building, vehicle and mission, tested for completeness
 - Fires with a brigade that puts them out, hydrants for the player, and people to lead out
+- Garages that repair, paint and tune cars, keep four of them and bring them when called
 - Crashes leave dents, dead lamps and lost parts, and a folded nose costs speed
 - Bank robberies with a plan: scouting, three ways in, a crew that takes its share, a getaway
 - Things that happen in the street, in which passers-by get involved and the player can help, or not
