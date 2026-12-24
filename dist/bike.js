@@ -93,7 +93,7 @@ export class Bikes{
   if(Math.abs(l)<Math.abs(b.v)*.6-.2){const s=Math.sign(b.v)*.75,hit=E.life.hit(pl.x+sx*s,pl.z+sz*s,.35,pl.y),solid=hit||E.blocked(pl.x+sx*s,pl.y+.02,pl.z+sz*s,.3),v=Math.abs(b.v);if(solid&&v>=FALL){if(hit)E.bodywork.dent(hit,pl.x+sx,pl.z+sz,v*.5);this.fall(v);return}if(solid&&v>4){E.sound('punch',.8);b.v*=-.15}else b.v=l}
   b.spin-=b.v*dt/m.r;const up=(pl.y-b.y)/Math.max(dt,1e-4);b.y=pl.y;
   if(pl.grounded){b.rise+=(up-b.rise)*Math.min(1,dt/.13);b.flown=0}else{if(!b.flown&&pl.vy<=0){const j=leap(b.v,b.rise);if(j)pl.vy=j}b.flown=(b.flown||0)+dt;b.rise*=Math.pow(.2,dt)}
-  if(Math.abs(b.v)>4&&this.crash<=0)for(const p of E.life.people)if(p.dist<1.8&&p.state!=='down'&&!p.soldier&&Math.abs(p.y-pl.y)<1&&Math.hypot(p.x-pl.x-sx*.7,p.z-pl.z-sz*.7)<.85){this.crash=.6;E.sound('punch',1.2);E.cover.event('crash',p.x,p.z);E.notify('You rode into '+p.name);const v=Math.abs(b.v);b.v*=.55;if(v>6)E.life.down(p,pl.x,pl.z,Math.min(4,1+v*.12));if(v>17)this.fall(v*.7);break}
+  if(Math.abs(b.v)>4&&this.crash<=0)for(const p of E.life.people)if(p.dist<1.8&&p.state!=='down'&&!p.soldier&&!p.kid&&Math.abs(p.y-pl.y)<1&&Math.hypot(p.x-pl.x-sx*.7,p.z-pl.z-sz*.7)<.85){this.crash=.6;E.sound('punch',1.2);E.cover.event('crash',p.x,p.z);E.notify('You rode into '+p.name);const v=Math.abs(b.v);b.v*=.55;if(v>6)E.life.down(p,pl.x,pl.z,Math.min(4,1+v*.12));if(v>17)this.fall(v*.7);break}
  }
  // The bike stops here, and the rider does not.
  fall(v){

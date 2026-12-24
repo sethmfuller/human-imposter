@@ -111,13 +111,13 @@ export class Weapons {
     // The person a shot would hit, or null. spread: how far the bullet may stray.
     inSights(spread = 0) {
         this.eye(); if (spread) this.d.add(V(Math.random() - .5, Math.random() - .5, Math.random() - .5).multiplyScalar(spread * 2)).normalize(); const E = this.E, car = this.vehicle(PISTOL_RANGE)?.t ?? PISTOL_RANGE, hits = [];
-        for (const p of E.life.people) { if (p.state === 'down' || p.soldier) continue; const t = E.rayAABB(bodyBox(p, E.life.seated(p)), this.o, this.d, car); if (t !== null) hits.push([t, p]) }
+        for (const p of E.life.people) { if (p.state === 'down' || p.soldier || p.kid || p.kid) continue; const t = E.rayAABB(bodyBox(p, E.life.seated(p)), this.o, this.d, car); if (t !== null) hits.push([t, p]) }
         hits.sort((a, b) => a[0] - b[0]); for (const [t, p] of hits) { const w = this.trace(this.o, this.d, t, b => holds(b, p)); if (!w.at) return { p, t, head: this.atHead(p), panes: w.panes } } return null
     }
     // The person a punch would hit: the one nearest the middle of the view within reach.
     inReach() {
         this.eye(); const E = this.E, pl = E.player, fx = -Math.sin(pl.yaw), fz = -Math.cos(pl.yaw); let best = null, score = 0;
-        for (const p of E.life.people) { if (p.state === 'down' || p.soldier || Math.abs(p.y - pl.y) > 1.3) continue; const dx = p.x - pl.x, dz = p.z - pl.z, l = Math.hypot(dx, dz) || .01; if (l > PUNCH_REACH) continue; const c = l < .5 ? 1 : (dx * fx + dz * fz) / l, v = c + (PUNCH_REACH - l) * .2; if (c < .7 || v <= score || !this.clearTo(p, p.x, p.y + (E.life.seated(p) || p.act === 'sleep' ? .9 : 1.2) * p.scale, p.z)) continue; best = p; score = v }
+        for (const p of E.life.people) { if (p.state === 'down' || p.soldier || p.kid || Math.abs(p.y - pl.y) > 1.3) continue; const dx = p.x - pl.x, dz = p.z - pl.z, l = Math.hypot(dx, dz) || .01; if (l > PUNCH_REACH) continue; const c = l < .5 ? 1 : (dx * fx + dz * fz) / l, v = c + (PUNCH_REACH - l) * .2; if (c < .7 || v <= score || !this.clearTo(p, p.x, p.y + (E.life.seated(p) || p.act === 'sleep' ? .9 : 1.2) * p.scale, p.z)) continue; best = p; score = v }
         return best
     }
     // Where a charge would go: on the surface in front, or on the ground at the player's feet.
@@ -163,7 +163,7 @@ export class Weapons {
     }
     fly(r, dt) {
         const E = this.E; r.v = Math.min(ROCKET_SPEED[1], r.v + 90 * dt); const step = r.v * dt; let t = Math.min(this.cast(r.p, r.d, step)?.t ?? step, this.traffic(r.p, r.d, step));
-        for (const p of E.life.people) if (p.state !== 'down' && !p.soldier) { const q = E.rayAABB(bodyBox(p, E.life.seated(p)), r.p, r.d, t); if (q !== null && q < t) t = q }
+        for (const p of E.life.people) if (p.state !== 'down' && !p.soldier && !p.kid) { const q = E.rayAABB(bodyBox(p, E.life.seated(p)), r.p, r.d, t); if (q !== null && q < t) t = q }
         r.p.addScaledVector(r.d, t); r.gone += t; r.m.position.copy(r.p).addScaledVector(r.off, Math.max(0, 1 - r.gone / 14)); if (r.gone < 1.1) r.m.position.addScaledVector(r.d, 1.1 - r.gone); r.m.rotateZ(dt * 9); r.fire.scale.z = .4 + Math.random() * .3;
         if ((r.puff -= dt) <= 0) { r.puff = .035; E.puff(r.m.position.x, r.m.position.y, r.m.position.z, .35, 1) }
         if (t >= step && r.gone < ROCKET_RANGE) return; this.rockets.splice(this.rockets.indexOf(r), 1); this.discard(r.m); this.detonate(r.p.addScaledVector(r.d, -.08), ROCKET_BLAST, r.hostile ? '' : 'The rocket went off', r.hostile)

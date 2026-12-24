@@ -76,6 +76,8 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/acoustics.js`: where a sound is. `ROOMS`, `STEPS`, `UNDER`, `space()`, `through()`, `side()`, `impulse()` and `top()` (pure: how places answer, what walls let through, what a floor sounds like) and `Acoustics` (echo, muffling, left and right, footsteps).
 - `dist/reach.js`: hands that touch things. `clasp()`, `along()`, `sip()` and `tableOf()` (pure: how firmly a hand holds, the place on a railing, when a cup is at the mouth, how high a table is) and `Hands` (doors, railings, tables, cups, handlebars).
 - `dist/faces.js`: what a face shows. `MIENS`, `mien()`, `blend()`, `gaze()`, `saccade()` and `lips()` (pure: expressions and who has which, moving from one to another, where eyes look, their small jumps, the shape of the mouth for a vowel) and `Faces` (who looks at whom).
+- `dist/builds.js`: what bodies are like (pure). `build()` (belly, chest, hips, limbs, height, age, a stick), `aged()`, `skips()`, `carry()` (the pose of old and young), `SHAPE` and `AGE` (GLSL: the surface of the figure, and lines on the skin).
+- `dist/children.js`: children out and about. `flight()`, `pursue()`, `caught()` and `beside()` (pure: tag, and walking beside a grown-up) and `Children` (hand in hand, prams, games of tag, drawing sticks and prams).
 - `dist/music.js`: the songs. `lay()` and `loud()` (pure: when each song of a set plays, and how loud) and `Music`. A set is every song in `SONGS`, blended over `BLEND` seconds, then `REST` seconds of silence. Pausing and chases hold it (a chase has its own loop in `ambient()`). The MP3s in `dist/assets/music/` are made from `assets/music/` by `tools/pack_music.py`, which makes them equally loud; the recordings stop abruptly, so all fades happen here.
 - `dist/photo.js`: photo mode (P). `review()` and `keep()` (pure) and `Photos` (who is in the picture, taking it, the notebook's pages). Pictures are saved under `human-imposter-photos-v1`. While it is open, `body.photo` hides the interface and tools do nothing; anything a picture shows counts as recorded (`Infiltration.noted()`).
 - `dist/title.js`: the title page. `SHOTS`, `glide()` and `standing()` (pure: the camera's way, and how far the player is) and `Title`.
@@ -487,6 +489,13 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `Faces.turn()` turns the head part of the way towards whoever somebody looks at, before the pose is eased; `Faces.of()` gives eyes, lids, brows and mouth to `Resident.express()`. Only within 16 metres, never for Bobs, soldiers or the mayor.
 - What a face says is a key of `MIENS`: chosen by `mien()` from what somebody does and thinks of the player, or set with `p.mien` (and `p.eyes`, a place to look at) for scenes.
 - The skin is moved by `features()` in the shader, around the heights in `face` of a design. Pupils are painted by `paint` with `gz` and `uPupil`: a design whose eyes are part of its texture has to paint them, or they cannot move.
+
+### Bodies and children
+- `Life.person()` gives everybody a `p.build`, worked out from `p.seed`: draw nothing for it. `p.old` is somebody retired, or one in seven of those without an entry in the census; `p.scale` and `p.speed` already include it.
+- `SHAPE` moves the surface of the standing figure before the bones bend it, so clothes and all three meshes follow. Uniforms get 40% of it, because belts and radios hang where they were measured.
+- **Nobody can harm a child** (`p.kid`): `down()` lets them flee, `dodge()` takes them out of the way of a car, and bullets, fists and throws leave them out. Keep it that way in anything new that hurts people.
+- A child with `p.guide` walks at the hand of a grown-up and one with `p.game` plays tag; both have the state `beam`, so `Life.step()` leaves them to `Children`. When the pair or the game ends they go on by themselves (`part()`, `stop()`).
+- `p.grab` with a very long time and `follow` is how two hands stay together. With `#dev` no game starts by itself (`calm`).
 
 ### Throwing
 - `Toss` finds single pieces inside furniture by their shape (`kindOf()`), so a new cup or vase can be taken without doing anything. What cannot be told by its shape is wrapped in `I.as(name, () => …)` in its item. Things of `KINDS` with `whole` are parts, taken with `E.claim()`.

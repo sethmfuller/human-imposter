@@ -1,4 +1,5 @@
 // The city's inhabitants: aliens living human lives, with jobs and routines, pets, wardens, and traffic that obeys the lights.
+import {build,aged,carry} from './builds.js';
 import {Ragdoll} from './ragdoll.js';
 import {light} from './nightlights.js';
 import * as THREE from './three.module.min.js';
@@ -65,12 +66,14 @@ export class Life{
   else if(p.plain&&!kid)Object.assign(p,casual(p.seed));
   if(p.plain&&!kit&&!p.warden&&!kid&&R()<(o.six??.07))this.six(p,stream(Math.floor(p.seed*1e6)));
   if(p.warden&&!this.crowd.failed)Object.assign(p,{plain:true,look:2,original:true,wide:1});
+  // How they are built. It follows from their number alone, so nothing else is drawn differently.
+  p.old=!kid&&!p.six&&!p.warden&&!o.role&&(o.old??(o.who?o.who.kind==='retired':aged(p.seed)));p.build=build(p.seed,{kid,old:p.old,kit:!!kit});if(kid){p.scale=p.build.size;p.print=1+Math.floor(p.seed*7)%4;p.extra=p.seed*3%1<.3?'cap':null}else if(!p.six&&!p.warden)p.scale*=p.build.size;p.speed*=p.build.pace;if(p.old){p.hair.lerp(WHITE,.65);if(p.seed*5%1<.55&&!p.kit)p.extra='glasses';if(p.build.cane)p.bag=null}
   this.people.push(p);return p
  }
  // Bob: a businessman with six legs. He is most often found at an office, but turns up everywhere.
  six(p,R=Math.random){const pick=a=>a[Math.floor(R()*a.length)],rnd=(a,b)=>a+R()*(b-a);if(this.crowd.loaded&&!this.crowd.models[3])return;const C=h=>new THREE.Color(h),[r,g,b]=pick([[1,1,1],[1,1,1],[.80,.92,1.25],[1.18,.98,.80],[.86,1.04,.92]]);Object.assign(p,{look:3,six:true,female:false,wide:1,scale:rnd(.92,1.06),bag:null,skirt:null,style:'antennae',top:C(0xffffff).setRGB(r,g,b),sleeve:C(0x2e2b2a),bottom:C(0x2a2726),shin:C(0x2a2726),shoe:C(0x6b5450),skin:C(pick([0xffffff,0xffe4ea,0xdcefff,0xf2e6ff])),hair:C(0xd8cfd0)})}
  // Somebody from the census changes: into the uniform of their job (role), or out of it.
- redress(p,role){const q=this.person({who:p.who,role,six:p.six?1:0,kid:p.kid,formal:p.formal});this.people.pop();for(const k of['top','sleeve','bottom','shin','skirt','shoe','hat','over','coat','style','tail','wide'])p[k]=q[k];for(const k of['kit','print','extra'])p[k]=q[k];p.role=role;this.crowd.of(p)?.wear(p)}
+ redress(p,role){const q=this.person({who:p.who,role,six:p.six?1:0,kid:p.kid,formal:p.formal});this.people.pop();for(const k of['top','sleeve','bottom','shin','skirt','shoe','hat','over','coat','style','tail','wide'])p[k]=q[k];for(const k of['kit','print','extra','build'])p[k]=q[k];p.role=role;this.crowd.of(p)?.wear(p)}
  // Offices, and the office floors above shops and banks.
  business(r){const u=USES[r.b.use];return(r.f>0?u.upper:u.ground)==='office'||r.b.use==='office'||r.b.use==='bank'}
  remove(p){if(p.spot)p.spot.used=null;if(p.next?.spot)p.next.spot.used=null;p.dead=true;if(p.who)this.E.town.lost(p);const i=this.people.indexOf(p);if(i>=0)this.people.splice(i,1)}
@@ -168,6 +171,8 @@ export class Life{
  // (x,z) is where the blow came from; force 1 is a punch, 4 an explosion.
  seated(p){return SEATED.has(p.act)&&p.state==='act'}
  down(p,x,z,force=1,how=force>2?'blast':'punch'){
+  // Nobody can harm a child: whatever happens, they are off in time.
+  if(p.kid){if(!p.dead&&p.state!=='beam'&&p.act!=='sleep')this.flee(p,x,z);return false}
   if(p.state==='down'||p.dead)return false;if(p.boss>0&&this.E.battle.strike(p,x,z,force))return false;const E=this.E,s=p.spot,at=Math.atan2(x-p.x,z-p.z),l=Math.hypot(p.x-x,p.z-z);let ux=l>.05?(p.x-x)/l:Math.sin(p.yaw),uz=l>.05?(p.z-z)/l:Math.cos(p.yaw);p.fx=p.x;p.fz=p.z;p.pace=p.state==='walk'||p.state==='crossing'?p.speed*(p.fear>0?1.6:1):p.state==='hunt'?p.v||0:0;
   if(s){s.used=null;s.rest=this.t+60;p.spot=null;if(p.state==='act'&&s.ax!==undefined){p.fx=s.ax;p.fz=s.az}}if(p.next){p.next.spot.used=null;p.next=null}if(p.star)this.starRest=this.t+45;if(p.mayor)this.mayorRest=this.t+45;
   if(p.warden)this.E.relief.lost(p);Object.assign(p,{alarm:null,homing:false,found:false});const from=p.fx,far=p.fz,reach=force*.45;for(let d=.15;d<=reach;d+=.15){const a=from+ux*d,b=far+uz*d;if(E.blocked(a,p.y+.02,b,.28))break;p.fx=a;p.fz=b}
@@ -178,8 +183,11 @@ export class Life{
   Object.assign(p,{state:'down',act:'down',path:null,then:null,cross:null,fear:0,talk:0,v:0,floor:p.up||p.soldier?p.y:null,vy:force>2?3+force*.5:0,until:this.t+14});if(!p.six&&!p.mayor)p.rag=this.limp(p,ux,uz,force,how);if(p.who)this.E.town.fell(p);this.E.services.call(p);return true
  }
  runOver(p,veh){
+  if(p.kid){this.dodge(p,veh);return}
   const E=this.E,v=Math.abs(veh.speed);p.killed=true;this.down(p,veh.x,veh.z,Math.min(4.5,1+v*.16),'car');veh.speed*=.93;E.sound('punch',1.5);E.puff(p.x,p.y+.6,p.z,.6,3);E.notify('You ran over '+p.name);E.cover.event('runover',p.x,p.z);this.scare(p.x,p.z,18)
  }
+ // A child jumps out of the way of a car, and whoever is driving has some explaining to do.
+ dodge(p,veh){const E=this.E,s=Math.sin(veh.yaw),q=Math.cos(veh.yaw),l=(p.x-veh.x)*q-(p.z-veh.z)*s;for(const k of l<0?[-1,1]:[1,-1]){const d=2.1-Math.abs(l)*(Math.sign(l)===k?1:-1),x=p.x+q*k*d,z=p.z-s*k*d;if(!E.blocked(x,p.y+.02,z,.25)){p.x=x;p.z=z;break}}if(!(p.fear>0)){E.notify(p.name+' jumped out of the way');E.cover.event('crash',p.x,p.z);this.scare(p.x,p.z,9)}if(p.state!=='beam')this.flee(p,veh.x,veh.z)}
  limp(p,dx,dz,force,how){p.gone=[p.x,p.z,0];return new Ragdoll({dx,dz,force,how,size:p.scale},this.solid)}
  // What a falling body can lie on and bump into.
  get solid(){return this.hard||={ground:(x,z,y)=>this.E.floorAt(x,z,y,y),solid:(x,y,z,r)=>this.E.blocked(x,y-.06,z,r,.12)}}
@@ -199,7 +207,7 @@ export class Life{
  }
  near(p){return this.hash.get(Math.floor(p.x/3)+','+Math.floor(p.z/3))||[]}
  // Returns how many wardens heard it.
- scare(x,z,r){const heard=this.rouse(x,z,r*HEAR);this.E.pigeons?.scare(x,z,r);this.E.address?.fright(x,z,r);for(const p of this.people){if(p.bike&&Math.hypot(p.x-x,p.z-z)<r)p.bike.hurry=6;if(p.bike||p.still||p.soldier||p.act==='sleep'||p.warden&&!p.guard||p.state==='down'||Math.hypot(p.x-x,p.z-z)>r)continue;if(p.guard||p.mayor){if(p.state==='act')p.yaw=Math.atan2(x-p.x,z-p.z);continue}this.flee(p,x,z)}return heard}
+ scare(x,z,r){const heard=this.rouse(x,z,r*HEAR);this.E.pigeons?.scare(x,z,r);this.E.address?.fright(x,z,r);for(const p of this.people){if(p.bike&&Math.hypot(p.x-x,p.z-z)<r)p.bike.hurry=6;if(p.bike||p.still||p.soldier||p.guide||p.act==='sleep'||p.warden&&!p.guard||p.state==='down'||Math.hypot(p.x-x,p.z-z)>r)continue;if(p.guard||p.mayor){if(p.state==='act')p.yaw=Math.atan2(x-p.x,z-p.z);continue}this.flee(p,x,z)}return heard}
  // Runs for the far end of the block, away from x, z.
  flee(p,x,z){if(p.spot){p.spot.used=null;p.spot=null}if(p.next){p.next.spot.used=null;p.next=null}if(p.state==='crossing')return;p.cross=null;p.fear=rnd(4,7);const n=this.navOf(p);let b=null,bd=0;for(let i=0;i<9;i++){const a=n.x0+Math.random()*n.W*n.c,c=n.z0+Math.random()*n.H*n.c;if(!isFree(n,a,c))continue;const d=Math.hypot(a-x,c-z);if(d>bd){bd=d;b=[a,c]}}if(b){this.go(p,b[0],b[1],'think');if(p.room&&p.room.f===0)p.room=null}}
  dirty(ch){ch.nav=null;for(const r of ch.sub)r.nav=null}
@@ -315,7 +323,7 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
  }
  // ---------- Talking ----------
  talkTarget(){const pl=this.E.player,fx=-Math.sin(pl.yaw),fz=-Math.cos(pl.yaw);let b=null,s=1.2;for(const p of this.people){if(p.dist>(p.soldier?2:3)||p.state==='down'||p.state==='lost'||Math.abs(p.y-pl.y)>1.2)continue;const dx=p.x-pl.x,dz=p.z-pl.z,d=Math.hypot(dx,dz)||.01,c=(dx*fx+dz*fz)/d;if(c<(p.soldier?.95:.72))continue;const v=c+(3-d)*.25;if(v>s-.2&&v>=(b?.v??0)){b={p,v}}}return b?.p||null}
- describe(p){const own=p.who&&p.state!=='down'&&this.E.town.describe(p);if(own)return own;if(p.soldier)return p.state==='cell'?'In prison':p.state==='captive'?'Under arrest':p.role;if(p.state==='down')return p.killed?'Dead':'Out cold';if(p.trapped)return'Looking for the way out';if(p.role)return p.role;const V={cough:'Looking for the way out',cook:'Cooking',eat:'Having a meal',tv:'Watching TV',sleep:'Asleep',read:'Reading',type:'Working',shelf:'Browsing',run:'Working out',dance:'Dancing',yoga:'Practising yoga',look:'Admiring the art',drink:'Having a drink',wash:'Washing up',phone:'On the phone',phoneSit:'On the phone',play:'Gaming',chat:'Chatting',chatSit:'Chatting',wait:'Waiting',photo:'Sightseeing',order:'Ordering',swing:'Playing',play2:'Playing',kneel:'Playing',pool:'Playing pool',paint:'Painting',write:'Studying',curl:'Working out',lift:'Working out',piano:'Playing piano',cycle:'Riding a bicycle',browse:'Browsing',listen:'Listening to the mayor',clap:'Applauding',cheer:'Cheering',watch:'Watching the show'};if(p.state==='act'&&V[p.act])return V[p.act];return p.dog?'Walking the dog':p.state==='walk'&&p.spot?.b?'Heading to '+USES[p.spot.b.use].label.toLowerCase():'Out for a walk'}
+ describe(p){const own=p.who&&p.state!=='down'&&this.E.town.describe(p);if(own)return own;if(p.soldier)return p.state==='cell'?'In prison':p.state==='captive'?'Under arrest':p.role;if(p.game)return'Playing tag';if(p.guide)return'Out with '+p.guide.name;if(p.state==='down')return p.killed?'Dead':'Out cold';if(p.trapped)return'Looking for the way out';if(p.role)return p.role;const V={cough:'Looking for the way out',cook:'Cooking',eat:'Having a meal',tv:'Watching TV',sleep:'Asleep',read:'Reading',type:'Working',shelf:'Browsing',run:'Working out',dance:'Dancing',yoga:'Practising yoga',look:'Admiring the art',drink:'Having a drink',wash:'Washing up',phone:'On the phone',phoneSit:'On the phone',play:'Gaming',chat:'Chatting',chatSit:'Chatting',wait:'Waiting',photo:'Sightseeing',order:'Ordering',swing:'Playing',play2:'Playing',kneel:'Playing',pool:'Playing pool',paint:'Painting',write:'Studying',curl:'Working out',lift:'Working out',piano:'Playing piano',cycle:'Riding a bicycle',browse:'Browsing',listen:'Listening to the mayor',clap:'Applauding',cheer:'Cheering',watch:'Watching the show'};if(p.state==='act'&&V[p.act])return V[p.act];return p.dog?'Walking the dog':p.state==='walk'&&p.spot?.b?'Heading to '+USES[p.spot.b.use].label.toLowerCase():'Out for a walk'}
  // Damage and repairs on this block are talked about, but not by those who work on them.
  news(p){const E=this.E,k=p.ch?.key;if(p.works||p.mayor||!k||Math.random()<.45)return null;return(E.removed.get(k)?.size||0)>5?LINES.fell:E.crew?.mended.get(k)>this.t-240?LINES.mended:null}
  talk(p){if(p.soldier)return this.E.squad.talk(p);if(p.who){this.E.town.met(p);const t=this.E.town.says(p);if(t){p.talk=4.5;return t}}const L=p.fear>0?LINES.flee:p.podium?LINES.podium:p.site?LINES['Site guard']:p.patrol?LINES.patrol:p.yields?LINES.yields:p.general?LINES.general:p.guard?p.room?.b.use==='camp'?LINES.campWarden:p.room?.b.use==='cityhall'?LINES.hallWarden:p.room?.b.use==='prison'?LINES.prisonWarden:LINES.bankWarden:p.role==='Resistance'||this.E.reign?.on&&!p.staff&&Math.random()<.45?LINES.ruled:this.news(p)||LINES[p.role]||(p.state==='act'&&LINES[p.act])||(p.room&&this.homely(p.room.b.use)&&LINES.home)||(p.dog&&LINES.walkDog)||(this.rain&&LINES.rain)||(this.hour>21||this.hour<5?LINES.night:LINES.any);if(p.act!=='sleep')p.talk=p.mayor?6:3.2;return{name:p.name,what:p.who&&this.E.town.what(p)||this.describe(p),line:p.mayor?L[(p.said=(p.said??-1)+1)%L.length]:pick(L)}}
@@ -425,9 +433,9 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
    if(veh&&Math.abs(veh.speed)>.5&&(p.soldier||Math.abs(veh.speed)<RUNOVER)&&p.dist<5&&p.y<.5&&p.state!=='down'&&!SEATED.has(p.act)){const s=Math.sin(veh.yaw),q=Math.cos(veh.yaw),dx=p.x-veh.x,dz=p.z-veh.z,l=dx*q-dz*s,f=-(dx*s+dz*q)*Math.sign(veh.speed);if(Math.abs(l)<1.6&&f>-2.6&&f<4.6){const k=(l<0?-1:1)*dt*7;if(!E.blocked(p.x+q*k,p.y+.02,p.z-s*k,.25)){p.x+=q*k;p.z-=s*k}}}}
   if(!veh&&!E.rides?.on&&(pl.y<.12||valleyRow(Math.floor(pl.z/E.CELL+.5))))obst.push({x:pl.x,z:pl.z,y:pl.y,r:.6,you:true});if(veh)obst.push({x:veh.x,z:veh.z,y:veh.y,r:1.5});const pv=E.getParked();if(pv)obst.push({x:pv.x,z:pv.z,y:pv.y,r:1.3});
   const h=Math.min(dt,.06);for(const c of this.cars){if(c.wreck||c.unit||c.parked||c.race||c.bump)continue;if(c.bail){this.halt(c,h);continue}E.physics.before(c);if(c.way)E.valley.drive(c,h,obst);else this.drive(c,h,obst);E.physics.after(c,h)}
-  E.drivers.update(dt);E.services.update(dt);E.onlookers.update(dt);this.draw(dt);this.sky(dt,det)
+  E.drivers.update(dt);E.services.update(dt);E.onlookers.update(dt);E.children.update(dt);this.draw(dt);this.sky(dt,det)
  }
- spawnPed(det,first){if(!det.length||this.people.length>=this.max-10)return;const pl=this.E.player,ch=pick(det),s=rnd(-18,18),k=Math.random()<.5?19.6:-19.6,sw=Math.random()<.5,x=ch.l.x+(sw?s:k),z=ch.l.z+(sw?k:s),d=Math.hypot(x-pl.x,z-pl.z);if(d<(first?7:26))return;const n=ch.nav||=buildNav(ch,null,this.E.activePart);if(!isFree(n,x,z))return;const p=this.E.town.walker(ch)||this.person({dog:Math.random()<.13,kid:Math.random()<.08,formal:Math.random()<.18});p.ch=ch;p.x=x;p.z=z;p.dist=d;if(p.dog){p.dog.x=x-.8;p.dog.z=z}if(Math.random()<.07&&!p.dog&&!p.kid&&!p.six&&!p.kit&&(!p.who||p.errand)){p.jog=true;p.speed=3.1;p.top.set(pick([0x2aa39a,0xe8791c,0xd0305a]));p.bag=null}}
+ spawnPed(det,first){if(!det.length||this.people.length>=this.max-10)return;const pl=this.E.player,ch=pick(det),s=rnd(-18,18),k=Math.random()<.5?19.6:-19.6,sw=Math.random()<.5,x=ch.l.x+(sw?s:k),z=ch.l.z+(sw?k:s),d=Math.hypot(x-pl.x,z-pl.z);if(d<(first?7:26))return;const n=ch.nav||=buildNav(ch,null,this.E.activePart);if(!isFree(n,x,z))return;const p=this.E.town.walker(ch)||this.person({dog:Math.random()<.13,kid:Math.random()<.08,formal:Math.random()<.18});p.ch=ch;p.x=x;p.z=z;p.dist=d;if(p.dog){p.dog.x=x-.8;p.dog.z=z}if(Math.random()<.07&&!p.dog&&!p.old&&!p.kid&&!p.six&&!p.kit&&(!p.who||p.errand)){p.jog=true;p.speed=3.1;p.top.set(pick([0x2aa39a,0xe8791c,0xd0305a]));p.bag=null}else this.E.children.bring(p)}
  // Whether the player's own body is among the figures.
  // How they carry themselves, on top of the pose: a copy, so that the pose itself stays clean.
  bear(p,c,o,camd,dt,moving,hands){
@@ -453,8 +461,10 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
   }
   this.crowd.lend(seen);
   for(const{p,d:camd}of seen){
-   const moving=p.state==='walk'||p.state==='crossing'||(p.state==='hunt'||p.state==='escort'||p.soldier&&(p.state==='squad'||p.state==='captive')||p.state==='beam'&&p.job)&&p.v>.1,o=p.to;if(moving){o.fill(0);p.state==='hunt'||p.soldier&&p.v>3.4||p.fear>0||p.jog&&!p.room?run(o,p.ph,1):walk(o,p.ph,(p.speed-1.1)*1.2);if(p.soldier)p.unarmed?boundArms(o):soldierArms(o,0)}else if(p.bike&&p.bike.kind){pose(o,p.act,0,0)}else if(p.act==='cycle'){pose(o,'cycle',p.crank,0);if(E.bikes.halt>0)o[J.nod]=-.95}else pose(o,p.talk>0&&!SEATED.has(p.act)?'chat':p.act,this.t+p.seed,p.seed);if((p.load||p.hold)&&p.state!=='down')carryArms(o);else if(p.tow&&p.state!=='down')towArms(o);
-   const umb=this.rain&&!p.works&&!p.soldier&&p.state!=='down'&&!p.room&&!p.bike&&p.y<.3&&!p.kid&&!p.fear&&!SEATED.has(p.act);if(umb){o[J.RP]=.75;o[J.RE]=1.65;o[J.RY]=.2;o[J.RR]=.08}
+   const moving=p.state==='walk'||p.state==='crossing'||(p.state==='hunt'||p.state==='escort'||p.soldier&&(p.state==='squad'||p.state==='captive')||p.state==='beam'&&(p.job||p.guide||p.game))&&p.v>.1,o=p.to;if(moving){o.fill(0);p.state==='hunt'||p.soldier&&p.v>3.4||p.fear>0||p.jog&&!p.room?run(o,p.ph,1):walk(o,p.ph,(p.speed-1.1)*1.2);if(p.soldier)p.unarmed?boundArms(o):soldierArms(o,0)}else if(p.bike&&p.bike.kind){pose(o,p.act,0,0)}else if(p.act==='cycle'){pose(o,'cycle',p.crank,0);if(E.bikes.halt>0)o[J.nod]=-.95}else pose(o,p.talk>0&&!SEATED.has(p.act)?'chat':p.act,this.t+p.seed,p.seed);if((p.load||p.hold)&&p.state!=='down')carryArms(o);else if(p.tow&&p.state!=='down')towArms(o);
+   const umb=this.rain&&!p.works&&!p.soldier&&p.state!=='down'&&!p.room&&!p.bike&&p.y<.3&&!p.kid&&!p.pram&&!p.fear&&!SEATED.has(p.act);if(umb){o[J.RP]=.75;o[J.RE]=1.65;o[J.RY]=.2;o[J.RR]=.08}
+   if(p.build&&!p.six&&!p.soldier&&!p.rag&&p.act!=='sleep'&&p.act!=='down')carry(o,p.build,{moving,kid:p.kid,seed:p.seed,t:this.t,ph:p.ph,free:!umb&&!p.load&&!p.hold&&!p.grab&&!SEATED.has(p.act)&&(moving||p.act==='idle'||p.act==='look')});
+   if(p.pram&&moving)carryArms(o);
    if(E.faces)E.faces.turn(p,o,J,this.t,camd,moving);
    const k=p.act==='cycle'?1:Math.min(1,dt*(moving?16:9)),c=p.cur;if(p.rag){if(p.state!=='down')this.rise(p);else{this.body(p,c,camd,false);continue}}for(let i=0;i<N;i++)c[i]+=(o[i]-c[i])*k;this.body(p,this.bear(p,c,o,camd,dt,moving,umb),camd,umb)
   }
@@ -500,6 +510,7 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
    const b=k>0?J.lP:J.rP,h=this.local(M[7],root,k*.086,-.02,0,-c[b],0,k*c[b+1]);if(on)R.limb(h,k>0?9:12,0,1,s*wide,s);else R?.take(k>0?9:12,h);put('thigh',h,p.skirt?p.shin:p.bottom);const n=this.local(M[8],h,0,-.44,0,c[b+2]);if(on)R.limb(n,k>0?9:12,1,1,s*wide,s);else R?.take(k>0?10:13,n);put('shin',n,p.shin);const foot=on?.45:lie>.5?-.35:(c[b]-c[b+2])*(p.state==='walk'||p.state==='crossing'?.55:1)-(p.bear?.feet?p.bear.tilt[k>0?0:1]:0);put('shoe',this.local(M[9],n,0,-.42,0,foot),p.shoe);if(R&&!on)R.take(k>0?11:14,M[9]);if(own)own.limbs(k,A,F,Q,h,n,M[9])}
   if(own){own.finish(p,this.t,{grip:umb||p.fist&&2||p.act==='aim'&&2||p.soldier&&!p.unarmed&&p.state!=='down'&&1.6||p.state==='act'&&p.talk<=0&&!!PROP[p.act],seated:!!sit,lying:lie>.05||on,airborne:c[J.drop]>.01||p.fear>0,feet:p.bear?.feet?p.bear.h:null,face:this.E.faces?.of(p,this.t,this.step1,camd,c[J.look],c[J.nod]),touch:this.E.hands?.of(p,this.t,this.step1,camd,p.state==='walk'||p.state==='crossing'),...(p.six?this.footing(p,c,umb):null)});RH=own.G.R;LH=own.G.L}
   if(p.soldier){if(!p.unarmed)this.rifle(p,RH,LH,T,own);if(R&&!on)this.topple(p,R);return}
+  {const go=p.state==='walk'||p.state==='crossing';if(p.pram&&camd<60&&p.state!=='down')this.E.children.drawPram(this,p,go);if(p.build?.cane&&camd<38&&!umb&&lie<.05&&!sit&&(go||p.act==='idle'||p.act==='look')&&!p.load)this.E.children.drawCane(this,p,RH,go)}
   if(camd<38)this.props(p,RH,LH,T,umb);if(p.dog)this.dog(p,LH);if(R&&!on)this.topple(p,R)
  }
  topple(p,R){for(let i=0;i<3;i++)R.p[3+i]=(R.p[9+i]+R.p[18+i])/2;const v=p.stood===false?0:Math.min(3,p.pace||0);R.begin(Math.sin(p.yaw)*v,Math.cos(p.yaw)*v)}

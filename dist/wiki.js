@@ -741,6 +741,15 @@ Faces are worth reading:
 [[wardens|Wardens]] have been smiling since they were hatched. It means nothing.
 
 When residents speak, their lips go with the words, round for some vowels and wide for others. It does not help you to understand them.`,{pic:'faces'})
+add('people','builds','Young, old, stout and slim','No two residents are built alike, and some are very small.',`Residents come tall and short, slim and stout, broad and narrow. The measurements were taken from a department store catalogue.
+
+## The old
+Whoever is retired stoops a little, walks slowly and has lines on their face. Quite a few carry a stick. They have been practising the longest, and are the hardest to fool: they do not have anywhere else to look.
+
+## Children
+Children walk at the hand of a parent, skip when they are on their own, and go to school on time. On dry days they play **tag** on the lawns of parks. The one who cheers has just been caught, and has to catch somebody else. Babies travel in prams.
+
+Nobody can hurt a child in this city. They duck, jump aside and are gone before anything happens. If you drive at one, everybody nearby will want to know what you were thinking: see [[suspicion]].`,{pic:'builds',see:['residents','neighbours']})
 add('people','hands','Hands','They take hold of what they use, and so do you.',`Residents put a hand on the door handle, slide it along railings and lift their cups all the way to their mouths. Drivers keep both hands on the wheel, and whoever rides a [[bikes|bicycle]] or a [[motorbikes|motorbike]] holds the grips, also in curves.
 
 Your own hand reaches out when you open a door, press the button of a lift or take a bandage from a cabinet. Press Y and you see the same from behind.

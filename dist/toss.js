@@ -148,7 +148,7 @@ export class Toss{
   const jolt=B.copy(v).sub(d.last).length();d.last.copy(v);if(!(d.ghost>0)&&jolt>1.6+GRAVITY*dt&&this.knock(d,jolt))return;
   if(!d.thrown||(d.hot-=dt)<=0||l<3)return;
   const dir=v.clone().divideScalar(l),reach=l*Math.max(dt,.017)*1.4+Math.min(.3,T.r),W=E.weapons,o=W.o.copy(d.p);W.d.copy(dir);
-  let hit=null;for(const p of E.life.people){if(p.state==='down'||p.soldier||p.dead||d.struck===p)continue;const t=E.rayAABB(E.bodyBox(p),o,dir,reach);if(t!==null&&(!hit||t<hit.t))hit={t,p}}
+  let hit=null;for(const p of E.life.people){if(p.state==='down'||p.soldier||p.kid||p.dead||d.struck===p)continue;const t=E.rayAABB(E.bodyBox(p),o,dir,reach);if(t!==null&&(!hit||t<hit.t))hit={t,p}}
   if(hit){this.strike(d,hit.p,l,o.y+dir.y*hit.t,dir);return}
   if(T.K.m*l>=3.5){
    const car=E.bodywork.first(o,dir,reach,E.rides.car);if(car&&d.car!==car.c){d.car=car.c;if(car.kind==='glass')E.bodywork.mark(car,dir);else E.sound('clank',E.nearness(d.p.x,d.p.z),[d.p.x,d.p.z]);if(E.life.bail(car.c))E.notify('The driver is making a run for it');E.cover.event('throw',d.p.x,d.p.z)}
