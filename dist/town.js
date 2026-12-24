@@ -72,7 +72,7 @@ export class Town{
  think(p){
   const E=this.E,L=E.life,d=this.want(p);p.act='idle';if(!d)return false;const e=d.what==='way'?{...d,what:'work'}:d;const w=p.who,role=w.shift&&w.kind!=='child'&&this.dressed(w)&&e.what!=='ward'?w.role:null;if((p.wore||null)!==role&&(p.room||!L.inView(p))){L.redress(p,role);p.wore=role}
   p.staff=false;const at=e.at;if(!at){if(p.room?.f>0){this.down(p);return true}return false}const r=p.room&&!p.room.gone?p.room:null;if(at.i<0)return this.park(p,at,r);
-  if(at.k===p.ch.key){const b=p.ch.buildings.find(b=>b.i===at.i);if(!b||b.collapsing)return this.away(p,r);const f=this.floor(w,e,b),room=b.rooms[f]?.spots?b.rooms[f]:null;if(r&&r===room)return this.inside(p,r,e);if(r?.f>0){this.down(p,r.b===b&&f>0?room:null,r.b===b&&f>0&&!room);return true}if(f>0){this.leave(p);p.next={room,spot:{},vanish:!room};L.go(p,b.liftX,b.liftZ,'lift');return true}if(room){p.room=null;return this.inside(p,room,e)}this.leave(p);p.room=null;const q=b.doors[0];L.go(p,q?.x??b.x,(q?.z??b.z)+1.3,'door');p.door=b;return true}
+  if(at.k===p.ch.key){const b=p.ch.buildings.find(b=>b.i===at.i);if(!b||b.collapsing)return this.away(p,r);const f=this.floor(w,e,b),room=b.rooms[f]?.spots&&!this.E.flat?.mine(b,f)?b.rooms[f]:null;if(r&&r===room)return this.inside(p,r,e);if(r?.f>0){this.down(p,r.b===b&&f>0?room:null,r.b===b&&f>0&&!room);return true}if(f>0){this.leave(p);p.next={room,spot:{},vanish:!room};L.go(p,b.liftX,b.liftZ,'lift');return true}if(room){p.room=null;return this.inside(p,room,e)}this.leave(p);p.room=null;const q=b.doors[0];L.go(p,q?.x??b.x,(q?.z??b.z)+1.3,'door');p.door=b;return true}
   if(r?.f>0){this.down(p);return true}this.leave(p);p.room=null;return this.cross(p,at)
  }
  leave(p){if(p.spot){p.spot.used=null;p.spot=null}}

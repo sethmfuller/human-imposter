@@ -123,7 +123,7 @@ export class Infiltration{
   if((this.clock-=dt)<=0){this.clock=.2;this.perceive()}
   const off=[],st=G.state();if(st.running&&!c.exposed)off.push('run');if(st.company)off.push('army');if(st.riding)off.push('ride');if(st.climbing)off.push('climb');if(st.guilty)off.push('vault');if(st.tool)off.push('tool');const b=st.building;if(b){if(b.use==='house')off.push('home');else if(!G.isOpen(b.use)&&!b.mine)off.push('closed')}if(st.private&&!this.task?.search)off.push(b?.use==='prison'?'cells':'records');if(st.camp)off.push(st.camp);if(st.crime)off.push(st.crime);
   if(this.stare>3)off.push('close');if(this.known&&c.value<60)off.push('known');{const w=!st.vehicle&&!c.exposed&&G.wanted?.(this.eyes);if(w)off.push(w)}
-  this.time+=dt;if(this.me.blown>0)this.me.blown-=dt;c.gentle=(OUTFITS[this.me.as]?.calm||1)*this.ease.rate;c.need=Math.min(this.ease.hide,this.me.up.includes('scanner')?5:8);
+  this.time+=dt;if(this.me.blown>0)this.me.blown-=dt;c.gentle=(OUTFITS[this.me.as]?.calm||1)*this.ease.rate*(this.G.homely?.()??1);c.need=Math.min(this.ease.hide,this.me.up.includes('scanner')?5:8);
   if(this.at0&&!st.vehicle)this.walked+=Math.min(1,Math.hypot(pl.x-this.at0[0],pl.z-this.at0[1]));this.at0=[pl.x,pl.z];
   if(this.lessons.update(dt,{mission:this.mission.id,progress:this.s.progress,walked:this.walked,person:this.G.people().some(p=>!p.warden&&p.dist<9&&p.state!=='down'),watch:this.watch,suspicion:c.value,exposed:c.exposed,...G.lesson()}))this.save();this.colleague(dt);if(this.mission.kind==='ride'){const t=G.truck();if(t?.in)this.advance('ride',t.speed*dt)}
   // Search

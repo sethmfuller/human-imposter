@@ -57,8 +57,8 @@ const sum=c=>(c>>16&255)+(c>>8&255)+(c&255),dark=c=>sum(c)<330,pale=c=>sum(c??0x
 
 // ---------- Drawing ----------
 // at: what furnish() knows by then: lamps [u,v,kind], walls [{P,alongX,u,v,l,head,cy,hh,bare}], the floor plan's name and the slab above.
-export function dressRoom(E,ch,b,{plan,f,y,h,lamps,walls,above,slab}){
- const T=theme(plan,b.seed),hw=b.w/2-.17,hd=b.d/2-.17,top=y+h-.275,X=b.x,Z=b.z,bx=(u,v,yy,w,t,d,c,m='wood',p=above)=>E.box(ch,X+u,yy,Z+v,w,t,d,c,p,m),W=pale(T.wood)?'paint':'wood',C=pale(T.crown)?'paint':'wood';
+export function dressRoom(E,ch,b,{plan,f,y,h,lamps,walls,above,slab,over}){
+ const T={...theme(plan,b.seed),...over},hw=b.w/2-.17,hd=b.d/2-.17,top=y+h-.275,X=b.x,Z=b.z,bx=(u,v,yy,w,t,d,c,m='wood',p=above)=>E.box(ch,X+u,yy,Z+v,w,t,d,c,p,m),W=pale(T.wood)?'paint':'wood',C=pale(T.crown)?'paint':'wood';
  const curtainWall=b.style==='glass'&&f>0,deep=f===0?1:.72,us=[...new Set(lamps.map(l=>Math.round(l[0]*50)/50))],vs=[...new Set(lamps.map(l=>Math.round(l[1]*50)/50))];
  bx(0,0,top+.015,hw*2+.1,.03,hd*2+.1,T.under,dark(T.under)?'plain':'ceiling');
  // The ceiling.

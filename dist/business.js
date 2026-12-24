@@ -140,12 +140,13 @@ export class Business{
   const E=this.E,T=E.town;if((this.t-=dt)<=0){this.t=.5;const now=Math.floor(T.now);if(this.last===null||now<this.last)this.last=now;else if(now>this.last){const n=Math.min(48,now-this.last);this.last=now;if(this.firms.length)this.pass(n)}this.boards()}
  }
  // ---------- The board beside the door ----------
+ // Room for a board beside the front door of b, or null.
+ stand(b){const E=this.E;if(b.offer===undefined){b.offer=null;const d=b.doors[0];if(d){const u=Math.abs(d.x-b.x)/b.w,v=Math.abs(d.z-b.z)/b.d,ox=u>v?Math.sign(d.x-b.x):0,oz=u>v?0:Math.sign(d.z-b.z);for(const k of[-2.1,2.1,-3.1,3.1,-4.1,4.1]){const x=d.x+ox*1.15+oz*k,z=d.z+oz*1.15+ox*k;if(!E.blocked(x,.18,z,.45)&&(!b.board||Math.hypot(b.board.x-x,b.board.z-z)>1.2)){b.offer={x,z,yaw:Math.atan2(ox,oz)};break}}}}return b.offer}
  boards(){
   const E=this.E,pl=E.player,near=[];
   for(const ch of E.chunks.values())if(ch.detail&&!ch.l.estate&&!ch.l.valley&&!ch.l.civic)for(const b of ch.buildings){
    b.mine=!!this.mine(b);if(!TRADES[b.use]||b.collapsing||!E.town.runs(b))continue;const s=E.town.shop(b);if(!s||!b.mine&&!this.sale(s))continue;
-   if(b.offer===undefined){b.offer=null;const d=b.doors[0];if(d){const u=Math.abs(d.x-b.x)/b.w,v=Math.abs(d.z-b.z)/b.d,ox=u>v?Math.sign(d.x-b.x):0,oz=u>v?0:Math.sign(d.z-b.z);for(const k of[-2.1,2.1,-3.1,3.1,-4.1,4.1]){const x=d.x+ox*1.15+oz*k,z=d.z+oz*1.15+ox*k;if(!E.blocked(x,.18,z,.45)&&(!b.board||Math.hypot(b.board.x-x,b.board.z-z)>1.2)){b.offer={x,z,yaw:Math.atan2(ox,oz)};break}}}}
-   if(b.offer)near.push({...b.offer,b,s})
+   this.stand(b);if(b.offer)near.push({...b.offer,b,s})
   }
   near.sort((a,b)=>Math.hypot(a.x-pl.x,a.z-pl.z)-Math.hypot(b.x-pl.x,b.z-pl.z));this.near=near;
   if(!this.signs.length&&near.length)this.signs=Array.from({length:8},()=>this.sign());
