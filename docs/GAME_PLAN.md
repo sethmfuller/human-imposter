@@ -32,6 +32,7 @@
 - Food, sleep and fitness: eat at tables, train in gyms, sleep in a bed. It only ever helps.
 - Taxis to hail or call, trams on rails and the 14, all to sit in and look out of.
 - An event every day: a street market, a parade with floats and a band, a run to take part in, and football in a stadium.
+- Four seasons: autumn colours, bare trees, snow that settles, is driven over, ploughed and melts, blossom in spring.
 - Bodies that fall by their own weight, according to what hit them and what is in the way
 - Games and sports: street races against others through real traffic, basketball with a real ball and the game HUMAN, fishing in the river valleys, three playable arcade machines
 - Shops to buy: real stock and staff, orders or loads fetched by van, prices, stars, questions from the staff

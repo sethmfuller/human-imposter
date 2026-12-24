@@ -4,12 +4,13 @@ import {aquaMaterial} from './aquarium.js';import {hearthMaterial} from './heart
 import {ROAD,PAVE,worn} from './wear.js';
 import {bendShaders,bendOwn} from './fold.js';
 import {HAZE} from './haze.js';
+import {SNOW,snowShaders,snowKinds,twigs} from './snow.js';
 import {NightLights} from './nightlights.js';
 import * as THREE from './three.module.min.js';
 
 // Scanned surfaces store roughness around one half, so that it varies what the material asks for, and cavities in red: one look at the picture for both.
 THREE.ShaderChunk.roughnessmap_fragment=THREE.ShaderChunk.roughnessmap_fragment.replace('roughnessFactor *= texelRoughness.g;','#ifdef SCAN\nroughnessFactor=clamp(roughnessFactor*texelRoughness.g*2.,.04,1.);\n#else\nroughnessFactor *= texelRoughness.g;\n#endif');
-bendShaders();
+bendShaders();snowShaders();
 THREE.ShaderChunk.aomap_fragment+=`
 #if defined(SCAN)&&defined(USE_ROUGHNESSMAP)
 reflectedLight.indirectDiffuse*=texelRoughness.r;reflectedLight.indirectSpecular*=texelRoughness.r;
@@ -107,7 +108,7 @@ export function makeMaterials(renderer,scans={}){
  outdoors(m,renderer,scans);
  m.ground=groundMaterial(m);m.falls=fallsMaterial();m.salon=windowMaterial(true);m.leaflit=leafMaterial(renderer,true,scans.leaves);embassyMaterials(m,std);
  for(const st in FAR)m['far'+st]=farMaterial(st,m.stains);
- return m
+ snowKinds(m);return m
 }
 function scanned(m,q){m.map=q.map;m.normalMap=q.normalMap;m.roughnessMap=q.rough;m.defines={...m.defines,SCAN:''};return m}
 // On Low quality scanned surfaces keep only their colour and normals.
@@ -152,15 +153,26 @@ function leafMaterial(renderer,lit=false,photo=null){
  const n=256,cv=document.createElement('canvas');cv.width=cv.height=n;const c=cv.getContext('2d');
  for(let i=0;i<120;i++){const a=R()*7,d=Math.sqrt(R())*n*.40,x=n/2+Math.cos(a)*d,y=n/2+Math.sin(a)*d,v=150+R()*105,l=rr(11,20);c.save();c.translate(x,y);c.rotate(R()*7);c.fillStyle=`rgb(${v},${v},${v*.86})`;c.beginPath();c.moveTo(-l,0);c.quadraticCurveTo(0,-l*.62,l,0);c.quadraticCurveTo(0,l*.62,-l,0);c.fill();c.strokeStyle='rgba(60,70,40,.35)';c.beginPath();c.moveTo(-l,0);c.lineTo(l,0);c.stroke();c.restore()}
  const t=photo||new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;
- const m=new THREE.MeshStandardMaterial({map:t,alphaTest:.42,side:THREE.DoubleSide,roughness:.85});
- m.onBeforeCompile=s=>{s.uniforms.uT=U.time;s.vertexShader='uniform float uT;varying float vDeep;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
- vDeep=1.;
+ const m=new THREE.MeshStandardMaterial({map:t,alphaTest:.42,side:THREE.DoubleSide,roughness:.85}),year=!lit,sprig=year?{value:twigs()}:null;m.userData.leafy=t;if(year)m.sprig=sprig.value;
+ m.onBeforeCompile=s=>{s.uniforms.uT=U.time;if(year){s.uniforms.uTwig=sprig;s.uniforms.uLeaf={value:t}}s.vertexShader='uniform float uT;varying float vDeep;varying vec4 vTree;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+ vDeep=1.;vTree=vec4(0.,0.,1.,0.);
  #ifdef USE_INSTANCING
+ // Every tree has its own time and its own colour. Pines and hedges, whose crowns stand upright, keep their leaves.
+ { vec2 tq=(modelMatrix*instanceMatrix[3]).xz;vTree=vec4(.5+.5*sin(tq.x*.19+tq.y*.27),.5+.5*sin(tq.x*.23-tq.y*.17+1.3),step(abs(instanceMatrix[1].z)+abs(instanceMatrix[1].x),1e-4),fract(tq.x*3.17+tq.y*1.73)); }
  { vDeep=smoothstep(.12,.52,length(position)+position.y*.22); float ph=instanceMatrix[3].x*.7+instanceMatrix[3].z*.9; transformed+=vec3(sin(uT*1.3+ph+position.y*3.),cos(uT*1.7+ph)*.4,cos(uT*1.1+ph+position.x*3.))*.018; }
  #endif`);
   // Leaves are lit from both sides and let some sun through.
   // Inside a crown it is dark.
-  s.fragmentShader='varying float vDeep;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=mix(vec3(.26,.30,.24),vec3(.98,.96,.86),vDeep);').replace('float faceDirection = gl_FrontFacing ? 1.0 : - 1.0;','float faceDirection = 1.0;').replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;').replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*vec3(.10,.12,.03)*'+'uDay;'+(lit?'totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.05,.92,.42)*(1.-uDay)*.62+diffuseColor.rgb*vec3(.10,.10,.03);':'')).replace('void main() {','uniform float uDay;\nvoid main() {');s.uniforms.uDay=U.day};
+  s.fragmentShader='varying float vDeep;varying vec4 vTree;'+(year?'uniform sampler2D uTwig,uLeaf;float twig=0.;':'')+'\n'+s.fragmentShader.replace('#include <map_fragment>',year?`
+  vec4 leafy=texture2D(uLeaf,vMapUv);float own_=1.-vTree.z,turned=own_*smoothstep(vTree.x*.45,vTree.x*.45+.55,snowK[2].x),gone=own_*clamp(snowK[2].y*1.4-vTree.x*.4,0.,1.);
+  if(gone>0.){vec2 cell=floor(vMapUv*7.);if(gone>.999||snH(cell+floor(vTree.w*97.))<gone)leafy.a=0.;
+   if(leafy.a<.42){vec4 tw=texture2D(uTwig,vMapUv);tw.a*=step(.55,snH(vec2(floor(vTree.w*531.),7.)));tw.a*=1.+1.4*clamp(length(fwidth(vMapUv))*80.-.5,0.,1.);if(tw.a>=.42){leafy=vec4(tw.rgb,1.);twig=1.;}}}
+  diffuseColor*=leafy;float lum_=dot(leafy.rgb,vec3(.33));`:'#include <map_fragment>').replace('#include <color_fragment>','#include <color_fragment>\n'+(year?`
+  if(twig>.5)diffuseColor.rgb=leafy.rgb*.80;else{
+   vec3 warm_=vTree.y<.5?mix(vec3(.95,.62,.10),vec3(.92,.40,.06),vTree.y*2.):mix(vec3(.92,.40,.06),vec3(.62,.10,.05),vTree.y*2.-1.);diffuseColor.rgb=mix(diffuseColor.rgb,warm_*lum_*(.75+.5*vTree.w),turned*.92);
+   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.55,.78,.22)*lum_,own_*snowK[2].w*.6);
+   float fl=own_*snowK[2].z*step(.58,vTree.y);if(fl>0.){float bl=smoothstep(.30,.72,.5+.42*sin(vMapUv.x*21.+vTree.w*9.)*sin(vMapUv.y*17.+1.)+fl*.9-.42);diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.98,.60,.72),vec3(1.,.90,.92),vTree.w)*(.30+.72*lum_),bl);}
+  }`:'')+'diffuseColor.rgb*=mix(vec3(.26,.30,.24),vec3(.98,.96,.86),vDeep);').replace('float faceDirection = gl_FrontFacing ? 1.0 : - 1.0;','float faceDirection = 1.0;').replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;').replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*vec3(.10,.12,.03)*'+'uDay;'+(lit?'totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.05,.92,.42)*(1.-uDay)*.62+diffuseColor.rgb*vec3(.10,.10,.03);':'')).replace('void main() {','uniform float uDay;\nvoid main() {');s.uniforms.uDay=U.day};
  m.customProgramCacheKey=()=>'leaf'+lit;return m
 }
 // Clear glass whose reflections stay strong even though the pane itself is nearly invisible.
@@ -264,7 +276,7 @@ function soaked(m,stains,puddles,wear){
   float wetS=uWet*vSoak.w,pool=0.;if(wetS>.001){float low=texture2D(uStain,vSoak.xz/37.).r*.55+texture2D(uStain,vSoak.zx/11.+.3).g*.45;pool=smoothstep(${puddles},${puddles}+.07,low+(wetS-1.)*.16)*wetS;diffuseColor.rgb*=1.-pool*.45;}`)
   .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(max(.2,roughnessFactor-worn),.06,pool);')
   .replace('#include <normal_fragment_maps>','vec3 flatN=normal;\n#include <normal_fragment_maps>\nnormal=normalize(mix(normal,flatN,max(pool,wetS*.45)));')
-  .replace('#include <opaque_fragment>','#include <opaque_fragment>\nif(wetS>.001)gl_FragColor.a=-4.*wetS*mix(.55,1.,pool);')};
+  .replace('#include <opaque_fragment>','#include <opaque_fragment>\nif(wetS>.001&&snowA<.5)gl_FragColor.a=-4.*wetS*mix(.55,1.,pool);')};
  m.customProgramCacheKey=()=>'soaked'+puddles+m.userData.tile
 }
 function outdoors(m,renderer,scans){
@@ -356,7 +368,7 @@ export class Atmosphere{
   this.scene=scene;this.renderer=renderer;this.state={};
   this.mat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,defines:scans.clouds?{PHOTO:''}:{},uniforms:{haze:{value:C(0)},city:{value:1},eye:{value:0},clouds:{value:scans.clouds||null},time:U.time,rain:{value:0},fury:{value:0},flash:{value:0},estate:{value:0},night:U.night,zen:{value:C(0)},hor:{value:C(0)},sunDir:{value:new THREE.Vector3(0,1,0)},sunCol:{value:C(0xffffff)},ground:{value:C(0x565450)}},vertexShader:SKY_V,fragmentShader:SKY_F});
   const g=new THREE.SphereGeometry(390,32,20);this.sky=new THREE.Mesh(g,this.mat);this.sky.renderOrder=-100;this.sky.frustumCulled=false;scene.add(this.sky);
-  this.envScene=new THREE.Scene();this.envScene.add(new THREE.Mesh(g,this.mat));this.pmrem=new THREE.PMREMGenerator(renderer);this.lastEnv=-99;this.rain=0
+  this.envScene=new THREE.Scene();this.envScene.add(new THREE.Mesh(g,this.mat));this.pmrem=new THREE.PMREMGenerator(renderer);this.lastEnv=-99;this.rain=0;this.low=0;this.white=0 // low: how low the sun stands in winter; white: snow in the air, both 0 to 1
  }
  // Blend the two nearest keyframes, then aim the sun (or the moon after dusk).
  // raining: how far the clouds have closed, 0 to 1; fury: a thunderstorm, 0 to 1; flash: lightning; foggy: how thick the fog is, 0 to 1.
@@ -365,8 +377,8 @@ export class Atmosphere{
   let i=0;while(i<KEYS.length-2&&KEYS[i+1].h<=hour)i++;const a=KEYS[i],b=KEYS[i+1],t=(hour-a.h)/(b.h-a.h),mix=(x,y)=>x+(y-x)*t,u=this.mat.uniforms,W=raining,s=this.state;
   u.zen.value.lerpColors(a.zen,b.zen,t);u.hor.value.lerpColors(a.hor,b.hor,t);u.sunCol.value.lerpColors(a.sun,b.sun,t);u.rain.value=W;u.fury.value=fury;u.flash.value=flash;
   const night=mix(a.night,b.night);U.night.value=Math.max(night,W*.22);U.day.value=1-night*.97;U.wet.value=W;U.rain.value=W;u.city.value=1;u.ground.value.set(0x5a5852).multiplyScalar(.06+.9*U.day.value*(1-W*.4));
-  const up=hour>5.6&&hour<19.7,an=(hour-5.6)/14.1*Math.PI;if(up)u.sunDir.value.set(Math.cos(an),Math.max(.05,Math.sin(an)*.92),.46).normalize();else u.sunDir.value.set(-.42,.72,.5).normalize();
-  this.scene.fog.color.lerpColors(a.fog,b.fog,t);if(W)this.scene.fog.color.lerp(C(0x6f7a80).multiplyScalar(.12+U.day.value*.8),.75*W).multiplyScalar(1-.35*fury);const clear=.0040-.0015*estate;this.scene.fog.density=clear+(.0088+.0030*fury-clear)*W+foggy*.019*(1-.4*estate);u.estate.value=estate;u.haze.value.copy(this.scene.fog.color);
+  const up=hour>5.6&&hour<19.7,an=(hour-5.6)/14.1*Math.PI;if(up)u.sunDir.value.set(Math.cos(an),Math.max(.05,Math.sin(an)*.92*(1-.42*this.low)),.46).normalize();else u.sunDir.value.set(-.42,.72,.5).normalize();
+  this.scene.fog.color.lerpColors(a.fog,b.fog,t);if(W)this.scene.fog.color.lerp(C(0x6f7a80).multiplyScalar(.12+U.day.value*.8),.75*W).multiplyScalar(1-.35*fury);if(this.white)this.scene.fog.color.lerp(C(0xb4bfca).multiplyScalar(.06+U.day.value*.92),.7*this.white);const clear=.0040-.0015*estate;this.scene.fog.density=clear+(.0088+.0030*fury-clear)*W+foggy*.019*(1-.4*estate);u.estate.value=estate;u.haze.value.copy(this.scene.fog.color);
   lights.sun.color.copy(u.sunCol.value);lights.sun.intensity=mix(a.sunI,b.sunI)*(1-.78*W);lights.hemi.intensity=(mix(a.hemi,b.hemi)+.35+night*.35)*(1-.05*W)*(1-.30*fury)+flash*2.2;lights.hemi.color.copy(u.zen.value).lerp(C(0xffffff),.72).lerp(C(0xfff0dc),indoors*.85);lights.hemi.intensity*=1+indoors*(.9+night*.5);
   this.scene.environmentIntensity=mix(a.env,b.env)*.8*(1-indoors*.55)*(1-.25*fury)+flash*.8*(1-indoors*.6);s.exposure=mix(a.exp,b.exp)*(1.22+.08*W)*(1-night*.38);s.night=night;
   if(!flash&&(Math.abs(hour-this.lastEnv)>.3||Math.abs(W-this.rain)>.24||W!==this.rain&&(W===0||W===1))){this.lastEnv=hour;this.rain=W;const old=this.rt;this.rt=this.pmrem.fromScene(this.envScene,.01,.1,800);this.scene.environment=this.rt.texture;old?.dispose()}

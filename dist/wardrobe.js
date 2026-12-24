@@ -5,7 +5,7 @@ import * as THREE from './three.module.min.js';
 import {merge,limb,at as M,SPH,CYL,BOX} from './models.js';
 
 // The order is the number in the shader (uKit); 0 is everyday clothes.
-export const KITS=['','police','chef','med','doctor','apron','hivis','mech','suit','red','fire','sport','patient'];
+export const KITS=['','police','chef','med','doctor','apron','hivis','mech','suit','red','fire','sport','patient','parka'];
 export const kitOf=n=>Math.max(0,KITS.indexOf(n));
 // On days off: the pattern of the shirt (uPrint; 0 keeps the flowers) and something to put on.
 export const PRINTS=['flowers','plain','stripes','check','dots','pinstripes'];
@@ -25,7 +25,7 @@ float along(float ax,float y){return dot(vec2(ax-${n4(ex)},y-${n4(ey)}),vec2(${n
 `}}
 export const VERTEX=`
  // Sleeves and trouser legs lie over the skin.
- if(uKit>.5&&position.y>SHOE&&position.y<.78){ float a=armOf(abs(position.x),position.y);transformed+=normal*.0042*(1.-a*smoothstep(.86,.95,along(abs(position.x),position.y))); }
+ if(uKit>.5&&position.y>SHOE&&position.y<.78){ float a=armOf(abs(position.x),position.y);transformed+=normal*(uKit>12.5&&position.y>.44?.0125:.0042)*(1.-a*smoothstep(.86,.95,along(abs(position.x),position.y))); }
 `;
 export const FRAGMENT=`
 uniform float uKit,uPrint;uniform vec3 uExtra;float gCloth=0.,gShine=0.;
@@ -53,7 +53,7 @@ void dress(inout vec3 c){
   vec3 b=pattern(uShirt,vRest);float seam=front*(1.-FEM)*band(x,-.004,.0008)*step(.585,y);
   b*=1.-.35*seam;c=mix(c,b,cl);gCloth=max(gCloth,cl);return;}
  float isShort=(k==3||k==5||k==12)?1.:0.;
- float up=max((1.-arm)*step(WAIST,y)*(1.-throat),arm*step(t,.93)*(1.-isShort*bare)),leg=(1.-arm)*step(SHOE,y)*step(y,WAIST),shoe=(1.-arm)*step(y,SHOE),scarf=FEM*step(.722,y)*step(ax,.110)*(1.-bare)*(1.-arm*step(.09,ax));
+ float up=max((1.-arm)*step(WAIST,y)*(1.-throat),arm*step(t,k==13?1.3:.93)*(1.-isShort*bare)),leg=(1.-arm)*step(SHOE,y)*step(y,WAIST),shoe=(1.-arm)*step(y,SHOE),scarf=FEM*step(.722,y)*step(ax,.110)*(1.-bare)*(1.-arm*step(.09,ax));
  vec3 top=uShirt,bot=uShorts,ink=vec3(.016,.017,.02),gold=vec3(.62,.36,.07),white=vec3(.80,.79,.76),silver=vec3(.62,.64,.66),neck=top*.8;
  vec3 T=top,B=bot,S=vec3(.022,.017,.014);float cuff=band(t,.90,.035)*arm;
  float placket=band(x,0.,.0007)*front*step(y,.735),btn=disc(p,vec2(0.,row(y,WAIST+.022,.715,.030)),.0036)*front,seamLeg=band(z,-.026,.0008)*step(.5,abs(vRestN.x));
@@ -91,8 +91,11 @@ void dress(inout vec3 c){
   vec3 lime=vec3(.62,.70,.05);float r=max(band(y,.600,.010)*(1.-arm),max(band(y,.668,.010)*(1.-arm),band(t,.72,.10)*arm)),s=max(band(y,.600,.004)*(1.-arm),max(band(y,.668,.004)*(1.-arm),band(t,.72,.04)*arm));T=mix(T,lime,r);T=mix(T,silver,s);float g=band(y,.190,.012);B=mix(B,lime,g);B=mix(B,silver,band(y,.190,.005));gShine=max(s*up,band(y,.190,.005)*leg);T=mix(T,silver*.6,front*rect(q,vec2(.0,row(y,.580,.700,.030)),vec2(.010,.004)));c=mix(c,top,tie);tie=0.;S=vec3(.02);}
  else if(k==11){ // track suit
   float d=dot(vec2(ax,y)-vec2(.10,.67),normalize(vec2(.81,.58)));T=mix(T,white,arm*step(t,.86)*max(band(d,.028,.0032),band(d,.038,.0022)));T*=1.-.5*band(x,0.,.0012)*front;T=mix(T,ink,band(y,.690,.006)*(1.-arm));B=mix(B,white,step(.5,abs(vRestN.x))*max(band(z,-.032,.0035),band(z,-.018,.0035)));S=white;c=mix(c,top,tie);tie=0.;}
- else{ // hospital gown
+ else if(k==12){ // hospital gown
   vec2 g=vRest.xy*46.;g.x+=.5*mod(floor(g.y),2.);float o=1.-smoothstep(.14,.20,length(fract(g)-.5));T=mix(T,top*.45,o);B=mix(B,bot*.45,o);S=vec3(.45,.60,.66);c=mix(c,top,tie);tie=0.;}
+ else{ // a padded coat for the winter, sewn across every few centimetres
+  float tail=step(.455,y);vec3 quilt=top*(.78+.34*pow(abs(sin(y*72.)),.55));T=quilt;B=mix(bot,quilt,tail);float zip=band(x,0.,.0016)*step(0.,z)*step(.455,y);T=mix(T,ink,zip);B=mix(B,ink,zip);
+  float pk=step(-.01,z)*edge(q,vec2(.062,.520),vec2(.020,.022));B*=1.-.55*pk*tail;T*=1.-.5*max(band(t,.86,.010)*arm,band(y,WAIST+.012,.0022));T=mix(T,uExtra,arm*step(.93,t));neck=uExtra;S=vec3(.075,.048,.030);c=mix(c,uExtra,tie);tie=0.;}
  T=mix(T,neck,scarf);T*=1.-.35*arm*band(t,.86,.006)*(1.-isShort);
  // The belt.
  float belt=band(y,WAIST+(FEM>.5?.016:.010),.0085)*(1.-arm)*((k==1||k==6||k==7||k==8||k==10)?1.:0.);T=mix(T,ink,belt);B=mix(B,ink,belt);T=mix(T,silver,belt*edge(p,vec2(0.,WAIST+(FEM>.5?.016:.010)),vec2(.010,.0062))*step(0.,z));
@@ -132,11 +135,13 @@ const HATS={
  cap:c=>[dome([[.924,.085,.090,Z0],[.945,.086,.091,Z0],[.966,.074,.078,Z0-.002],[.978,.044,.046,Z0-.004],[.981,.01,.01,Z0-.004]],c),brim(.930,.084,.089,Z0,.052,...FRONT,c,.016),S(0,.981,Z0-.004,.012,.008,.012,0xf0ead8),S(0,.950,.102,.030,.020,.006,0xf0ead8)],
  sunhat:c=>[dome([[.926,.085,.090,Z0],[.965,.076,.081,Z0],[.984,.058,.062,Z0],[.988,.02,.02,Z0]],0xdcc48a),dome([[.929,.0862,.0912,Z0],[.944,.0830,.0880,Z0]],c),brim(.930,.084,.089,Z0,.070,...ALL,0xdcc48a,.018)],
  beanie:c=>[dome([[.915,.087,.093,Z0],[.920,.091,.097,Z0],[.938,.091,.097,Z0],[.942,.087,.093,Z0]],c),dome([[.938,.086,.092,Z0],[.962,.078,.083,Z0],[.982,.050,.054,Z0],[.990,.01,.01,Z0]],c),S(0,1.000,Z0,.040,.036,.040,0xf0ead8)],
+ parka:c=>[...HATS.beanie(c),...[-1,1].map(k=>S(k*.082,.905,Z0,.030,.050,.052,c))],
  phones:c=>[{g:new THREE.TorusGeometry(.094,.0055,8,28,Math.PI),m:M(0,.868,-.012,1,1.0,1),c:0x1d2024},...[-1,1].flatMap(k=>[C(k*.093,.868,-.012,.052,.022,.052,0x1d2024,0,0,Math.PI/2),C(k*.106,.868,-.012,.040,.006,.040,c,0,0,Math.PI/2)])],
  glasses:(c,f)=>[...[-1,1].flatMap(k=>[ring(k*.0475,f?.878:.8855,.104,.0335,.0032,0x17191c,0,k*.30),B(k*.0855,.888,.040,.0035,.005,.100,0x17191c,0,-k*.06)]),B(0,f?.882:.890,.111,.026,.0045,.004,0x17191c)],
  shades:(c,f)=>[...[-1,1].flatMap(k=>[C(k*.0475,f?.878:.8855,.106,.072,.006,.066,0x07090c,Math.PI/2,0,-k*.30),B(k*.0855,.888,.040,.0035,.006,.100,0x07090c,0,-k*.06)]),B(0,f?.888:.896,.112,.030,.006,.004,0x07090c)]
 };
 const CHEST={ // on spine_03; the shirt is at about z=.05 there
+ parka:c=>[{g:new THREE.TorusGeometry(.050,.017,10,26),m:M(0,.742,-.004,1.05,1,1.0,Math.PI/2+.16),c},{g:new THREE.TorusGeometry(.052,.013,10,26),m:M(0,.726,.006,1.08,1,1.05,Math.PI/2+.22),c},B(.026,.672,.066,.032,.105,.014,c,-.10,0,.10),B(.026,.624,.072,.032,.010,.015,0xe8e2d6,-.10,0,.10)],
  police:()=>[S(-.046,.688,.052,.020,.024,.008,0xe0b444),S(-.046,.688,.056,.009,.011,.005,0xf4f2ea),B(.046,.690,.052,.026,.007,.004,0xe0b444),B(.066,.716,.032,.016,.034,.014,0x101216),C(.071,.740,.030,.004,.030,.004,0x101216),...[-1,1].map(k=>B(k*.088,.728,-.026,.034,.005,.026,0x0c1120,0,0,-k*.55))],
  doctor:()=>[{g:new THREE.TorusGeometry(.046,.0034,8,28,Math.PI*1.12),m:M(0,.706,.034,.92,1.35,1,-.30,0,Math.PI*.94),c:0x15171b},C(.030,.628,.060,.026,.007,.026,0xd2d7da,Math.PI/2),C(.030,.628,.064,.018,.004,.018,0x15171b,Math.PI/2)],
  med:()=>[C(.046,.668,.054,.018,.004,.018,0xe9edf0,Math.PI/2),B(.046,.682,.053,.006,.014,.003,0xb9bec2)],
@@ -154,7 +159,7 @@ const HIPS={ // on the pelvis
 const cache=new Map(),hex=c=>'#'+c.getHexString();
 // [bone, geometry] pairs for a kit or an extra, measured from the bone's joint `pos(bone)`. They are shared by everybody who wears the same.
 export function gear(what,colour,T){
- if(!what)return[];const f=T.file==='sara',dyed=['cap','sunhat','beanie','phones','apron'].includes(what),key=what+f+(dyed?hex(colour):'');let L=cache.get(key);
+ if(!what)return[];const f=T.file==='sara',dyed=['cap','sunhat','beanie','phones','apron','parka'].includes(what),key=what+f+(dyed?hex(colour):'');let L=cache.get(key);
  if(!L){L=[];const c=dyed?colour.getHex():0;for(const[bone,table]of[['head',HATS],['spine_03',CHEST],['pelvis',HIPS]])if(table[what]){const g=merge(table[what](c,f)),[x,y,z]=T.centre[bone],o=T.fit.chest||0;g.translate(-x,-y,-z+(bone==='spine_03'?o:0));L.push([bone,g])}cache.set(key,L)}
  return L
 }
