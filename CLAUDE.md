@@ -83,6 +83,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/scars.js`: holes, soot and things that go over. `matter()`, `MATTER`, `room()`, `topples()`, `kick()`, `paint()`, `HEAVY` and `STREET` (pure: what a surface is made of and what a bullet does to it, when something tips, how heavy it is) and `Scars` (marks, flying chips, hydrants that spout, what cars and runners knock over).
 - `dist/fuel.js`: what a car needs. `TANK`, `burn()`, `power()`, `dirt()`, `muddy()`, `start()`, `brushes()` and `pumpAt()` (pure: petrol, mud, how high the brush hangs, which pump somebody stands at), `station()` (builds a petrol station) and `Upkeep` (filling up, the car wash, leaking pumps, the gauge).
 - `dist/flat.js`: a flat of the player's own. `GOODS`, `NEEDS`, `ASKS`, `plan()`, `fits()`, `snap()`, `start()`, `judge()`, `stars()` and `tidy()` (pure: what is sold, the rooms, what fits where, what a guest thinks) and `Flat` (the board, building the floor, carrying furniture, guests, the page on the phone).
+- `dist/vigor.js`: food, sleep and fitness. `MEALS`, `SNACKS`, `TRAITS`, `breath()`, `steady()`, `mends()`, `reach()`, `swing()`, `beat()`, `gain()` and `wakeAt()` (pure: what is served, what can be trained and what it is good for, how long somebody sleeps) and `Vigor` (tables, machines, beds, the breath bar, the page on the phone).
 - `dist/music.js`: the songs. `lay()` and `loud()` (pure: when each song of a set plays, and how loud) and `Music`. A set is every song in `SONGS`, blended over `BLEND` seconds, then `REST` seconds of silence. Pausing and chases hold it (a chase has its own loop in `ambient()`). The MP3s in `dist/assets/music/` are made from `assets/music/` by `tools/pack_music.py`, which makes them equally loud; the recordings stop abruptly, so all fades happen here.
 - `dist/photo.js`: photo mode (P). `review()` and `keep()` (pure) and `Photos` (who is in the picture, taking it, the notebook's pages). Pictures are saved under `human-imposter-photos-v1`. While it is open, `body.photo` hides the interface and tools do nothing; anything a picture shows counts as recorded (`Infiltration.noted()`).
 - `dist/title.js`: the title page. `SHOTS`, `glide()` and `standing()` (pure: the camera's way, and how far the player is) and `Title`.
@@ -538,6 +539,13 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - Only the part round the lift is the player's (`R` in `plan()`); behind the inner walls is nothing.
 - `GOODS` says what a piece is for, `NEEDS` what guests look for and say. A new purpose needs both; a test checks it. Guests are residents of the census with `p.scene` (the `Flat`).
 - `calm()` makes suspicion rise more slowly once guests have spoken well of the flat.
+
+### Food, sleep and fitness
+- Everything here only adds something. Nobody starves or falls over: never add a penalty for not eating, sleeping or training. Being out of breath only takes a little of the running speed.
+- `vigor.on` is what the player sits at, trains on or sleeps in; `move()` then only asks `moved()`. Whatever takes the player elsewhere calls `vigor.drop()`.
+- A seat or machine in use has `used` set to the `Vigor` itself, so no resident takes it.
+- Sleeping passes the time in small steps with `passTime()`, so that `Town` sees midnight. `wake()` takes residents of the census off the scene; they come back where their day says.
+- What it changes is read elsewhere: `health.boost`, `weapons.steady`, `reach()` in `toss.js` and `climb.js`, `run()` in `move()`. Saved under `human-imposter-body-v1`, apart from the world.
 
 ### Throwing
 - `Toss` finds single pieces inside furniture by their shape (`kindOf()`), so a new cup or vase can be taken without doing anything. What cannot be told by its shape is wrapped in `I.as(name, () => …)` in its item. Things of `KINDS` with `whole` are parts, taken with `E.claim()`.

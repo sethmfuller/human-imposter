@@ -45,7 +45,7 @@ export class Outside{
  draw(life,dt,film=false){
   const E=this.E,pl=E.player,p=this.figure(),o=this.goal,c=p.cur,t=life.t,tool=E.toolNow(),air=!pl.grounded&&!this.glass,v=Math.hypot(this.vx,this.vz),armed=this.armed&&!this.glass;for(const g of Object.values(this.arms))g.visible=false;this.flame.visible=false;
   const want=this.glass?this.face+(E.wardrobe?.turn||0):facing(pl.yaw,this.vx,this.vz,armed||E.weapons.swing>0);this.turned=(this.turned??want)+angle(want-(this.turned??want))*(this.glass?1:ease(11,dt));p.state='act';p.act='stand';p.fist=tool===FISTS&&E.weapons.swing>0&&!this.glass;p.spot=null;p.talk=0;p.roll=0;Object.assign(p,{x:pl.x,y:pl.y,z:pl.z,yaw:this.turned});
-  const go=v>.45&&!air&&!this.glass;if(go){this.ph=(this.ph||0)+dt*(v>4.6?v*1.32+3:v*1.9+2.2)*(backwards(this.turned,this.vx,this.vz)?-1:1);v>4.6?run(o.fill(0),this.ph,1):walk(o.fill(0),this.ph,Math.min(1.1,(v-1.1)*.32))}else pose(o,'idle',t,0);
+  const go=v>.45&&!air&&!this.glass;if(go){this.ph=(this.ph||0)+dt*(v>4.6?v*1.32+3:v*1.9+2.2)*(backwards(this.turned,this.vx,this.vz)?-1:1);v>4.6?run(o.fill(0),this.ph,1):walk(o.fill(0),this.ph,Math.min(1.1,(v-1.1)*.32))}else{const V=E.vigor?.act;pose(o,V||'idle',t,0);if(V&&!this.glass){p.act=V;p.spot=E.vigor.on.s;p.yaw=this.turned=p.spot.yaw}}
   if(this.glass)o[J.look]*=.2;
   if(air&&!E.flying()){o[J.lP]=.75;o[J.lK]=1.1;o[J.rP]=.1;o[J.rK]=.55;o[J.LP]=.5;o[J.RP]=.35;o[J.LR]=.5;o[J.RR]=.5;o[J.LE]=o[J.RE]=.6;o[J.drop]=.02}
   if(E.flying()){o[J.LR]=o[J.RR]=.6;o[J.lP]=.12;o[J.rK]=.35;o[J.drop]=.02}

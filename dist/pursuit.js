@@ -14,7 +14,7 @@ export class Health {
     fill() { this.value = MAX_HEALTH; this.rest = 0; this.flash = 0 }
     // Returns true when this is what finishes the player.
     hurt(n) { if (this.value <= 0 || !(n > 0)) return false; this.value = Math.max(0, this.value - n); this.rest = REST; this.flash = 1; return this.value === 0 }
-    tick(dt) { this.flash = Math.max(0, this.flash - dt * 1.8); if (this.value <= 0) return; if (this.rest > 0) this.rest -= dt; else this.value = Math.min(MAX_HEALTH, this.value + HEAL * dt) }
+    tick(dt) { this.flash = Math.max(0, this.flash - dt * 1.8); if (this.value <= 0) return; if (this.rest > 0) this.rest -= dt; else this.value = Math.min(MAX_HEALTH, this.value + HEAL * (this.boost ?? 1) * dt) }
 }
 // How much a vehicle at this speed (m/s) takes off somebody on foot. A crawling car only pushes.
 export const impact = v => v < 2.5 ? 0 : Math.min(80, (v - 1.5) * 6.5);

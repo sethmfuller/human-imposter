@@ -2,6 +2,7 @@
 // Pure: fits(), sites(), climbTo() and thud(). buildEscape() hangs one on a building; Climb lets the player use it.
 const OUT=.62,BODY=.42,UP=2.7,DOWN=4.4,REACH=1.35;
 // Flat roofs only, up to eight storeys, and not where the upper floors step back.
+import {reach} from './vigor.js';
 export const fits=b=>b.style!=='garden'&&b.n<=8&&!(b.style==='glass'&&b.n>=7);
 // Places along the back wall, in order of preference: x of the ladder, and z of the wall.
 export const sites=b=>[-.28,.30,-.40,.42,0,-.14,.14].map(k=>({x:b.x+b.w*k,z:b.z-b.d/2}));
@@ -35,7 +36,7 @@ export class Climb{
  leap(){const pl=this.E.player;if(!this.on)return;this.drop();pl.vy=2.4;pl.kz=-5;pl.grounded=false}
  move(way,dt){
   const b=this.on,pl=this.E.player,e=b.escape,lo=this.E.groundAt(pl.x,pl.z,pl.y)+.01;if(!this.step(b,pl.y+.3)){this.drop();this.E.notify('The ladder ends here!');return}
-  const y=climbTo(pl.y,way,dt,lo,e.top+.05);if(Math.abs(y-pl.y)>0&&(this.tick-=Math.abs(y-pl.y))<=0){this.tick=.72;this.E.sound('step')}
+  const y=climbTo(pl.y,way,dt*reach(this.E.vigor?.me.strength||0),lo,e.top+.05);if(Math.abs(y-pl.y)>0&&(this.tick-=Math.abs(y-pl.y))<=0){this.tick=.72;this.E.sound('step')}
   if(y>pl.y&&!this.step(b,y+.3)&&y<e.top-.4){pl.vy=0;return}pl.y=y;pl.vy=0;
   if(way>0&&y>=e.top){this.drop();Object.assign(pl,{z:e.wall+.75,y:e.top+.12,grounded:true})}else if(way<0&&y<=lo)this.drop()
  }
