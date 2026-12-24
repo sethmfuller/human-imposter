@@ -49,6 +49,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/drivers.js`: people at the wheel. `TEMPERS`, `temper()`, `room()`, `mayPass()`, `slots()` and `quarrel()` (pure: how somebody drives, and when they may overtake) and `Drivers` (overtaking, parking, pulling out, stopping in the second row, the horn, bumps and arguments).
 - `dist/services.js`: ambulances and tow trucks. `trail()`, `order()`, `deck()` and `hoist()` (pure: carrying behind somebody, whom to fetch first, where a car stands on the truck) and `Services` (calls, the stretcher, the winch).
 - `dist/onlookers.js`: what people do when something has happened. `EVENTFUL`, `ring()`, `parts()`, `aside()` and `SAYS` (pure: what is worth looking at, where they stand, who does what, how they make way) and `Onlookers`.
+- `dist/voices.js`: what residents sound like. `translate()`, `alien()`, `syllables()`, `voiceOf()`, `prosody()` and `mouth()` (pure: their language, a voice for everybody, when each syllable sounds, how far the mouth is open), `Voices` (who speaks, and from where) and `sing()` (makes it heard, also offline).
 - `dist/coach.js`: what a car looks like up close. `cabin()` and `panels()` (pure: the room behind the windows, and the seams), `fit()` (hands both to the shaders), `lookInside()` (the cabin behind the glass) and `coat()` (seams, metal flakes, road dirt).
 - `dist/drive.js`: the player's car. `HANDLING` (per type), `drive()`, `gears()`, `slide()`, `across()` and `scrape()` (pure), `rig()` (turning wheels, brake lamps) and `Driving` (camera, lean, tire marks, smoke).
 - `dist/stride.js`: moving on foot (pure): `glide()` (getting up to speed), `Leap` (forgiving jumps) and `Eyes` (soft kerbs, landings, sidesteps).
@@ -528,6 +529,12 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - The first who comes calls for help, and only then (`told()`) an ambulance is sent. The second kneels beside whoever is hurt. The others stand in a `ring()` on the pavement and leave the way to the ambulance free (`part()`).
 - They have `p.scene` and `p.caper` like the cast of a street scene, `p.sight` and `p.role2`. Whoever is frightened leaves. With `#dev` nobody gathers by themselves (`calm`).
 - `gape()` slows traffic down that goes past.
+
+### Voices
+- Whoever shows a line with `speak()` or `caption()` makes it heard as well: `Voices.line()` looks for the person of that name. `sound('voice',volume,at)` in the same breath only sets how loud; without a line it is a murmur. `what` with radio, phone or loudspeaker in it takes away the lows and the highs.
+- The language is worked out from the English word alone, so it is the same in every world. `HEAD`, `V`, `TAIL` and `ENDS` are its sounds: changing them changes every word. `ODD` keeps out what would mean something in ours; a test reads all texts of the game for it.
+- A voice follows from `p.seed` and who somebody is. Soldiers, leaders and humans speak as the player does (`ours()`).
+- `p.voice` is what somebody is saying; the jaw follows it (`jaw()` in `resident.js`).
 
 ### Driving
 - The player's car has `speed` (forward) and `side` (to its right), both in its own directions. `drive()` changes them; `across()` gives the movement in the world. Anything that sets `speed` from outside should also think of `side` and `spin`.

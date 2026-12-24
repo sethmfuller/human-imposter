@@ -5,7 +5,7 @@ body.driving #reticle{display:none}
 
 .map-place{padding:0 2px 7px;font-size:11px;letter-spacing:.02em;color:#d9d3c0;opacity:.85}
 .speech{position:absolute;left:50%;bottom:138px;transform:translate(-50%,10px);width:min(520px,calc(100vw - 32px));padding:13px 18px 14px;border-radius:12px;background:var(--panel);border:1px solid var(--line);opacity:0;transition:opacity .2s,transform .2s;pointer-events:none}
-.speech.show{opacity:1;transform:translate(-50%,0)}.speech div{display:flex;gap:9px;align-items:baseline}.speech b{color:var(--accent);font-size:14px}.speech i{font-style:normal;font-size:12px;opacity:.72}.speech p{margin:5px 0 0;font-size:16px;line-height:1.4}
+.speech.show{opacity:1;transform:translate(-50%,0)}.speech div{display:flex;gap:9px;align-items:baseline}.speech b{color:var(--accent);font-size:14px}.speech i{font-style:normal;font-size:12px;opacity:.72}.speech p{margin:5px 0 0;font-size:16px;line-height:1.4}.speech p.alien{font-size:13px;font-style:italic;opacity:.62;letter-spacing:.02em}.speech p.alien:empty{display:none}
 @media (prefers-reduced-motion:reduce){.speech{transition:none}}
 @media (pointer:coarse),(max-width:650px){.speech{bottom:300px}}
 

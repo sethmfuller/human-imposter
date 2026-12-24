@@ -19,9 +19,13 @@ export function sortCasters(batch,geometry){
 // Draws only the first `n` pieces into the shadow map.
 export function limitShadow(mesh,n){if(n===0)mesh.castShadow=false;else if(n<mesh.count){mesh.userData.casters=n;whole(mesh)}}
 
+// Waits until the programs of these materials are ready. Unlike compileAsync() it does not mind if one of them is thrown away meanwhile.
+function compiled(renderer,materials){
+ const left=new Set(materials);return new Promise(done=>{const look=()=>{for(const m of left){const p=renderer.properties.get(m).currentProgram;if(!p||p.isReady())left.delete(m)}if(left.size)setTimeout(look,10);else done()};look()})
+}
 // Compiles what is under `root` for the lamps lit and unlit: switching them on changes every shader. The state it is in now comes last.
 export function prepare(renderer,root,camera,scene,lamps){
- const was=lamps[0].visible,set=v=>lamps.forEach(l=>l.visible=v),jobs=[];for(const v of[!was,was]){set(v);jobs.push(renderer.compileAsync(root,camera,scene))}return Promise.all(jobs)
+ const was=lamps[0].visible,set=v=>lamps.forEach(l=>l.visible=v),jobs=[];for(const v of[!was,was]){set(v);jobs.push(compiled(renderer,renderer.compile(root,camera,scene)))}return Promise.all(jobs)
 }
 // One tiny piece of every material that the city uses, so that those of streets not built yet are ready too.
 export function samples(mats,geometry){

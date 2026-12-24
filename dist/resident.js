@@ -1,5 +1,6 @@
 // Modelled residents: sculpted, textured meshes that are given a skeleton here and driven by the same joint matrices as the simple bodies.
 // Model: one design, shared. Resident: one body in the scene, with its own bones and colours. Crowd: lends bodies to whoever is nearest.
+import {mouth} from './voices.js';
 import * as THREE from './three.module.min.js';
 import {U} from './gfx.js';
 import {Gait,bend} from './legs.js';
@@ -274,6 +275,8 @@ export class Model{
 
 // ---------- The resident ----------
 const UP_CLOSE=8,NEARBY=22;
+// The mouth follows what is being said (voices.js).
+const jaw=(p,t)=>p.voice?1.25*mouth(p.voice.u,t-p.voice.t0):0;
 export class Resident{
  constructor(scene,model){this.scene=scene;this.model=model;this.D=new Map();this.G={L:new THREE.Matrix4(),R:new THREE.Matrix4()};this.grip=0;this.clock=0;this.level=-1;
   const c=()=>({value:new THREE.Color(1,1,1)});this.u={uTalk:{value:0},uLap:{value:new THREE.Vector2()},uLid:{value:0},uTint:{value:1},uKit:{value:0},uPrint:{value:0},uExtra:c(),uSkin:c(),uShirt:c(),uShorts:c(),uBall:c(),uEye:c()};this.id=new THREE.Quaternion();this.q=new THREE.Quaternion();this.q2=new THREE.Quaternion();this.yawI=new THREE.Quaternion();this.m=new THREE.Matrix4();this.root=new THREE.Matrix4();this.v=new THREE.Vector3();this.w=new THREE.Vector3();
@@ -321,7 +324,7 @@ export class Resident{
  }
  finish(p,t,{grip=false,seated=false,lying=false,airborne=false}={}){
   const B=this.B,D=this.D,u=this.u,g=this.group,S=this.size*p.scale,SW=S*this.wide,dt=clamp(t-this.clock,0,.05);this.clock=t;
-  const blink=(t+p.seed)%4.3;u.uLid.value=p.act==='sleep'||p.act==='down'?1:blink<.17?Math.sin(blink/.17*Math.PI):0;u.uTalk.value=p.talk>0?Math.max(0,Math.sin(t*13)*.6+Math.sin(t*7.3)*.5):0;
+  const blink=(t+p.seed)%4.3;u.uLid.value=p.act==='sleep'||p.act==='down'?1:blink<.17?Math.sin(blink/.17*Math.PI):0;u.uTalk.value=jaw(p,t);
   g.position.set(p.x,p.y,p.z);g.quaternion.setFromAxisAngle(Y,p.yaw);g.scale.set(SW,S,SW);
   const pel=D.get('pelvis'),chest=D.get('chest'),head=D.get('head'),q=this.q2;
   this.goal('pelvis',pel);for(const[n,k]of[['spine_01',.35],['spine_02',.7],['spine_03',1]])this.goal(n,q.slerpQuaternions(pel,chest,k));this.goal('neck',q.slerpQuaternions(chest,head,.5));this.goal('head',head);
@@ -402,7 +405,7 @@ export class Hexapod extends Resident{
  finish(p,t,{grip=false,seated=false,cur,moving=false,umbrella=false,ground,wall}={}){
   const B=this.B,D=this.D,u=this.u,g=this.group,S=this.S=this.size*p.scale,gap=t-this.clock,dt=clamp(gap,0,.05),q=this.q2;this.clock=t;if(gap>.5){this.gait.on=false;this.high=null}
   this.q2x||=new THREE.Vector3();this.la||=new THREE.Vector3();this.lb||=new THREE.Vector3();this.ln||=new THREE.Vector3();
-  u.uLid.value=0;u.uTalk.value=p.talk>0?Math.max(0,Math.sin(t*13)*.6+Math.sin(t*7.3)*.5):0;
+  u.uLid.value=0;u.uTalk.value=jaw(p,t);
   g.position.set(p.x,p.y,p.z);g.quaternion.setFromAxisAngle(Y,p.yaw);g.scale.setScalar(S);
   // Knocked over backwards he lies on his back with his legs curled up; forwards, he goes flat. He sleeps on his belly.
   const out=p.state==='down',bed=p.act==='sleep'&&!out,back=out&&p.fall>0,flat=out&&!back,lie=cur[J.lie],up=bed?p.spot?.h||.5:0,ease=k=>Math.min(1,dt*k);
@@ -465,7 +468,7 @@ export class Mayor extends Hexapod{
   const B=this.B,D=this.D,u=this.u,g=this.group,S=this.S=this.size*p.scale,dt=clamp(t-this.clock,0,.05),q=this.q2,E=this.turn||=new THREE.Euler();this.clock=t;
   this.q2x||=new THREE.Vector3();this.la||=new THREE.Vector3();this.lb||=new THREE.Vector3();this.ln||=new THREE.Vector3();
   const out=p.state==='down',talking=(p.talk>0||p.speaking)&&!out,blink=(t+p.seed)%4.3,ease=k=>Math.min(1,dt*k),set=(n,x,y=0,z=0,base)=>{const b=B[n];(b.goal||=new THREE.Quaternion()).setFromEuler(E.set(x,y,z));if(base)b.goal.premultiply(base)};
-  u.uLid.value=out?1:blink<.2?Math.sin(blink/.2*Math.PI):0;u.uTalk.value=talking?Math.max(0,Math.sin(t*12)*.6+Math.sin(t*6.7)*.5):0;
+  u.uLid.value=out?1:blink<.2?Math.sin(blink/.2*Math.PI):0;u.uTalk.value=talking?jaw(p,t):0;
   g.position.set(p.x,p.y,p.z);g.quaternion.setFromAxisAngle(Y,p.yaw);g.scale.setScalar(S);
   const far=Math.hypot(p.x-this.px,p.z-this.pz);this.px=p.x;this.pz=p.z;const v=dt>0&&far<.5?far/dt:0;this.pace+=(clamp(v/.5)-this.pace)*ease(6);this.speech+=((talking?1:0)-this.speech)*ease(4);
   const w=out?0:this.pace,SWING=.40;if(far<.5)this.phase+=far/(.24*S*SWING);const a=this.phase,sin=Math.sin(a),cos=Math.cos(a),say=this.speech,breath=Math.sin(t*1.25+p.seed);

@@ -29,6 +29,7 @@ Alternatively, run `python3 -m http.server 8000 --directory dist`.
 - `dist/drivers.js` — how others drive: overtaking, parking, the horn, arguments after a bump
 - `dist/services.js` — ambulances for whoever lies in the street, tow trucks for wrecks
 - `dist/onlookers.js` — crowds that gather, call for help, film, and make way
+- `dist/voices.js` — the language of the residents, and a voice for each of them
 - `dist/ragdoll.js` — bodies that fall by their own weight
 - `dist/race.js`, `hoops.js`, `angling.js`, `arcade.js`, `sports.js` — street races, basketball, fishing, arcade machines, and what joins them
 - `dist/business.js` — shops the player owns: buying, stock, prices, staff, the till

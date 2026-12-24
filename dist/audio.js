@@ -8,14 +8,14 @@ export const SOUNDS = {
     beep: [.10, ['beep'], 0], set: [.30, ['set'], .04], good: [.16, ['good'], 0], bad: [.13, ['bad'], 0], note: [.14, ['note'], 0], repair: [.16, ['repair'], .05], alarm: [.20, ['alarm'], 0],
     honk: [.10, ['honk1', 'honk2'], .12], doorOpen: [.13, ['doorOpen'], .06], doorClose: [.15, ['doorClose'], .06], carOpen: [.22, ['carOpen'], .03], carClose: [.30, ['carClose'], .03]
 };
-export const VOICES = ['voice1', 'voice2'], LOOPS = ['street', 'crowd', 'rain', 'chase', 'drive', 'fire', 'water'], MOTOR = { engine: 14, squeal: .7 }; // seconds after which the last two repeat, as in tools/pack_sounds.py
+export const LOOPS = ['street', 'crowd', 'rain', 'chase', 'drive', 'fire', 'water'], MOTOR = { engine: 14, squeal: .7 }; // seconds after which the last two repeat, as in tools/pack_sounds.py
 const LOOP_SPARE = .5, vary = k => 1 + (Math.random() * 2 - 1) * k;
 export class Sounds {
     constructor() { this.buffers = new Map(); this.loops = {}; this.started = false }
     // Call once there is an AudioContext. Files arrive in the background; one that fails keeps its generated stand-in.
     load(ctx) {
         if (this.started) return; this.started = true; this.ctx = ctx; this.out = ctx.createDynamicsCompressor(); this.out.threshold.value = -8; this.out.ratio.value = 6; this.out.connect(ctx.destination);
-        for (const n of [...Object.values(SOUNDS).flatMap(s => s[1]), ...VOICES, ...LOOPS, ...Object.keys(MOTOR)]) fetch(new URL('./assets/sounds/' + n + '.mp3', import.meta.url)).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer() }).then(b => ctx.decodeAudioData(b)).then(b => this.buffers.set(n, b)).catch(e => console.warn('Sound unavailable: ' + n, e))
+        for (const n of [...Object.values(SOUNDS).flatMap(s => s[1]), ...LOOPS, ...Object.keys(MOTOR)]) fetch(new URL('./assets/sounds/' + n + '.mp3', import.meta.url)).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer() }).then(b => ctx.decodeAudioData(b)).then(b => this.buffers.set(n, b)).catch(e => console.warn('Sound unavailable: ' + n, e))
     }
     start(name, volume, rate = 1, at = 0, offset = 0, length) {
         const s = this.ctx.createBufferSource(), g = this.ctx.createGain(), t = this.ctx.currentTime + at; s.buffer = this.buffers.get(name); s.playbackRate.value = rate; g.gain.value = volume; s.connect(g).connect(this.to || this.out);
@@ -23,13 +23,8 @@ export class Sounds {
     }
     // Returns false when there is no recording, so that the caller can make the sound itself.
     play(name, volume = 1) {
-        if (name === 'voice') return this.babble(volume); const s = SOUNDS[name], ready = s?.[1].filter(n => this.buffers.has(n)); if (!ready?.length) return false;
+        const s = SOUNDS[name], ready = s?.[1].filter(n => this.buffers.has(n)); if (!ready?.length) return false;
         this.start(ready[Math.floor(Math.random() * ready.length)], s[0] * volume, vary(s[2])); return true
-    }
-    // Alien speech: a few syllables snipped from creature recordings, at a pitch that belongs to this speaker.
-    babble(volume) {
-        if (!VOICES.every(n => this.buffers.has(n))) return false; const base = .9 + Math.random() * .9; let at = 0;
-        for (let i = 4 + Math.random() * 4 | 0; i > 0; i--) { const n = Math.random() < .4 ? VOICES[0] : VOICES[1], len = .09 + Math.random() * .11, rate = base * vary(.22), room = Math.max(0, this.buffers.get(n).duration - len * rate - .05); this.start(n, .20 * volume, rate, at, n === VOICES[0] ? 0 : Math.random() * room, len); at += len * .85 + Math.random() * .04 } return true
     }
     // Sets how loud a background loop should be; it starts the first time it is needed. False while there is no recording.
     // MP3 adds a little silence at both ends, so each file repeats its opening at the end and the loop runs inside that.
