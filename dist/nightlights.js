@@ -1,6 +1,7 @@
 // The city after dark: every street lamp, headlight, tail light, siren, traffic signal and shop sign lights what is around it and glows in the damp air.
 // Real lamps would each make every material slower. Instead the finished picture is lit: from the depth of a spot follow its place and which way it faces.
 import * as THREE from './three.module.min.js';
+import {lie} from './lie.js';
 
 export const MAX=110,FAR=150;
 // A light: where it is, how far it reaches (r), its colour times its strength, how much it glows in the air, which way it shines, and the cosine of half its cone (-1: all round).
@@ -57,7 +58,7 @@ export class NightLights{
  // list: from choose(). Returns whether there is anything to add to the picture.
  render(r,depth,camera,w,h,list,power,wet=0){
   const on=list.length>0&&power>.01;if(!on&&this.warm)return false;this.size(w,h);const{aAt,aCol,aDir}=this.at;let n=0;
-  for(const{l,k}of on?list:[]){const c=this.colour.set(l.color),s=l.power*k*power;aAt.setXYZW(n,l.x,l.y,l.z,l.r);aCol.setXYZW(n,c.r*s,c.g*s,c.b*s,l.haze);aDir.setXYZW(n,l.dx,l.dy,l.dz,l.cone);n++}
+  for(const{l,k}of on?list:[]){const c=this.colour.set(l.color),s=l.power*k*power,[x,z]=lie.at(l.x,l.z),[dx,dz]=lie.look(l.x,l.z,l.dx,l.dz,2);aAt.setXYZW(n,x,l.y,z,l.r);aCol.setXYZW(n,c.r*s,c.g*s,c.b*s,l.haze);aDir.setXYZW(n,dx,l.dy,dz,l.cone);n++}
   if(!on){aAt.setXYZW(0,0,0,0,1);aCol.setXYZW(0,0,0,0,0);n=1}this.warm=true;for(const a of[aAt,aCol,aDir])a.needsUpdate=true;this.geo.instanceCount=n;
   const u=this.uniforms;u.tD.value=depth;u.V.value.copy(camera.matrixWorldInverse);u.P.value.copy(camera.projectionMatrix);u.iP.value.copy(camera.projectionMatrixInverse);u.px.value.set(1/w,1/h);u.wet.value=wet;u.up.value.set(0,1,0).transformDirection(camera.matrixWorldInverse);
   r.getClearColor(this.old);const alpha=r.getClearAlpha();r.setClearColor(this.black,0);for(const[m,t]of[[this.lit,this.tL],[this.air,this.tH]]){this.mesh.material=m;r.setRenderTarget(t);r.clear(true,false,false);r.render(this.scene,this.cam)}r.setClearColor(this.old,alpha);return on

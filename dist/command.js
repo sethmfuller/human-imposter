@@ -2,6 +2,7 @@
 // ground(), middle() and apart() are pure and tested in tests/.
 import * as THREE from './three.module.min.js';
 import {TEAMS} from './teams.js';
+import {lie,seen} from './lie.js';
 
 export const SLOW=.16;                                   // how fast time runs meanwhile
 const REACH=85,LOW=26,HIGH=95,TILT=-1.08,PICK=30;        // metres from the player it can look; heights; the camera's angle; pixels around the pointer
@@ -29,7 +30,7 @@ export class Command{
   this.k=Math.min(1,this.k+dt*(E.calm()?9:1.9));const e=this.k*this.k*(3-2*this.k),base=Math.max(0,E.height(this.at.x,this.at.z)),back=this.h/Math.tan(-TILT);
   this.v.set(this.at.x+s*back,base+this.h,this.at.z+q*back);c.position.lerpVectors(this.from,this.v,e);c.rotation.set(TILT*e+(1-e)*pl.pitch,this.yaw,0,'YXZ');c.updateMatrixWorld()
  }
- screen(x,y,z){const c=this.E.camera,v=this.v.set(x,y,z).applyMatrix4(c.matrixWorldInverse);if(v.z>-1)return null;v.applyMatrix4(c.projectionMatrix);return Math.abs(v.x)>1.05||Math.abs(v.y)>1.05?null:[(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]}
+ screen(x,y,z){const c=this.E.camera,v=seen(this.v.set(x,y,z),c).applyMatrix4(c.matrixWorldInverse);if(v.z>-1)return null;v.applyMatrix4(c.projectionMatrix);return Math.abs(v.x)>1.05||Math.abs(v.y)>1.05?null:[(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]}
  // What is drawn over the city: [{x, y, z, kind, text, color, team, q}].
  marks(){
   const E=this.E,S=E.squad,L=[{x:E.player.x,y:E.player.y+1,z:E.player.z,kind:'you',text:'You'}];
@@ -46,7 +47,7 @@ export class Command{
  // A click: choose a squad, or send the chosen ones to a place or at somebody.
  click(x,y){
   const E=this.E,S=E.squad,t=this.near(x,y,['team']);if(t){this.pick(S.sel===t.team?-1:t.team);return}const f=this.near(x,y,['foe','foe car']);if(f){S.send({who:f.q,x:f.q.x,y:f.q.y||0,z:f.q.z});return}
-  const c=E.camera,o=c.position,d=new THREE.Vector3(x/innerWidth*2-1,1-y/innerHeight*2,.5).unproject(c).sub(o).normalize(),g=ground(o,d,(a,b)=>Math.max(0,E.height(a,b)));if(!g)return;
+  const c=E.camera,o=c.position,d=new THREE.Vector3(x/innerWidth*2-1,1-y/innerHeight*2,.5).unproject(c).sub(o).normalize(),w=ground(o,d,(a,b)=>Math.max(0,E.height(a,b))),g=w&&lie.along(o,d,w);if(!g)return;
   // Not into a building: to its nearest side.
   let p=null;for(let r=0;r<16&&!p;r+=1.5)for(let i=0;i<(r?14:1)&&!p;i++){const a=i/14*Math.PI*2,X=g.x+Math.cos(a)*r,Z=g.z+Math.sin(a)*r,Y=E.floorAt(X,Z,g.y+.4,g.y+.4);if(!E.blocked(X,Y+.05,Z,.35)&&!E.roofed(X,Z))p={x:X,y:Y,z:Z}}
   if(p)S.send({who:null,...p});else E.notify('Nobody can stand there')

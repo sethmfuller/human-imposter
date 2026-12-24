@@ -34,6 +34,7 @@
 - An event every day: a street market, a parade with floats and a band, a run to take part in, and football in a stadium.
 - Four seasons: autumn colours, bare trees, snow that settles, is driven over, ploughed and melts, blossom in spring.
 - A city that changes: shops close and reopen as something else, houses are pulled down and rebuilt a storey a day, and posters are replaced.
+- Streets that bend, boulevards that cut across blocks, five-way crossings and roundabouts.
 - Bodies that fall by their own weight, according to what hit them and what is in the way
 - Games and sports: street races against others through real traffic, basketball with a real ball and the game HUMAN, fishing in the river valleys, three playable arcade machines
 - Shops to buy: real stock and staff, orders or loads fetched by van, prices, stars, questions from the staff

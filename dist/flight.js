@@ -2,6 +2,7 @@
 // fly(), lead(), chase() and blur() are pure and tested in tests/. Flight connects them to the running game through E, the engine helpers from game.js.
 import * as THREE from './three.module.min.js';
 import {Mothership,HOME,TUNNEL,CHAMBER,CORE,END,bend} from './mothership.js';
+import {seen,lieOwn} from './lie.js';
 
 export const SPEED={ahead:46,boost:88,back:16,side:26,lift:26},HULL=100,CLOUDS=230; // m/s; what the hull takes; height of the sea of clouds
 const KEY='human-imposter-flight-v1',PAD={ix:0,iz:7,id:'0,7:embassy/pad.ship#0'},SHOT=250,RELOAD=.12,MISSILES=4,REARM=7,LOCK=.2,SIZE=3,REACH=62;
@@ -49,6 +50,7 @@ export class Flight{
   const cone=new THREE.ConeGeometry(.42,1,14,1,true).rotateX(Math.PI/2).translate(0,0,.5);this.jets=[-1,1].map(k=>{const m=add(g,cone,glow(new THREE.Color(.5,1.3,3)));m.position.set(k*2.35,.12,6.5);return m});g.visible=false;E.scene.add(g);
   // The tractor beam: light with rings running up it.
   this.beam=add(new THREE.Group(),new THREE.CylinderGeometry(.8,3.4,1,28,1,true).translate(0,-.5,0),new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,uniforms:{t:{value:0},k:{value:0}},vertexShader:'varying vec2 q;void main(){q=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 q;uniform float t,k;void main(){float r=pow(.5+.5*sin(q.y*34.-t*16.),4.);gl_FragColor=vec4(vec3(.35,1.5,1.1)*(.16+.5*r)*k*(.35+.65*q.y),1.);}'}));this.beam.visible=false;E.scene.add(this.beam);
+  lieOwn(this.beam.material);
   const bolt=new THREE.CylinderGeometry(.16,.16,1,6).rotateX(Math.PI/2);this.shots=new THREE.InstancedMesh(bolt,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}),420);this.shots.frustumCulled=false;this.shots.setColorAt(0,new THREE.Color());this.shots.count=0;E.scene.add(this.shots);
   // Enemy saucers.
   const body=new THREE.LatheGeometry([[.01,-.7],[1.6,-.62],[3.6,.0],[3.7,.16],[1.7,.62],[.01,.8]].map(p=>new THREE.Vector2(...p)),28),dome=new THREE.SphereGeometry(1.35,16,8,0,7,0,1.6).translate(0,.5,0),ring=new THREE.TorusGeometry(3.15,.17,6,32).rotateX(Math.PI/2),shell=new THREE.MeshStandardMaterial({color:0x8a4038,roughness:.35,metalness:.6}),top=new THREE.MeshStandardMaterial({color:0x1b2630,roughness:.1,metalness:.7}),red=new THREE.MeshBasicMaterial({color:new THREE.Color(3,.7,.3),fog:false});
@@ -242,7 +244,7 @@ export class Flight{
  // ---------- Cockpit display ----------
  draw(){
   const c=this.c,W=innerWidth,H=innerHeight,k=Math.min(devicePixelRatio||1,2);if(this.canvas.width!==Math.round(W*k)||this.canvas.height!==Math.round(H*k)){this.canvas.width=Math.round(W*k);this.canvas.height=Math.round(H*k)}c.setTransform(k,0,0,k,0,0);c.clearRect(0,0,W,H);if(!this.on)return;const E=this.E,C=E.camera,small=W<700,font=(n,w=700)=>c.font=w+' '+n+'px Inter,system-ui,sans-serif';c.lineJoin='round';c.textAlign='center';c.textBaseline='middle';
-  const at=(x,y,z)=>{A.set(x,y,z).applyMatrix4(C.matrixWorldInverse);const back=A.z>-.5;if(back)A.z=-.5;A.applyMatrix4(C.projectionMatrix);let a=A.x,b=A.y;const m=Math.max(Math.abs(a)/.9,Math.abs(b)/.8),off=back||m>1;if(off){a/=m||1;b/=m||1}return{x:(a+1)/2*W,y:(1-b)/2*H,off}},text=(s,x,y,col='#eaf6f4')=>{c.lineWidth=3;c.strokeStyle='rgba(8,18,24,.75)';c.strokeText(s,x,y);c.fillStyle=col;c.fillText(s,x,y)};
+  const at=(x,y,z)=>{seen(A.set(x,y,z),C).applyMatrix4(C.matrixWorldInverse);const back=A.z>-.5;if(back)A.z=-.5;A.applyMatrix4(C.projectionMatrix);let a=A.x,b=A.y;const m=Math.max(Math.abs(a)/.9,Math.abs(b)/.8),off=back||m>1;if(off){a/=m||1;b/=m||1}return{x:(a+1)/2*W,y:(1-b)/2*H,off}},text=(s,x,y,col='#eaf6f4')=>{c.lineWidth=3;c.strokeStyle='rgba(8,18,24,.75)';c.strokeText(s,x,y);c.fillStyle=col;c.fillText(s,x,y)};
   // Fighters, with the point to aim at.
   for(const f of this.fighters){const q=at(f.x,f.y,f.z),l=Math.hypot(f.x-this.x,f.y-this.y,f.z-this.z);c.strokeStyle='#ff6a4a';c.lineWidth=2;if(q.off){c.beginPath();c.arc(q.x,q.y,5,0,7);c.fillStyle='#ff6a4a';c.fill();continue}const r=clamp(2400/l,9,34);c.beginPath();for(const[a,b]of[[-1,-1],[1,-1],[1,1],[-1,1]]){c.moveTo(q.x+a*r,q.y+b*r*.5);c.lineTo(q.x+a*r,q.y+b*r);c.lineTo(q.x+a*r*.5,q.y+b*r)}c.stroke();if(l<330){const t=lead(this,f,{x:f.d.x*f.v,y:f.d.y*f.v,z:f.d.z*f.v},SHOT),n=at(t.x,t.y,t.z);if(!n.off){c.beginPath();c.arc(n.x,n.y,6,0,7);c.strokeStyle='#ffd38c';c.stroke();c.fillStyle='#ffd38c';c.fillRect(n.x-1,n.y-1,2,2)}}}
   if(this.high)for(const m of this.mother.marks()){const q=at(m.x,m.y,m.z),l=Math.hypot(m.x-this.x,m.y-this.y,m.z-this.z);c.save();c.translate(q.x,q.y);c.rotate(Math.PI/4);c.strokeStyle='#ffd38c';c.lineWidth=2.5;c.strokeRect(-7,-7,14,14);c.restore();font(12);text(m.name+' · '+Math.round(l)+' m',clamp(q.x,80,W-80),q.y+21,'#ffe7bd')}

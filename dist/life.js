@@ -14,7 +14,8 @@ import {casual} from './wardrobe.js';
 import {postId} from './relief.js';
 import {soldierGeometry,RIFLE_MUZZLE,BLUE} from './soldier.js';
 import {onGrounds,gatePost,around} from './estate.js';
-import {street,freeCrossing,valleyRow} from './ground.js';
+import {street,freeCrossing,valleyRow,ringAt,cutAt} from './ground.js';
+import {swerve,ringWay,cutWay,along,span,clear} from './avenue.js';
 import {stream} from './census.js';
 import {alienName,SKIN,ACCENT,EYE,LINES} from './culture.js';
 
@@ -138,7 +139,7 @@ export class Life{
   if(t==='kerb'){p.state='wait';p.act='idle';return}
   p.state='pause';p.act=Math.random()<.4?'phone':'idle';p.until=this.t+rnd(.5,4)
  }
- signal(I,K,t=this.t){if(this.E.fest?.holds(I,K))return{z:'r',x:'r',ago:9};if(freeCrossing(K))return{z:'g',x:'r',ago:9};const o=(((I*7+K*11)%CYCLE)+CYCLE)%CYCLE,c=(t+o)%CYCLE,s={z:'r',x:'r',ago:0};if(c<10){s.z='g';s.ago=c}else if(c<12)s.z='y';else if(c<13.5);else if(c<23.5){s.x='g';s.ago=c-13.5}else if(c<25.5)s.x='y';return s}
+ signal(I,K,t=this.t){if(this.E.fest?.holds(I,K))return{z:'r',x:'r',ago:9};if(ringAt(I,K))return{z:'g',x:'g',ago:2.5};if(freeCrossing(K))return{z:'g',x:'r',ago:9};const o=(((I*7+K*11)%CYCLE)+CYCLE)%CYCLE,c=(t+o)%CYCLE,s={z:'r',x:'r',ago:0};if(c<10){s.z='g';s.ago=c}else if(c<12)s.z='y';else if(c<13.5);else if(c<23.5){s.x='g';s.ago=c-13.5}else if(c<25.5)s.x='y';return s}
  step(p,dt){
   const pl=this.E.player;p.dist=Math.hypot(p.x-pl.x,p.z-pl.z);
   if(p.state==='down'){this.fallen(p,dt);return}
@@ -271,7 +272,7 @@ const at=L[p.turn];if(at&&Math.hypot(at[0]-p.x,at[1]-p.z)<.4&&p.moved){p.moved=f
   Object.assign(p,{homing:false,patrol:true,tries:0});p.stand={kind:'beat',key:S.key,id:'beat'};this.beatThink(p)
  }
  // To a neighbouring block, over the crossing and when the light is green, or at once where no street runs between (free).
- crossTo(p,{a,b,n}){const ch=p.ch,k=ch.l.stadium&&n.l.stadium?(a?ch.iz<0?-1:1:ch.ix===CORNER.x?-1:1):(a?p.z>ch.l.z:p.x>ch.l.x)?1:-1,x=a?ch.l.x+a*20.7:ch.l.x+k*19.4,z=b?ch.l.z+b*20.7:ch.l.z+k*19.4;p.cross={a,b,n,x:x+a*12.7,z:z+b*12.7,I:ch.ix+(a?(a>0?1:0):(k>0?1:0)),K:ch.iz+(b?(b>0?1:0):(k>0?1:0)),axis:a?'x':'z',free:!street(a?'z':'x',a?Math.min(ch.ix,n.ix):Math.min(ch.iz,n.iz),a?ch.iz:ch.ix)};this.go(p,x,z,'kerb')}
+ crossTo(p,{a,b,n}){const ch=p.ch,k=ch.l.stadium&&n.l.stadium?(a?ch.iz<0?-1:1:ch.ix===CORNER.x?-1:1):ch.l.cut?-(a||b)*ch.l.cut:n.l.cut?(a||b)*n.l.cut:(a?p.z>ch.l.z:p.x>ch.l.x)?1:-1,x=a?ch.l.x+a*20.7:ch.l.x+k*19.4,z=b?ch.l.z+b*20.7:ch.l.z+k*19.4;p.cross={a,b,n,x:x+a*12.7,z:z+b*12.7,I:ch.ix+(a?(a>0?1:0):(k>0?1:0)),K:ch.iz+(b?(b>0?1:0):(k>0?1:0)),axis:a?'x':'z',free:!street(a?'z':'x',a?Math.min(ch.ix,n.ix):Math.min(ch.iz,n.iz),a?ch.iz:ch.ix)};this.go(p,x,z,'kerb')}
  // The walking grid ends at the kerb, so from the road they first step onto the pavement.
  ashore(p){const L=p.ch.l,S=L.sides||{},kx=Math.max(S.w?-26.7:-19.6,Math.min(S.e?26.7:19.6,p.x-L.x)),kz=Math.max(S.n?-26.7:-19.6,Math.min(S.s?26.7:19.6,p.z-L.z));if(Math.hypot(p.x-L.x-kx,p.z-L.z-kz)<=1.5)return false;p.path=[[L.x+kx,L.z+kz]];p.i=0;p.then='think';p.state='walk';return true}
  // They arrive behind the player, so there is always a way to run. Any who are still walking away from the last chase turn back first.
@@ -329,7 +330,12 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
  talk(p){if(p.soldier)return this.E.squad.talk(p);if(p.who){this.E.town.met(p);const t=this.E.town.says(p);if(t){p.talk=4.5;return t}}const L=p.fear>0?LINES.flee:p.podium?LINES.podium:p.site?LINES['Site guard']:p.patrol?LINES.patrol:p.yields?LINES.yields:p.general?LINES.general:p.guard?p.room?.b.use==='camp'?LINES.campWarden:p.room?.b.use==='cityhall'?LINES.hallWarden:p.room?.b.use==='prison'?LINES.prisonWarden:LINES.bankWarden:p.role==='Resistance'||this.E.reign?.on&&!p.staff&&Math.random()<.45?LINES.ruled:this.news(p)||LINES[p.role]||(p.state==='act'&&LINES[p.act])||(p.room&&this.homely(p.room.b.use)&&LINES.home)||(p.dog&&LINES.walkDog)||(this.rain&&LINES.rain)||(this.hour>21||this.hour<5?LINES.night:LINES.any);if(p.act!=='sleep')p.talk=p.mayor?6:3.2;return{name:p.name,what:p.who&&this.E.town.what(p)||this.describe(p),line:p.mayor?L[(p.said=(p.said??-1)+1)%L.length]:pick(L)}}
  // ---------- Traffic ----------
  // c.pull: how far they have moved over for a siren.
- lane(c){const C=this.E.CELL,r=(c.line+.5)*C,o=1.75+(c.type==='tram'?c.pull=0:c.pull||0);if(c.axis==='z'){c.x=r-c.dir*o;c.z=c.s;c.yaw=c.dir<0?0:Math.PI}else{c.x=c.s;c.z=r+c.dir*o;c.yaw=c.dir>0?-Math.PI/2:Math.PI/2}this.climb(c)}
+ lane(c){const C=this.E.CELL,r=(c.line+.5)*C,k=Math.round(c.s/C-.5),ring=c.axis==='z'?ringAt(c.line+1,k+1):ringAt(k+1,c.line+1),d=c.s-(k+.5)*C,o=1.75+(c.type==='tram'?c.pull=0:c.pull||0)+(ring?swerve(d):0);if(c.axis==='z'){c.x=r-c.dir*o;c.z=c.s;c.yaw=c.dir<0?0:Math.PI}else{c.x=c.s;c.z=r+c.dir*o;c.yaw=c.dir>0?-Math.PI/2:Math.PI/2}if(ring)c.yaw-=Math.atan(swerve(d+c.dir*.5)-swerve(d-c.dir*.5));this.climb(c)}
+ // The way over a boulevard from the crossing (I, K): which block it cuts, and which street comes after it. Null if there is none, or none that starts ahead.
+ boulevard(c,I,K){
+  const F=this.E.fest,go=(a,l,i)=>street(a,l,i)&&!F?.shut(a,l,i),q=c.dir,ways=[];for(const s of[1,-1]){const[qx,qz]=c.axis==='z'?[s,q]:[q,s];if(cutAt(qx>0?I:I-1,qz>0?K:K-1)!==qx*qz)continue;const A=I+qx,B=K+qz,ends=[[qx,0,go('x',B-1,qx>0?A:A-1)],[0,qz,go('z',A-1,qz>0?B:B-1)]].filter(e=>e[2]);if(ends.length)ways.push({qx,qz,ends,right:(c.axis==='z'?-q*s:q*s)>0})}
+  return ways.length?pick(ways):null
+ }
  // Streets are flat except on the bridges over a river valley.
  climb(c){if(!valleyRow(Math.floor(c.z/this.E.CELL+.5))){c.y=0;c.slope=0;return}const g=z=>this.E.groundAt(c.x,z,1.5);c.y=g(c.z)-.035;c.slope=Math.atan2(g(c.z-Math.cos(c.yaw))-g(c.z+Math.cos(c.yaw)),2)}
  spawnCar(first){
@@ -341,7 +347,8 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
  // What to do at the next crossing. Some roads end at the wall of the embassy's grounds, so only streets that go on can be chosen.
  plan(c){
   const q=Math.random(),C=this.E.CELL,k=c.dir>0?Math.ceil((c.s+6)/C-.5):Math.floor((c.s-6)/C-.5),turn=R=>{const d=R*(c.axis==='z'?-c.dir:c.dir);const a=c.axis==='z'?'x':'z',i=d>0?c.line+1:c.line;return go(a,k,i)},F=this.E.fest,go=(a,l,i)=>street(a,l,i)&&!F?.shut(a,l,i),open={S:go(c.axis,c.line,c.dir>0?k+1:k),R:turn(1),L:turn(-1)};
-  c.next=k;const way=c.type==='tram'?'S':c.steer?.(k);if(way){c.move=way;return}
+  c.next=k;const way=c.type==='tram'?'S':c.steer?.(k);c.cut=null;if(way){c.move=way;return}
+  if(c.type!=='bus'&&!c.works&&!c.unit&&!c.park&&Math.random()<.5&&(c.cut=this.boulevard(c,c.axis==='z'?c.line+1:k+1,c.axis==='z'?k+1:c.line+1))){c.move='D';return}
   c.move=c.type==='bus'||c.type==='truck'||q<.56?'S':q<.80?'R':'L';if(!open[c.move])c.move=['S','R','L'].find(m=>open[m])||(street(c.axis,c.line,c.dir>0?k+1:k)?'S':'R')
  }
  // How far to move over (negative: to the left) to get past an empty car, or null when none is in the way or there is no room.
@@ -369,16 +376,23 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
   let ahead=null;if(patient)for(const o of this.cars){if(o===c||(o.pull>2&&!o.leaving&&!(c.pull>1)))continue;const was=gap;const al=Math.cos(o.yaw-c.yaw);if(al<-.7&&!c.turn&&!o.turn)continue;see(o,Math.abs(al)>.7?o.L/2:o.W/2,Math.abs(al)>.7?o.W/2:o.L/2,Math.max(0,o.v*al));if(gap<was)ahead=o}c.behind=!!ahead&&D.stands(ahead);const near=gap;
   let person=false,you=false;const g0=gap;for(const o of obstacles){const g=gap;see(o,o.r,o.r,0);if(gap<g)you=!!o.you}person=gap<g0;
   if(!c.turn){
-   const k=c.dir>0?Math.ceil((c.s+6)/C-.5):Math.floor((c.s-6)/C-.5),mid=(k+.5)*C,dist=(mid-c.s)*c.dir,I=c.axis==='z'?c.line+1:k+1,K=c.axis==='z'?k+1:c.line+1,light=this.signal(I,K)[c.axis],sig=c.siren&&light!=='g'&&D.free(c,(c.axis==='z'?(c.line+.5)*C:mid),(c.axis==='z'?mid:(c.line+.5)*C))?'g':light,stop=dist-10.1-c.L/2;
+   const k=c.dir>0?Math.ceil((c.s+6)/C-.5):Math.floor((c.s-6)/C-.5),mid=(k+.5)*C,dist=(mid-c.s)*c.dir,I=c.axis==='z'?c.line+1:k+1,K=c.axis==='z'?k+1:c.line+1,light=this.signal(I,K)[c.axis],sig=c.siren&&light!=='g'&&D.free(c,(c.axis==='z'?(c.line+.5)*C:mid),(c.axis==='z'?mid:(c.line+.5)*C))?'g':light,stop=dist-10.1-c.L/2,ring=ringAt(I,K);
+   // At a roundabout: whoever is already in it goes first. They come from the left.
+   if(ring&&stop>-1.6&&stop<14&&c.stuck<7){const X=(I-.5)*C,Z=(K-.5)*C;for(const o of this.cars){if(o===c||o.empty||o.parked)continue;const dx=o.x-X,dz=o.z-Z,f=dx*fx+dz*fz,l=dx*rx+dz*rz;if(f*f+l*l>132||l>3||f>5||f<-9||!o.turn&&(o.axis===c.axis||Math.sin(o.yaw-c.yaw)>0))continue;if(stop<gap){gap=Math.max(.05,stop+1.2);lead=0}break}v0=Math.min(v0,4.6+Math.max(0,stop)*.35)}else if(ring&&dist<9)v0=Math.min(v0,5.4);
    if(ahead)D.pass(c,ahead,gap,dist);c.near=dist;
    if(c.next!==k)this.plan(c); // past a crossing: decide about the next one
    if(c.move!=='S')v0=Math.min(v0,4.2+Math.max(0,dist-8)*.32);
    if(stop>-1.2&&(sig==='r'||sig==='y'&&stop>c.v*c.v/7))if(stop<gap){gap=Math.max(.05,stop+1.6);lead=0}
    if(stop>-1.2&&stop<3&&sig==='g'&&D.asleep(c,this.signal(I,K).ago)){gap=.05;lead=0;c.dozes=true}else c.dozes=false
    if(dist-6.2<=c.v*dt+.05&&dist>4&&c.move!=='S'){
-    let yieldTo=false;if(c.move==='L'&&sig!=='r'&&c.stuck<6)for(const o of this.cars)if(o.axis===c.axis&&o.line===c.line&&o.dir===-c.dir&&(o.turn||o.move!=='L')){if(o.turn){if(o.move==='L'&&o.next===c.next)yieldTo=true;continue}const od=(mid-o.s)*o.dir;if(od>-7&&od<24&&(o.v>1.5||od<4))yieldTo=true}
-    if(yieldTo){gap=.05;lead=0}else{c.pull=0;const R=c.move==='R'?1:-1,cx=c.axis==='z'?(c.line+.5)*C:mid,cz=c.axis==='z'?mid:(c.line+.5)*C,nx=rx*R,nz=rz*R,mx=-nz,mz=nx,wide=c.siren&&D.shut(cx+nx*11+mx*1.75,cz+nz*11+mz*1.75)?-3.4:0,o=1.75+wide;c.turn={u:0,p:[[c.x,c.z],[cx+rx*1.75+mx*o,cz+rz*1.75+mz*o],[cx+nx*6.2+mx*o,cz+nz*6.2+mz*o]],nx,nz,cx,cz,wide};const q=c.turn.p;c.turn.len=(Math.hypot(q[1][0]-q[0][0],q[1][1]-q[0][1])+Math.hypot(q[2][0]-q[1][0],q[2][1]-q[1][1])+Math.hypot(q[2][0]-q[0][0],q[2][1]-q[0][1]))/2}
+    let yieldTo=false;if((c.move==='L'&&!ring||c.move==='D'&&c.cut&&!c.cut.right)&&sig!=='r'&&c.stuck<6)for(const o of this.cars)if(o.axis===c.axis&&o.line===c.line&&o.dir===-c.dir&&(o.turn||o.move!=='L')){if(o.turn){if(o.move==='L'&&o.next===c.next)yieldTo=true;continue}const od=(mid-o.s)*o.dir;if(od>-7&&od<24&&(o.v>1.5||od<4))yieldTo=true}
+    if(yieldTo){gap=.05;lead=0}else if(c.move==='D'||c.move==='L'&&ring){
+     const cx=(I-.5)*C,cz=(K-.5)*C;c.pull=0;if(c.move==='D'){const w=c.cut,e=pick(w.ends),T=cutWay([c.x,c.z],cx,cz,fx,fz,w.qx,w.qz,e[0],e[1]);c.turn={u:0,wide:0,...T}}else c.turn={u:0,wide:0,way:ringWay([c.x,c.z],cx,cz,fx,fz),nx:-rx,nz:-rz,cx,cz};c.turn.len=span(c.turn.way)
+    }else{c.pull=0;const R=c.move==='R'?1:-1,cx=c.axis==='z'?(c.line+.5)*C:mid,cz=c.axis==='z'?mid:(c.line+.5)*C,nx=rx*R,nz=rz*R,mx=-nz,mz=nx,wide=c.siren&&D.shut(cx+nx*11+mx*1.75,cz+nz*11+mz*1.75)?-3.4:0,o=1.75+wide;c.turn={u:0,p:[[c.x,c.z],[cx+rx*1.75+mx*o,cz+rz*1.75+mz*o],[cx+nx*6.2+mx*o,cz+nz*6.2+mz*o]],nx,nz,cx,cz,wide};const q=c.turn.p;c.turn.len=(Math.hypot(q[1][0]-q[0][0],q[1][1]-q[0][1])+Math.hypot(q[2][0]-q[1][0],q[2][1]-q[1][1])+Math.hypot(q[2][0]-q[0][0],q[2][1]-q[0][1]))/2}
    }
+  }else if(c.turn.stop){
+   // Along a boulevard, and at its end into the crossing when there is room.
+   const T=c.turn,at=T.u*T.len,left=T.stop-at-c.L/2;v0=left>-1?Math.min(v0,4.8+Math.max(0,Math.min(left,at-6))*.5):4.8;if(left>-.6&&left<16){const s=this.signal(Math.round(T.cx/C+.5),Math.round(T.cz/C+.5));if(!clear(c,this.cars,T.cx,T.cz,a=>s[a]==='g',c.stuck>6)&&left<gap){gap=Math.max(.05,left+1.2);lead=0}}
   }else v0=4.6;
   if(bay>-2&&bay<30&&bay+2<gap){gap=Math.max(.05,bay+2);lead=0}
   if(c.held||c.leaving&&c.hold!==-1){gap=.05;lead=0} // stopped by wardens
@@ -388,8 +402,8 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
   const idle=ahead&&gap===near&&(D.stands(ahead)||ahead.parked||ahead.stuck>3);c.stuck=c.v<.25&&(idle||!(gap<3&&lead===0&&!person&&!c.turn&&c.stuck<1))?c.stuck+dt:Math.max(0,c.stuck-dt*3);if(person&&c.v<.3&&c.stuck>1.6&&this.t>c.honk&&this.E.openAir()>.1&&Math.hypot(c.x-this.E.player.x,c.z-this.E.player.z)<9){c.honk=this.t+rnd(3,7);this.E.sound('honk',this.E.openAir())}
   // The horn: for whoever dreams at a green light, or stands in the way for longer than this driver can bear.
   if(ahead&&gap===near&&gap<5&&c.v<.4&&!c.works){const S=ahead.v<.4&&(D.stands(ahead)||ahead.dozes);c.fume=S?(c.fume||0)+dt:0;if(c.fume>D.of(c).patience*(ahead.dozes?.35:1)&&!person)D.honk(c,.7)}else c.fume=0;
-  if(c.turn){const T=c.turn;T.u=Math.min(1,T.u+c.v*dt/T.len);const u=T.u,[A,B,D]=T.p,w=1-u;c.x=w*w*A[0]+2*w*u*B[0]+u*u*D[0];c.z=w*w*A[1]+2*w*u*B[1]+u*u*D[1];const tx=w*(B[0]-A[0])+u*(D[0]-B[0]),tz=w*(B[1]-A[1])+u*(D[1]-B[1]);c.yaw=Math.atan2(-tx,-tz);
-   if(u>=1){c.axis=Math.abs(T.nx)>.5?'x':'z';c.dir=Math.sign(c.axis==='x'?T.nx:T.nz);c.line=Math.round((c.axis==='x'?T.cz:T.cx)/C-.5);c.s=c.axis==='x'?c.x:c.z;c.pull=T.wide||0;c.turn=null;this.plan(c);this.lane(c)}}
+  if(c.turn){const T=c.turn;T.u=Math.min(1,T.u+c.v*dt/T.len);if(T.way){const[x,z,tx,tz]=along(T.way,T.u*T.len);c.x=x;c.z=z;c.yaw=Math.atan2(-tx,-tz)}else{const u=T.u,[A,B,D]=T.p,w=1-u;c.x=w*w*A[0]+2*w*u*B[0]+u*u*D[0];c.z=w*w*A[1]+2*w*u*B[1]+u*u*D[1];const tx=w*(B[0]-A[0])+u*(D[0]-B[0]),tz=w*(B[1]-A[1])+u*(D[1]-B[1]);c.yaw=Math.atan2(-tx,-tz)}
+   if(T.u>=1){c.axis=Math.abs(T.nx)>.5?'x':'z';c.dir=Math.sign(c.axis==='x'?T.nx:T.nz);c.line=Math.round((c.axis==='x'?T.cz:T.cx)/C-.5);c.s=c.axis==='x'?c.x:c.z;c.pull=T.wide||0;c.turn=null;this.plan(c);this.lane(c)}}
   else{c.s+=c.v*dt*c.dir;this.lane(c)}
  }
  // ---------- Drivers who are shot at ----------

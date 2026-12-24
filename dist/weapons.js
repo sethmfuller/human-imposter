@@ -6,6 +6,7 @@ import * as THREE from './three.module.min.js';
 import { clasp } from './reach.js';
 import { openHandGeometry, VEHICLES, MUZZLE, MG_MUZZLE, TUBE_MUZZLE, pistolGeometry, gripGeometry, fistGeometry, packHandGeometry, foreGeometry, machineGunGeometry, bazookaGeometry } from './models.js';
 import { GLASS, paneHit, Shards } from './glass.js';
+import { lie } from './lie.js';
 
 export const MAX_CHARGES = 5, FUSE = 5;      // charges carried when full, and seconds from setting one to the bang
 export const BLAST = 4;                   // metres; pieces and people inside this are hit. Any building falls to three well-placed charges or fewer
@@ -79,7 +80,17 @@ export class Weapons {
         g.lamp = put('ball', 'neon', .028, .147, 0, .030, .022, .030, 0xff2a18); g.lamp.material.emissive?.set(0xff2a18); put('box', 'screen', -.02, .142, 0, .045, .004, .045, 0x7de0c0); return g
     }
     // ---------- Aiming ----------
-    eye() { this.E.camera.getWorldDirection(this.d); this.o.copy(this.E.camera.position) }
+    eye() { this.E.camera.getWorldDirection(this.d); this.o.copy(this.E.camera.position); this.follow(this.o, this.d) }
+    // Streets bend, so a straight line in the picture is a crooked one in the city. Finds the first thing on it, and turns d straight towards that.
+    follow(o, d, far = 90) {
+        if (lie.k <= 0 || this.E.fold?.on) return d; const E = this.E, L = lie.ray(o, d, far, 13), a = V(0, 0, 0), q = V(0, 0, 0); let to = L[L.length - 1];
+        for (let i = 1; i < L.length; i++) {
+            const [x, y, z] = L[i - 1], [u, v, w] = L[i], l = Math.hypot(u - x, v - y, w - z) || 1; a.set(x, y, z); q.set((u - x) / l, (v - y) / l, (w - z) / l); let t = this.traffic(a, q, l);
+            for (const p of E.life.people) if (p.state !== 'down' && Math.abs(p.x - x) < 15 && Math.abs(p.z - z) < 15) { const r = E.rayAABB(bodyBox(p, E.life.seated(p)), a, q, t); if (r !== null && r < t) t = r }
+            t = this.cast(a, q, t)?.t ?? t; if (t < l) { to = [x + q.x * t, y + q.y * t, z + q.z * t]; break }
+        }
+        return d.set(to[0] - o.x, to[1] - o.y, to[2] - o.z).normalize()
+    }
     // The first solid thing on a line, ignoring boxes for which skip() is true (such as the chair a person sits in).
     cast(o, d, limit, skip = null) {
         const E = this.E; let t = limit, box = null; const test = (b, p) => { if (!E.activePart(p) || skip?.(b)) return; const r = E.rayAABB(b, o, d, t); if (r !== null && r > .02 && r < t) { t = r; box = b } };

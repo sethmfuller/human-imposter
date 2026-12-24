@@ -7,6 +7,7 @@ import {HAZE} from './haze.js';
 import {SNOW,snowShaders,snowKinds,twigs} from './snow.js';
 import {NightLights} from './nightlights.js';
 import * as THREE from './three.module.min.js';
+import {bend} from './lie.js';
 
 // Scanned surfaces store roughness around one half, so that it varies what the material asks for, and cavities in red: one look at the picture for both.
 THREE.ShaderChunk.roughnessmap_fragment=THREE.ShaderChunk.roughnessmap_fragment.replace('roughnessFactor *= texelRoughness.g;','#ifdef SCAN\nroughnessFactor=clamp(roughnessFactor*texelRoughness.g*2.,.04,1.);\n#else\nroughnessFactor *= texelRoughness.g;\n#endif');
@@ -367,7 +368,7 @@ export class Atmosphere{
  constructor(renderer,scene,scans={}){
   this.scene=scene;this.renderer=renderer;this.state={};
   this.mat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,defines:scans.clouds?{PHOTO:''}:{},uniforms:{haze:{value:C(0)},city:{value:1},eye:{value:0},clouds:{value:scans.clouds||null},time:U.time,rain:{value:0},fury:{value:0},flash:{value:0},estate:{value:0},night:U.night,zen:{value:C(0)},hor:{value:C(0)},sunDir:{value:new THREE.Vector3(0,1,0)},sunCol:{value:C(0xffffff)},ground:{value:C(0x565450)}},vertexShader:SKY_V,fragmentShader:SKY_F});
-  const g=new THREE.SphereGeometry(390,32,20);this.sky=new THREE.Mesh(g,this.mat);this.sky.renderOrder=-100;this.sky.frustumCulled=false;scene.add(this.sky);
+  const g=new THREE.SphereGeometry(390,32,20);this.sky=new THREE.Mesh(g,this.mat);this.sky.renderOrder=-100;this.sky.userData.eye=true;this.sky.frustumCulled=false;scene.add(this.sky);
   this.envScene=new THREE.Scene();this.envScene.add(new THREE.Mesh(g,this.mat));this.pmrem=new THREE.PMREMGenerator(renderer);this.lastEnv=-99;this.rain=0;this.low=0;this.white=0 // low: how low the sun stands in winter; white: snow in the air, both 0 to 1
  }
  // Blend the two nearest keyframes, then aim the sun (or the moon after dusk).
@@ -452,7 +453,8 @@ export class Post{
  }
  pass(m,target){this.q.material=m;this.r.setRenderTarget(target);this.r.render(this.scene,this.cam)}
  // fx: wet (0 to 1) and rain for the streets, water (whether a river or pool may be in view), sun (direction), light (its colour) and shafts (0 to 1), rush (0 to 1, how much speed blurs the edges), lights (from choose()) and lit (how strong they are), haze ([mist, glow], see haze.js) and air (the colour of the fog).
- render(scene,camera,exposure,time,fx={}){
+ render(scene,camera,exposure,time,fx={}){bend.enter(scene,camera);try{this.picture(scene,camera,exposure,time,fx)}finally{bend.leave()}}
+ picture(scene,camera,exposure,time,fx){
   this.setSize();const r=this.r;r.setRenderTarget(this.main);r.render(scene,camera);const auto=r.shadowMap.needsUpdate;const ac=r.autoClear;r.autoClear=false;const f=this.final.uniforms;
   f.useAO.value=this.low?0:1;if(!this.low){const u=this.ao.uniforms;u.tD.value=this.main.depthTexture;u.P.value.copy(camera.projectionMatrix);u.iP.value.copy(camera.projectionMatrixInverse);u.px.value.set(1/this.w,1/this.h);this.pass(this.ao,this.a);this.blur.uniforms.t.value=this.a.texture;this.blur.uniforms.px.value.set(1/this.a.width,1/this.a.height);this.pass(this.blur,this.b);f.tA.value=this.b.texture}
   f.lit.value=!this.low&&this.lights.render(r,this.main.depthTexture,camera,this.w,this.h,fx.lights||[],fx.lit||0,fx.wet||0)?1:0;f.tL.value=this.lights.tL?.texture||null;f.tH.value=this.lights.tH?.texture||null;

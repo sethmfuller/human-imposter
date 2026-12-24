@@ -1,7 +1,7 @@
 // The city is put away for the night: twelve rows of blocks curl up along their streets until they close into a tube, with the player inside.
 // Pure: bent(), refold(), polar(), place(), nightly(), record(). bendShaders() teaches every material to follow; Fold runs the evening.
 // Nothing moves in the world itself: collision, people and streaming stay flat. Only the drawing is bent, seen from the block the player is on.
-import * as THREE from './three.module.min.js';
+import * as THREE from './three.module.min.js';import {lieShaders,lieOwn} from './lie.js';
 export const CELL=54,SIDES=12,TURN=Math.PI*2/SIDES,AXIS=CELL/2/Math.tan(TURN/2),REACH=11,CRANES=7,LIGHT=6.5,LIFT=24; // AXIS: metres from the street to the middle of the tube
 const H=CELL/2,KEY='human-imposter-fold-v1',clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 // Where the row of blocks d rows to the east of the player's stands, if every street is folded by a: how far it is turned, and where its middle is.
@@ -38,13 +38,13 @@ const bend=(p,out)=>`if(foldRows[${REACH*2+1}].x>.5&&projectionMatrix[2][3]<-.5)
  fo=modelMatrix*vec4(instanceMatrix[3].xyz,1.);own=false;
 #endif
  if(distance(fo.xyz,cameraPosition)>1.7)fw=folded(fw,own?fw.x:fo.x);${out}=viewMatrix*fw;
-}else ${out}=modelViewMatrix*${p};`;
+}else ${out}=viewMatrix*lay(modelMatrix*${p});`;
 export function bendShaders(){
- const C=THREE.ShaderChunk;C.logdepthbuf_pars_vertex+=PARS;C.project_vertex=C.project_vertex.replace('mvPosition = modelViewMatrix * mvPosition;',bend('mvPosition','mvPosition'));
+ lieShaders();const C=THREE.ShaderChunk;C.logdepthbuf_pars_vertex+=PARS;C.project_vertex=C.project_vertex.replace('mvPosition = modelViewMatrix * mvPosition;',bend('mvPosition','mvPosition'));
  for(const s of Object.values(THREE.ShaderLib))if(s.uniforms)s.uniforms.foldRows={value:ROWS}
 }
 // For materials with a shader of their own that is written for flat ground.
-export const bendOwn=m=>{m.uniforms.foldRows={value:ROWS};m.vertexShader=PARS+m.vertexShader.replace('gl_Position=projectionMatrix*modelViewMatrix*p;','vec4 e;'+bend('p','e')+'gl_Position=projectionMatrix*e;')};
+export const bendOwn=m=>{lieOwn(m);m.uniforms.foldRows={value:ROWS};m.vertexShader=m.vertexShader.replace('#endif\n','#endif\n'+PARS).replace('gl_Position=projectionMatrix*viewMatrix*lay(modelMatrix*p);','vec4 e;'+bend('p','e')+'gl_Position=projectionMatrix*e;')};
 
 const SAID=['A reminder: if you can see your own house above you, wave. It is polite.','Lost hats are collected at the middle of the city.','Folding saves space, keeps the streets fresh, and prevents creases in the residents.','Please do not feed the paper birds. They are paper.','Humans, if there were any, would find this alarming. We find it tidy.'];
 const V=new THREE.Vector3(),W=new THREE.Vector3(),Q=new THREE.Quaternion(),Z=new THREE.Vector3(0,0,1),BALL=new THREE.Sphere(),SEEN=new THREE.Frustum(),M=new THREE.Matrix4();

@@ -925,6 +925,14 @@ The gate is open and the stairs go all the way up. The view is good and nobody l
 Fences, bus shelters, pillars and boards on roofs show films, warnings from the Mayor, products and what is [[events|on]] tomorrow. They are replaced every few days. They are also the quickest way to learn what the residents believe about you.
 
 The [[paper]] writes about all of it.`,{pic:'site',covers:['use:site','use:vacant','offence:site',...['closing','opening','works','topping'].flatMap(k=>['story:'+k,'said:'+k])],see:['business','supply','events','paper'],facts:[['A lease',LEASE+' days'],['Empty between two shops',EMPTY+' days'],['Work begins','7:00 AM'],['Going in','needs a vest while they work']]});
+add('city','bends','Crooked streets','Hardly a street runs straight, some cut across, and some go round in a circle.',`
+The residents built this city from photographs of human ones. Many of the photographs were taken at an angle, and they copied that too.
+
+- **Bends.** Avenues lean and curve, and hardly two blocks have the same shape. On a long street you cannot see to its end, and neither can a [[wardens|warden]].
+- **Boulevards** cut across a block from corner to corner, with a row of trees in the middle. Five or six streets meet at their ends. Coming out of one, drivers wait until the crossing is clear. People cross at both ends and in the middle.
+- **Roundabouts** have no signals. Whoever is already going round goes first. In the middle stands a tree, a clock, a fountain or an obelisk; the residents are not sure what belongs there, so they tried everything.
+
+A boulevard is a good shortcut in a chase, because a [[police-car]] prefers proper corners. Shots and lines of sight follow what you see.`,{pic:'bends',see:['strips','districts','police-car']});
 add('city','weather','Weather','It does what it wants. You cannot change it, and neither can they.',`
 Clear skies turn to clouds, clouds to rain or a storm, and sometimes fog rolls in from the river. Every change is announced by the sky before it arrives.
 

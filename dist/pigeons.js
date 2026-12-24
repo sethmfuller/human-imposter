@@ -60,7 +60,7 @@ vec2 turn2(vec2 p,float a){float c=cos(a),s=sin(a);return vec2(p.x*c-p.y*s,p.x*s
  free(f,x,z){return Math.abs(x-f.bx)<20.6&&Math.abs(z-f.bz)<20.6&&!this.E.blocked(x,f.y+.05,z,.25)&&Math.abs(this.E.floorAt(x,z,f.y+.25,f.y+.25)-f.y)<.12}
  // The flocks of a block, made when it is first seen near.
  settle(ch){
-  const l=ch.l,{take,list}=flocks(ch.ix,ch.iz,!!l.park),out=[];ch.flocks=out;if(l.estate||l.station)return;
+  const l=ch.l,{take,list}=flocks(ch.ix,ch.iz,!!l.park),out=[];ch.flocks=out;if(l.estate||l.station||l.cut)return;
   for(const q of list){if(out.length>=take)break;if(ch.buildings.some(b=>Math.abs(q.x-b.x)<b.w/2+1&&Math.abs(q.z-b.z)<b.d/2+1)||out.some(o=>Math.hypot(o.x-q.x,o.z-q.z)<9))continue;
    const y=this.E.floorAt(q.x,q.z,.4,.4);if(y<.08||y>.5)continue;const f={...q,y,bx:l.x,bz:l.z,birds:[],state:'ground',calm:0};if(!this.free(f,q.x,q.z))continue;
    for(let i=0;i<q.n;i++){let x=q.x,z=q.z;for(let k=0;k<6;k++){const a=rnd(0,6.28),d=rnd(.2,2.6);if(this.free(f,q.x+Math.cos(a)*d,q.z+Math.sin(a)*d)){x=q.x+Math.cos(a)*d;z=q.z+Math.sin(a)*d;break}}
