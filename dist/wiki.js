@@ -2,6 +2,7 @@
 // Numbers come from the game's own tables, so they cannot go out of date. `covers` names what an article explains ('use:bank', 'vehicle:taxi'…):
 // tests/wiki.test.mjs fails when something in the game has no article. A new feature needs its article here, in the same commit.
 // Text: paragraphs are separated by an empty line; '## ' starts a heading, '- ' a list item, '1. ' a step; [[id]] or [[id|words]] links to an article; `E` is a key.
+import {EVENTS} from './race.js';import {value,THREE_FROM,WORD} from './hoops.js';import {FISH} from './angling.js';import {MACHINES,COIN,PURSE} from './arcade.js';import {STAKE} from './sports.js';
 import {USES} from './purposes.js';
 import {TRADES,EXTRAS,WAITS,LIMIT} from './business.js';
 import {TOPS,LEGS,HAIR,BEARDS} from './look.js';
@@ -750,6 +751,43 @@ ${Object.values(EXTRAS).map(x=>'- **'+x.name+'**, '+money(x.price)+'. '+x.text).
 - Owners may be inside after closing time.
 - A [[fires|fire]] burns the stock, not the shop.
 - You can own ${LIMIT} shops. In a new world they are gone.`,{pic:'business',covers:[...Object.keys(TRADES).map(k=>'trade:'+k),...Object.keys(EXTRAS).map(k=>'extra:'+k)],see:['money','supply','phone','jobs']});
+add('city','games','Games and sports','They have watched us play for years, and still ask who told us to.',`
+Four things to do that are of no use at all, which is what makes them so convincing: whoever has played is suspected a little less. **Games** on your [[phone]] shows the nearest of each, the way there, and your records.
+
+## Races
+A yellow board at the kerb, with chequers. Stop on the road beside it in a car and press \`F\`; at the board itself, \`E\` tells you what it is about. You start at the back. Drive once round, through every gate, with the city's ordinary traffic in the way. The way is on the small map and in arrows on the road.
+
+${Object.values(EVENTS).map(e=>'- **'+e.name+'**: '+(e.fee?money(e.fee)+' to enter':'free')+', '+e.rivals.length+' others, up to '+kmh(e.top)+'. The first gets '+money(e.prize[0])+', the second '+money(e.prize[1])+', the third '+money(e.prize[2])+'.').join('\n')}
+
+Getting out means giving up, and so does being caught. A car with a better engine and tires from a [[garage]] helps more than nerve. Whoever wins is in the [[paper]].
+
+## Basketball
+On any [[strips|court]]. Stand in front of the ring, press \`E\`, and choose. Hold the button and let go in the green part of the meter, facing the ring.
+
+- **One minute**: ${value(1)} points from near, ${value(9)} from ${THREE_FROM} metres and farther, and one more for each after two in a row.
+- **${WORD}**: against a resident. If one of you scores, the other has to do the same from the same place, or gets a letter. Whoever has all ${WORD.length} is human, and has lost. There are ${money(STAKE)} for the winner.
+
+## Fishing
+From the jetties in the [[valley|river valleys]]. See [[fishing]].
+
+## Arcade machines
+In every [[b-arcade|arcade]], for ${money(COIN)} a game. The arrows play.
+
+${Object.values(MACHINES).map(m=>'- **'+m.name+'**. '+m.how).join('\n')}
+
+Each has a list of the best. The house pays ${money(PURSE)}, once for each machine, to whoever gets past the first name on it.`,{pic:'games',covers:[...Object.keys(EVENTS).map(k=>'race:'+k),...Object.keys(MACHINES).map(k=>'machine:'+k),'story:race','said:race'],see:['fishing','garage','strips','b-arcade']});
+add('city','fishing','Fishing','You sit at the water until something makes a mistake.',`
+Jetties stand in the [[valley|river valleys]], with rods in a rack and a cool box that buys by weight. \`E\` takes a rod and puts it back.
+
+1. Turn to the water. Hold the button, and let go to cast.
+2. Watch the float. When it only nods, wait. When it goes under, hold.
+3. Hold to reel, and let go when the line pulls hard: past the green part it snaps soon. Let go for too long, and whatever it was swims off.
+
+More bites in the rain, and at dawn and dusk.
+
+${Object.values(FISH).filter(f=>f.often>=2).map(f=>'- **'+f.name+'**'+(f.whole?', '+money(f.whole):', up to '+f.kilos[1]+' kg, '+money(f.price)+' a kilo')+(f.when?'. Only '+{rain:'in the rain',night:'at night',dusk:'at dawn and dusk'}[f.when]:'')+'.').join('\n')}
+
+People say that there is something golden in there, and something that is not a fish.`,{pic:'fishing',covers:Object.keys(FISH).map(k=>'fish:'+k),see:['games','valley','phone']});
 add('city','phone','Your phone','A small window that everybody looks into, so as not to look at each other.',`
 Press \`N\` or the button at the top. The city goes on while you hold it, so do not read it in the middle of a road. \`N\` puts it away again.
 

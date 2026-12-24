@@ -1,7 +1,7 @@
 // What the river valleys look like: land, river, the winding road with its tunnel, the street bridges, boats, and the traffic down there.
 // Every shape comes from ground.js, which also decides where the player can stand. Land, road and tunnel cannot be damaged, like the city's streets;
 // railings, bridge arches, trees and lamps are parts. Their names are part of saved damage, so do not rename them.
-import * as THREE from './three.module.min.js';
+import {buildJetty} from './angling.js';import * as THREE from './three.module.min.js';
 import {CELL,PORTAL,WATER,DECK,JUNCTION,EDGE_V,BASE,valleyOf,along,roadV,roadTurn,roadY,riverV,offRoad,roof,bridge,deckY,landY} from './ground.js';
 import {strip} from './forms.js';
 import {sheetGeometry,WAKES} from './water.js';
@@ -72,6 +72,8 @@ export function buildValley(E,ch,l){
   if(kind==='cable')put('bridge.pylon.'+name,()=>{const v=k*22,z=V.z+v,p=E.part(ch,'Bridge pylon',f(8.9),8,z,1.1,34,1.5,WHITE,{kind:'landmark'});E.box(ch,f(8.9),7,z,1.0,36,1.4,WHITE,p,'paint');E.box(ch,f(4.45),22,z,8.9,1.1,1.0,WHITE,p,'paint');E.box(ch,f(4.45),14,z,8.9,.7,.8,WHITE,p,'paint');E.shape(ch,f(8.9),25.4,z,.5,.5,.5,0xff3a28,'ball','neon',p);
    for(const t of[-1,1])for(let i=1;i<=6;i++){const d=t*i*3.5,w=v+d;if(Math.abs(w)>46)continue;const y0=deckY(w)+.2,y1=24-(6-i)*1.5,L=Math.hypot(d,y1-y0);E.shape(ch,f(8.5),(y0+y1)/2,z+d/2,.07,.07,L,0xdfe4e6,'box','metal',p,Math.atan2(y1-y0,d))}})
  }
+ // ---------- A jetty to fish from ----------
+ buildJetty(E,ch,put);
  // ---------- What grows and lies there ----------
  for(let i=0;i<30;i++){
   const x=l.x+(r()-.5)*50,v=k*r()*42,s=r(),t=r(),u=along(V,x),near=Math.min(Math.abs(x-l.x-27),Math.abs(x-l.x+27)),bank=Math.abs(v-riverV(u));if(offRoad(u,v)<8.5||bank<10.5||Math.abs(x-l.x)<3.5||near<12||Math.abs(Math.abs(u)-PORTAL)<5)continue;const y=landY(V,x,v),z=V.z+v;
