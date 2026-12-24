@@ -1,7 +1,7 @@
 // Picking up small things and throwing them. Cups, plants, books and chairs are pieces of furniture (purposes.js); bottles and cans stand beside bins and on tables.
 // KINDS, sort(), force(), speed(), outcome() and arc() are pure and tested in tests/. Toss connects them to the running game through E.
 // Nothing here is saved: whatever was taken is back when its block or room is built again.
-import {reach} from './vigor.js';import * as THREE from './three.module.min.js';
+import {reach as strong} from './vigor.js';import * as THREE from './three.module.min.js';
 import {packHandGeometry} from './models.js';
 import {HEAVY,STREET,topples,kick} from './scars.js';
 
@@ -158,7 +158,7 @@ export class Toss{
  // Where it starts and how fast, for a throw of strength k.
  launch(k){
   const E=this.E,T=this.held,o=E.camera.position,d=E.camera.getWorldDirection(V()),side=V().set(-d.z,0,d.x).normalize(),far=.45+T.r*.6,c=E.weapons.cast(o,d,far+T.r),reach=c?Math.max(0,c.t-T.r-.05):far,p=o.clone().addScaledVector(d,reach).addScaledVector(side,this.big?0:.14*reach/far);p.y-=.05;
-  const v=d.clone().multiplyScalar(speed(T.K.m,k)*reach(E.vigor?.me.strength||0));v.y+=1.1+k*.7;const m=this.moving||{x:0,z:0};v.x+=m.x*.7;v.z+=m.z*.7;return{p,v}
+  const v=d.clone().multiplyScalar(speed(T.K.m,k)*strong(E.vigor?.me.strength||0));v.y+=1.1+k*.7;const m=this.moving||{x:0,z:0};v.x+=m.x*.7;v.z+=m.z*.7;return{p,v}
  }
  empty(){this.hold.visible=false;this.dots.visible=false;this.pressing=false;this.held=null;this.label('Punch')}
  loose(p,v,spin,thrown){const E=this.E,T=this.held;this.empty();T.g.scale.setScalar(1);T.g.rotation.set(0,0,0);E.scene.add(T.g);const yaw=thrown?E.player.yaw:0;return E.physics.toss({thing:T,p,v,w:spin,q:new THREE.Quaternion().setFromAxisAngle(A.set(0,1,0),yaw),thrown,hot:thrown?4:0,last:v.clone(),hush:0})}
