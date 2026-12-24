@@ -25,7 +25,8 @@ export class Town{
  of(ch){return this.census.of(ch.ix,ch.iz)}
  find(id){return this.census.find(id)}
  // Whether the census says who is in this building. City Hall, the bases and the embassy have people of their own.
- runs(b){return!!JOBS[b.use]&&!b.ch?.l?.civic&&!b.ch?.l?.estate}
+ // Above a shop that stands empty people still live as before.
+ runs(b){return!!JOBS[b.use==='vacant'?b.first.use:b.use]&&!b.ch?.l?.civic&&!b.ch?.l?.estate}
  out(id){const g=this.gone.get(id);return g&&g.until>this.now?g.why:null}
  // ---------- Who should be where ----------
  want(p){const w=p.who,g=this.out(w.id);if(g==='hurt'){const at=this.ward(w);return at?{what:'ward',at}:null}if(p.errand){if(p.errand.until>this.now)return p.errand;p.errand=null;p.served=false}return this.plan(w)}
@@ -44,7 +45,7 @@ export class Town{
  // Called by Life.remove().
  lost(p){if(this.live.get(p.who.id)===p)this.live.delete(p.who.id)}
  put(w,r,s,e){const L=this.E.life,p=this.body(w);p.ch=r.ch;p.room=r;p.staff=e.what==='work'&&w.kind==='worker';if(e.errand)p.errand=e;L.occupy(p,s);p.until=L.t+rnd(5,40);return p}
- suits(w,s,b){return s.role===w.role||!JOBS[b.use].some(j=>j[0]===s.role)&&!(s.role==='Doctor'||s.role==='Nurse')}
+ suits(w,s,b){return s.role===w.role||!JOBS[b.use]?.some(j=>j[0]===s.role)&&!(s.role==='Doctor'||s.role==='Nurse')}
  // Fills a room when it is built and now and then while nobody looks. Life.populate() does the same for the places that are not in the census.
  fill(r,seen){
   const L=this.E.life,b=r.b,key=r.ch.key+'/'+b.i,Q=this.of(r.ch),all=(this.index(Q).get(key)||[]).filter(o=>this.free(o.w)&&this.floor(o.w,o.e,b)===r.f),h=this.hour,taken=s=>s.used||s.p&&!s.p.alive||s.rest>L.t||s.when&&!s.when(h),S=r.spots.filter(s=>!taken(s));

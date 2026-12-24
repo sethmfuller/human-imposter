@@ -36,6 +36,9 @@ export const USES={
  factory:{label:'Factory',open:[6,22],sign:['#33413f','#ffd27a'],ground:'factory',upper:'office',names:['FOUNDRY WORKS','MESA MANUFACTURING']},
  warehouse:{label:'Warehouse',open:[5,22],sign:['#3c4a55','#ffffff'],ground:'warehouse',upper:'office',names:['FOUNDRY SUPPLY','DOCKLINE LOGISTICS']},
  garage:{label:'Auto repair',open:[7,20],sign:['#1d2c3f','#ffb02e'],ground:'garage',upper:'office',names:['PISTON BROS. AUTO','WRENCH & WHEEL']},
+ // A shop that has given up, and a building that is not finished. Neither is in MIX; change.js decides when.
+ vacant:{label:'Empty shop',open:[0,0],sign:['#6b675e','#efe9da'],ground:'shell',upper:'flat',names:['TO LET']},
+ site:{label:'Building site',open:[7,18],sign:['#d8a21c','#22262b'],ground:'shell',upper:'shell',names:['UNDER CONSTRUCTION']},
  // The seat of the mayor. Not in MIX either; cityhall.js builds it.
  cityhall:{label:'City Hall',open:[8,18],names:['CITY HALL']},
  // The prison; prison.js builds it.
@@ -59,7 +62,7 @@ export function assignUse(b,i,ix,iz,kind,hash){
  if(ix===1&&iz===0)use=['cafe','bookshop'][i];if(ix===0&&iz===-1)use=['museum','office'][i];if(ix===-1&&iz===0)use='hospital';
  b.use=use;const u=USES[use];b.purpose=u.label;b.name=u.names[k%u.names.length];b.seed=hash(ix*31+i,iz*17+i,90210);
 }
-export const isOpen=(use,h)=>{const[a,b]=USES[use].open;return a<b?h>=a&&h<b:h>=a||h<b};
+export const isOpen=(use,h)=>{const[a,b]=USES[use].open;return a===b?false/* never */:a<b?h>=a&&h<b:h>=a||h<b};
 
 // ---------- Furniture ----------
 // Each item: [name,width,height,depth,build(I,r,o),options]. Local +z is the front. I.b = box, I.g = any geometry, I.spot = activity.
@@ -281,6 +284,8 @@ export function furnish(E,ch,b,f,y,h,slab){
   police(){floorM('tiles',0xd3d8da);const[F,B]=split(0xc4ced6);put('reception',-hw*.3,F[2]+2.6,0,{w:3.6,role:'Desk sergeant',c:0x24406a});rows('desk',[0,hw-.6,F[2]+4.5,hd-3],0,.6,1,{staff:1,role:'Police officer'},6);hug('w','cell',F,.5);hug('w','cell',F,.9);hug('s','waiting',F,0);hug('s','plant',F,1);hug('e','lockers',F,.2);if(B){hug('n','lockers',B,.1);hug('n','lockers',B,.4);hug('n','desk',B,.9,{staff:1,role:'Detective'});light(...mid(B))}grid(-hw,hw,F[2],hd,3.8,1.4,.3)},
   fire(){floorM('concrete',0xc4c4be);put('engine',-hw+2.2,hd-4.9,0);put('engine',-hw+5.4,hd-4.9,0);put('pole',lu+2,lv,0);for(let i=0;i<4;i++)hug('n','lockers',all,i/3);hug('e','dining',all,.7)||hug('e','cafetable',all,.8);hug('e','sofa',all,.45,{act:'chatSit'});hug('e','desk',all,.95,{staff:1,role:'Fire captain'});hug('e','dumbbells',all,.25);hug('w','workbench',all,.05);grid(-hw,hw,-hd,hd,4.6,2,.25)},
   factory(){floorM('concrete',0xb9b8b0);for(let i=0;i<4;i++)hug('w','machine',all,i/3);rows('conveyor',[-hw+3.4,hw-1,lv+2.4,hd-3.4],0,.8,1.9,{},4);for(let i=0;i<3;i++)hug('e','machine',all,.4+i*.3);hug('n','workbench',all,.1);hug('n','rack',all,.45);put('forklift',hw*.55,hd-2.4,1);hug('n','lockers',all,1);grid(-hw,hw,-hd,hd,4.8,2.2,.3)},
+  // An empty room: a shop that has gone, or a storey nobody has moved into yet.
+  shell(){floorM('concrete',0xaaa79e);for(let i=0;i<3;i++)hug(pk(r,['n','w','e']),'crates',all,r());hug('w','workbench',all,.3);grid(-hw,hw,-hd,hd,6,.5,.5)},
   warehouse(){floorM('concrete',0xb4b3ab);rows('rack',[-hw+1,hw-1,lv+2.2,hd-3.6],0,.5,2.3,{},12);for(let i=0;i<3;i++)hug('n','rack',all,i/3);put('forklift',-hw*.5,hd-2.2,1);hug('e','desk',all,.98,{staff:1,role:'Shift manager'});hug('w','crates',all,.96);hug('w','crates',all,.82);grid(-hw,hw,-hd,hd,5,2.2,.3)},
   garage(){floorM('concrete',0xa9a9a4);rows('carlift',[-hw+1,hw-2,lv+2.2,hd-1.6],0,1.6,1,{},3);hug('n','workbench',all,.05);hug('n','workbench',all,.35);hug('e','toolchest',all,.4);hug('e','toolchest',all,.6);hug('e','counter',all,.95,{w:1.8,role:'Service manager',off:1});hug('w','workbench',all,.6);hug('w','crates',all,.98);grid(-hw,hw,-hd,hd,4.6,2,.25)}
  };
