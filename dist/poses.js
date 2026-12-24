@@ -10,7 +10,7 @@ const sit=(o,knee=1.5)=>set(o,{lP:1.52,rP:1.52,lK:knee,rK:knee,lR:.10,rR:.10});
 const squat=(o,k)=>set(o,{lP:k,rP:k,lK:k*1.75,rK:k*1.75,drop:-(1-cos(k*.92))*.92,lR:.16,rR:.16});
 // prop: what is drawn in the hands while doing it
 export const PROP={aim:'gun',phone:'phone',phoneSit:'phone',read:'book',drink:'cup',drinkup:'cup',eatStand:'food',hammer:'hammer',mend:'wand',hose:'nozzle',overhead:'wrench',lift:'barbell',curl:'dumbbells',sing:'mic',guitar:'guitar',photo:'camera',paint:'brush',haircut:'scissors',nurse:'clip',stock:'carton',pack:null,cook:'pan',sweep:'broom',pool:'cue',teach:'chalk',shelf:null,serve:null,wash:null,drum:'sticks',eat:'fork',write:'pen',barista:'cup'};
-export const SEATED=new Set(['tv','read','sit','eat','drink','type','type2','meet','wait','phoneSit','chatSit','watch','write','drum','piano','swing','cycle']);
+export const SEATED=new Set(['tv','read','sit','eat','drink','type','type2','meet','wait','phoneSit','chatSit','watch','write','drum','piano','swing','cycle','ride','perch']);
 const ACT={
  idle(o,t){arms(o,.03,.18,.1,.03,.18,.1);set(o,{twist:sin(t*.4)*.06,look:sin(t*.31)*.35,side:sin(t*.5)*.02})},
  chat(o,t){const g=max(0,sin(t*.7));arms(o,.10+g*.45*abs(sin(t*2.1)),.5+g*.8,.3,.12+g*.5*abs(cos(t*1.7)),.6+g*.7,.3);set(o,{look:sin(t*.6)*.25,nod:sin(t*2.4)*.06})},
@@ -69,6 +69,9 @@ const ACT={
  listen(o,t,p){const q=p%4;q<1?arms(o,.30,.9,1.1,.30,.9,1.1):q<2?arms(o,-.42,.55,.75,-.42,.55,.75,.02,.02):arms(o,.05,.25,.1,.05,.25,.1);set(o,{nod:-.14+max(0,sin(t*.5+p)-.8)*.9,look:sin(t*.27+p)*.10,side:sin(t*.45+p)*.03})},
  // t is the angle of the pedals here, not time.
  cycle(o,a){arms(o,1.30,.20,.05,1.30,.20,.05,.02,.02);const l=legs(a),r=legs(a+Math.PI);set(o,{lean:.55,nod:-.38,lP:l.hip,lK:l.knee,rP:r.hip,rK:r.knee,lR:.02,rR:.02})},
+ // On a motorbike. p: how far the front wheel is up; the rider leans forward against it.
+ ride(o,t,p){arms(o,1.18,.30,.10,1.18,.30,.10,.10,.10);set(o,{lean:.52+p*.5,nod:-.40-p*.3,lP:1.62,rP:1.62,lK:1.72,rK:1.72,lR:.20,rR:.20})},
+ perch(o,t,p){arms(o,.92,.55,.06,.92,.55,.06,.10,.10);set(o,{lean:.06+p*.5,nod:-.04-p*.3,lP:1.30,rP:1.30,lK:1.32,rK:1.32,lR:.10,rR:.10})},
  // seated
  sit(o,t){sit(o);arms(o,.45,.95,.25,.45,.95,.25);set(o,{look:sin(t*.3)*.25})},
  tv(o,t){sit(o,1.35);arms(o,.30,.85,.35,.30,.8,.35);set(o,{lean:-.18,nod:.12,look:sin(t*.15)*.06})},

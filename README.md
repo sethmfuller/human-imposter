@@ -25,6 +25,7 @@ Alternatively, run `python3 -m http.server 8000 --directory dist`.
 - `dist/weapons.js` — fists, pistol, explosive charges and restocking, machine gun and bazooka
 - `dist/store.js` — weapons and clothing stores, and improvements of the embassy: goods, prices and the counter
 - `dist/tuning.js` — garages: repairs, paint, wheels, tuning, and cars you keep and send for
+- `dist/moto.js` — motorbikes: scooter, road bike and trail bike, with wheelies, jumps and falls
 - `dist/dents.js` — cars that dent where they are hit, and lose bumpers, bonnets, lamps and mirrors
 - `dist/caper.js` — bank robberies with a plan: scouting, three ways in, a crew of two, and the getaway
 - `dist/scenes.js` — small things that happen in the street: a stolen bag, a car that gives up, somebody on one knee
@@ -117,6 +118,8 @@ Trucks are better hiding places. Stand behind one that waits at a light and pres
 Cars have weight: each type accelerates, grips and turns differently, and slides more in the rain. W A S D or the arrow keys drive, S brakes, Space is the handbrake for drifting, F honks, and the mouse looks around.
 
 Bicycles stand in racks around the city. E takes one, W pedals, Shift goes faster than any warden can run, and F rings the bell. They fit through parks and gaps where cars cannot follow. The residents ride them too, mostly round and round the same block.
+
+Motorbikes stand at the kerb. W goes, Space brakes, Shift lifts the front wheel, and a wall at speed sends you on without the bike.
 
 E talks, searches, drives, uses lifts, and opens and closes doors and shutters. Hospital, grocery and hotel doors open by themselves. Hold Q to mimic a resident. The mayor speaks in front of City Hall every day at noon; whoever stands in the crowd is expected to clap (Q). J opens your notebook.
 
