@@ -92,7 +92,7 @@ export class Garage{
  // The car turns slowly while the panel is open.
  animate(dt){if(!this.open)return;const d=this.E.driving;if(!this.E.weapons.calm)this.turn+=dt*.22;d.turned=((this.turn+Math.PI)%(2*Math.PI))-Math.PI;d.tilt=.12;d.idle=0}
  get v(){return this.E.getVehicle()}
- pay(n,done,why){const E=this.E,W=E.heist.wallet;if(n>0&&!W.spend(n)){$('shopNote').textContent='That is '+dollars(n)+'. They only take cash.';E.sound('bad');return false}done();E.heist.saveMoney();E.sound(n?'good':'click');$('shopNote').textContent=why;this.dress(this.v);this.keep();this.render();return true}
+ pay(n,done,why){const E=this.E,W=E.heist.wallet;if(n>0&&!W.spend(n)){$('shopNote').textContent='That is '+dollars(n)+'. They only take cash.';E.sound('bad');return false}done();E.heist.saveMoney();E.sound(n?'good':'click');$('shopNote').textContent=why+(E.business?.refund('garage',n)||'');this.dress(this.v);this.keep();this.render();return true}
  // Puts paint work, wheels and light on the model of a car.
  dress(v){
   if(!v?.model)return;const t=v.tune,U=v.model.userData;if(U.looks)wear(U.looks,t);U.paint?.color.set(v.color);const c=GLOW[t?.glow||0][1];
