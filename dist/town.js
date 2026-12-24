@@ -161,7 +161,7 @@ export class Town{
   if(v.t>210){this.ledger.add(v.s,v.n);v.n=0;v.done=true;if(!L.inView(p)||v.t>260){L.remove(p);end()}}
  }
  kerb(v){const P=v.park,z=P.axis==='z',l=v.ch.l;return[z?l.x-P.in[0]*PAVEMENT:P.s,z?P.s:l.z-P.in[1]*PAVEMENT]}
- step(v){const E=this.E,L=E.life,[x,z]=this.kerb(v),p=L.person({role:'Delivery driver',staff:true,six:0});Object.assign(p,{x,z,y:.16,ch:v.ch,haul:v,load:true,bag:null,speed:1.75,state:'pause',until:L.t+.8,yaw:Math.atan2(v.park.in[0],v.park.in[1]),dist:Math.hypot(x-E.player.x,z-E.player.z)});v.p=p;E.sound('carOpen',E.nearness(v.c.x,v.c.z)*E.openAir());if(p.dist<45)E.notify('A delivery for '+v.s.name+' from '+v.from.name)}
+ step(v){const E=this.E,L=E.life,[x,z]=this.kerb(v),p=L.person({role:'Delivery driver',staff:true,six:0});Object.assign(p,{x,z,y:.16,ch:v.ch,haul:v,load:true,bag:null,speed:1.75,state:'pause',until:L.t+.8,yaw:Math.atan2(v.park.in[0],v.park.in[1]),dist:Math.hypot(x-E.player.x,z-E.player.z)});v.p=p;E.sound('carOpen',E.nearness(v.c.x,v.c.z)*E.openAir(),[v.c.x,v.c.z]);if(p.dist<45)E.notify('A delivery for '+v.s.name+' from '+v.from.name)}
  haul(p){
   const v=p.haul,L=this.E.life;p.act='idle';if(v.done||!p.load){const[x,z]=this.kerb(v);p.room=null;return L.go(p,x,z,'haul')}
   const r=v.b.rooms[0],s=r?.spots?.find(s=>s.staff&&s.ax!==undefined)||r?.spots?.find(s=>s.act==='order'),d=v.b.doors[0];if(s&&!v.shy){const k=r.spots.find(q=>q.act==='order')||s;return L.go(p,k.ax+.5,k.az+.3,'haul')}L.go(p,d?.x??v.b.x,(d?.z??v.b.z)+1.2,'haul')

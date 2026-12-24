@@ -297,6 +297,15 @@ A witness remembers what you did and what you wore, and tells whoever they meet.
 They recognise the clothes, not the face. Change them where nobody looks and you are somebody else. Strangers forget it within minutes. Those who heard it from family or friends talk about it for ${LASTS} hours.
 
 The exception is somebody who cannot stand you: see [[friends]].`,{see:['friends','outfits','suspicion']});
+add('cover','listening','Listening','Close your eyes in the subway and you still know you are in the subway.',`
+What you hear tells you where things are.
+
+- **Left and right.** Steps, voices, shots and car doors come from where they happen.
+- **Walls** take the high notes away. Voices in the next room are a mumble. Once you can make out every sound, there is only glass, an open door or nothing between you.
+- **Places answer.** A tunnel and a subway station echo for seconds, a museum hall rings, a flat hardly does, and a park not at all.
+- **Floors** tell on people. Gravel crunches, wood knocks, carpet swallows nearly everything, and wet pavement splashes. Somebody who runs is louder than somebody who strolls, so a [[wardens|warden]] in a hurry can be heard before they come round the corner.
+
+Shots and explosions far away arrive a moment late, as they should.`,{pic:'subway',covers:[],see:['wardens','hiding']});
 add('cover','hiding','Hiding places','Dumpsters, wardrobes, lockers. They smell of nothing at all, because the residents wash their rubbish.',`
 Press \`E\` at one of them to climb in, and again to get out. Nobody sees you there.
 

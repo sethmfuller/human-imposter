@@ -25,7 +25,7 @@ export class Hide{
   this.t+=dt;const W=C.wardens.filter(w=>w.state==='hunt');
   if(this.seen){if(W.some(w=>this.at(w,p)))this.found('They pulled you out');return}
   if(this.t<1.5)return;const free=W.filter(w=>!w.check),busy=new Set(W.map(w=>w.check).filter(Boolean));if(free.length)rounds(this.places().filter(q=>!busy.has(q)),free,this.last,this.looked).forEach((q,i)=>{free[i].check=q;free[i].peek=0});
-  for(const w of W)if(w.check&&this.at(w,w.check)&&(w.peek+=dt)>PEEK){const q=w.check;w.check=null;this.looked.add(q);E.sound('doorOpen',E.nearness(q.x,q.z));if(q===p){this.found('They looked inside');return}}
+  for(const w of W)if(w.check&&this.at(w,w.check)&&(w.peek+=dt)>PEEK){const q=w.check;w.check=null;this.looked.add(q);E.sound('doorOpen',E.nearness(q.x,q.z),[q.x,q.z]);if(q===p){this.found('They looked inside');return}}
  }
  at(w,p){return Math.hypot(Math.max(0,Math.abs(w.x-p.x)-p.w/2),Math.max(0,Math.abs(w.z-p.z)-p.d/2))<1.15}
  found(why){this.E.notify(why+'! Run!');this.leave()}

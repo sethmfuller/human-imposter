@@ -151,7 +151,7 @@ export class Toss{
   let hit=null;for(const p of E.life.people){if(p.state==='down'||p.soldier||p.dead||d.struck===p)continue;const t=E.rayAABB(E.bodyBox(p),o,dir,reach);if(t!==null&&(!hit||t<hit.t))hit={t,p}}
   if(hit){this.strike(d,hit.p,l,o.y+dir.y*hit.t,dir);return}
   if(T.K.m*l>=3.5){
-   const car=E.bodywork.first(o,dir,reach,E.rides.car);if(car&&d.car!==car.c){d.car=car.c;if(car.kind==='glass')E.bodywork.mark(car,dir);else E.sound('clank',E.nearness(d.p.x,d.p.z));if(E.life.bail(car.c))E.notify('The driver is making a run for it');E.cover.event('throw',d.p.x,d.p.z)}
+   const car=E.bodywork.first(o,dir,reach,E.rides.car);if(car&&d.car!==car.c){d.car=car.c;if(car.kind==='glass')E.bodywork.mark(car,dir);else E.sound('clank',E.nearness(d.p.x,d.p.z),[d.p.x,d.p.z]);if(E.life.bail(car.c))E.notify('The driver is making a run for it');E.cover.event('throw',d.p.x,d.p.z)}
    const{panes}=W.trace(o,dir,reach);if(panes.length){W.o.copy(d.p);W.d.copy(dir);W.shatter(panes);E.life.rouse(d.p.x,d.p.z,24);if(panes.some(q=>q.e.p.window)&&d.body){d.ghost=Math.min(.3,1.1/l);d.body.collider(0).setSensor(true);d.body.setLinvel({x:v.x*.75,y:v.y*.75,z:v.z*.75},true);d.last.multiplyScalar(.75)}}
   }
   // Without the engine nothing else stops it at a wall.
@@ -165,10 +165,10 @@ export class Toss{
  smash(d){
   const E=this.E,T=d.thing,S=T.size,at=d.p.clone(),v=d.last.clone(),dir=v.lengthSq()>.1?v.normalize():V().set(0,-1,0),q=d.q,turn=V().set(0,Math.PI/2,0);
   for(const a of[0,1]){const m=new THREE.Matrix4().compose(at,q.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0,a*turn.y,0))),new THREE.Vector3(Math.max(.12,Math.min(.6,S.x)),Math.max(.12,Math.min(.8,S.y)),.02));E.weapons.shards.burst({matrix:m,batch:{geometry:'box'}},at,dir,T.color)}
-  E.sound('glass',E.nearness(at.x,at.z));E.puff(at.x,at.y,at.z,.2+T.r*.5,2);if(T.K.noise)E.life.rouse(at.x,at.z,T.K.noise);E.physics.remove(d)
+  E.sound('glass',E.nearness(at.x,at.z),[at.x,at.z]);E.puff(at.x,at.y,at.z,.2+T.r*.5,2);if(T.K.noise)E.life.rouse(at.x,at.z,T.K.noise);E.physics.remove(d)
  }
  strike(d,p,l,y,dir){
-  const E=this.E,T=d.thing,pl=E.player,how=outcome(T.K.m,l,{head:y>p.y+1.45*p.scale,warden:!!p.warden});d.struck=p;E.sound('punch',E.nearness(p.x,p.z));
+  const E=this.E,T=d.thing,pl=E.player,how=outcome(T.K.m,l,{head:y>p.y+1.45*p.scale,warden:!!p.warden});d.struck=p;E.sound('punch',E.nearness(p.x,p.z),[p.x,p.z]);
   if(how==='out'&&E.life.down(p,p.x-dir.x,p.z-dir.z,1+Math.min(1.5,T.K.m*.2))){E.notify(p.name+' is out cold');E.cover.event('attack',p.x,p.z)}
   else if(how!=='nothing'){if(p.warden)p.stun=1.1;else if(!p.mayor&&!p.still)E.life.flee(p,pl.x,pl.z);E.cover.event('throw',p.x,p.z)}
   if(how!=='nothing'&&p.who&&how!=='out')E.town.annoyed(p,'throw');

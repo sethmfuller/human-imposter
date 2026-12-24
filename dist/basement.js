@@ -104,7 +104,7 @@ export class Basement{
  // A column of light at (x, y, z). after(): called at its brightest, when whoever comes or goes can appear or vanish unseen. high: how tall.
  column(x,y,z,after,high=TOP-F-.9){
   const g=new THREE.Group(),mats=[];for(const[geo,r]of[[this.beamGeo,.72],[this.coreGeo,.62]]){const m=this.beamMat.clone();m.uniforms.seed.value=Math.random()*9;mats.push(m);const q=new THREE.Mesh(geo,m);q.scale.set(r,high,r);q.renderOrder=4;g.add(q)}
-  g.position.set(x,y,z);this.E.scene.add(g);this.beams.push({g,mats,age:0,after,x,y,z,spark:0});this.E.sound('beam',this.E.nearness(x,z))
+  g.position.set(x,y,z);this.E.scene.add(g);this.beams.push({g,mats,age:0,after,x,y,z,spark:0});this.E.sound('beam',this.E.nearness(x,z),[x,z])
  }
  glowing(dt){
   const E=this.E;for(const b of this.beams.slice()){

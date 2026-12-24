@@ -82,7 +82,7 @@ export class Pursuit {
     door(c, i) { return fromCar(c, (i % 2 ? 1 : -1) * (c.W / 2 + .5), -.2) }
     alight(c) {
         const E = this.E; c.crew.forEach((p, i) => { let [x, z] = this.door(c, i); if (E.blocked(x, .2, z, .24)) [x, z] = fromCar(c, 0, c.L / 2 + .6 + i * .7); Object.assign(p, { x, z, y: E.groundAt(x, z, (c.y || 0) + .5) + .015, yaw: c.yaw + Math.PI, up: false, room: null, ch: E.chunkAt(x, z), state: 'hunt', act: 'idle', dist: Math.hypot(x - E.player.x, z - E.player.z), reload: rnd(.6, 1.6) }); E.life.people.push(p) });
-        c.crew = []; c.v = 0; c.hold = 0; E.sound('carOpen', E.nearness(c.x, c.z))
+        c.crew = []; c.v = 0; c.hold = 0; E.sound('carOpen', E.nearness(c.x, c.z),[c.x, c.z])
     }
     // Sends up to n cars with a full crew, and returns the crews. Cars still driving away from the last chase turn round first.
     send(n) {
@@ -139,7 +139,7 @@ export class Pursuit {
             if (p.seize) { p.ride = null; continue }
             if (p.ride && (!this.units.includes(p.ride) || Math.abs(p.ride.v) > 1 || !gone && p.dist < 25)) p.ride = null;
             if (!p.ride && !p.up && (gone && p.dist > 8 || p.dist > 45)) { let d = 32; for (const c of this.units) { const q = Math.hypot(c.x - p.x, c.z - p.z); if (q < d && Math.abs(c.v) < 1 && !c.leaving && c.crew.length + claims(c) < SEATS) { d = q; p.ride = c } } if (p.ride) p.seat = claims(p.ride) + p.ride.crew.length - 1 }
-            if (p.ride) { const [x, z] = this.door(p.ride, p.seat); if (Math.hypot(x - p.x, z - p.z) < 1.3) { const c = p.ride; this.board(p, c); c.siren = true; c.parked = this.kerb(c); c.hold = 0; E.sound('carClose', E.nearness(c.x, c.z)) } }
+            if (p.ride) { const [x, z] = this.door(p.ride, p.seat); if (Math.hypot(x - p.x, z - p.z) < 1.3) { const c = p.ride; this.board(p, c); c.siren = true; c.parked = this.kerb(c); c.hold = 0; E.sound('carClose', E.nearness(c.x, c.z),[c.x, c.z]) } }
         } return claims
     }
     // ---------- Patrols ----------
@@ -170,7 +170,7 @@ export class Pursuit {
         for (const c of this.units) if (this.chasing && c.crew.length && !c.leaving && !this.sheltered && (c.gun -= dt) <= 0) { const d = Math.hypot(c.x - E.player.x, c.z - E.player.z); c.gun = rnd(1.6, 3); if (d > 5 && d < RANGE && this.sees(c.x, (c.y || 0) + 1.3, c.z)) { const [x, z] = fromCar(c, c.W / 2 + .15, -.6); this.fire(x, (c.y || 0) + 1.2, z, d, true) } }
     }
     fire(x, y, z, d, driving = false) {
-        const E = this.E, pl = E.player, veh = E.getVehicle(), hit = Math.random() < aimChance(d, this.speed()) * (driving ? .6 : 1); E.sound('shot', .6 * E.nearness(x, z)); E.life.rouse(x, z, EARSHOT);
+        const E = this.E, pl = E.player, veh = E.getVehicle(), hit = Math.random() < aimChance(d, this.speed()) * (driving ? .6 : 1); E.sound('shot', .6 * E.nearness(x, z),[x, z]); E.life.rouse(x, z, EARSHOT);
         if (E.weapons.incoming(x, y, z, pl.x, pl.y + (veh ? .95 : 1.25), pl.z, hit)) this.hurt(veh ? BULLET_CAR : BULLET, 'shot')
     }
     // ---------- Frame ----------

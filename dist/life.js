@@ -245,7 +245,7 @@ const at=L[p.turn];if(at&&Math.hypot(at[0]-p.x,at[1]-p.z)<.4&&p.moved){p.moved=f
  }
  alert(p,x,z){
   if(this.E.cover.enlist(p))return;if(this.E.atWar){if(p.state!=='hunt'||p.leaving)this.muster(p);return}const a=p.alarm;if(a){a.x=x;a.z=z;a.until=Math.max(a.until,this.t+ALARM);return}if(p.state==='hunt'&&!p.leaving){p.alarm={x,z,until:this.t+ALARM};return}
-  this.muster(p);p.alarm={x,z,until:this.t+ALARM+rnd(0,5)};p.stun=rnd(.15,.7);if(Math.random()<.3)this.E.sound('voice',this.E.nearness(p.x,p.z)*.7)
+  this.muster(p);p.alarm={x,z,until:this.t+ALARM+rnd(0,5)};p.stun=rnd(.15,.7);if(Math.random()<.3)this.E.sound('voice',this.E.nearness(p.x,p.z)*.7,[p.x,p.z])
  }
  // A colleague on the ground is not something to step over.
  bodies(){for(const b of this.people)if(b.state==='down'&&b.warden&&!b.found&&this.t>b.until-13)for(const p of this.people)if(p!==b&&this.free(p)&&!p.alarm&&Math.hypot(p.x-b.x,p.z-b.z)<18&&Math.abs(p.y-b.y)<2&&(Math.sin(p.yaw)*(b.x-p.x)+Math.cos(p.yaw)*(b.z-p.z)>0||Math.hypot(p.x-b.x,p.z-b.z)<4)&&this.E.clear(p.x,p.y+1.5,p.z,b.x,b.y+.5,b.z)){b.found=true;this.rouse(b.x,b.z,24);break}}
@@ -381,7 +381,7 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
  }
  halt(c,dt){
   const b=c.bail,E=this.E;c.v=Math.max(0,c.v-9.5*dt);c.brake=true;{const x=c.x-Math.sin(c.yaw)*c.v*dt,z=c.z-Math.cos(c.yaw)*c.v*dt;if(c.v&&!E.fits(c,x,z))c.v=0;else{c.x=x;c.z=z}}c.pitch+=((c.v?-.022:0)-c.pitch)*Math.min(1,dt*6);if(c.v>0||(b.t-=dt)>0)return;
-  if(b.left>0){if(!b.out)E.sound('carOpen',E.nearness(c.x,c.z));{const p=this.jumpOut(c,b.out++);b.calm?.(p)}b.left--;b.t=b.left?.45:.6;return}
+  if(b.left>0){if(!b.out)E.sound('carOpen',E.nearness(c.x,c.z),[c.x,c.z]);{const p=this.jumpOut(c,b.out++);b.calm?.(p)}b.left--;b.t=b.left?.45:.6;return}
   c.bail=null;c.brake=false;c.pitch=0;c.parked=true;c.empty={carColor:c.color.getHex()};c.age=0
  }
  // i: 0 the driver, on the left; everybody else on the right. Buses let everybody out on the right.
@@ -390,7 +390,7 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
   const[x,z]=at,p=this.person({six:0}),R=19.7,L=ch.l,edge=v=>Math.max(-R,Math.min(R,v));Object.assign(p,{ch,x,z,y:c.y||0,dist:Math.hypot(x-pl.x,z-pl.z),yaw:c.yaw+Math.PI,fear:rnd(7,11),state:'walk',act:'idle',then:'flee',from:[pl.x,pl.z],i:0});
   // Straight to the pavement first, by whichever way is not blocked by a parked car.
   let to=null;for(const s of[0,2,-2,4,-4,6.5,-6.5]){const a=Math.abs(x-L.x)>R,q=[L.x+edge(x-L.x+(a?0:s)),L.z+edge(z-L.z+(a?s:0))],n=Math.ceil(Math.hypot(q[0]-x,q[1]-z)/.5);let free=true;for(let k=1;k<=n&&free;k++)if(E.blocked(x+(q[0]-x)*k/n,.17,z+(q[1]-z)*k/n,.24))free=false;to||=q;if(free){to=q;break}}
-  p.path=[to];if(Math.random()<.8)E.sound('voice',E.nearness(x,z)*.8);return p
+  p.path=[to];if(Math.random()<.8)E.sound('voice',E.nearness(x,z)*.8,[x,z]);return p
  }
  // Solid bodies the player's car (or feet) should not pass through.
  hit(x,z,r,y=0){for(const c of this.cars){if(Math.abs(y-(c.y||0))>1.7)continue;const s=Math.sin(c.yaw),q=Math.cos(c.yaw),dx=x-c.x,dz=z-c.z;if(Math.abs(dx*q-dz*s)<c.W/2+r&&Math.abs(dx*s+dz*q)<c.L/2+r)return c}return null}

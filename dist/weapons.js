@@ -189,7 +189,7 @@ export class Weapons {
     shatter(panes) {
         let first = null; for (const { e, t } of panes) if (this.E.breakPane(e)) { const at = this.o.clone().addScaledVector(this.d, t); this.shards.burst(e, at, this.d); if (!first || t < first.t) first = { t, at } }
         // Heard just after the shot, which would drown it out.
-        if (first) setTimeout(() => this.E.sound('glass', this.E.nearness(first.at.x, first.at.z)), 60)
+        if (first) setTimeout(() => this.E.sound('glass', this.E.nearness(first.at.x, first.at.z),[first.at.x, first.at.z]), 60)
     }
     felled(p) { this.E.notify(p.name + ' is out cold') }
     setCharge() {

@@ -18,7 +18,7 @@ export class Sounds {
         for (const n of [...Object.values(SOUNDS).flatMap(s => s[1]), ...VOICES, ...LOOPS, ...Object.keys(MOTOR)]) fetch(new URL('./assets/sounds/' + n + '.mp3', import.meta.url)).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer() }).then(b => ctx.decodeAudioData(b)).then(b => this.buffers.set(n, b)).catch(e => console.warn('Sound unavailable: ' + n, e))
     }
     start(name, volume, rate = 1, at = 0, offset = 0, length) {
-        const s = this.ctx.createBufferSource(), g = this.ctx.createGain(), t = this.ctx.currentTime + at; s.buffer = this.buffers.get(name); s.playbackRate.value = rate; g.gain.value = volume; s.connect(g).connect(this.out);
+        const s = this.ctx.createBufferSource(), g = this.ctx.createGain(), t = this.ctx.currentTime + at; s.buffer = this.buffers.get(name); s.playbackRate.value = rate; g.gain.value = volume; s.connect(g).connect(this.to || this.out);
         if (length) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(volume, t + .012); g.gain.setValueAtTime(volume, t + length * .6); g.gain.linearRampToValueAtTime(0, t + length); s.start(t, offset); s.stop(t + length + .02) } else s.start(t, offset)
     }
     // Returns false when there is no recording, so that the caller can make the sound itself.
@@ -33,10 +33,11 @@ export class Sounds {
     }
     // Sets how loud a background loop should be; it starts the first time it is needed. False while there is no recording.
     // MP3 adds a little silence at both ends, so each file repeats its opening at the end and the loop runs inside that.
-    loop(name, volume, fade = .5) {
-        const b = this.buffers.get(name); if (!b) return false; let g = this.loops[name];
-        if (!g) { if (volume < .001) return true; const s = this.ctx.createBufferSource(); g = this.loops[name] = this.ctx.createGain(); g.gain.value = 0; s.buffer = b; s.loop = true; const length = Math.floor(b.duration - LOOP_SPARE + .02); s.loopStart = .2; s.loopEnd = .2 + length; s.connect(g).connect(this.out); s.start(0, .2 + Math.random() * (length - 1)) }
-        g.gain.setTargetAtTime(volume, this.ctx.currentTime, fade); return true
+    // cut: the highest notes that come through, Hz. The same recording can run twice, as in 'crowd#wall'.
+    loop(name, volume, fade = .5, cut = 20000) {
+        const b = this.buffers.get(name.split('#')[0]); if (!b) return false; let g = this.loops[name];
+        if (!g) { if (volume < .001) return true; const s = this.ctx.createBufferSource(); g = this.loops[name] = this.ctx.createGain(); g.gain.value = 0; s.buffer = b; s.loop = true; const length = Math.floor(b.duration - LOOP_SPARE + .02); s.loopStart = .2; s.loopEnd = .2 + length; g.tone = this.ctx.createBiquadFilter(); g.tone.type = 'lowpass'; g.tone.Q.value = .3; g.tone.frequency.value = cut; s.connect(g.tone).connect(g).connect(this.out); s.start(0, .2 + Math.random() * (length - 1)) }
+        g.gain.setTargetAtTime(volume, this.ctx.currentTime, fade); g.tone.frequency.setTargetAtTime(Math.min(cut, this.ctx.sampleRate / 2), this.ctx.currentTime, fade * .7); return true
     }
 }
 

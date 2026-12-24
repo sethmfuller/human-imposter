@@ -86,6 +86,6 @@ export class Address{
  // Twelve o'clock from the tower.
  bell(dt,hour,ch){
   if(this.was!==null&&this.was<12&&hour>=12&&hour-this.was<.05)this.toll=12;this.was=hour;
-  if(this.toll>0&&(this.ring=(this.ring||0)-dt)<=0){this.ring=1.5;this.toll--;const pl=this.E.player,d=Math.hypot(pl.x,pl.z-this.E.CELL);if(d<160&&ch?.parts?.find(p=>p.id==='0,1:hall/tower.belfry#0')?.alive)this.E.sound('toll',this.E.nearness(0,this.E.CELL)*this.E.openAir())}
+  if(this.toll>0&&(this.ring=(this.ring||0)-dt)<=0){this.ring=1.5;this.toll--;const pl=this.E.player,d=Math.hypot(pl.x,pl.z-this.E.CELL);if(d<160&&ch?.parts?.find(p=>p.id==='0,1:hall/tower.belfry#0')?.alive)this.E.sound('toll',this.E.nearness(0,this.E.CELL)*this.E.openAir(),[0,this.E.CELL])}
  }
 }
