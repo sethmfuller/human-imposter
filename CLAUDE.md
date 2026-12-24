@@ -47,6 +47,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - `dist/toss.js`: small things to pick up and throw. `KINDS`, `kindOf()`, `sort()`, `force()`, `speed()`, `outcome()` and `arc()` (pure), `litter()` (bottles and cans on the street) and `Toss` (taking, aiming, throwing, breaking, hitting).
 - `dist/ride.js`: riding along with traffic. `reach()`, `inBed()`, `overSide()`, `atDoors()` and `intoHold()` (pure) and `Rides` (climbing on, being carried, hopping off, being out of sight).
 - `dist/drivers.js`: people at the wheel. `TEMPERS`, `temper()`, `room()`, `mayPass()`, `slots()` and `quarrel()` (pure: how somebody drives, and when they may overtake) and `Drivers` (overtaking, parking, pulling out, stopping in the second row, the horn, bumps and arguments).
+- `dist/services.js`: ambulances and tow trucks. `trail()`, `order()`, `deck()` and `hoist()` (pure: carrying behind somebody, whom to fetch first, where a car stands on the truck) and `Services` (calls, the stretcher, the winch).
 - `dist/coach.js`: what a car looks like up close. `cabin()` and `panels()` (pure: the room behind the windows, and the seams), `fit()` (hands both to the shaders), `lookInside()` (the cabin behind the glass) and `coat()` (seams, metal flakes, road dirt).
 - `dist/drive.js`: the player's car. `HANDLING` (per type), `drive()`, `gears()`, `slide()`, `across()` and `scrape()` (pure), `rig()` (turning wheels, brake lamps) and `Driving` (camera, lean, tire marks, smoke).
 - `dist/stride.js`: moving on foot (pure): `glide()` (getting up to speed), `Leap` (forgiving jumps) and `Eyes` (soft kerbs, landings, sidesteps).
@@ -514,6 +515,12 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - Whoever gets out has `p.scene` (the `Drivers`), `p.caper` and a `script`: steps `go`, `wait`, `say`, `do`, taken one by one in `think()`.
 - `out()` makes the driver visible and leaves the seat empty (`c.sit`); `aboard()` is the way back in. If the driver is lost, `abandon()` leaves the car for anybody.
 - With `#dev` nothing starts by itself (`calm`).
+
+### Ambulances and tow trucks
+- `Life.down()` calls `services.call(p)`; `fallen()` leaves whoever `awaits()` help lying there. `Physics` asks `services.keeps(c)` before it takes a wreck or an empty car away. Without help (`closed`: with `#dev`, in the invasion, underground) everything disappears as before.
+- One ambulance (`job`) and one tow truck (`tow`) at a time, sent by `crew.arrive()`. With `c.siren` a car drives through the middle past a queue (`Drivers.queue()`) and over a red light if the crossing is empty (`free()`).
+- The first paramedic (`lead`) walks, by `walk()`: straight, or over the pavement. The second has the state `beam` and is pulled along by `trail()`, and so is the patient (`job.on`) on the stretcher.
+- A car on the winch, on the deck or behind the truck is no longer in `life.cars` but in `services.cargo`: only drawn, with a matrix of its own (`c.wreck.m`), until the truck is gone.
 
 ### Driving
 - The player's car has `speed` (forward) and `side` (to its right), both in its own directions. `drive()` changes them; `across()` gives the movement in the world. Anything that sets `speed` from outside should also think of `side` and `spin`.

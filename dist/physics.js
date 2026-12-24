@@ -10,7 +10,7 @@ const WALL=10,CHAIN=3.2,G=15.5,STEP=1/60; // m/s: into a wall; one car set off b
 const PIECES=[150,340];                // rubble at most, on Performance and otherwise
 const GONE=14,LONG=95,LAST=400;        // seconds until a wreck is taken away, until rubble is, and until something the player threw is
 const TILE=4,CELL=4;                   // metres: ground and solids near moving things are added in squares of this size
-const HEAVY={bus:6500,truck:5200,van:2100,suv:1900,pickup:1900};
+const HEAVY={bus:6500,truck:5200,van:2100,ambulance:2600,tow:4800,suv:1900,pickup:1900};
 const angle=a=>Math.atan2(Math.sin(a),Math.cos(a)),rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
 // Two cars seen from above, {x,z,yaw,L,W}: null while they are more than `margin` apart, or the way out of the overlap, from a to b, and how deep it is.
@@ -87,7 +87,7 @@ export class Physics{
  idle(type,color,{x,y,z,yaw},empty){const D=VEHICLES[type];return{type,color:new THREE.Color(color),x,y,z,yaw,L:D.L,W:D.W,v:0,pitch:0,slope:0,stuck:0,brake:false,parked:true,empty,age:0}}
  loosen(p){const E=this.E;if(E.life.cars.filter(c=>c.type===p.carType).length>=15)return null;const c=this.idle(p.carType,p.carColor,{x:p.x,z:p.z,y:E.groundAt(p.x,p.z,p.y),yaw:p.angle},p);E.claim(p,true);E.life.cars.push(c);return c}
  // Once nobody looks, a car that was knocked away is back where it was parked. One that was shot at stays longer. One whose driver ran away is gone.
- tidy(dt){const E=this.E,pl=E.player;for(const c of E.life.cars.slice())if(c.empty&&!c.wreck&&c!==E.rides.car&&(c.age+=dt)>(c.harm?180:45)){const p=c.empty.ch?c.empty:null,far=q=>Math.hypot(q.x-pl.x,q.z-pl.z)>30&&!E.life.inView({x:q.x,y:c.y,z:q.z});if(!far(c)||p&&(!far(p)||E.life.cars.some(o=>o!==c&&Math.hypot(o.x-p.x,o.z-p.z)<5)))continue;E.life.cars.splice(E.life.cars.indexOf(c),1);if(p)E.claim(p,false)}}
+ tidy(dt){const E=this.E,pl=E.player;for(const c of E.life.cars.slice())if(c.empty&&!c.wreck&&c!==E.rides.car&&(c.age+=dt)>12&&(c.harm||(c.pull||0)<2&&!c.empty.ch)&&Math.hypot(c.x-pl.x,c.z-pl.z)<90&&E.services.keeps(c))continue;else if(c.empty&&!c.wreck&&c!==E.rides.car&&c.age>(c.harm?180:45)){const p=c.empty.ch?c.empty:null,far=q=>Math.hypot(q.x-pl.x,q.z-pl.z)>30&&!E.life.inView({x:q.x,y:c.y,z:q.z});if(!far(c)||p&&(!far(p)||E.life.cars.some(o=>o!==c&&Math.hypot(o.x-p.x,o.z-p.z)<5)))continue;E.life.cars.splice(E.life.cars.indexOf(c),1);if(p)E.claim(p,false)}}
  // Two cars have met: n points from a to b.
  crash(a,b,n,hard){
   const E=this.E,x=b?(a.x+b.x)/2:a.x-Math.sin(a.yaw)*2,z=b?(a.z+b.z)/2:a.z-Math.cos(a.yaw)*2,y=(a.y||0)+.7;this.release(a);if(b)this.release(b);if(n&&b){this.tip(a,-n.nx,-n.nz,hard*.5);this.tip(b,n.nx,n.nz,hard)}
@@ -145,7 +145,7 @@ export class Physics{
    if(E.rides.car===c&&w.up<.6)E.rides.leave();
    if(w.still>.7&&w.up>.85&&!w.lost){this.free(c);c.stuck=0;c.v=0;if(c.unit||c.empty||c.race)continue;if(!c.turn&&!c.way)c.s=c.axis==='z'?c.z:c.x;c.off={fresh:true,ax:c.x,az:c.z,ayaw:c.yaw};continue}
    // It cannot drive on. The crew of a police car climbs out; the car is taken away the way everything here is, in a puff.
-   if(w.still>.7&&c.unit&&c.crew.length)E.pursuit.alight(c);if(w.t>GONE&&w.still>1){E.puff(c.x,c.y+.8,c.z,2.4,8);if(E.rides.car===c)E.rides.leave();this.free(c);if(c.unit)E.pursuit.remove(c);else L.splice(L.indexOf(c),1)}
+   if(w.still>.7&&c.unit&&c.crew.length)E.pursuit.alight(c);if(w.t>GONE&&w.still>1&&!E.services.keeps(c)){E.puff(c.x,c.y+.8,c.z,2.4,8);if(E.rides.car===c)E.rides.leave();this.free(c);if(c.unit)E.pursuit.remove(c);else L.splice(L.indexOf(c),1)}
   }
  }
  // ---------- What they fall on ----------

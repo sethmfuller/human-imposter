@@ -98,6 +98,7 @@ const ACT={
 };
 // up: 0 for the rifle held low across the body, 1 for the shoulder. The chest turns with it, so that both hands reach.
 // Both hands under a box, held in front.
+export const towArms=o=>{arms(o,-.32,.28,.12,-.32,.28,.12);o[J.lean]+=.10};
 export const carryArms=o=>arms(o,.62,1.05,-.02,.62,1.05,-.02);
 export const boundArms=o=>arms(o,-.42,.55,.75,-.42,.55,.75,.02,.02);
 export function soldierArms(o,up){if(up){arms(o,1.42,.12,1.15,.58,1.83,.63,-.21,.51);set(o,{twist:-.55,look:.52,nod:.05,side:0})}else{arms(o,.76,.07,1.2,-.17,1.58,.32,-.16,.09);set(o,{twist:-.08})}}

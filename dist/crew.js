@@ -72,15 +72,15 @@ export class Crew {
     }
     // type and paint: also the vans that supply the shops, and troop carriers.
     arrive(park, type = 'truck', paint = 0xf08a1c) {
-        const E = this.E, L = E.life, pl = E.player, C = E.CELL;
+        const E = this.E, L = E.life, pl = E.player, C = E.CELL; let best = null, n = 0; // the shortest way of a few
         for (let i = 0; i < 60; i++) {
             const axis = Math.random() < .5 ? 'x' : 'z', a = axis === 'z' ? pl.z : pl.x, b = axis === 'z' ? pl.x : pl.z, line = Math.floor(b / C) + Math.floor(rnd(-2, 2)), dir = Math.random() < .5 ? 1 : -1, s = a + (Math.random() < .5 ? -1 : 1) * rnd(50, 115), f = ((s / C - .5) % 1 + 1) % 1 * C;
             if (f < 14 || f > C - 14 || !street(axis, line, Math.floor(s / C + .5))) continue; const from = { axis, line, dir, k: dir > 0 ? Math.ceil(s / C - .5) : Math.floor(s / C - .5) }, way = directions(from, park, street, 10); if (!way) continue;
             const V = VEHICLES[type], c = { type, works: true, park, axis, line, dir, s, v: 8, cruise: 11, L: V.L, W: V.W, color: new THREE.Color(paint), stuck: 0, pitch: 0, brake: false, turn: null, honk: 0 };
             c.steer = k => directions({ axis: c.axis, line: c.line, dir: c.dir, k }, park, street)?.[0]; L.plan(c); L.lane(c);
-            const d = Math.hypot(c.x - pl.x, c.z - pl.z); if (d < 45 || d > 125 || L.inView({ x: c.x, y: c.y || 0, z: c.z }) || L.cars.some(o => Math.hypot(o.x - c.x, o.z - c.z) < 14)) continue; L.cars.push(c); return c
+            const d = Math.hypot(c.x - pl.x, c.z - pl.z); if (d < 45 || d > 125 || L.inView({ x: c.x, y: c.y || 0, z: c.z }) || L.cars.some(o => Math.hypot(o.x - c.x, o.z - c.z) < 14)) continue; if (!best || way.length < best.way) best = { c, way: way.length }; if (++n >= 6) break
         }
-        return null
+        if (best) L.cars.push(best.c); return best?.c || null
     }
     // The truck becomes ordinary traffic again, and disappears like it.
     leave(c) { Object.assign(c, { works: false, parked: false, park: null, steer: null, stuck: 0 }); if (!c.turn && this.E.life.cars.includes(c)) this.E.life.plan(c) }
