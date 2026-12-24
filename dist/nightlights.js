@@ -13,10 +13,10 @@ export function choose(list,eye,max=MAX){
  return near.slice(0,max).map(({l,d})=>({l,k:Math.max(0,Math.min(1,(Math.min(edge,l.r*9)-d)/12))})).filter(o=>o.k>0)
 }
 // What a car shines with. yaw: vehicles face -z. blink: which half of the siren is on.
-export function carLights(c,L,out=[],{brake=false,siren=false,blink=0}={}){
+export function carLights(c,L,out=[],{brake=false,siren=false,blink=0,lamps={front:2,rear:2}}={}){
  const sx=-Math.sin(c.yaw),sz=-Math.cos(c.yaw),y=(c.y||0)+.72,f=L/2+.1;
- out.push(light(c.x+sx*f,y,c.z+sz*f,34,0xfff0d2,13,.16,[sx*.985,-.17,sz*.985],.84));
- out.push(light(c.x-sx*(f+.15),y+.1,c.z-sz*(f+.15),brake?8:5,0xff2212,brake?8:3.5,.12));
+ if(lamps.front)out.push(light(c.x+sx*f,y,c.z+sz*f,34,0xfff0d2,6.5*lamps.front,.16,[sx*.985,-.17,sz*.985],.84));
+ if(lamps.rear)out.push(light(c.x-sx*(f+.15),y+.1,c.z-sz*(f+.15),brake?8:5,0xff2212,brake?8:3.5,.12));
  if(siren)out.push(light(c.x-sz*(blink?.5:-.5),(c.y||0)+1.9,c.z+sx*(blink?.5:-.5),19,blink?0x2a55ff:0xff2010,11,.35));
  return out
 }

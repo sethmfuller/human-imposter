@@ -4,6 +4,7 @@
 import * as THREE from './three.module.min.js';
 import {VEHICLES} from './models.js';
 import {lookInside} from './coach.js';
+import {fresh,bash,crush,engine,lamps,span,LOOSE,NAMES} from './dents.js';
 
 const HOLES=28,SIZE=.042,DROP=.30;      // holes kept per car, their radius in metres, and how far a flat tire sinks, as a part of the wheel's radius
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -50,8 +51,12 @@ export class Bodywork{
  }
  // For Life: the glass of all traffic of one type. The number of broken windows is per car.
  instanced(type,n){const{g,m}=this.glass(type),q=g.clone();for(const a of['aGone','aSit'])q.setAttribute(a,new THREE.InstancedBufferAttribute(new Float32Array(n),1).setUsage(THREE.DynamicDrawUsage));return[q,m]}
+ // The same for its paint, trim and lamps, which follow the dents (dents.js).
+ dents(g,n){const q=g.clone();q.setAttribute('aDentA',new THREE.InstancedBufferAttribute(new Float32Array(n*4),4).setUsage(THREE.DynamicDrawUsage));q.setAttribute('aDentB',new THREE.InstancedBufferAttribute(new Float32Array(n*3),3).setUsage(THREE.DynamicDrawUsage));return q}
+ shape(q,n,H){const D=H?.dent,a=q.attributes;a.aDentA.setXYZW(n,D?.[0]||0,D?.[1]||0,D?.[2]||0,1-(D?.[3]||0));a.aDentB.setXYZ(n,D?.[4]||0,D?.[5]||0,H?.off||0)}
  // The player's own car is a model of its own.
  dress(v){
+  if(v?.model&&v.harm?.dent){const u=v.model.userData.hurt,D=v.harm.dent;if(u){u.a.value=D.slice(0,4);u.b.value=[D[4],D[5],v.harm.off||0]}}
   if(!v?.model||!v.harm?.gone)return;const{g,m}=this.glass(v.type),mesh=v.model.children[1];if(!v.model.userData.panes){v.model.userData.panes=true;mesh.geometry=g.clone();mesh.geometry.setAttribute('aGone',new THREE.BufferAttribute(new Float32Array(g.attributes.position.count),1));mesh.material.dispose();mesh.material=Object.assign(m.clone(),{onBeforeCompile:(s,r)=>{m.onBeforeCompile(s,r);s.uniforms.uSit=v.model.userData.sit},customProgramCacheKey:m.customProgramCacheKey})}
   const a=mesh.geometry.attributes.aGone;a.array.fill(v.harm.gone);a.needsUpdate=true
  }
@@ -81,12 +86,34 @@ export class Bodywork{
  }
  // Leaves the mark of a bullet. d: the way it flew. tires: whether it may burst one. Returns what it did.
  mark(h,d,tires=true){
-  const E=this.E,{c}=h,H=c.harm||={gone:0,flat:0,holes:[]},M=this.matrix(c,new THREE.Matrix4()),at=h.p.clone().applyMatrix4(M),near=E.nearness(at.x,at.z);
+  const E=this.E,{c}=h,H=c.harm||=fresh(),M=this.matrix(c,new THREE.Matrix4()),at=h.p.clone().applyMatrix4(M),near=E.nearness(at.x,at.z);
   if(h.kind==='inside')return'inside';
   if(h.kind==='glass'){H.gone|=1<<h.pane;this.dress(c);E.weapons.shards.burst({matrix:this.frame(c.type,h.pane).clone().premultiply(M),batch:{geometry:'box'}},at,d);setTimeout(()=>E.sound('glass',near),50);return'glass'}
   if(h.wheel>=0){if(!tires||H.flat>>h.wheel&1)return'tire';H.flat|=1<<h.wheel;E.sound('tire',near);E.puff(at.x,at.y,at.z,.5,4);if(c.model)this.seat(c);return'tire'}
   H.holes.push({p:h.p.clone().addScaledVector(h.n,.004),n:h.n.clone(),turn:Math.random()*6,s:SIZE*(.85+Math.random()*.4)});if(H.holes.length>HOLES)H.holes.shift();E.sound('clank',near);return'metal'
  }
+ // ---------- Crashes ----------
+ // Something met the car at x, z with so many metres a second.
+ dent(c,x,z,hard){
+  const E=this.E,s=Math.sin(c.yaw),q=Math.cos(c.yaw),dx=x-c.x,dz=z-c.z,u=dx*q-dz*s,v=dx*s+dz*q,H=c.harm||fresh(),was=Math.round(100*(H.dent||[]).reduce((a,b)=>a+b,0)),lost=bash(H,c.type,u,v,hard);
+  if(Math.round(100*(H.dent||[]).reduce((a,b)=>a+b,0))===was&&!lost.length)return lost;c.harm=H;const M=this.matrix(c,new THREE.Matrix4()),near=E.nearness(c.x,c.z);for(const n of lost)this.drop(c,n,M,hard);if(lost.length)setTimeout(()=>E.sound('clank',near),160);
+  // Hard blows also cost windows: the windscreen, the one at the back, or those of a side.
+  const D=H.dent,w=panes(c.type)[2],break_=i=>{if(!(H.gone>>i&1)){H.gone|=1<<i;const m=this.frame(c.type,i).clone().premultiply(M);E.weapons.shards.burst({matrix:m,batch:{geometry:'box'}},P.setFromMatrixPosition(m).clone(),N.set(0,-1,0).clone());setTimeout(()=>E.sound('glass',near),70)}};
+  if(VEHICLES[c.type].glassy!==false&&span(c.type)[0]){if(D[0]+D[1]>1.5)break_(0);if(D[2]+D[3]>1.4)break_(1);for(const k of[0,1])if(D[4+k]>.55)for(let i=0;i<w;i++)break_(2+k*w+i)}
+  this.dress(c);return lost
+ }
+ // A part comes off and tumbles away with the car's own colour.
+ drop(c,n,M,hard){
+  const[l,w]=span(c.type),s=VEHICLES[c.type],hood=s.body[2][3],T={bumper:[[0,.34,-l-.1],[w*1.45,.17,.13]],rear:[[0,.36,l+.1],[w*1.45,.17,.13]],bonnet:[[0,hood+.35,-l+.7],[w*1.5,.03,(l+s.cab[0][0])*.8]],boot:[[0,s.H*.75,l-.2],[w*1.5,.03,.5]],left:[[-w-.2,1.1,-.6],[.2,.13,.11]],right:[[w+.2,1.1,-.6],[.2,.13,.11]]}[n],p=new THREE.Vector3(...T[0]).applyMatrix4(M),q=new THREE.Quaternion().setFromRotationMatrix(M),r=()=>Math.random()-.5,k=Math.min(6,hard*.35),out=p.clone().sub(P.set(c.x,p.y,c.z)).normalize();
+  this.E.physics.sheet(p,q,new THREE.Vector3(...T[1]),new THREE.Vector3(out.x*k*.5+r()*2,1.6+k*.45,out.z*k*.5+r()*2),new THREE.Vector3(r()*9,r()*5,r()*9),/bumper|rear/.test(n)?0x1c1f21:new THREE.Color(this.colour(c)).multiplyScalar(.62).getHex())
+ }
+ colour(c){return c.color?.isColor?c.color.getHex():c.color??0x888888}
+ // A tired engine smokes.
+ smoke(dt){if((this.puffs=(this.puffs||0)-dt)>0)return;this.puffs=.34;const E=this.E;for(const c of[...E.life.cars,E.getVehicle(),E.getParked()]){const k=c?.harm?.dent?engine(c.harm).smoke:0;if(k<.1||Math.random()>.35+k*.6||Math.hypot(c.x-E.player.x,c.z-E.player.z)>45)continue;const[l]=span(c.type);P.set((Math.random()-.5)*.9,.95,-l+.7).applyMatrix4(this.matrix(c,A));E.puff(P.x,P.y,P.z,.35+k*.35,2)}}
+ // As good as new.
+ mend(c){c.harm=null;if(!c.model)return;const u=c.model.userData.hurt;if(u){u.a.value=[0,0,0,0];u.b.value=[0,0,0]}const a=c.model.children[1].geometry.attributes.aGone;if(a){a.array.fill(0);a.needsUpdate=true}this.seat(c)}
+ // What is wrong with a car, in words.
+ faults(c){const H=c?.harm,out=[];if(!H)return out;const n=(k,a,b)=>k&&out.push(k===1?'1 '+a:k+' '+b),bits=v=>{let k=0;for(;v;v&=v-1)k++;return k};n(bits(H.flat),'flat tire','flat tires');n(bits(H.gone),'broken window','broken windows');n((H.dent||[]).filter(v=>v>.12).length,'dent','dents');for(const k in LOOSE)if(H.off&LOOSE[k])out.push('no '+NAMES[k]);n(H.holes.length,'hole','holes');return out}
  // A window as a flat pane, for the pieces that fall out of it.
  frame(type,pane){
   const g=this.glass(type).g,p=g.attributes.position,f=g.attributes.face,[a,w,n]=panes(type),b=new THREE.Box3(),side=pane>1;for(let i=0;i<p.count;i++){if(paneOf(type,f.getX(i),p.getZ(i))!==pane&&!(side&&f.getX(i)===2+Math.floor((pane-2)/n)))continue;P.fromBufferAttribute(p,i);if(side){const k=(pane-2)%n;P.z=clamp(P.z,k?a+k*w:-99,k<n-1?a+(k+1)*w:99)}b.expandByPoint(P)}
@@ -95,10 +122,17 @@ export class Bodywork{
  // ---------- Drawing ----------
  // m: where the car is. L: Life, whose instanced boxes this borrows. sitters: how many people sit in front.
  draw(L,c,m,sitters=0){
-  const H=c.harm;if(!H)return;for(const h of H.holes){Q.setFromUnitVectors(Z,h.n);B.compose(h.p,Q,S.setScalar(h.s));B.multiply(A.makeRotationZ(h.turn));B.premultiply(m);L.put('hole',B,WHITE)}
+  const H=c.harm;if(!H)return;for(const h of H.holes){Q.setFromUnitVectors(Z,h.n);B.compose(H.dent?P.set(...crush(c.type,H.dent,[h.p.x,h.p.y,h.p.z])):h.p,Q,S.setScalar(h.s));B.multiply(A.makeRotationZ(h.turn));B.premultiply(m);L.put('hole',B,WHITE)}
   // The rubber of a flat tire spreads out on the road.
   if(H.flat&&!c.wreck)wheels(c.type).forEach((w,i)=>{if(H.flat>>i&1)L.prim('box',m,w.x,w.r*DROP+.035,w.z,.34,.07,w.r*1.5,0x141516)});
+  if(H.off&(LOOSE.bonnet|LOOSE.boot))this.bay(L,c,m,H);
   if(H.gone&&VEHICLES[c.type].roof)this.cabin(L,c,m,sitters)
+ }
+ // What is under the bonnet, and in the boot.
+ bay(L,c,m,H){
+  const s=VEHICLES[c.type],[l,w]=span(c.type),box=(...a)=>L.prim('box',m,...a),top=s.body[2][3];
+  if(H.off&LOOSE.bonnet){const e=(H.dent[0]+H.dent[1])*.2,a=-l+.30+e,b=s.cab[0][0]-.05,z=(a+b)/2,d=b-a;box(0,top-.32,z,w*1.6,.34,d,0x0d0f10);box(0,top-.13,z+.06,.62,.14,d*.52,0x4b5054);box(0,top-.045,z+.06,.40,.05,d*.36,0x8a2f26);L.prim('cyl',m,-w*.52,top-.12,z-.10,.24,.14,.24,0x202427);box(w*.52,top-.11,z+.12,.26,.17,.20,0x1b2a44);for(const k of[-1,1])box(w*.52+k*.07,top-.02,z+.12,.035,.03,.035,k<0?0xb8342a:0x9aa0a3);box(0,top-.13,a+.03,w*1.2,.10,.07,0x5d6467)}
+  if(H.off&LOOSE.boot){const a=s.cab.at(-1)[0]+.03,b=l-.14-(H.dent[2]+H.dent[3])*.1,y=s.body.at(-3)[3];if(b-a>.12){box(0,y-.34,(a+b)/2,w*1.55,.40,b-a,0x15181a);box(-.3,y-.10,(a+b)/2,.34,.10,(b-a)*.6,0x7a4a2a)}}
  }
  // Seats, dashboard and steering wheel, seen once a window is gone.
  cabin(L,c,m,sitters){

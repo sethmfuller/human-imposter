@@ -24,6 +24,7 @@ Alternatively, run `python3 -m http.server 8000 --directory dist`.
 - `dist/plan.js`, `dist/quarter.js` — the plan of the city: streets that were never built and what lies there instead, houses on their plots, hills in parks
 - `dist/weapons.js` — fists, pistol, explosive charges and restocking, machine gun and bazooka
 - `dist/store.js` — weapons and clothing stores, and improvements of the embassy: goods, prices and the counter
+- `dist/dents.js` — cars that dent where they are hit, and lose bumpers, bonnets, lamps and mirrors
 - `dist/caper.js` — bank robberies with a plan: scouting, three ways in, a crew of two, and the getaway
 - `dist/scenes.js` — small things that happen in the street: a stolen bag, a car that gives up, somebody on one knee
 - `dist/phone.js`, `dist/feed.js` — the phone: what residents post about you, contacts, and a map that finds the way
