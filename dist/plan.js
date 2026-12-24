@@ -1,6 +1,6 @@
 // The plan of the city: which streets were never built, what lies there instead, how houses stand on their plots, and which parks are hills.
 // Pure, and worked out from the world's seed alone. ground.js asks it which streets exist (lay()); quarter.js draws what is between the blocks.
-import {CELL,valleyRow,stationBlock} from './ground.js';
+import {CELL,valleyRow,stationBlock,tramLine} from './ground.js';
 import {inEstate} from './estate.js';
 
 export const SIDES={e:[1,0],w:[-1,0],s:[0,1],n:[0,-1]};
@@ -27,8 +27,8 @@ export class Plan{
  // In every round each block proposes to join with some neighbours. A proposal wins if nobody it overlaps with has a higher number; what stays single tries again.
  proposal(k,x,z){
   const M=this.offers[k],key=at(x,z);let p=M.get(key);if(p!==undefined)return p;if(M.size>MANY)M.clear();p=null;
-  // The block itself need not be part of the group, so nearly every place has something to propose.
-  const s=this.seed,L=grow(sizeOf(k),stream(s,x,z,31,k));let ok=true;for(const c of L){c[0]+=x;c[1]+=z;if(this.fixed(c[0],c[1])||noise(s,c[0],c[1],71)<ALONE||this.joined(k-1,c[0],c[1])){ok=false;break}}
+  // A street with a tram stays open. The block itself need not be part of the group, so nearly every place has something to propose.
+  const s=this.seed,L=grow(sizeOf(k),stream(s,x,z,31,k));let ok=!L.some(([i,j])=>tramLine(z+j)&&L.some(d=>d[0]===i&&d[1]===j+1));if(ok)for(const c of L){c[0]+=x;c[1]+=z;if(this.fixed(c[0],c[1])||noise(s,c[0],c[1],71)<ALONE||this.joined(k-1,c[0],c[1])){ok=false;break}}
   if(ok)p={id:k+':'+x+','+z,at:L,n:noise(s,x,z,57,k)};M.set(key,p);return p
  }
  // The strongest proposal of a round for a block.

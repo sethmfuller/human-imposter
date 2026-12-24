@@ -125,6 +125,7 @@ export class Flat{
  mine(b,f){const o=this.own;return!!o&&!!b?.ch&&b.i===o.i&&b.ch.key===o.key&&(f===undefined||f===o.f)}
  get b(){const o=this.own;return o?this.E.chunks.get(o.key)?.buildings.find(b=>b.i===o.i)||null:null}
  get room(){const r=this.b?.rooms[this.own.f];return r?.spots?r:null}
+ place(){const o=this.own;if(!o)return null;const l=this.E.layoutAt(o.ix,o.iz),b=l.bs[o.i];return{x:b?.x??o.ix*this.E.CELL,z:b?.z??o.iz*this.E.CELL}}
  home(){const b=this.b,p=this.E.player;return!!b&&this.E.insideBuilding()===b&&Math.abs(p.y-b.floors[this.own.f])<1.6}
  num(ix,iz,i){return this.E.hash(ix*41+i,iz*23,1409)>>>0}
  offer(b,ix,iz,n=b.n){const h=this.num(ix,iz,b.i);return b.use==='apartments'&&n>1&&forSale(h)&&!this.own?floorOf(n,h):0}

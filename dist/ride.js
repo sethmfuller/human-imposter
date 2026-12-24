@@ -53,7 +53,7 @@ export class Rides{
   $('rideHud').classList.remove('hidden');document.body.classList.add('riding');E.notify(c.empty?D.door?'You are hidden. This truck is parked, so it is not going anywhere.':'Nobody is at the wheel of this one. E to hop off':D.door?c.works?'You are hidden among the tools. The crew has not noticed.':'You are hidden. Nobody knows where this truck is going, including the driver.':'The driver has not noticed. E to hop off');this.render()
  }
  // C pressed: lie down in a pickup, or push the doors of a truck ajar to look out.
- duck(){const r=this.on;if(!r)return;if(r.D.door){if(r.found)return;r.peek=!r.peek;this.swing(r.c,r.peek?PEEK:0)}else r.low=!r.low;this.render()}
+ duck(){const r=this.on;if(!r)return;if(r.paid){this.E.transit.view();return}if(r.D.door){if(r.found)return;r.peek=!r.peek;this.swing(r.c,r.peek?PEEK:0)}else r.low=!r.low;this.render()}
  // ---------- Doors ----------
  swing(c,to){c.want=to;this.moving.add(c)}
  doors(dt){
@@ -79,12 +79,12 @@ export class Rides{
  }
  // The player walks about in the bed. forward and strafe are what the keys ask for.
  walk(forward,strafe,dt){
-  const r=this.on,pl=this.E.player;if(r.t<CLIMB||r.low){pl.pace=0;return}const a=pl.yaw-r.c.yaw,co=Math.cos(a),si=Math.sin(a),l=Math.max(1,Math.hypot(forward,strafe)),k=STEP*dt/l;
+  const r=this.on,pl=this.E.player;if(r.t<CLIMB||r.low||r.paid==='taxi'){pl.pace=0;return}const a=pl.yaw-r.c.yaw,co=Math.cos(a),si=Math.sin(a),l=Math.max(1,Math.hypot(forward,strafe)),k=STEP*dt/l;
   [r.u,r.v]=inBed(r.D,r.u+(strafe*co-forward*si)*k,r.v+(-strafe*si-forward*co)*k)
  }
  // After the traffic has moved: takes the player along. Returns whether the camera has to follow.
  carry(dt){
-  const r=this.on,E=this.E,pl=E.player,eyes=r?.low?LYING:EYE;this.eyes+=(eyes-this.eyes)*Math.min(1,dt*7);this.pry(dt);this.doors(dt);if(!r){this.eyes=EYE;return false}
+  const r=this.on,E=this.E,pl=E.player,eyes=r?.eye??(r?.low?LYING:EYE);this.eyes+=(eyes-this.eyes)*Math.min(1,dt*7);this.pry(dt);this.doors(dt);if(!r){this.eyes=EYE;return false}
   if(!E.life.cars.includes(r.c)){this.drop();return true} // blown up, or gone
   const c=r.c,tilt=(c.slope||0)+c.pitch;r.t+=dt;const k=Math.min(1,r.t/CLIMB),s=k*k*(3-2*k),u=r.from[0]+(r.u-r.from[0])*s,v=r.from[1]+(r.v-r.from[1])*s,[x,z]=fromCar(c,u,v);
   const y=r.from[2]+(r.D.floor-r.from[2])*s+Math.sin(Math.PI*k)*.35-Math.sin(tilt)*v*s;
@@ -93,17 +93,17 @@ export class Rides{
  }
  // Off the side, towards the pavement if there is room, with some of the car's speed.
  leave(){
-  const r=this.on;if(!r)return;const E=this.E,pl=E.player,c=r.c,y=c.y||0,h=pl.y,free=([x,z])=>!E.blocked(x,y+.1,z,.3)&&!E.life.hit(x,z,.35,y);
+  const r=this.on;if(!r||r.paid&&this.E.transit.press())return;const E=this.E,pl=E.player,c=r.c,y=c.y||0,h=pl.y,free=([x,z])=>!E.blocked(x,y+.1,z,.3)&&!E.life.hit(x,z,.35,y);
   const side=c.W/2+.65,spots=(r.D.door?[[0,c.L/2+.75],[.9,c.L/2+1.1],[side,r.v],[-side,r.v]]:[[side,r.v],[-side,r.v],[0,c.L/2+.7]]).map(([u,v])=>fromCar(c,u,v)),at=spots.find(free)||spots[0],k=Math.min(JUMP,c.v)*.7;
   if(r.D.door){c.wait=.9;this.swing(c,1);E.sound('carOpen')}
-  this.drop();Object.assign(pl,{x:at[0],z:at[1],y:Math.max(h,E.groundAt(at[0],at[1],y+1)+.01),vy:2.2,grounded:false,kx:-Math.sin(c.yaw)*k,kz:-Math.cos(c.yaw)*k});E.pursuit.spared=.8;E.sound('step')
+  this.drop();Object.assign(pl,{x:at[0],z:at[1],y:Math.max(h,E.groundAt(at[0],at[1],y+1)+.01),vy:r.paid?0:2.2,grounded:false,kx:-Math.sin(c.yaw)*k,kz:-Math.cos(c.yaw)*k});E.pursuit.spared=.8;E.sound('step')
  }
  // Ends the ride where the player is, without moving them.
- drop(){this.force=null;if(!this.on)return;Object.assign(this.on.c,{held:false,stuck:0});if(this.on.c.want&&!(this.on.c.wait>0))this.swing(this.on.c,0);this.searched=false;this.on=this.trail=null;this.eyes=EYE;this.shown='';$('rideHud').classList.add('hidden');document.body.classList.remove('riding')}
+ drop(){this.force=null;if(!this.on)return;Object.assign(this.on.c,{held:false,stuck:0});if(this.on.c.want&&!(this.on.c.wait>0))this.swing(this.on.c,0);this.searched=false;this.on=this.trail=null;this.eyes=EYE;this.shown='';$('rideHud').classList.add('hidden');document.body.classList.remove('riding');this.E.transit?.gone()}
  // Whether the side of the bed hides the player from eyes at this place.
- hidden(x,y,z){if(this.E.flight?.on||this.E.giant?.on)return true;if(this.E.hide?.on)return!this.E.hide.seen;const r=this.on;if(r?.D.door)return!intoHold(r.D,...toCar(r.c,x,z),r.c.door||0);if(!r?.low)return false;const pl=this.E.player;return!overSide(r.D,y-(r.c.y||0),Math.hypot(x-pl.x,z-pl.z))}
+ hidden(x,y,z){if(this.E.flight?.on||this.E.giant?.on)return true;if(this.E.hide?.on)return!this.E.hide.seen;const r=this.on;if(r?.paid)return!this.E.chased();if(r?.D.door)return!intoHold(r.D,...toCar(r.c,x,z),r.c.door||0);if(!r?.low)return false;const pl=this.E.player;return!overSide(r.D,y-(r.c.y||0),Math.hypot(x-pl.x,z-pl.z))}
  render(){
-  const r=this.on;if(!r)return;const v=Math.round(this.speed*3.6),H=r.D.door,way=H?HEADING[(Math.round(r.c.yaw/(Math.PI/4))%8+8)%8]:'',area=H&&this.E.chunkAt(r.c.x,r.c.z)?.l.theme?.name,key=[v,r.low,r.peek,way,area,this.searched].join('|');if(key===this.shown)return;this.shown=key;
+  const r=this.on;if(!r)return;if(r.paid){this.E.transit.show();return}const v=Math.round(this.speed*3.6),H=r.D.door,way=H?HEADING[(Math.round(r.c.yaw/(Math.PI/4))%8+8)%8]:'',area=H&&this.E.chunkAt(r.c.x,r.c.z)?.l.theme?.name,key=[v,r.low,r.peek,way,area,this.searched].join('|');if(key===this.shown)return;this.shown=key;
   $('rideSpeed').textContent=v;$('rideWhat').textContent=H?this.searched?'· Stopped by wardens':v<2?'· Waiting'+(area?' in '+area:''):'· Heading '+way+(area?' through '+area:''):r.low?'· Out of sight':'· In plain view';$('rideDuck').textContent=H?r.peek?'C · Shut the doors':'C · Peek out':r.low?'C · Stand up':'C · Lie down'
  }
 }

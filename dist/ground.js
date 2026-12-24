@@ -45,6 +45,8 @@ export function landY(V,x,v,inside){
 // Lines run east-west below the streets at z = (k + ½)·CELL, with a station under every fourth block.
 export const SPACING=216,PLATFORM=-10.4,TRACK=-11.35,GALLERY=-5.2,TUBE=8.6,RAIL=6.4,HALL=24,STAIR=14.6,SHAFT=4;
 const CROWN=-1.1,VAULT=-6.4,ENTRY=-25,LANDING=-14,COVER=-15; // ceilings; where the entrance stairs start and end, and where the street covers them (metres south of the line)
+// Trams run along these streets from west to east, for ever. No block is ever joined across one of them (plan.js).
+export const tramLine=k=>mod(k,10)===0;
 export const subwayLine=k=>k===2||k<0&&mod(-6-k,10)===0||k>=18&&mod(k-18,10)===0;
 // The block whose square has the way down, north of the line.
 export const stationBlock=(ix,iz)=>subwayLine(iz)&&mod(ix,4)===0;

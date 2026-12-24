@@ -30,7 +30,7 @@ import {FUSE,MAX_CHARGES,MAX_ROCKETS,MAX_ROUNDS} from './weapons.js';
 import {SPEED as SHIP} from './flight.js';
 import {OFFENCES} from './infiltration.js';
 import {LOAD as SEATS,WAIT} from './relief.js';
-import {RELICS} from './museum.js';import {TRAITS,SET,DAILY,HOTEL,breath} from './vigor.js';import {GOODS as HOME_GOODS,NEEDS,REDO} from './flat.js';
+import {RELICS} from './museum.js';import {FARE} from './transit.js';import {TRAITS,SET,DAILY,HOTEL,breath} from './vigor.js';import {GOODS as HOME_GOODS,NEEDS,REDO} from './flat.js';
 import {PICTURES} from './art.js';
 
 // The shelves of the guide, in order.
@@ -803,6 +803,19 @@ add('people','hands','Hands','They take hold of what they use, and so do you.',`
 Your own hand reaches out when you open a door, press the button of a lift or take a bandage from a cabinet. Press Y and you see the same from behind.
 
 Nobody has ever asked why you use a door handle with only one hand. Residents were told that humans have two for a reason.`,{pic:'hands'})
+add('transport','transit','Taxis, trams and buses','Going somewhere without driving, and looking out of the window.',`
+You do not have to drive. In all of these you sit or stand inside, look around freely, and nobody finds you suspicious: sitting quietly in a vehicle is one of the most human things there is. Tickets are paid in **cash**. \`C\` shows the ride from outside, \`E\` asks to be let out.
+
+## Taxis
+Look at a free taxi in the street and press \`E\` to raise your hand, or send for one with the Taxi page of your [[phone]]. When it has stopped, get in and tell the driver where to go: to the marker on your map, home, to the [[embassy]] gate, or nowhere in particular. A ride costs ${money(FARE.flag)}, and ${money(1)} more for every ${FARE.metres} metres. If you are in a hurry, close your eyes with \`T\` until you are there.
+
+## Trams
+Rails run through the city from west to east, one line between the [[plaza]] and City Hall and others farther north and south. Trams stop at every second block. Wait at the red roof, get on for ${money(FARE.tram)}, and walk about inside while the city goes by. They cannot swerve, so do not leave a car on the rails: it will be moved, and not gently.
+
+## The 14
+Stand in any bus shelter for a moment and the bus comes. It costs ${money(FARE.bus)} and stops wherever you ask. You can also [[jobs|drive it yourself]].
+
+Nobody takes you along while the [[wardens]] are after you, and if they notice you during a ride, the driver puts you out.`,{pic:'transit',covers:['vehicle:tram',...['taxi','tram','bus'].map(k=>'ride:'+k)],see:['subway','drivers','phone','jobs'],facts:[['Taxi',money(FARE.flag)+' and '+money(1)+' per '+FARE.metres+' m'],['Tram',money(FARE.tram)],['Bus',money(FARE.bus)]]});
 add('transport','petrol','Petrol and the car wash','Cars are thirsty. Nobody here has asked why.',`
 A car drinks a little petrol as it goes. The gauge stands under the speed. A full tank lasts for about ${Math.round(RANGE/1000)} km, so it is an errand for every other day at most.
 
