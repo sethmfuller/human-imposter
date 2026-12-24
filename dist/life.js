@@ -339,7 +339,7 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
  passing(c,fx,fz){
   const C=this.E.CELL,mid=(c.dir>0?Math.ceil((c.s+6)/C-.5):Math.floor((c.s-6)/C-.5))+.5,left=(mid*C-c.s)*c.dir;let to=null,far=0;
   for(const o of this.cars){if(o===c||!this.E.drivers.stands(o)||(o.pull||0)>2)continue;const dx=o.x-c.x,dz=o.z-c.z,f=dx*fx+dz*fz,half=(o.L*Math.abs(Math.cos(o.yaw-c.yaw))+o.W*Math.abs(Math.sin(o.yaw-c.yaw)))/2;if(f<-(c.L/2+half+.4)||f>22)continue;const l=-dx*fz+dz*fx+(c.pull||0),wide=(o.W*Math.abs(Math.cos(o.yaw-c.yaw))+o.L*Math.abs(Math.sin(o.yaw-c.yaw)))/2+c.W/2+.35;if(Math.abs(l)>=wide)continue;to=Math.min(to??0,l-wide);far=Math.max(far,f+half+c.L/2+3)}
-  if(to===null||to<-3.9||left-far<(c.stuck>3?1.5:9)&&!(c.pull<-1))return null; // whoever has waited long enough also squeezes past close to a crossing
+  if(to===null||to<-3.9||left-far<(c.stuck>8?-7:c.stuck>3?1.5:9)&&!(c.pull<-1))return null; // whoever has waited long enough also squeezes past close to a crossing
   if(!(c.pull<-1)&&!this.E.drivers.gap(c,far))return null; // nowhere to come back to
   if(!(c.pull<-1))for(const o of this.cars)if(o.axis===c.axis&&o.line===c.line&&o.dir===-c.dir&&!o.empty){const f=(o.s-c.s)*c.dir;if(f>-4&&f<far+22)return null}
   return to
@@ -350,9 +350,9 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
   // c.park: where to stop, and how far to move over for it. bay: metres to go on that road.
   const P=c.park,bay=P&&!c.turn&&P.axis===c.axis&&P.line===c.line&&P.dir===c.dir?(P.s-c.s)*c.dir:1e3,over=bay<(c.errand?6:9)&&bay>-2?P.pull:siren?.9:c.leaving&&c.hold!==-1?c.pull:0,was=c.pull||0;const boxed=c.pull<-1&&!c.over?D.boxed(c):null;if(boxed)v0=Math.max(.4,Math.min(v0,boxed.v-2.5));else if(!c.turn&&this.passing(c,fx,fz)===null)c.pull=was<over?Math.min(over,was+(c.errand?2.1:P?1.5:1.2)*dt):Math.max(over,was-(was>.9?1.1:.6)*dt);if(bay>-2&&bay<30)v0=Math.min(v0,2.6+Math.max(0,bay-7)*.4);
   // An empty car in the way: round it, if nobody is coming and there is room before the crossing.
-  const round=!c.turn&&!P&&!siren?this.passing(c,fx,fz):null;if(round!==null){v0=Math.min(v0,4.5);c.pull=c.pull>round?Math.max(round,c.pull-1.5*dt):c.pull}
+  const round=!c.turn&&(!P||bay>14)&&!siren?this.passing(c,fx,fz):null;if(round!==null){v0=Math.min(v0,4.5);c.pull=c.pull>round?Math.max(round,c.pull-1.5*dt):c.pull}
   // With the siren on, through the middle: everybody else keeps to the side.
-  if(c.siren&&!c.turn&&bay>16&&D.queue(c)){c.pull=Math.max(-1.6,(c.pull||0)-2.6*dt);v0=Math.min(v0,8)}
+  if(c.siren&&!c.turn&&bay>16&&D.queue(c)){c.pull=Math.max(Math.min(-1.6,round??0),(c.pull||0)-2.6*dt);v0=Math.min(v0,8)}
   // A slow one: past it, if the road is free.
   {const l=D.beside(c);if(l!==null){c.pull=Math.max(l,(c.pull||0)-2.6*dt);v0=c.back?Math.max(.2,Math.min(v0,c.over.v-3.5)):Math.min(14.5,v0*1.25)}}
   // ahead: the car that is the reason for stopping, if it is one.

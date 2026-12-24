@@ -32,7 +32,7 @@ export class Drivers{
  pace(c){return this.of(c).pace}
  near(c){return this.of(c).near}
  // What others drive round: cars nobody drives, and those that stand in the lane for a while.
- stands(o){return!!(o.empty||o.bail||o.double||o.bump)}
+ stands(o){return!!(o.empty||o.bail||o.double||o.bump||o.works&&o.parked&&(o.pull||0)<2)}
  // The slow car in front: whether to go round it. Asked while driving; kept in c.over until past it.
  pass(c,o,gap,left){
   if(c.over)return;if(c.type==='bus'||c.type==='truck'||c.works||o.unit||o.turn||o.race||!(gap<11)||o.axis!==c.axis||o.line!==c.line||o.dir!==c.dir)return;

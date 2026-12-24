@@ -3,6 +3,7 @@
 import * as THREE from './three.module.min.js';
 import {VEHICLES} from './models.js';
 import {fromCar} from './nav.js';
+import {street} from './ground.js';
 const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)],angle=a=>Math.atan2(Math.sin(a),Math.cos(a)),ease=u=>u*u*(3-2*u);
 export const REACH=24,BEDS=3,PATIENCE=150,BAR=2.15;  // metres round the first patient in which others are fetched too; how many fit in; seconds until nobody waits for help any longer; metres between those who carry
 export const HELP=55;                                // health under which the player is patched up as well
@@ -93,7 +94,12 @@ export class Services{
  // ---------- The tow truck ----------
  fetch(){
   const E=this.E,L=E.life;for(const o of this.cars){const c=o.c;if(!L.cars.includes(c)||o.t<6||c===E.rides.car||c.wreck&&c.wreck.still<1)continue;const ch=E.chunkAt(c.x,c.z);if(!ch?.detail||ch.l.valley||ch.l.estate)continue;
-   const park=E.crew.bay(ch,[c]),t=park&&E.crew.arrive(park,'tow',0xe0a020);if(!t){this.rest=4;return}t.cruise=10.5;this.tow={c:t,ch,park,o,state:'come',t:0,k:0};if(Math.hypot(c.x-E.player.x,c.z-E.player.z)<60)E.notify('A tow truck is on its way');return}
+   const park=this.place(c)||E.crew.bay(ch,[c]),t=park&&E.crew.arrive(park,'tow',0xe0a020);if(!t){this.rest=4;return}t.cruise=10.5;t.siren=true;this.tow={c:t,ch,park,o,state:'come',t:0,k:0};if(Math.hypot(c.x-E.player.x,c.z-E.player.z)<60)E.notify('A tow truck is on its way');return}
+ }
+ // Where the truck stops: in front of the car, in its lane or the other one, so that its bed points at it.
+ place(c){
+  const E=this.E,C=E.CELL,axis=Math.abs(Math.sin(c.yaw))>.7?'x':'z',s=axis==='z'?c.z:c.x,o=axis==='z'?c.x:c.z,line=Math.floor(o/C),off=o-(line+.5)*C,mid=Math.floor(s/C+.5)*C,own=axis==='z'?(off<0?1:-1):off>0?1:-1;if(Math.abs(off)>6)return null;
+  for(const dir of[own,-own]){const q=s+dir*(c.L/2+VEHICLES.tow.L/2+(dir===own?5:1.6)),k=dir>0?Math.ceil(q/C-.5):Math.floor(q/C-.5);if((q-mid)*dir>12||(q-mid)*dir<-15||!street(axis,line,Math.floor(q/C+.5)))continue;return{axis,line,dir,k,s:q,pull:dir===own?0:.9,in:[0,0]}}return null
  }
  driver(p,j){
   const E=this.E,L=E.life,c=j.o.c;
@@ -118,9 +124,9 @@ export class Services{
  }
  towing(j,dt){
   const E=this.E,L=E.life,c=j.c;j.t+=dt;if(!L.cars.includes(c)||c.wreck||c.empty||c.bail){j.over=true;if(j.p&&!j.p.dead)this.let(j.p);this.tow=null;this.rest=20;return}
-  if(j.state==='come'){if(!L.cars.includes(j.o.c)){this.drops(j.o);E.crew.leave(c);this.tow=null;return}if(this.arrived(j)){Object.assign(c,{v:0,parked:true,brake:false,stuck:0});j.state='hook';j.t=0;const at=[1,-1].map(k=>fromCar(c,k*(c.W/2+.45),-c.L/2+1.4)).find(([x,z])=>!E.blocked(x,.05,z,.25))||this.rear(c);j.p=this.person('Tow driver',at,j);E.sound('carOpen',E.nearness(c.x,c.z)*E.openAir(),[c.x,c.z])}else if(j.t>110){E.crew.leave(c);this.drops(j.o);this.tow=null}return}
+  if(j.state==='come'){if(!L.cars.includes(j.o.c)){this.drops(j.o);E.crew.leave(c);this.tow=null;return}if(this.arrived(j)){Object.assign(c,{v:0,parked:true,brake:false,stuck:0});j.state='hook';j.t=0;const at=[1,-1].map(k=>fromCar(c,k*(c.W/2+.45),-c.L/2+1.4)).find(([x,z])=>!E.blocked(x,.05,z,.25))||this.rear(c);j.p=this.person('Tow driver',at,j);E.sound('carOpen',E.nearness(c.x,c.z)*E.openAir(),[c.x,c.z])}else if(j.t>110){c.siren=false;E.crew.leave(c);this.tow=null;this.rest=6}return}
   if(j.p.dead||j.p.state==='down'){j.over=true;if(!j.load)this.drops(j.o);j.k=j.load?1:0;Object.assign(c,{empty:{carColor:0xe0a020},age:0,parked:true,park:null,works:false});this.tow=null;return}
-  if(j.state==='winch'){j.k=Math.min(1,j.k+dt/(j.far/1.7+4));if(j.k>=1){j.over=true;L.remove(j.p);c.leaving=c.pull>1.5;E.crew.leave(c);if(j.part)E.claim(j.part,false);this.tow=null;this.rest=5}}
+  if(j.state==='winch'){j.k=Math.min(1,j.k+dt/(j.far/1.7+4));if(j.k>=1){j.over=true;L.remove(j.p);c.siren=false;c.leaving=c.pull>1.5;E.crew.leave(c);if(j.part)E.claim(j.part,false);this.tow=null;this.rest=5}}
   else if(j.t>45){j.state='winch';j.p.step='winch';this.load(j)}
  }
  update(dt){
