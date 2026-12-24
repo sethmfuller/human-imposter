@@ -327,7 +327,7 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
  passing(c,fx,fz){
   const C=this.E.CELL,mid=(c.dir>0?Math.ceil((c.s+6)/C-.5):Math.floor((c.s-6)/C-.5))+.5,left=(mid*C-c.s)*c.dir;let to=null,far=0;
   for(const o of this.cars){if(!o.empty&&!o.bail)continue;const dx=o.x-c.x,dz=o.z-c.z,f=dx*fx+dz*fz,half=(o.L*Math.abs(Math.cos(o.yaw-c.yaw))+o.W*Math.abs(Math.sin(o.yaw-c.yaw)))/2;if(f<-(c.L/2+half+.4)||f>22)continue;const l=-dx*fz+dz*fx+(c.pull||0),wide=(o.W*Math.abs(Math.cos(o.yaw-c.yaw))+o.L*Math.abs(Math.sin(o.yaw-c.yaw)))/2+c.W/2+.35;if(Math.abs(l)>=wide)continue;to=Math.min(to??0,l-wide);far=Math.max(far,f+half+c.L/2+3)}
-  if(to===null||to<-3.9||left-far<9&&!(c.pull<-1))return null;
+  if(to===null||to<-3.9||left-far<(c.stuck>3?1.5:9)&&!(c.pull<-1))return null; // whoever has waited long enough also squeezes past close to a crossing
   if(!(c.pull<-1))for(const o of this.cars)if(o.axis===c.axis&&o.line===c.line&&o.dir===-c.dir&&!o.empty){const f=(o.s-c.s)*c.dir;if(f>-4&&f<far+22)return null}
   return to
  }
@@ -338,7 +338,8 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
   const P=c.park,bay=P&&!c.turn&&P.axis===c.axis&&P.line===c.line&&P.dir===c.dir?(P.s-c.s)*c.dir:1e3,over=bay<9&&bay>-2?P.pull:siren?.9:0,was=c.pull||0;if(!c.turn&&this.passing(c,fx,fz)===null)c.pull=was<over?Math.min(over,was+(P?1.5:1.2)*dt):Math.max(over,was-(was>.9?1.1:.6)*dt);if(bay>-2&&bay<30)v0=Math.min(v0,2.6+Math.max(0,bay-7)*.4);
   // An empty car in the way: round it, if nobody is coming and there is room before the crossing.
   const round=!c.turn&&!P&&!siren?this.passing(c,fx,fz):null;if(round!==null){v0=Math.min(v0,4.5);c.pull=c.pull>round?Math.max(round,c.pull-1.5*dt):c.pull}
-  if(patient)for(const o of this.cars){if(o===c)continue;const al=Math.cos(o.yaw-c.yaw);if(al<-.7&&!c.turn&&!o.turn)continue;see(o,Math.abs(al)>.7?o.L/2:o.W/2,Math.abs(al)>.7?o.W/2:o.L/2,Math.max(0,o.v*al))}
+  // ahead: the car that is the reason for stopping, if it is one.
+  let ahead=null;if(patient)for(const o of this.cars){if(o===c)continue;const was=gap;const al=Math.cos(o.yaw-c.yaw);if(al<-.7&&!c.turn&&!o.turn)continue;see(o,Math.abs(al)>.7?o.L/2:o.W/2,Math.abs(al)>.7?o.W/2:o.L/2,Math.max(0,o.v*al));if(gap<was)ahead=o}const near=gap;
   let person=false,you=false;const g0=gap;for(const o of obstacles){const g=gap;see(o,o.r,o.r,0);if(gap<g)you=!!o.you}person=gap<g0;
   if(!c.turn){
    const k=c.dir>0?Math.ceil((c.s+6)/C-.5):Math.floor((c.s-6)/C-.5),mid=(k+.5)*C,dist=(mid-c.s)*c.dir,I=c.axis==='z'?c.line+1:k+1,K=c.axis==='z'?k+1:c.line+1,sig=this.signal(I,K)[c.axis],stop=dist-10.1-c.L/2;
@@ -354,7 +355,8 @@ inView(p){this.sph.center.set(p.x,p.y+.9,p.z);return this.fr.intersectsSphere(th
   if(c.held){gap=.05;lead=0} // stopped by wardens
   const want=2.0+c.v*1.0+Math.max(0,c.v*(c.v-lead)/5.6);let a=2.4*(1-(c.v/v0)**4-(gap<900?(want/Math.max(.3,gap))**2:0));a=Math.max(-8.5,Math.min(2.4,a));if(gap<.5&&!(you&&c.v>2.5))c.v=0; // brakes only do so much for a player who steps out in front
   c.v=Math.max(0,c.v+a*dt);c.brake=a<-.7||c.v<.3;c.pitch+=((a<0?-.018:.012)*Math.min(1,Math.abs(a)/3)-c.pitch)*Math.min(1,dt*5);
-  c.stuck=c.v<.25&&!(gap<3&&lead===0&&!person&&!c.turn&&c.stuck<1)?c.stuck+dt:Math.max(0,c.stuck-dt*3);if(person&&c.v<.3&&c.stuck>1.6&&this.t>c.honk&&this.E.openAir()>.1&&Math.hypot(c.x-this.E.player.x,c.z-this.E.player.z)<9){c.honk=this.t+rnd(3,7);this.E.sound('honk',this.E.openAir())}
+  // Waiting at a light, or behind somebody who does, is no reason to lose patience. A car that nobody drives is, and so is whoever has been stuck behind one.
+  const idle=ahead&&gap===near&&(ahead.empty||ahead.bail||ahead.parked||ahead.stuck>3);c.stuck=c.v<.25&&(idle||!(gap<3&&lead===0&&!person&&!c.turn&&c.stuck<1))?c.stuck+dt:Math.max(0,c.stuck-dt*3);if(person&&c.v<.3&&c.stuck>1.6&&this.t>c.honk&&this.E.openAir()>.1&&Math.hypot(c.x-this.E.player.x,c.z-this.E.player.z)<9){c.honk=this.t+rnd(3,7);this.E.sound('honk',this.E.openAir())}
   if(c.turn){const T=c.turn;T.u=Math.min(1,T.u+c.v*dt/T.len);const u=T.u,[A,B,D]=T.p,w=1-u;c.x=w*w*A[0]+2*w*u*B[0]+u*u*D[0];c.z=w*w*A[1]+2*w*u*B[1]+u*u*D[1];const tx=w*(B[0]-A[0])+u*(D[0]-B[0]),tz=w*(B[1]-A[1])+u*(D[1]-B[1]);c.yaw=Math.atan2(-tx,-tz);
    if(u>=1){c.axis=Math.abs(T.nx)>.5?'x':'z';c.dir=Math.sign(c.axis==='x'?T.nx:T.nz);c.line=Math.round((c.axis==='x'?T.cz:T.cx)/C-.5);c.s=c.axis==='x'?c.x:c.z;c.turn=null;this.plan(c);this.lane(c)}}
   else{c.s+=c.v*dt*c.dir;this.lane(c)}
