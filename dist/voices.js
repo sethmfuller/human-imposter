@@ -67,7 +67,7 @@ export class Voices{
  }
  busy(p){return!!p.voice&&this.E.life.t<p.voice.t0+p.voice.u.dur}
  say(p,line,{at,volume=1,radio=false,name='',what=''}={}){
-  const E=this.E,v=voiceOf(p||{seed:num(name||line)%1000/10,look:num(name)%2}),u=prosody(ours(p,{what})?line:alien(line),v);if(!u.notes.length)return null;if(p){p.voice={u,t0:E.life.t};if(!(p.talk>0))p.talk=Math.min(5,u.dur)}
+  const E=this.E,v=voiceOf(p||{seed:num(name||line)%1000/10,look:num(name)%2}),u=prosody(ours(p,{what})?line:alien(line),v);if(!u.notes.length)return null;if(p){p.voice={u,t0:E.life.t};if(!(p.talk>0)&&!p.chat)p.talk=Math.min(5,u.dur)}
   const now=performance.now();this.on=this.on.filter(o=>o>now);if(this.on.length>=HEARD||volume<.02)return u;const o=this.out(at);if(!o)return u;this.on.push(now+u.dur*1000);sing(o[0],o[1],u,v,volume,radio);return u
  }
 }
