@@ -177,9 +177,9 @@ export class Winter{
  warm(p){return p.plain&&!p.six&&!p.warden&&!p.soldier&&!p.mayor&&!p.original&&!p.star&&!p.inspector&&(!p.kit||p.kit==='parka')&&!p.jog&&!p.you}
  clothes(){
   const E=this.E,cold=degrees(this.t,E.life.hour)<6,p0=E.player;
-  for(const p of E.life.people){if(!this.warm(p)&&!p.wore)continue;const want=cold&&!p.room&&this.warm(p);if(!!p.wore===want)continue;if(Math.hypot(p.x-p0.x,p.z-p0.z)>150)continue;
-   if(want){p.wore={};for(const k of['kit','top','sleeve','bottom','shin','skirt','over','hat'])p.wore[k]=p[k];const c=a=>new THREE.Color(a[Math.floor(p.seed*7.3)%a.length]),top=c(COATS),bottom=c(TROUSERS);Object.assign(p,{kit:'parka',top,sleeve:top,bottom,shin:bottom,skirt:null,over:null,wrap:new THREE.Color([0xb8402c,0xd9a83a,0xe8e2d6,0x3a77b5,0x7f9f50][Math.floor(p.seed*3.7)%5]),hat:null})}
-   else{Object.assign(p,p.wore);p.wore=p.wrap=null}
+  for(const p of E.life.people){if(!this.warm(p)&&!p.layer)continue;const want=cold&&!p.room&&this.warm(p);if(!!p.layer===want)continue;if(Math.hypot(p.x-p0.x,p.z-p0.z)>150)continue;
+   if(want){p.layer={};for(const k of['kit','top','sleeve','bottom','shin','skirt','over','hat'])p.layer[k]=p[k];const c=a=>new THREE.Color(a[Math.floor(p.seed*7.3)%a.length]),top=c(COATS),bottom=c(TROUSERS);Object.assign(p,{kit:'parka',top,sleeve:top,bottom,shin:bottom,skirt:null,over:null,wrap:new THREE.Color([0xb8402c,0xd9a83a,0xe8e2d6,0x3a77b5,0x7f9f50][Math.floor(p.seed*3.7)%5]),hat:null})}
+   else{if(p.kit==='parka')Object.assign(p,p.layer);p.layer=p.wrap=null}
    E.life.crowd.of(p)?.wear(p)}
  }
  // ---------- The plough ----------

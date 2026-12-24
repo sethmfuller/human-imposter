@@ -575,7 +575,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 - Snow is not geometry. `snowShaders()` adds it to every standard material by the direction of the surface and by the picture from above that `Storm.look()` draws, so whatever is under a roof stays bare. A material that must stay without snow has the define `NOSNOW`; the others that need a rule of their own get a define in `snowKinds()`.
 - `E.snow` is `Winter`: `lies` (is there snow), `slick()` (how slippery, for cars), `slow` (how fast traffic drives), `under()` (what a foot steps on).
 - Trees change in the shader of `leaf` alone: leaves turn by a number of the tree, then give way to twigs. Evergreens and the embassy's great tree do not change.
-- The coat `parka` is put over whoever is outdoors in the cold and has no uniform; `p.wore` holds what they had on and gives it back. Take nothing else from `p.kit` while `p.wore` is set.
+- The coat `parka` is put over whoever is outdoors in the cold and has no uniform; `p.layer` holds what they had on and gives it back. Take nothing else from `p.kit` while `p.layer` is set.
 - The plough is an ordinary car turned into a truck by `make()`. The map of cleared streets repeats every `SPAN` metres.
 
 ### Throwing
