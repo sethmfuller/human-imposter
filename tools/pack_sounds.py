@@ -31,7 +31,7 @@ EFFECTS = {
     'honk1': [('Kawasaki Ninja ZX 10R Horn Single 03', 0, .39)], 'honk2': [('Honda CB500F Horn Long 02', 0, .9)],
     'doorOpen': [('DOORMetl_StairWellDoor01', 0, .9)], 'doorClose': [('DOORMetl_StairWellDoor01', 5.0, 1.2)],
     'carOpen': [('Car Door Open and Close Exterior 04', 0, 1.2)], 'carClose': [('Car Door Open and Close Exterior 04', 1.6, 1.3)],
-    'voice1': [('Animal Frog Echo Short Squished', 0, .5)], 'voice2': [('Aquatic Creature Gurgling 2', 0, 3.6)],
+
 }
 # name: (part of the file name, start, seconds[, ffmpeg filter, seconds blended]). The end is blended into the start, so they repeat without a seam.
 LOOPS = {

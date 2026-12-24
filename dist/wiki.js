@@ -6,7 +6,7 @@ import {EVENTS} from './race.js';import {value,THREE_FROM,WORD} from './hoops.js
 import {USES} from './purposes.js';
 import {TRADES,EXTRAS,WAITS,LIMIT} from './business.js';
 import {TOPS,LEGS,HAIR,BEARDS} from './look.js';
-import {EVENTFUL} from './onlookers.js';import {BEDS,HELP as CARE} from './services.js';import {PRESS,EXTRA,STORIES} from './paper.js';import {SAID,GIFTS} from './feed.js';import {SCENES} from './scenes.js';import {LOOSE,NAMES,engine} from './dents.js';import {MOTOS,FALL} from './moto.js';import {STATIONS} from './radio.js';import {STAGES,PRICE,FINISH,RIMS,SPACES,COMFORT} from './tuning.js';import {SIGHTS,WAYS,CREW,REST as REST_CAPER} from './caper.js';import {DAILY_POSTS,VOUCH} from './phone.js';
+import {translate} from './voices.js';import {EVENTFUL} from './onlookers.js';import {BEDS,HELP as CARE} from './services.js';import {PRESS,EXTRA,STORIES} from './paper.js';import {SAID,GIFTS} from './feed.js';import {SCENES} from './scenes.js';import {LOOSE,NAMES,engine} from './dents.js';import {MOTOS,FALL} from './moto.js';import {STATIONS} from './radio.js';import {STAGES,PRICE,FINISH,RIMS,SPACES,COMFORT} from './tuning.js';import {SIGHTS,WAYS,CREW,REST as REST_CAPER} from './caper.js';import {DAILY_POSTS,VOUCH} from './phone.js';
 import {FAVOURS,HOURS as TIME} from './favours.js';
 import {VEHICLES} from './models.js';
 import {HANDLING} from './drive.js';
@@ -136,6 +136,22 @@ for(const m of MISSIONS)add('story','m-'+m.id,m.title,m.brief,`
 ${HINTS[m.id]||'Follow the marker.'}${m.steps?'\n\n'+m.steps.map((s,i)=>(i+1)+'. '+s.goal).join('\n'):''}`,{covers:['mission:'+m.id],hidden:'missions',facts:[['Mission',(MISSIONS.indexOf(m)+1)+' of '+MISSIONS.length],['Kind',{talk:'Talk',observe:'Watch',learn:'Learn customs',mimic:'Mimic',check:'Pass tests',intel:'Search',choice:'Decide',applaud:'Applaud',errand:'City Hall',ride:'Stow away'}[m.kind]||m.kind],...(m.use?[['Where',USES[m.use].label]]:[]),...(m.n&&m.kind!=='ride'?[['How many',m.n+(m.kind==='mimic'?' seconds':'')]]:[])],see:['missions',...(m.use&&USES[m.use].open?['b-'+m.use]:[])]});
 
 // ---------- Characters ----------
+add('people','language','Their language','You read what it means. This is what it sounds like.',`
+Everybody in the city speaks the same language, and it is not ours. What they say appears below in both: their words in slanted letters, and what they mean.
+
+It is a real language, in the sense that a word is always the same word:
+
+- hello is **${translate('hello')}**
+- please is **${translate('please')}**
+- queue is **${translate('queue')}**
+- tea is **${translate('tea')}**
+- human is **${translate('human')}**
+
+Several of something end in **-i**. What somebody is doing ends in **-ren**, and what they have done in **-av**. Names are left as they are, because they are proud of them.
+
+Everybody has a voice of their own, and keeps it. Some have two throats and are always a little in harmony. Bobs rumble, [[wardens]] growl, children squeak, and the mayor takes their time.
+
+Soldiers and other humans you may meet speak as you do. If you hear somebody whom you understand without reading, look again.`,{pic:'residents',see:['residents','b-cafe','suspicion']});
 add('people','residents','Residents','They work, shop, queue, walk the dog and go to bed. All of it is practice.',`
 Every resident has a name, a home, a family and a favourite thing to do, and most have a job: see [[neighbours]]. They go to work in the morning, sit in cafés they do not drink in, and wait for buses with great dedication. When it rains they hurry inside, and are sorry for your loss.
 

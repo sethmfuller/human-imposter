@@ -51,8 +51,8 @@ export class Address{
   if(this.state==='gather'){if(m?.podium&&m.state==='act'&&(this.extra?this.crowd().filter(p=>p.state==='act').length>=FEW:hour>=START)){this.state='speak';this.t=0;this.line=-1;this.clap=false;const S=E.war.gloat?GLOAT:E.reign.on?RULED:SPEECHES;if(E.war.gloat){E.war.gloat=false;E.saveWar()}let i;do i=Math.floor(Math.random()*S.length);while(i===this.last&&S.length>1);this.last=i;this.speech=S[i];if(!this.extra)E.paper.log('speech',{line:(S[i].lines||S[i])[0]},0,E.CELL)}else if(!this.extra&&hour>=LATEST)this.end();return}
   if(!m)return this.end();
   this.t+=dt;const now=moment(this.speech,this.t);if(!now)return this.end();const d=this.near(),loud=this.heard(d);
-  if(now.line!==this.line){this.line=now.line;const s=this.speech[now.line];if(d<LISTEN&&loud>.1)E.caption({name:m.name,what:'Speaking to the city',line:s},reading(s)+.4);this.babble=0}
-  m.speaking=now.line>=0&&!now.clap;if(m.speaking&&(this.babble-=dt)<=0){this.babble=1.1+Math.random()*.5;if(loud>.1)E.sound('voice',loud)}
+  if(now.line!==this.line){this.line=now.line;const s=this.speech[now.line];if(d<LISTEN&&loud>.1)E.caption({name:m.name,what:'Speaking to the city',line:s,loud},reading(s)+.4)}
+  m.speaking=now.line>=0&&!now.clap;
   if(now.clap!==this.clap){this.clap=now.clap;if(now.clap){if(loud>.05)E.sound('applause',loud);this.present=this.among();this.joined=false;if(this.present&&E.cover.story&&!this.told){this.told=true;E.notify('Everybody claps · hold Q to join in')}}
    else if(this.joined)E.cover.advance('applaud');else if(this.present)E.cover.event('silent',E.player.x,E.player.z)}
   if(this.clap){this.present&&=this.among();this.joined||=this.present&&!!E.cover.mimicking}
