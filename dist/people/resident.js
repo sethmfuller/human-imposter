@@ -448,6 +448,113 @@ const OKAFOR = {
   paint: `
    gSkin=step(.862,y)*smoothstep(1.35,1.8,c.r/max(c.b,.004))*smoothstep(.10,.20,c.r);gEye=0.;skin=vec3(.42,.21,.13);`,
 };
+// The Rustbound Sentinel, worn by the heavies: a stocky machine with short legs, a wide chest and fists that are already closed.
+// Its plates are thicker than the trooper's and sit elsewhere, so it has its own weights, measured on slices through the mesh.
+const SIDES = [
+    [0.3, 0.202],
+    [0.34, 0.191],
+    [0.36, 0.1835],
+    [0.38, 0.185],
+    [0.42, 0.181],
+    [0.5, 0.175],
+    [0.54, 0.16],
+    [0.56, 0.154],
+    [0.6, 0.149],
+    [0.625, 0.143],
+    [0.65, 0.15],
+    [0.78, 0.151],
+  ],
+  CROTCH = [
+    [0.355, 0.016],
+    [0.4, 0.05],
+    [0.43, 0.07],
+  ];
+const SENTINEL = {
+  file: 'sentinel',
+  later: true,
+  rifle: true,
+  colours: true,
+  unit: 1 / 1.90419,
+  lift: 0.501,
+  centre: {
+    pelvis: [0, 0.44, -0.01],
+    spine_01: [0, 0.5, -0.01],
+    spine_02: [0, 0.515, -0.01],
+    spine_03: [0, 0.53, -0.01],
+    neck: [0, 0.725, -0.01],
+    head: [0, 0.755, -0.01],
+  },
+  side: {
+    clavicle: [0.06, 0.69, -0.03],
+    sleeve: [0.19, 0.69, -0.03],
+    upperarm: [0.19, 0.69, -0.03],
+    lowerarm: [0.235, 0.535, -0.03],
+    hand: [0.262, 0.412, 0.005],
+    fingers: [0.258, 0.345, 0.035],
+    thumb: [0.22, 0.39, 0.06],
+    thigh: [0.095, 0.415, -0.01],
+    calf: [0.125, 0.272, -0.015],
+    foot: [0.135, 0.118, -0.025],
+    antenna: [0.084, 0.93, -0.095],
+  },
+  heel: [0.145, 0, -0.125],
+  toe: [0.145, 0, 0.145],
+  spread: 0,
+  // How the rifle is held: from the wrist to the inside of the fist, from the right shoulder to the grip when it is raised (metres), and how far apart the hands are.
+  hold: { palm: [0.05, -0.15, 0.05], at: [0.1, -0.12, 0.42], fore: 0.3 },
+  eye: 'vec2(1.)',
+  lid: 0,
+  glow: 1.1,
+  skin: (p, add) => {
+    const s = p.x < 0 ? '_r' : '_l',
+      ax = Math.abs(p.x),
+      { y, z } = p;
+    // The jaw hangs in front of the collar, so the head ends lower there.
+    const chin = 0.768 - 0.034 * smooth(0, 0.06, z);
+    if (ax < 0.15 && y > chin - 0.02 && (ax < 0.1 || y > 0.768)) {
+      const h = smooth(chin - 0.005, chin + 0.003, y),
+        a = p.x > 0.07 && z < -0.07 ? smooth(0.925, 0.945, y) : 0,
+        n = (1 - h) * (ax < 0.07 ? 0.5 : 0);
+      add('head', h * (1 - a));
+      add('antenna' + s, h * a);
+      add('neck', n);
+      add('spine_03', 1 - h - n);
+      return;
+    }
+    const arm = y > 0.295 ? smooth(-0.006, 0.006 + 0.012 * smooth(0.63, 0.66, y), ax - line(SIDES, y)) : 0,
+      body = 1 - arm;
+    if (arm > 0) {
+      const e = 1 - smooth(0.517, 0.546, y - (ax - 0.18) * 0.22 - 0.03 * smooth(0.278, 0.286, ax)),
+        w = 1 - smooth(0.403, 0.413, y - z * 0.3),
+        pad = smooth(0.632, 0.644, y - Math.max(0, ax - 0.2) * 0.26);
+      add('sleeve' + s, arm * (1 - e) * pad);
+      add('upperarm' + s, arm * (1 - e) * (1 - pad));
+      add('lowerarm' + s, arm * e * (1 - w));
+      add('hand' + s, arm * e * w);
+    }
+    if (body <= 0) return;
+    const leg = y < 0.355 ? 1 : (1 - smooth(0.392, 0.425, y)) * smooth(0, 0.016, ax - line(CROTCH, y));
+    if (leg > 0) {
+      const cap = y > 0.186 && y < 0.288 && z > 0.044 && ax > 0.078,
+        k = cap ? 0.6 : 1 - smooth(0.256, 0.284, y),
+        a = 1 - smooth(0.114, 0.13, y),
+        l = body * leg;
+      add('thigh' + s, l * (1 - k));
+      add('calf' + s, l * k * (1 - a));
+      add('foot' + s, l * k * a);
+    }
+    const t = body * (1 - leg),
+      a = smooth(0.49, 0.505, y),
+      c = smooth(0.52, 0.538, y);
+    add('pelvis', t * (1 - a));
+    add('spine_01', t * a * (1 - c));
+    add('spine_03', t * a * c);
+  },
+  paint: `
+   gEye=step(.05,vRest.z)*step(ax,.10)*smoothstep(.798,.803,y)*smoothstep(.850,.845,y)*smoothstep(1.12,1.4,c.b/max(c.r,.004))*smoothstep(.15,.40,c.b);skin=c;
+   // The upper half of the shoulders and the crest of the helmet in the colour of the squad. Rust stays rust.
+   {float white=smoothstep(.10,.30,c.g)*(1.-smoothstep(1.5,2.2,rg)),plate=step(.150,ax)*smoothstep(.698,.702,y)*step(y,.775),crest=step(ax,.046)*smoothstep(.905,.909,y);c=mix(c,uShirt*c.g*1.1,max(plate,crest)*white*.9);}`,
+};
 // Bob: a businessman with six legs and two long arms that hang almost to the ground, plus two small forearms at the waistcoat.
 // His legs are numbered from front to back. tools/repair_bob.py gave the rear pair its own thighs, as separate pieces of mesh.
 const LEGS = [
@@ -831,10 +938,11 @@ const OFFICIAL = {
    { float r=length(e*vec2(1.,1.25))/.0215,k=(1.-smoothstep(.9,1.05,r))*face*step(.10,vRest.z);c=mix(c,mix(vec3(.006),mix(vec3(.80,.36,.03),vec3(.34,.30,.22),smoothstep(.62,.74,r)),smoothstep(.26,.34,r)),k);gEye=k; }
 #endif`,
 };
-export const DESIGNS = [TOURIST, SARA, WARDEN, BOB, OFFICIAL, TROOPER, OKAFOR],
+export const DESIGNS = [TOURIST, SARA, WARDEN, BOB, OFFICIAL, TROOPER, OKAFOR, SENTINEL],
   MAYOR = 4,
   SOLDIER = 5,
-  SERGEANT = 6;
+  SERGEANT = 6,
+  HEAVY = 7;
 const V = (a) => new THREE.Vector3(...a);
 // Which bones move a point of the surface, as {bone:weight}. Regions blend across each joint so that it bends softly.
 function influence(M, p, out) {
@@ -1700,13 +1808,14 @@ export class Resident {
 
 // ---------- The trooper ----------
 // The poses say roughly where the hands are. The rifle is laid from the right hand, level and at the shoulder when it is raised, and both arms are then bent to it.
-const FORE = 0.27;
+const HOLD = { palm: [0.035, -0.15, -0.015], at: [0.05, 0.015, 0.3], fore: 0.27 };
 const ELBOW = { _l: [0.35, -1, 0], _r: [-0.75, -0.75, -0.15] };
 export class Trooper extends Resident {
   constructor(...a) {
     super(...a);
     this.raised = 0;
-    this.PALM = [0.035, -0.15, -0.015];
+    this.held = this.model.table.hold || HOLD;
+    this.PALM = this.held.palm;
     this.poles = null;
     this.gun = new THREE.Vector3();
     this.barrel = new THREE.Vector3();
@@ -1735,12 +1844,12 @@ export class Trooper extends Resident {
     const ahead = this.v.set(0, 0, 1).applyQuaternion(this.group.quaternion);
     f.lerp(ahead, w).normalize();
     this.d1
-      .set(0.05, 0.015, 0.3)
+      .set(...this.held.at)
       .applyQuaternion(this.group.quaternion)
       .add(this.d2.setFromMatrixPosition(B.upperarm_r.o.matrixWorld));
     g.lerp(this.d1, w);
     if (w > 0.01) this.bendTo('_r', g);
-    this.bendTo('_l', this.fore.copy(g).addScaledVector(f, FORE));
+    this.bendTo('_l', this.fore.copy(g).addScaledVector(f, this.held.fore));
     this.pose();
   }
 }

@@ -998,6 +998,9 @@ try {
     ]);
     await page.keyboard.press('KeyM');
     await page.waitForFunction(() => !dev.command.on);
+    // Every design has loaded, the heavies' machine included. A gap here is drawn as simple armour.
+    await page.waitForFunction(() => dev.life.crowd.waiting === false);
+    assert.ok(await page.evaluate(() => dev.life.crowd.models.length === 8 && dev.life.crowd.models.every((m) => m)));
     await page.evaluate(() => {
       dev.squad.reset();
       dev.cover.cover.caught();
