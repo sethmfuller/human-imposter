@@ -91,6 +91,12 @@ try {
     await page.keyboard.down('KeyW');
     await page.waitForFunction(({ x, z }) => Math.hypot(imposter.position.x - x, imposter.position.z - z) > 1.5, a);
     await page.keyboard.up('KeyW');
+    // sw.js keeps the files: whatever it hands out has to be what the server has.
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await page.reload();
+    await page.waitForFunction(() => document.querySelector('#loading').classList.contains('hidden'));
+    assert.ok(await page.evaluate(() => !!navigator.serviceWorker.controller));
+    assert.equal(await page.evaluate(() => document.querySelector('#error').textContent), '');
     await page.evaluate(() => localStorage.clear());
     await page.goto('about:blank');
   });

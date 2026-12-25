@@ -26,6 +26,7 @@ Every folder has a `CLAUDE.md` of its own with its modules and their rules. A ne
 Outside those folders:
 
 - `dist/game.js`: starts the game, makes its systems, fills `E`, and runs the loop (`animate()`).
+- `dist/sw.js`: a service worker that keeps all files on the player's computer. `server.mjs` lists the version of every file in `/files.json`; the list is asked for at every start, so an edited file is used at the next reload, and without a server the game starts from what is kept. A server without that list switches it off. The page with `#dev` does not start it. `dist/app.webmanifest` and `dist/assets/icons/` make the game an app that can be installed.
 - `dist/vendor/rapier/`: the Rapier physics engine, unmodified `@dimforge/rapier3d-compat` v0.21.0 (`rapier.mjs` renamed to `rapier.js`, source map comment removed). Only `physics.js` imports it, once the game runs.
 - `tools/shoot_guide.mjs`: takes the pictures of the wiki inside the game, into `dist/assets/guide/`.
 - `tools/repair_bob.py`: run before packing Bob. The generated mesh had no rear thighs; this rebuilds the rear legs from the front ones. Then pack with `--colours`.

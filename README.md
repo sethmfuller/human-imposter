@@ -12,6 +12,8 @@ You are the only human in a city of aliens pretending to be human. Blend in, lea
 
 3. Open <http://localhost:8000> in your browser. Node.js is required. Three.js is already bundled, so you don't need to install packages to run this version.
 
+On the title page, **Install as an app** (Chrome, Edge) gives the game its own window and icon. Its files stay on your computer, so the app also starts while the server is off. Run `npm start` again after an update, and open the game once, to get the new version.
+
 Alternatively, run `python3 -m http.server 8000 --directory dist`.
 
 ## Source layout
