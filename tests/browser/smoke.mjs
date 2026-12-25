@@ -3005,7 +3005,9 @@ try {
           )
             crash++;
       out.crash = crash;
-      const c = up.find((c) => !c.ramp);
+      // The nearest one: a car at the edge of what is loaded can be taken away before it moves to the ramp.
+      const far = (c) => Math.abs(c.x - E.player.x),
+        c = up.filter((c) => !c.ramp).sort((a, b) => far(a) - far(b))[0];
       Object.assign(c, { ramp: f.ramp(11, 2, -1, 1), dir: 1, s: 20, v: 8 });
       for (let i = 0; i < 30 * 40 && c.way; i++) L.update(1 / 30, 12, false);
       out.down = !c.way && c.axis === 'z' && c.y < 0.3;
