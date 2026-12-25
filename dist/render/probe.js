@@ -23,17 +23,20 @@ export class Probe {
     this.at = new THREE.Vector3(1e9, 0, 0);
     this.on = true;
   }
-  dress() {
-    const map = this.env?.texture || null;
-    this.scene.traverse((o) => {
-      if (!o.isMesh) return;
-      for (const m of [o.material].flat())
-        if (m.userData.probe) {
-          const v = this.on ? map : null;
-          if (!m.envMap !== !v) m.needsUpdate = true;
-          m.envMap = v;
-          if (v) m.envMapIntensity = m.userData.probe;
-        }
+  // Empty surroundings, before the first pictures are taken. Reflecting changes a shader, so materials reflect from the start; otherwise all of them would be made again in the middle of a frame.
+  blank() {
+    this.env ||= this.pmrem.fromCubemap(this.rt.texture);
+  }
+  wear(m) {
+    if (!m.userData.probe) return;
+    const v = (this.on && this.env?.texture) || null;
+    if (!m.envMap !== !v) m.needsUpdate = true;
+    m.envMap = v;
+    if (v) m.envMapIntensity = m.userData.probe;
+  }
+  dress(root = this.scene) {
+    root.traverse((o) => {
+      if (o.isMesh) for (const m of [o.material].flat()) this.wear(m);
     });
   }
   // eye: where to stand; hide: what must not be in the picture (the player's hands and car). Takes one side at a time, so that no frame gets long.

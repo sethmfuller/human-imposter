@@ -1,7 +1,8 @@
 // Hands that touch things.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { clasp, along, sip, tableOf } from '../dist/people/reach.js';
+import { clasp, along, sip, tableOf, Hands } from '../dist/people/reach.js';
+import { source } from './sources.mjs';
 import { grips } from '../dist/vehicles/bike.js';
 import { J, N, pose } from '../dist/people/poses.js';
 const near = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) < e, a + ' ≠ ' + b);
@@ -61,4 +62,14 @@ test('the grips turn and lean with the bike', () => {
   const [c, d] = grips('road', 0, 0, 0, 0, 0, 0.4);
   assert.ok(c[2] > d[2] || c[2] < d[2]);
   assert.ok(grips(null, 0, 0, 0, 0, 0.3)[0][0] < -0.5);
+});
+
+test('a warden who takes hold of the player still has hands', () => {
+  const w = { x: 0, y: 0, z: 0, yaw: 0, seed: 0, state: 'hunt', act: 'idle', clutch: 0.2 },
+    hands = new Hands();
+  hands.E = { bikes: {} };
+  assert.equal(hands.of(w, 0, 0.016, 1, false), null);
+  // Chasing counts seconds in `clutch`; `grab` belongs to the hands, and is a place to touch or nothing.
+  assert.doesNotMatch(source('infiltration.js'), /\.grab\b/);
+  assert.doesNotMatch(source('life.js') + source('pursuit.js'), /\bgrab: 0/);
 });

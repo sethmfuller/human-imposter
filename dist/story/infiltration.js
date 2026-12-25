@@ -950,16 +950,16 @@ export class Infiltration {
         this.told = true;
         this.G.notify('Wardens cannot enter the embassy. Stay out of their sight.');
       }
-      w.grab =
+      w.clutch =
         w.state !== 'ride' &&
         !this.G.protected() &&
         Math.hypot(w.x - pl.x, w.z - pl.z) < 1.25 &&
         Math.abs(w.y - pl.y) < 1.3 &&
         !this.G.state().vehicle &&
         !this.G.state().hiding
-          ? (w.grab || 0) + dt
+          ? (w.clutch || 0) + dt
           : 0;
-      if (w.grab > GRAB) {
+      if (w.clutch > GRAB) {
         this.catch();
         break;
       }

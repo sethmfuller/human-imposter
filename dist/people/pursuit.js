@@ -294,7 +294,7 @@ export class Pursuit {
     const P = this.E.life.people,
       i = P.indexOf(p);
     if (i >= 0) P.splice(i, 1);
-    Object.assign(p, { state: 'ride', ride: null, path: null, aim: 0, grab: 0, waiting: false, v: 0 });
+    Object.assign(p, { state: 'ride', ride: null, path: null, aim: 0, grab: null, clutch: 0, waiting: false, v: 0 });
     c.crew.push(p);
   }
   door(c, i) {

@@ -1634,7 +1634,7 @@ export class Life {
       act: 'idle',
       speed: rnd(1.6, 1.9),
       waiting: false,
-      grab: 0,
+      clutch: 0,
       room: null,
       lift: 0,
       aim: 0,
@@ -1785,7 +1785,7 @@ export class Life {
       act: 'idle',
       speed: 1.7,
       waiting: false,
-      grab: 0,
+      clutch: 0,
       room: null,
       alarm: null,
     });
