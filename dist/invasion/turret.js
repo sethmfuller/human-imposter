@@ -21,8 +21,9 @@ export const TURRET = {
   work: 6, // seconds an engineer needs
   beside: 3, // metres from which they can
 };
-// Metres above the ground: the plinth, the joint the top turns on, and where the shots leave it, seen from that joint.
-export const SHAPE = { plinth: 0.2, joint: 0.75, muzzle: [0.1, 0.95], lamp: [0, 0.35, 0] };
+// Metres: how high the plinth is; above it, the ring the neck turns on and the joint the gun tilts on; from that joint, where the shots leave its two barrels (up, out, to either side) and the lamp.
+export const SHAPE = { plinth: 0.2, ring: 0.586, joint: 0.779, muzzle: [0.17, 1.72, 0.26], lamp: [0, 0.54, 0.3] };
+const PARTS = ['foot', 'neck', 'gun'];
 const TIP = [-0.45, 0.6],
   DROOP = 0.32,
   LOOK = 110,
@@ -69,7 +70,7 @@ export class Turrets {
     const l = dist(t, q) || 1;
     return [
       t.x + ((q.x - t.x) / l) * SHAPE.muzzle[1],
-      t.y + SHAPE.joint + 0.12,
+      t.y + SHAPE.joint + SHAPE.muzzle[0],
       t.z + ((q.z - t.z) / l) * SHAPE.muzzle[1],
     ];
   }
@@ -165,10 +166,11 @@ export class Turrets {
   fire(t) {
     const E = this.E,
       q = t.aim,
-      [up, out] = SHAPE.muzzle,
+      [up, out, side] = SHAPE.muzzle,
       s = Math.sin(t.yaw),
       c = Math.cos(t.yaw),
-      a = [t.x + s * out, t.y + SHAPE.joint + up - Math.sin(t.pitch) * out, t.z + c * out],
+      k = t.left % 2 ? side : -side, // one barrel after the other
+      a = [t.x + s * out + c * k, t.y + SHAPE.joint + up - Math.sin(t.pitch) * out, t.z + c * out - s * k],
       me = q === E.player,
       veh = me && E.getVehicle(),
       d = dist(t, q),
@@ -219,7 +221,7 @@ export class Turrets {
     }
   }
   // ---------- Picture ----------
-  // One batch for all of them, near and far, so that they cost five draws together.
+  // One batch for all of them, near and far, so that they cost seven draws together at most.
   async load() {
     const E = this.E,
       n = this.list.length;
@@ -232,7 +234,7 @@ export class Turrets {
         ),
         of = (f, k) => f.scene.getObjectByName(k);
       // One picture a frame: together they would be felt.
-      const m = of(near, 'top').material;
+      const m = of(near, 'gun').material;
       for (const k of ['map', 'normalMap', 'roughnessMap'])
         if (m[k]) {
           E.renderer.initTexture(m[k]);
@@ -240,18 +242,20 @@ export class Turrets {
         }
       const plain = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.35 });
       part = {
-        near: ['foot', 'top'].map((k) => [of(near, k).geometry, m]),
-        far: ['foot', 'top'].map((k) => [of(far, k).geometry, plain]),
+        near: PARTS.map((k) => [of(near, k).geometry, m]),
+        far: PARTS.map((k) => [of(far, k).geometry, plain]),
       };
     } catch (e) {
       console.warn('The turrets have a simple shape.', e);
       const m = new THREE.MeshStandardMaterial({ color: 0x5b6350, roughness: 0.6, metalness: 0.4 }),
-        foot = new THREE.CylinderGeometry(0.25, 0.5, SHAPE.joint, 10).translate(0, SHAPE.joint / 2, 0),
-        top = new THREE.BoxGeometry(0.5, 0.4, 1.3).translate(0, 0.1, 0.25);
+        foot = new THREE.CylinderGeometry(0.5, 0.75, SHAPE.ring, 10).translate(0, SHAPE.ring / 2, 0),
+        neck = new THREE.BoxGeometry(0.5, 0.25, 0.4).translate(0, 0.12, 0),
+        gun = new THREE.BoxGeometry(0.6, 0.45, 2.2).translate(0, 0.3, 0.6);
       part = {
         near: [
           [foot, m],
-          [top, m],
+          [neck, m],
+          [gun, m],
         ],
       };
       part.far = part.near;
@@ -264,7 +268,7 @@ export class Turrets {
       q.count = 0;
       return q;
     };
-    const lamp = new THREE.InstancedMesh(new THREE.SphereGeometry(0.045, 10, 8), new THREE.MeshBasicMaterial(), n);
+    const lamp = new THREE.InstancedMesh(new THREE.SphereGeometry(0.08, 12, 8), new THREE.MeshBasicMaterial(), n);
     lamp.setColorAt(0, new THREE.Color());
     lamp.frustumCulled = false;
     lamp.count = 0;
@@ -285,16 +289,20 @@ export class Turrets {
     for (const t of this.list) {
       if (!t.p?.alive) continue;
       const l = dist(t, E.player) < NEAR ? 0 : 1,
-        [a, b] = l ? far : near,
+        [foot, neck, gun] = l ? far : near,
         i = n[l]++;
       O.rotation.set(0, t.home, 0);
       O.position.set(t.x, t.y, t.z);
       O.updateMatrix();
-      a.setMatrixAt(i, O.matrix);
-      O.rotation.set(t.pitch, t.yaw, 0, 'YXZ');
-      O.position.y += SHAPE.joint;
+      foot.setMatrixAt(i, O.matrix);
+      O.rotation.set(0, t.yaw, 0, 'YXZ');
+      O.position.y = t.y + SHAPE.ring;
       O.updateMatrix();
-      b.setMatrixAt(i, O.matrix);
+      neck.setMatrixAt(i, O.matrix);
+      O.rotation.x = t.pitch;
+      O.position.y = t.y + SHAPE.joint;
+      O.updateMatrix();
+      gun.setMatrixAt(i, O.matrix);
       O.matrix.multiply(M.makeTranslation(...SHAPE.lamp));
       lamp.setMatrixAt(k, O.matrix);
       lamp.setColorAt(k++, C.setHex(LAMPS[t.mode === 'theirs' && (t.lock > 0 || t.left > 0) ? 'lock' : t.mode]));

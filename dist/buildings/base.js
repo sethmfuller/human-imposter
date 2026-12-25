@@ -457,11 +457,11 @@ function turrets({ put, piece, camp }) {
       piece(
         'turret.' + t.id,
         'Auto turret',
-        [x, 0.75, z, 1.1, 1.5, 1.1],
+        [x, 0.8, z, 1.5, 1.6, 1.5],
         (p) => {
           p.turret = t.id;
-          put(p, 'cyl', x, 0.1, z, 1.5, 0.2, 1.5, PALE, 'limestone');
-          put(p, 'cyl', x, 0.19, z, 1.3, 0.03, 1.3, AMBER, 'plain');
+          put(p, 'cyl', x, 0.1, z, 2, 0.2, 2, PALE, 'limestone');
+          put(p, 'cyl', x, 0.19, z, 1.8, 0.03, 1.8, AMBER, 'plain');
         },
         { solid: true, level: 0, kind: 'piece' },
       );

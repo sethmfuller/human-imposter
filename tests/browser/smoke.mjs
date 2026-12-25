@@ -3288,6 +3288,12 @@ try {
     });
     await page.waitForTimeout(2500);
     assert.ok(await page.evaluate(() => dev.base.trespass() && dev.cover.cover.value < 4));
+    await page.waitForFunction(() => dev.turrets.group && dev.turrets.list.some((t) => t.p));
+    assert.ok(
+      await page.evaluate(
+        () => dev.turrets.list.every((t) => t.mode === 'off') && dev.turrets.near[0].geometry.index.count > 9000,
+      ),
+    ); /* the turrets have their model, and sleep on a quiet day */
     await page.evaluate(() => {
       dev.war.mark('key');
       dev.war.mark('core');
