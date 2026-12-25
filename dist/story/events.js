@@ -5,6 +5,7 @@ import { circuit, track, spot, nth } from '../sports/race.js';
 import { TEAMS, Football } from '../sports/football.js';
 import { MIDDLE, OUT } from '../world/stadium.js';
 import { turning } from '../people/bearing.js';
+import { paced, tread } from '../people/onfoot.js';
 import { Band, compose, bar } from '../audio/tunes.js';
 import { side } from '../audio/acoustics.js';
 const CELL = 54,
@@ -306,8 +307,11 @@ class Cast {
     p.y = q.y ?? 0.16;
     p.v = q.v || 0;
     p.speed = Math.max(1.1, p.v);
-    if (q.ph !== undefined) p.ph = q.ph;
-    else p.ph += (p.v * dt * TAU) / (2.3 * p.scale);
+    // In step with the music, with steps as long as that takes.
+    if (q.ph !== undefined) {
+      p.ph = q.ph;
+      p.tread = paced(p, p.v * 2 * BEAT);
+    } else tread(p, dt);
     p.act = q.act || 'idle';
     p.yaw = dt ? turning(p.yaw, q.yaw, dt, q.v > 2 ? 6 : 3.4, q.v > 2 ? 7 : 4) : q.yaw;
     return was;

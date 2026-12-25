@@ -23,8 +23,17 @@ export const J = {
   rR: 18,
   rK: 19,
   lie: 20,
+  // Only on foot (onfoot.js): the hips, tilted forward, turned, raised on the left and moved to the left (metres); each foot, toes down, and its toes, bent back.
+  tilt: 21,
+  yaw: 22,
+  list: 23,
+  shift: 24,
+  lF: 25,
+  rF: 26,
+  lT: 27,
+  rT: 28,
 };
-export const N = 21;
+export const N = 29;
 const sin = Math.sin,
   cos = Math.cos,
   abs = Math.abs,

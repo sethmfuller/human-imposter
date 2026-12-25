@@ -6,6 +6,7 @@ import { fromCar } from '../people/nav.js';
 import { street } from '../world/ground.js';
 import { onGrounds } from '../world/estate.js';
 import { directions, kerbs } from '../people/crew.js';
+import { tread } from '../people/onfoot.js';
 import { PRISON, DESK, berth, inYard, ROOM } from '../buildings/prison.js';
 import { TABLE } from '../buildings/basement.js';
 import { TEAMS, CAP, teamOf } from './teams.js';
@@ -20,8 +21,7 @@ const LOCK = 2.6,
   SHOTS = 10; // seconds to pick a cell's lock; that forged transfer papers are believed; a rescue takes; until a stopped wagon drives on; bullets that stop one
 const REACH = 1.9,
   KEY = 'human-imposter-army-v1'; // metres
-const TAU = Math.PI * 2,
-  rnd = (a, b) => a + Math.random() * (b - a),
+const rnd = (a, b) => a + Math.random() * (b - a),
   angle = (a) => Math.atan2(Math.sin(a), Math.cos(a)),
   dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z),
   pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -397,7 +397,7 @@ export class Capture {
         p.yaw += angle(q.yaw - p.yaw) * Math.min(1, dt * 6);
       }
       if (p.v > 0.1) p.act = 'idle';
-      p.ph += (p.v * dt * TAU) / (1.42 * p.scale);
+      tread(p, dt);
       p.y += (E.floorAt(p.x, p.z, p.y, p.y) - p.y) * Math.min(1, dt * 14);
       p.ch = E.chunkAt(p.x, p.z) || p.ch;
       return;
@@ -435,7 +435,7 @@ export class Capture {
         this.jail(p);
         return;
       }
-      p.ph += (p.v * dt * TAU) / (1.42 * p.scale);
+      tread(p, dt);
       p.y += (E.floorAt(p.x, p.z, p.y, p.y) - p.y) * Math.min(1, dt * 14);
       return;
     }

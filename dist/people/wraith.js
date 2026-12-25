@@ -150,7 +150,12 @@ export const IRON = {
 // How it walks at v metres a second: metres from one step of a foot to its next, and the share of that time the foot is on the ground.
 export const stride = (v) => {
   const k = clamp((v - 1) / 4.2);
-  return { length: mix(1.7, 3.5, k), duty: mix(0.64, 0.46, k), lift: mix(0.16, 0.34, k) };
+  // Setting off, it shuffles: short steps, so that no foot slides.
+  return {
+    length: v < 1 ? 0.5 + 1.2 * Math.max(0, v) : mix(1.7, 3.5, k),
+    duty: mix(0.64, 0.46, k),
+    lift: mix(0.16, 0.34, k),
+  };
 };
 // Where a foot is, u from 0 to 1 through its step: z in metres before (+) or behind the hip, y above the ground, tip: how far the heel is up, in radians.
 // On the ground it goes back exactly as fast as the body goes forward, so that it never slides.

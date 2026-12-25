@@ -1,12 +1,15 @@
 // Walking on many legs. Gait decides where every foot stands and which ones may step; bend() works out a knee.
 // Plain numbers only, no Three.js, so that it can be tested in Node.
 const TUCK = [1, 0.8, 0.62, 0.45, 0.3],
+  // Within a group the hind foot goes first and the front one last, by so much of a step.
+  LATE = 0.12,
   clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export class Gait {
   // `homes` lists where each foot rests around a body that faces +z: {x,z,group}. Feet of one group swing together, and
   // never while the other group is in the air, so with six legs there are always three on the ground.
   constructor(homes) {
     this.homes = homes;
+    this.late = homes.map((h) => homes.filter((q) => q.group === h.group && q.z < h.z - 1e-6).length * LATE);
     this.feet = homes.map(() => ({ x: 0, y: 0, z: 0, k: 1, fx: 0, fy: 0, fz: 0, tuck: 1, lift: 0 }));
     this.on = false;
   }
@@ -40,6 +43,7 @@ export class Gait {
     this.bx = b.x;
     this.bz = b.z;
     this.vx = this.vz = 0;
+    this.steps = 0;
     this.on = true;
   }
   // b: {x,z,yaw}. o: {size, spread, ground(x,z), wall(x,z)}. Spread and size turn the home positions into metres.
@@ -53,7 +57,7 @@ export class Gait {
     this.bx = b.x;
     this.bz = b.z;
     const v = Math.hypot(this.vx, this.vz),
-      T = clamp(0.3 - v * 0.05, 0.11, 0.28),
+      T = clamp(0.26 - v * 0.043, 0.09, 0.25),
       far = Math.max(0.05 * o.size, v * T * 0.5),
       q = Gait.o,
       F = this.feet,
@@ -63,6 +67,10 @@ export class Gait {
       const g = this.homes[i].group;
       if (f.k < 1) {
         f.k = Math.min(1, f.k + dt / T);
+        if (f.k <= 0) {
+          up[g] = true;
+          return;
+        }
         const left = (1 - f.k) * T + T * 0.5,
           h = this.home(i, b, o.spread, q),
           x = h.x + this.vx * left,
@@ -85,9 +93,11 @@ export class Gait {
     });
     const g = off[0] >= off[1] ? 0 : 1;
     if (off[g] <= far || up[1 - g] || up[g]) return;
+    // The first steps are taken all at once, or the last foot would be left behind.
+    const late = this.steps++ > 1;
     F.forEach((f, i) => {
       if (this.homes[i].group !== g || f.err < far * 0.35) return;
-      f.k = 0;
+      f.k = late ? -this.late[i] : 0;
       f.fx = f.x;
       f.fy = f.y;
       f.fz = f.z;
