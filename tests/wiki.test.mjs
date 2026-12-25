@@ -69,6 +69,7 @@ test('everything in the game has an article in the guide', () => {
       outfit: Object.keys(OUTFITS),
       good: GOODS.map((g) => g.id),
       team: TEAMS.map((t) => t.id),
+      foe: ['wraith'],
       front: PLACES.map((p) => p.id),
       plan: Object.keys(PLANS),
       weather: Object.keys(WEATHER),

@@ -4,6 +4,7 @@ import * as THREE from '../vendor/three/three.module.min.js';
 import { TEAMS } from './teams.js';
 import { onGrounds, gatePost } from '../world/estate.js';
 import { VEHICLES } from '../vehicles/models.js';
+import { WRAITH, escort } from './elite.js';
 
 // bonus: what holding it is good for. n: how many defend it; late: how many more for every other place that is still theirs.
 export const PLACES = [
@@ -426,6 +427,28 @@ export class War {
     });
     g.L.push(w);
     g.boss = w;
+    // One on either side.
+    if (E.elite.ready)
+      for (let i = 0; i < WRAITH.guards; i++) {
+        const side = i % 2 ? -2.6 : 2.6,
+          u = [side, side / 2, 0].find((u) => !E.blocked(x + u, 0.25, z + 1.2, 0.5));
+        if (u === undefined) continue;
+        const e = E.life.uniform(E.life.person({ role: 'Warden', staff: true }));
+        Object.assign(e, {
+          x: x + u,
+          z: z + 1.2,
+          y: E.floorAt(x + u, z + 1.2, 0.6, 0.16),
+          ch,
+          state: 'hunt',
+          fear: 0,
+          post: { x: x + u, y: 0.16, z: z + 1.2 },
+          place: p.id,
+          escort: true,
+          yaw: 0,
+          dist: w.dist,
+        });
+        g.L.push(E.elite.enlist(e));
+      }
     E.caption({ name: w.name, what: 'Megaphone', line: VORN[0] }, 5.5);
   }
   // Somebody hits the general. Called by Life.down(), and true as long as it only hurts.
@@ -486,7 +509,11 @@ export class War {
   forget(p) {
     const E = this.E,
       g = this.posts[p.id];
-    g.left = Math.max(1, this.left(p) - (g.boss ? 1 : 0));
+    // The general and whoever stands beside them come back by themselves.
+    g.left = Math.max(
+      1,
+      this.left(p) - g.L.filter((w) => (w.boss || w.escort) && !w.dead && w.state !== 'down').length,
+    );
     g.boss = null;
     for (const w of g.L) if (!w.dead && w.state !== 'down') E.life.remove(w);
     if (g.car) {
@@ -548,6 +575,10 @@ export class War {
       Object.assign(w, { state: 'hunt', guard: false, alert: true, post: { ...this.at(p), y: 0.16 }, place: p.id });
       g.L.push(w);
     };
+    for (let i = 0; i < escort(p.id); i++) {
+      const w = E.elite.call();
+      if (w) join(w);
+    }
     if (!E.relief.bring(E.chunks.get(p.ix + ',' + p.iz), n, join))
       for (let i = 0; i < n; i++) {
         const w = E.life.spawnWarden();

@@ -108,6 +108,10 @@ const DEATHS = {
     'You were hit by a train.',
     'It leaves on time. The staff return you to your embassy with a leaflet about platforms.',
   ],
+  claw: [
+    'An Iron Wraith swept you off your feet.',
+    'It has been told to be gentle. The wardens return you to your embassy, with a form for the coat.',
+  ],
   ram: ['They ran you off the road.', 'The wardens fill in a form about it, and leave you at your embassy.'],
 };
 export function die(why) {

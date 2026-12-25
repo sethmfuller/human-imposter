@@ -69,6 +69,7 @@ import { Base } from './buildings/base.js';
 import { Campaign } from './invasion/campaign.js';
 import { Shield } from './invasion/shield.js';
 import { PLACES as FRONTS, War } from './invasion/war.js';
+import { Elite } from './invasion/elite.js';
 import { Reign } from './invasion/reign.js';
 import { Estate, bollard } from './world/scenery.js';
 import { Infiltration } from './story/infiltration.js';
@@ -353,6 +354,7 @@ function animate(now) {
       state.leaders.update(Math.min(dt, 0.1));
       state.base.update(Math.min(dt, 0.1));
       state.battle.update(Math.min(dt, 0.1));
+      state.elite.update(Math.min(dt, 0.1));
       state.reign.update(Math.min(dt, 0.1));
       state.command.update(real);
       state.cover.update(Math.min(dt, 0.1), keys.has('KeyQ'));
@@ -951,6 +953,7 @@ state.cover = new Infiltration({
       ...near,
       ...Array.from({ length: foot }, () => state.life.spawnWarden()).filter(Boolean),
       ...state.pursuit.send(cars + (state.vehicle ? 1 : 0)),
+      ...state.elite.alarm(),
     ];
   },
   removeWarden: (p) => state.life.remove(p),
@@ -1107,6 +1110,7 @@ state.shield = E.shield = new Shield(E);
 state.squad = E.squad = new Squad(E);
 state.capture = E.capture = new Capture(E);
 state.basement = E.basement = new Basement(E);
+state.elite = E.elite = new Elite(E);
 state.battle = E.battle = new War(E);
 state.reign = E.reign = new Reign(E);
 Object.defineProperty(E, 'atWar', { get: () => state.war.phase === 'war' || state.reign.riot });

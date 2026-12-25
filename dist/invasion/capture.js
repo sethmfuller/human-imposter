@@ -281,7 +281,15 @@ export class Capture {
       if (!by) {
         by = nearest(
           W.filter(
-            (w) => !w.foe && !w.boss && !w.ride && !w.seize && !w.up && !(w.stun > 0) && Math.abs(w.y - p.y) < 3,
+            (w) =>
+              !w.foe &&
+              !w.boss &&
+              !w.wraith &&
+              !w.ride &&
+              !w.seize &&
+              !w.up &&
+              !(w.stun > 0) &&
+              Math.abs(w.y - p.y) < 3,
           ),
           p,
           45,

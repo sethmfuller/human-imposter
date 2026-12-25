@@ -86,6 +86,7 @@ export function devHooks() {
       base: state.base,
       shield: state.shield,
       battle: state.battle,
+      elite: state.elite,
       reign: state.reign,
       get war() {
         return state.war;

@@ -7,6 +7,7 @@ import { U } from '../render/gfx.js';
 import { bend as city } from '../world/lie.js';
 import { Gait, bend } from './legs.js';
 import { J } from './poses.js';
+import { IRON, stride, step, blow } from './wraith.js';
 import { tailor, VERTEX, FRAGMENT, FINE, kitOf, PRINTS, gear, gearMaterial } from './wardrobe.js';
 
 const Y = new THREE.Vector3(0, 1, 0),
@@ -938,7 +939,7 @@ const OFFICIAL = {
    { float r=length(e*vec2(1.,1.25))/.0215,k=(1.-smoothstep(.9,1.05,r))*face*step(.10,vRest.z);c=mix(c,mix(vec3(.006),mix(vec3(.80,.36,.03),vec3(.34,.30,.22),smoothstep(.62,.74,r)),smoothstep(.26,.34,r)),k);gEye=k; }
 #endif`,
 };
-export const DESIGNS = [TOURIST, SARA, WARDEN, BOB, OFFICIAL, TROOPER, OKAFOR, SENTINEL],
+export const DESIGNS = [TOURIST, SARA, WARDEN, BOB, OFFICIAL, TROOPER, OKAFOR, SENTINEL, IRON],
   MAYOR = 4,
   SOLDIER = 5,
   SERGEANT = 6,
@@ -2392,8 +2393,203 @@ export class Mayor extends Hexapod {
   }
 }
 
+// ---------- The Iron Wraith ----------
+// Nothing of the usual poses fits it, so they are only asked where it looks. The feet follow the way the body has really gone (wraith.js),
+// each leg bends in three pieces, and the hands hang from the shoulders until one of them strikes.
+export class Wraith extends Hexapod {
+  joints(M, B) {
+    this.size = M.size;
+    this.at = new THREE.Vector3();
+    this.pole = new THREE.Vector3();
+    this.from = new THREE.Vector3();
+    this.euler = new THREE.Euler(0, 0, 0, 'YXZ');
+    for (const n of ['q2x', 'la', 'lb', 'ln']) this[n] = new THREE.Vector3();
+    const chain = (a, b, c) => {
+      const u = B[b].pos.clone().sub(B[a].pos),
+        v = B[c].pos.clone().sub(B[b].pos);
+      return {
+        names: [a, b],
+        a: u.length(),
+        b: v.length(),
+        u,
+        v,
+        n: new THREE.Vector3().crossVectors(u, v).normalize(),
+      };
+    };
+    this.sides = [
+      ['_l', 1],
+      ['_r', -1],
+    ].map(([s, k]) => ({
+      s,
+      k,
+      leg: chain('hip' + s, 'knee' + s, 'hock' + s),
+      arm: chain('shoulder' + s, 'elbow' + s, 'wrist' + s),
+      shank: B['foot' + s].pos.clone().sub(B['hock' + s].pos),
+      foot: B['foot' + s].pos.clone(),
+      hang: B['wrist' + s].pos.clone().sub(B['shoulder' + s].pos),
+      h: 0,
+    }));
+  }
+  wear(p) {
+    Resident.prototype.wear.call(this, p);
+    this.wide = 1;
+    this.phase = p.seed || 0;
+    this.v2 = 0;
+    this.up = 0;
+    this.down = 0;
+    this.out = 0;
+    this.hurt = 0;
+    this.px = p.x;
+    this.pz = p.z;
+    for (const q of this.sides) q.h = 0;
+  }
+  trunk(root, T, H) {
+    Resident.prototype.trunk.call(this, root, T, H);
+  }
+  limbs(k, A, F, Q) {
+    (k > 0 ? this.G.L : this.G.R).copy(Q);
+  }
+  finish(p, t, { ground } = {}) {
+    const B = this.B,
+      g = this.group,
+      S = (this.S = this.size * p.scale),
+      dt = clamp(t - this.clock, 0, 0.05),
+      E = this.euler,
+      ease = (k) => Math.min(1, dt * k),
+      set = (n, x, y = 0, z = 0, base) => {
+        const b = B[n];
+        (b.goal ||= new THREE.Quaternion()).setFromEuler(E.set(x, y, z));
+        if (base) b.goal.premultiply(base);
+      };
+    this.clock = t;
+    this.u.uLid.value = this.u.uTalk.value = 0;
+    g.position.set(p.x, p.y, p.z);
+    g.quaternion.setFromAxisAngle(Y, p.yaw);
+    g.scale.setScalar(S);
+    // ---- What it is doing
+    const dead = p.state === 'down',
+      dx = p.x - this.px,
+      dz = p.z - this.pz,
+      far = Math.hypot(dx, dz);
+    this.px = p.x;
+    this.pz = p.z;
+    const went = far < 1 ? far : 0,
+      back = dx * Math.sin(p.yaw) + dz * Math.cos(p.yaw) < -0.001 ? -1 : 1;
+    if (dt > 0) this.v2 += ((dead ? 0 : went / dt) - this.v2) * ease(8);
+    const v = this.v2,
+      W = stride(v),
+      walk = smooth(0.05, 0.9, v),
+      run = clamp((v - 1) / 4.2);
+    if (!dead) this.phase = (this.phase + (went / W.length) * back + 1) % 1;
+    const winding = p.swing > 0;
+    if (winding) {
+      this.up = Math.min(1, this.up + dt * 2.2);
+      this.down = 0;
+    } else if (this.up > 0) {
+      // Let go: it strikes, and comes back to rest. Whoever was hurt meanwhile only lowers it.
+      if (this.down < 1 && !(p.stun > 0) && !dead) this.down = Math.min(1, this.down + dt * 4.5);
+      else this.up = Math.max(0, this.up - dt * 2.4);
+    } else this.down = 0;
+    this.out += ((dead ? 1 : 0) - this.out) * ease(dead ? 4.5 : 9);
+    this.hurt += ((p.stun > 0 && !dead ? 1 : 0) - this.hurt) * ease(12);
+    const up = smooth(0, 1, this.up),
+      hit = blow(1, smooth(0, 1, this.down)),
+      out = this.out,
+      onBack = p.fall > 0,
+      a = this.phase * Math.PI * 2,
+      breath = Math.sin(t * 1.1 + p.seed * 9),
+      live = 1 - out;
+    // ---- Trunk: it leans into its run, and rolls heavily from one leg to the other
+    const lean =
+        live * (0.05 + 0.26 * run + 0.03 * walk + up * hit.lean - this.hurt * 0.3) + out * (onBack ? -1.38 : 1.3),
+      roll = live * Math.sin(a) * 0.07 * walk,
+      twist = live * (Math.cos(a) * 0.1 * walk + up * hit.twist);
+    set('pelvis', lean * (0.55 + 0.45 * out), -twist * 0.35, -roll * 0.6);
+    set('spine_01', lean * (0.8 + 0.2 * out) + breath * 0.008, twist * 0.4, roll * 0.3);
+    set('spine_03', lean + breath * 0.02 * live, twist, roll);
+    // The head stays level, and turns to whatever is being looked at.
+    const D = this.D.get('head'),
+      look = D ? clamp(E.setFromQuaternion(D).y, -0.4, 0.4) : 0;
+    const idle = (1 - walk) * live * (1 - up);
+    set(
+      'head',
+      live * (lean * 0.45 + Math.sin(t * 0.7 + p.seed * 5) * 0.04) + out * lean,
+      look * live + idle * Math.sin(t * 0.43 + p.seed * 7) * 0.28 + twist * 0.3,
+      idle * Math.sin(t * 0.31) * 0.08,
+    );
+    B.neck.goal = (B.neck.goal || new THREE.Quaternion()).slerpQuaternions(B.spine_03.goal, B.head.goal, 0.5);
+    // ---- Hips: low enough for the legs to reach, lowest when a foot has just come down
+    const po = B.pelvis.o.position.copy(B.pelvis.pos);
+    po.y += live * (-0.045 - 0.07 * run - up * 0.05 - 0.035 * walk * Math.cos(a * 2) + breath * 0.004);
+    po.x += live * Math.sin(a) * 0.03 * walk;
+    po.y += (0.33 - po.y) * out;
+    // ---- Legs
+    for (const L of this.sides) {
+      const u = (this.phase + (L.k > 0 ? 0 : 0.5)) % 1,
+        f = step(u, W),
+        foot = this.at.copy(L.foot);
+      foot.x *= 1 - 0.28 * run;
+      foot.z += ((f.z * walk) / S) * live;
+      if (up > 0) foot.z += L.k * 0.14 * up * live;
+      const tip = f.tip * walk * live;
+      // Round the toes: the heel comes up first.
+      const by = L.foot.y,
+        bz = -0.24;
+      foot.y += by * (Math.cos(tip) - 1) - bz * Math.sin(tip) + (f.y * walk * live) / S;
+      foot.z += by * Math.sin(tip) + bz * (Math.cos(tip) - 1);
+      let h = 0;
+      if (ground && !dead) {
+        const c = Math.cos(p.yaw),
+          s = Math.sin(p.yaw),
+          y = ground(p.x + (foot.x * c + foot.z * s) * S, p.z + (foot.z * c - foot.x * s) * S) - p.y;
+        if (Math.abs(y) < 0.45) h = y;
+      }
+      L.h += (h - L.h) * ease(14);
+      foot.y += L.h / S;
+      if (out > 0) foot.lerp(this.w.set(L.k * 0.4, 0.17, onBack ? 0.62 : -0.72), out);
+      const flat = out * (onBack ? -0.5 : 1.2),
+        hop = f.y > 0 ? Math.sin(((u - W.duty) / (1 - W.duty)) * Math.PI) * walk * live : 0;
+      set('foot' + L.s, tip + flat, L.k * 0.04);
+      set('hock' + L.s, tip * 0.8 + hop * 0.45 + run * 0.12 * live + out * (onBack ? -0.9 : 0.9));
+      const hip = this.joint(B['hip' + L.s], this.from),
+        hock = foot.sub(this.w.copy(L.shank).applyQuaternion(B['hock' + L.s].goal));
+      this.pole.set(L.k * 0.25, 0.15, 1);
+      this.limb(L.leg, L.leg.names, hip, hock);
+    }
+    // ---- Arms: they hang and swing against the legs, the thick one less
+    for (const L of this.sides) {
+      const thick = L.k < 0,
+        from = this.joint(B['shoulder' + L.s], this.from),
+        to = this.at.copy(L.hang),
+        swing = -L.k * Math.cos(a) * walk * (thick ? 0.2 : 0.28) * (0.6 + 0.6 * run);
+      to.z += swing + 0.1 * run + 0.05 * (1 - walk);
+      to.y += Math.abs(swing) * 0.25 + 0.05 * run + breath * 0.006;
+      to.x -= L.k * 0.06 * run;
+      if (thick && up > 0) to.lerp(this.w.set(...hit.at), up);
+      else if (up > 0) to.z -= 0.2 * up * (this.down > 0 ? 1 : -0.6);
+      if (this.hurt > 0.01) to.lerp(this.w.set(L.k * 0.3, -0.35, 0.45), this.hurt * 0.7);
+      to.add(from);
+      if (out > 0) to.lerp(this.w.set(L.k * 0.95, 0.12, onBack ? -0.35 : 0.5), out);
+      to.y = Math.max(to.y, 0.1);
+      this.pole.set(L.k * 0.8, 0.1, -0.7);
+      this.limb(L.arm, L.arm.names, from, to);
+      const open = thick ? up * (this.down > 0 ? 0.5 : -0.7) : 0;
+      set('wrist' + L.s, -0.12 * run * live + open * 0.4, 0, 0, B['elbow' + L.s].goal);
+      set('claw' + L.s, open + Math.sin(t * 1.3 + L.k) * 0.07 * live, 0, 0, B['wrist' + L.s].goal);
+    }
+    for (const s of ['_l', '_r']) B['antenna' + s].goal = null;
+    g.visible = true;
+    this.pose();
+    for (const [k, s] of [
+      ['L', '_l'],
+      ['R', '_r'],
+    ])
+      this.G[k].setPosition(this.v.setFromMatrixPosition(B['wrist' + s].o.matrixWorld));
+  }
+}
+
 // ---------- The crowd ----------
-const kind = (t) => (t.six ? Hexapod : t.mayor ? Mayor : t.rifle ? Trooper : Resident);
+const kind = (t) => (t.wraith ? Wraith : t.six ? Hexapod : t.mayor ? Mayor : t.rifle ? Trooper : Resident);
 export class Crowd {
   constructor(scene, renderer) {
     this.scene = scene;
@@ -2402,6 +2598,7 @@ export class Crowd {
     this.loaded = false;
     this.used = new Map();
     this.failed = false;
+    this.asked = new Set();
     this.near = 40;
     this.max = 36;
     this.full = 4;
@@ -2416,7 +2613,7 @@ export class Crowd {
   }
   async bring(later) {
     for (const [i, t] of DESIGNS.entries())
-      if (!!t.later === later)
+      if ((t.later || false) === later)
         try {
           const m = await new Model(t).load(this.renderer);
           m.free = [];
@@ -2428,7 +2625,7 @@ export class Crowd {
           this.models[i] = m;
           this.throng?.add(i, m, this.prepare).catch((e) => console.warn('Everybody far away has a simple body.', e));
         } catch (e) {
-          this.failed = true;
+          if (!t.wraith) this.failed = true;
           console.warn('Modelled residents unavailable; using the simple bodies instead.', e);
         }
     this.loaded = this.models.some((m) => m);
@@ -2440,6 +2637,12 @@ export class Crowd {
       (this.first || Promise.resolve()).then(() => this.bring(true)).finally(() => (this.waiting = false));
     }
   }
+  // A design by itself, once somebody may need it (elite.js).
+  also(later) {
+    if (this.asked.has(later)) return;
+    this.asked.add(later);
+    (this.first || Promise.resolve()).then(() => this.bring(later));
+  }
   castShadows(on) {
     this.casts = on;
   }
@@ -2449,7 +2652,7 @@ export class Crowd {
   lend(list) {
     if (!this.ready) return;
     const near = list
-        .filter((o) => o.p.plain && this.models[o.p.look] && (o.d < this.near || o.p.six))
+        .filter((o) => o.p.plain && this.models[o.p.look] && (o.d < this.near || o.p.six || o.p.wraith))
         .sort(
           (a, b) =>
             !!b.p.soldier - !!a.p.soldier ||
