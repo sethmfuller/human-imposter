@@ -3119,6 +3119,8 @@ try {
       const E = dev.E,
         B = E.bikes,
         x = B.on.v;
+      // Somebody hurt in an earlier step would not survive the fall, and wake up with full health.
+      E.pursuit.health.fill();
       B.on.v = 18;
       B.fall(18);
       return {

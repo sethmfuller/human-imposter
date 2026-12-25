@@ -8,7 +8,8 @@ import { USES, isOpen } from '../buildings/purposes.js';
 import { VEHICLES, MUZZLE, peopleGeometry, pistolGeometry } from '../vehicles/models.js';
 import { buildNav, findPath, isFree, toCar, fromCar, aroundCar } from './nav.js';
 import { Bearing, turning, heading } from './bearing.js';
-import { pose, walk, run, soldierArms, boundArms, carryArms, towArms, propArms, PROP, SEATED, J, N } from './poses.js';
+import { going, legsFor, rate, tread } from './onfoot.js';
+import { pose, walk, soldierArms, boundArms, carryArms, towArms, propArms, PROP, SEATED, J, N } from './poses.js';
 import { U } from '../render/gfx.js';
 import { Crowd, MAYOR } from './resident.js';
 import { Throng } from './throng.js';
@@ -276,7 +277,7 @@ export class Life {
       S.add(s);
       return { s, age: 9, life: 0 };
     });
-    this.m = Array.from({ length: 14 }, () => new THREE.Matrix4());
+    this.m = Array.from({ length: 15 }, () => new THREE.Matrix4());
     this.l = new THREE.Matrix4();
     this.eu = new THREE.Euler();
     this.col = new THREE.Color();
@@ -911,6 +912,7 @@ export class Life {
       if (!SEATED.has(p.act) && p.act !== 'sleep') p.yaw = turning(p.yaw, Math.atan2(pl.x - p.x, pl.z - p.z), dt);
       if (p.state !== 'act') return;
     }
+    if (p.state === 'act' || p.state === 'wait') p.go = 0.3;
     switch (p.state) {
       case 'hunt':
         this.hunt(p, dt);
@@ -949,6 +951,10 @@ export class Life {
             (p.kid ? 0.95 : 1),
           ux = dx / d,
           uz = dz / d;
+        // Nobody is at full speed with their first step, or stops dead where they were going.
+        p.go = p.fear > 0 ? 1 : Math.min(1, (p.go ?? 1) + dt * 2.2);
+        sp *= p.go;
+        if (p.then && p.i === p.path.length - 1 && !(p.fear > 0)) sp *= Math.min(1, 0.35 + d * 0.9);
         if (!p.six && !(p.fear > 0)) sp *= heading(Math.abs(angle(Math.atan2(ux, uz) - p.yaw)));
         // Give way to one another and to the player.
         let ox = 0,
@@ -985,7 +991,7 @@ export class Life {
         p.v = Math.hypot(nx - p.x, nz - p.z) / Math.max(dt, 0.001);
         p.x = nx;
         p.z = nz;
-        p.ph += (p.v * dt * TAU) / ((p.fear > 0 ? 2.3 : 1.42) * p.scale);
+        tread(p, dt);
         p.yaw += angle(Math.atan2(ux + ox * 0.2, uz + oz * 0.2) - p.yaw) * Math.min(1, dt * 7);
         const gy = this.groundAt(p);
         p.y += (gy - p.y) * Math.min(1, dt * 14);
@@ -2048,7 +2054,7 @@ export class Life {
           p.v = sp;
           break;
         }
-    p.ph += (p.v * dt * TAU) / (2.3 * p.scale);
+    tread(p, dt);
     if (!p.up) {
       const g = this.groundAt(p);
       p.y += (g - p.y) * Math.min(1, dt * 14);
@@ -3062,6 +3068,7 @@ export class Life {
         free: !p.soldier && !p.six && !p.load && !p.hold && !p.tow && !hands,
         six: p.six,
         scale: p.scale,
+        legs: legsFor(p),
         ground,
         t: this.t + p.seed,
       },
@@ -3159,16 +3166,25 @@ export class Life {
             p.v > 0.1),
         o = p.to;
       if (moving) {
-        o.fill(0);
-        p.state === 'hunt' || (p.soldier && p.v > 3.4) || p.fear > 0 || (p.jog && !p.room)
-          ? run(o, p.ph, 1)
-          : walk(o, p.ph, (p.speed - 1.1) * 1.2);
-        if (p.soldier) p.unarmed ? boundArms(o) : soldierArms(o, 0);
+        going(o, p);
+        if (p.soldier) {
+          // The rifle goes with the chest, and up and down with every step.
+          const turn = o[J.twist],
+            bob = Math.sin(2 * p.ph) * Math.min(0.05, (p.tread || 0) * 0.014);
+          p.unarmed ? boundArms(o) : soldierArms(o, 0);
+          o[J.twist] += turn * 0.6;
+          o[J.look] = -o[J.twist] * 0.85;
+          o[J.LP] += bob;
+          o[J.RP] += bob;
+        }
       } else if (p.bike && p.bike.kind) {
         pose(o, p.act, 0, 0);
       } else if (p.act === 'cycle') {
         pose(o, 'cycle', p.crank, 0);
         if (E.bikes.halt > 0) o[J.nod] = -0.95;
+      } else if (p.act === 'run') {
+        // On a treadmill.
+        going(o, p, 2.9, (this.t + p.seed) * rate(p, 2.9));
       } else pose(o, p.talk > 0 && !SEATED.has(p.act) ? 'chat' : p.act, this.t + p.seed, p.seed);
       if ((p.load || p.hold) && p.state !== 'down') carryArms(o);
       else if (p.tow && p.state !== 'down') towArms(o);
@@ -3208,7 +3224,10 @@ export class Life {
         });
       if (p.pram && moving) carryArms(o);
       if (E.faces) E.faces.turn(p, o, J, this.t, camd, moving);
+      // Whoever has set off has their feet where the stride wants them, not a little behind, or they would slide.
+      p.stepping = moving ? Math.min(1, (p.stepping || 0) + dt * 4) : 0;
       const k = p.act === 'cycle' ? 1 : Math.min(1, dt * (moving ? 16 : 9)),
+        legs = Math.max(k, p.stepping),
         c = p.cur;
       if (p.rag) {
         if (p.state !== 'down') this.rise(p);
@@ -3217,7 +3236,7 @@ export class Life {
           continue;
         }
       }
-      for (let i = 0; i < N; i++) c[i] += (o[i] - c[i]) * k;
+      for (let i = 0; i < N; i++) c[i] += (o[i] - c[i]) * (i === J.drop || i >= J.lP ? legs : k);
       this.body(p, this.bear(p, c, o, camd, dt, moving, umb), camd, umb);
     }
     {
@@ -3453,12 +3472,12 @@ export class Life {
       T.makeRotationY(p.yaw);
       T.setPosition(p.x, p.y, p.z);
       this.local(root, T, 0, (1 - lie) * hip + lie * (bed + 0.13), lie * 0.02, (-lie * flip * Math.PI) / 2);
-    } else if (p.roll || p.sway || p.shift) {
+    } else if (p.roll || p.sway || p.shift || c[J.shift]) {
       const T = M[1];
       T.makeRotationY(p.yaw);
       T.setPosition(p.x, p.y, p.z);
       T.multiply(this.l.makeRotationZ((p.roll || 0) + (p.sway || 0)));
-      this.local(root, T, (p.shift || 0) * s, hip, 0);
+      this.local(root, T, ((p.shift || 0) + c[J.shift]) * s, hip, 0);
     } else {
       root.makeRotationY(p.yaw);
       root.setPosition(p.x, p.y + hip, p.z);
@@ -3471,7 +3490,10 @@ export class Life {
       R?.take(0, root);
     }
     if (lie < 0.5 && !on) this.blob(p, sit);
-    put('pelvis', root, p.bottom);
+    // On foot the hips tilt, turn and rise under the chest.
+    const swung = !on && (c[J.tilt] || c[J.yaw] || c[J.list]),
+      P = swung ? this.local(M[14], root, 0, 0, 0, c[J.tilt], c[J.yaw], c[J.list], 'YXZ') : root;
+    put('pelvis', P, p.bottom);
     const T = this.local(M[1], root, 0, 0.03, 0, c[J.lean], c[J.twist], c[J.side]);
     if (on) R.trunk(T, s * wide, s);
     const torso = p.female && !p.kid ? 'torsoF' : 'torso';
@@ -3484,8 +3506,8 @@ export class Life {
       M[12].multiply(this.l);
       put(torso, M[12], p.over);
     }
-    if (p.coat) put('skirt', root, p.coat);
-    if (p.skirt) put('skirt', root, p.skirt);
+    if (p.coat) put('skirt', P, p.coat);
+    if (p.skirt) put('skirt', P, p.skirt);
     const H = this.local(M[2], T, 0, 0.525, -0.002, c[J.nod], c[J.look], 0, 'YXZ');
     if (on) R.head(H, s * wide, s);
     else R?.take(2, H, 0.12);
@@ -3505,12 +3527,12 @@ export class Life {
       put('hat', h, p.hat);
     }
     if (p.warden && !own) this.prim('brake', H, 0, p.kind === 1 ? 0.262 : 0.205, 0.098, 0.19, 0.03, 0.06, 0xff2a18);
-    if (p.tail && !sit && lie < 0.3 && !p.coat && !p.skirt) put('tail', root, p.skin);
+    if (p.tail && !sit && lie < 0.3 && !p.coat && !p.skirt) put('tail', P, p.skin);
     if (p.soldier && !own) {
       this.put(p.leader ? 's_leader' : 's_helmet', H, WHITE);
       if (!p.leader && p.hp > 0) this.put('s_visor', H, GLOW);
     }
-    if (own) own.trunk(root, T, H);
+    if (own) own.trunk(P, T, H);
     let RH = null,
       LH = null;
     const sw = p.female ? 0.162 : 0.186;
@@ -3531,7 +3553,16 @@ export class Life {
       if (k > 0) LH = Q;
       else RH = Q;
       const b = k > 0 ? J.lP : J.rP,
-        h = this.local(M[7], root, k * 0.086, -0.02, 0, -c[b], 0, k * c[b + 1]);
+        h = this.local(
+          M[7],
+          root,
+          k * 0.086,
+          -0.02 + k * 0.086 * Math.sin(c[J.list]),
+          -k * 0.086 * Math.sin(c[J.yaw]),
+          -c[b],
+          0,
+          k * c[b + 1],
+        );
       if (on) R.limb(h, k > 0 ? 9 : 12, 0, 1, s * wide, s);
       else R?.take(k > 0 ? 9 : 12, h);
       put('thigh', h, p.skirt ? p.shin : p.bottom);
@@ -3543,11 +3574,10 @@ export class Life {
         ? 0.45
         : lie > 0.5
           ? -0.35
-          : (c[b] - c[b + 2]) * (p.state === 'walk' || p.state === 'crossing' ? 0.55 : 1) -
-            (p.bear?.feet ? p.bear.tilt[k > 0 ? 0 : 1] : 0);
+          : c[b] - c[b + 2] + c[k > 0 ? J.lF : J.rF] - (p.bear?.feet ? p.bear.tilt[k > 0 ? 0 : 1] : 0);
       put('shoe', this.local(M[9], n, 0, -0.42, 0, foot), p.shoe);
       if (R && !on) R.take(k > 0 ? 11 : 14, M[9]);
-      if (own) own.limbs(k, A, F, Q, h, n, M[9]);
+      if (own) own.limbs(k, A, F, Q, h, n, M[9], c[k > 0 ? J.lT : J.rT]);
     }
     if (own) {
       own.finish(p, this.t, {
@@ -3559,7 +3589,7 @@ export class Life {
           (p.state === 'act' && p.talk <= 0 && !!PROP[p.act]),
         seated: !!sit,
         lying: lie > 0.05 || on,
-        airborne: c[J.drop] > 0.01 || p.fear > 0,
+        airborne: c[J.drop] > 0.01 || (p.stepping > 0 && p.tread > 2.7),
         feet: p.bear?.feet ? p.bear.h : null,
         face: this.E.faces?.of(p, this.t, this.step1, camd, c[J.look], c[J.nod]),
         touch: this.E.hands?.of(p, this.t, this.step1, camd, p.state === 'walk' || p.state === 'crossing'),

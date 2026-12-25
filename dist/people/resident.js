@@ -7,7 +7,8 @@ import * as THREE from '../vendor/three/three.module.min.js';
 import { U } from '../render/gfx.js';
 import { bend as city } from '../world/lie.js';
 import { Gait, bend } from './legs.js';
-import { J } from './poses.js';
+import { J, N } from './poses.js';
+import { going, learn, tread } from './onfoot.js';
 import { IRON, stride, step, blow } from './wraith.js';
 import { tailor, VERTEX, FRAGMENT, FINE, kitOf, PRINTS, gear, gearMaterial } from './wardrobe.js';
 
@@ -947,16 +948,19 @@ export const DESIGNS = [TOURIST, SARA, WARDEN, BOB, OFFICIAL, TROOPER, OKAFOR, S
   SOLDIER = 5,
   SERGEANT = 6,
   HEAVY = 7;
+// Feet that bend at the ball. The Sentinel's are one piece of iron, and the others have legs of another kind.
+for (const { side: L, toe, heel } of [TOURIST, SARA, WARDEN, TROOPER, OKAFOR]) {
+  const z = L.foot[2] + 0.6 * (toe[2] - L.foot[2]);
+  L.toes = [L.foot[0] + (toe[0] - heel[0]) * 0.6, 0.024, z];
+}
+DESIGNS.forEach((T, i) => learn(i, T));
 const V = (a) => new THREE.Vector3(...a);
 // Which bones move a point of the surface, as {bone:weight}. Regions blend across each joint so that it bends softly.
-function influence(M, p, out) {
+function influence(M, p, add) {
   const s = p.x < 0 ? '_r' : '_l',
     ax = Math.abs(p.x),
     y = p.y,
     J = M.side,
-    add = (n, w) => {
-      if (w > 0) out[n] = (out[n] || 0) + w;
-    },
     q = influence.q,
     along = (a, b, c, r) => {
       // 0 before joint b, 1 after it, across a band of half-width r
@@ -1095,11 +1099,19 @@ async function skinWeights(g, M, index, passes, budget = Infinity) {
   await each(pts, (v, i) => {
     const l = loose?.[i],
       o = l && typeof l !== 'function' ? { ...l } : {},
-      add = (n, w) => {
+      put = (n, w) => {
         if (w > 0) o[n] = (o[n] || 0) + w;
-      };
+      },
+      // What moves with the foot, before and behind the ball.
+      add = !M.side.toes
+        ? put
+        : (n, w) => {
+            const t = n.startsWith('foot') ? smooth(-0.014, 0.014, v.z - M.side.toes[2]) : 0;
+            put(n, w * (1 - t));
+            if (t) put('toes' + n.slice(4), w * t);
+          };
     if (typeof l === 'function') l(v, add);
-    else if (!l) M.skin ? M.skin(v, add) : influence(M, v, o);
+    else if (!l) M.skin ? M.skin(v, add) : influence(M, v, add);
     for (const n in o) W[i * N + index[n]] = o[n];
   });
   for (let r = 0; r < passes; r++) {
@@ -1457,10 +1469,20 @@ export class Resident {
     this.hip = B.thigh_l.pos.clone().add(B.thigh_r.pos).multiplyScalar(0.5);
     this.size = 0.902 / this.hip.y;
     this.hipLocal = this.hip.clone().sub(B.pelvis.pos);
-    this.soles = [
+    this.soles = this.under(M, B);
+  }
+  // Where each foot touches the ground: at the heel, the ball and the tip of the toes, each as seen from the bone it hangs on.
+  under(M, B) {
+    return [
       ['_l', 1],
       ['_r', -1],
-    ].map(([s, k]) => ({ s, pts: [M.heel, M.toe].map(([x, y, z]) => V([x * k, y, z]).sub(B['foot' + s].pos)) }));
+    ].map(([s, k]) => {
+      const foot = B['foot' + s],
+        toes = B['toes' + s],
+        at = ([x, y, z], b) => ({ b: b.o, v: V([x * k, y, z]).sub(b.pos) }),
+        T = M.side.toes;
+      return { s, pts: [at(M.heel, foot), ...(toes ? [at([T[0], 0, T[2]], foot)] : []), at(M.toe, toes || foot)] };
+    });
   }
   // A new wearer: their colours, and a head and antennae of their own size.
   wear(p) {
@@ -1536,7 +1558,7 @@ export class Resident {
     this.root.copy(root);
   }
   // Big hands and a loose shirt need arms that hang a little wider than the simple body's.
-  limbs(k, A, F, Q, h, n, foot) {
+  limbs(k, A, F, Q, h, n, foot, bent = 0) {
     const wide = this.model.table.spread;
     const s = k > 0 ? '_l' : '_r';
     this.take('upperarm' + s, A, this.q2.setFromAxisAngle(Z, k * wide));
@@ -1544,7 +1566,11 @@ export class Resident {
     this.take('hand' + s, Q);
     this.take('thigh' + s, h, this.q2.setFromAxisAngle(Z, k * 0.06));
     this.take('calf' + s, n, this.q2.setFromAxisAngle(Z, k * 0.03));
-    this.take('foot' + s, foot, this.q2.setFromAxisAngle(Y, k * 0.12));
+    const f = this.take('foot' + s, foot, this.q2.setFromAxisAngle(Y, k * 0.12)),
+      toes = this.B['toes' + s];
+    if (toes)
+      if (bent) (toes.goal = toes.kept ||= new THREE.Quaternion()).copy(f).multiply(this.q2.setFromAxisAngle(X, -bent));
+      else toes.goal = null;
     (k > 0 ? this.G.L : this.G.R).copy(Q);
   }
   goal(n, q) {
@@ -1563,7 +1589,10 @@ export class Resident {
   }
   lowest(f) {
     let y = 1e9;
-    for (const v of f.pts) y = Math.min(y, this.v.copy(v).applyMatrix4(this.B['foot' + f.s].o.matrixWorld).y);
+    for (const { b, v } of f.pts) {
+      const e = b.matrixWorld.elements;
+      y = Math.min(y, e[1] * v.x + e[5] * v.y + e[9] * v.z + e[13]);
+    }
     return y;
   }
   // From the wrist to what the hand holds, for a hand turned by q (as in the poses), in the wearer's own directions.
@@ -2057,13 +2086,44 @@ export class Hexapod extends Resident {
               ? (e[13] - p.y - 0.085) / S + 0.068
               : B.pelvis.pos.y + RAISE + ((e[13] - p.y - stand) / S) * 0.45 + breath;
     this.high = this.high === null ? want : this.high + (want - this.high) * ease(back ? 9 : 7);
+    // The body hangs between the legs: it sinks a little when three of them are off the ground, over to the side that carries, and leans into setting off and stopping.
+    {
+      const F = this.gait.feet,
+        r = (this.ride ||= { x: 0, y: 0, roll: 0, pitch: 0, v: 0, gain: 0 }),
+        on = this.gait.on && !out && !bed && !seated,
+        half = F.length / 2,
+        v = on ? Math.hypot(this.gait.vx, this.gait.vz) : 0;
+      let l = 0,
+        side = 0,
+        front = 0;
+      if (on)
+        F.forEach((f, i) => {
+          const h = f.lift / S;
+          l += h;
+          side += i < half ? h : -h;
+          front += h * Math.sign(this.gait.homes[i].z + 0.02);
+        });
+      if (dt > 0) r.gain += (clamp((v - r.v) / dt, -5, 5) - r.gain) * ease(5);
+      r.v = v;
+      const to = ease(11);
+      r.x += (clamp(-side * 0.32, -0.02, 0.02) - r.x) * to;
+      r.y += (-l * 0.14 - r.y) * to;
+      r.roll += (clamp(-side * 1.1, -0.06, 0.06) - r.roll) * to;
+      r.pitch += (clamp(front * 0.7, -0.045, 0.045) + v * 0.022 + r.gain * 0.014 - r.pitch) * to;
+      pel.multiply(q.setFromEuler((this.euler ||= new THREE.Euler()).set(r.pitch, 0, r.roll)));
+      chest.multiply(q.setFromEuler(this.euler.set(r.pitch * 0.6, r.roll * 0.9, -r.roll * 0.4)));
+    }
     const po = B.pelvis.o.position
       .set(e[12] - p.x, 0, e[14] - p.z)
       .applyQuaternion(this.yawI)
       .divideScalar(S);
     if (!back) po.multiplyScalar(0);
     po.y = this.high;
-    if (!back) po.z += B.pelvis.pos.z;
+    if (!back) {
+      po.z += B.pelvis.pos.z;
+      po.x += this.ride.x;
+      po.y += this.ride.y;
+    }
     this.goal('pelvis', pel);
     for (const [n, k] of [
       ['spine_01', 0.35],
@@ -2243,10 +2303,7 @@ export class Mayor extends Hexapod {
     this.hipLocal = this.hip.clone().sub(B.pelvis.pos);
     this.at = new THREE.Vector3();
     this.pole = new THREE.Vector3();
-    this.soles = [
-      ['_l', 1],
-      ['_r', -1],
-    ].map(([s, k]) => ({ s, pts: [M.heel, M.toe].map(([x, y, z]) => V([x * k, y, z]).sub(B['foot' + s].pos)) }));
+    this.soles = this.under(M, B);
     const arm = (a, b, c) => {
       const u = B[b].pos.clone().sub(B[a].pos),
         v = B[c].pos.clone().sub(B[b].pos),
@@ -2271,7 +2328,7 @@ export class Mayor extends Hexapod {
   wear(p) {
     Resident.prototype.wear.call(this, p);
     this.wide = 1;
-    this.phase = 0;
+    this.walk = null;
     this.pace = 0;
     this.speech = 0;
     this.px = p.x;
@@ -2291,7 +2348,7 @@ export class Mayor extends Hexapod {
       S = (this.S = this.size * p.scale),
       dt = clamp(t - this.clock, 0, 0.05),
       q = this.q2,
-      E = (this.turn ||= new THREE.Euler());
+      E = (this.euler ||= new THREE.Euler());
     this.clock = t;
     this.q2x ||= new THREE.Vector3();
     this.la ||= new THREE.Vector3();
@@ -2315,12 +2372,17 @@ export class Mayor extends Hexapod {
     this.px = p.x;
     this.pz = p.z;
     const v = dt > 0 && far < 0.5 ? far / dt : 0;
-    this.pace += (clamp(v / 0.5) - this.pace) * ease(6);
+    // The legs have the strides of onfoot.js, and go by the way the body has really gone.
+    const W = (this.walk ||= { ...p, ph: 0, tread: 0, cur: new Float32Array(N) }),
+      c = W.cur;
+    W.v = v;
+    W.scale = p.scale;
+    tread(W, dt);
+    going(c, W);
+    this.pace += (clamp(v / 0.35) - this.pace) * ease(6);
     this.speech += ((talking ? 1 : 0) - this.speech) * ease(4);
     const w = out ? 0 : this.pace,
-      SWING = 0.4;
-    if (far < 0.5) this.phase += far / (0.24 * S * SWING);
-    const a = this.phase,
+      a = W.ph,
       sin = Math.sin(a),
       cos = Math.cos(a),
       say = this.speech,
@@ -2328,34 +2390,36 @@ export class Mayor extends Hexapod {
     // ---- Trunk and head
     const root = out ? D.get('pelvis') : this.id,
       look = out || w > 0.3 ? 0 : Math.sin(t * 0.31 + p.seed) * 0.22 * (1 - say);
-    set('pelvis', 0, sin * 0.05 * w, cos * 0.035 * w, root);
-    set('spine_01', -0.01 * w, 0, cos * 0.018 * w, root);
-    set('spine_02', breath * 0.008, -sin * 0.03 * w, -cos * 0.012 * w, root);
+    // The weight goes over the leg that stands, and the coat, the shoulders and at last the head come after it.
+    const list = c[J.list] * w,
+      yaw = c[J.yaw] * w;
+    set('pelvis', 0.02 * w, yaw, list, root);
+    set('spine_01', 0.01 * w, yaw * 0.4, list * 0.2, root);
+    set('spine_02', breath * 0.008, -yaw * 0.3, -list * 0.45, root);
     set(
       'spine_03',
       breath * 0.014 - 0.02 * say,
-      -sin * 0.05 * w + Math.sin(t * 0.9) * 0.05 * say + look * 0.25,
-      -cos * 0.025 * w,
+      -yaw * 0.8 + Math.sin(t * 0.9) * 0.05 * say + look * 0.25,
+      -list * 0.7,
       root,
     );
-    set('neck', 0.02 * Math.sin(t * 2.3) * say, look * 0.6, 0, root);
+    set('neck', 0.02 * Math.sin(t * 2.3) * say, look * 0.6, -list * 0.3, root);
     set(
       'head',
-      (0.05 * Math.sin(t * 2.3) + 0.03 * Math.sin(t * 3.7)) * say - 0.02,
+      (0.05 * Math.sin(t * 2.3) + 0.03 * Math.sin(t * 3.7)) * say - 0.02 + Math.cos(2 * a - 0.6) * 0.012 * w,
       look + Math.sin(t * 0.9) * 0.1 * say,
-      -cos * 0.02 * w + 0.05 * Math.sin(t * 1.4) * say,
+      Math.sin(a - 0.5) * 0.025 * w + 0.05 * Math.sin(t * 1.4) * say,
       root,
     );
     // ---- Legs
-    for (const [s, k] of [
-      ['_l', 1],
-      ['_r', -1],
+    for (const [s, k, P] of [
+      ['_l', 1, J.lP],
+      ['_r', -1, J.rP],
     ]) {
-      const sw = sin * k * SWING * w,
-        lift = Math.max(0, cos * k) * w;
-      set('thigh' + s, -sw - lift * 0.22, 0, 0, root);
-      set('calf' + s, -sw + lift * 0.42, 0, 0, root);
-      set('foot' + s, lift * 0.16 - Math.max(0, sw) * 0.35, 0, 0, root);
+      const side = c[P + 1] * k * w;
+      set('thigh' + s, -c[P] * w, 0, side, root);
+      set('calf' + s, (c[P + 2] - c[P]) * w, 0, side, root);
+      set('foot' + s, c[k > 0 ? J.lF : J.rF] * w, 0, 0, root);
     }
     const po = B.pelvis.o.position;
     for (const n of ['shoulder_c', 'elbow_c', 'wrist_c', 'cane', 'shoulder_s', 'elbow_s', 'wrist_s'])
@@ -2369,6 +2433,7 @@ export class Mayor extends Hexapod {
       po.y = Math.max(po.y, 0.195 * (1 - Math.abs(up)));
     } else {
       po.copy(B.pelvis.pos);
+      po.x += (c[J.shift] * w * 0.3) / 0.902;
       g.visible = true;
       this.pose();
       po.y -= Math.min(...this.soles.map((f) => this.lowest(f) - p.y)) / S;
@@ -2454,7 +2519,8 @@ export class Wraith extends Hexapod {
     Resident.prototype.wear.call(this, p);
     this.wide = 1;
     this.phase = p.seed || 0;
-    this.v2 = 0;
+    this.v2 = this.v1 = this.gain = this.spin = 0;
+    this.yaw = p.yaw;
     this.up = 0;
     this.down = 0;
     this.out = 0;
@@ -2496,9 +2562,17 @@ export class Wraith extends Hexapod {
     const went = far < 1 ? far : 0,
       back = dx * Math.sin(p.yaw) + dz * Math.cos(p.yaw) < -0.001 ? -1 : 1;
     if (dt > 0) this.v2 += ((dead ? 0 : went / dt) - this.v2) * ease(8);
+    // How it gathers way and stops, and how fast it turns: a body as heavy as this leans into both.
+    if (dt > 0) {
+      const spin = Math.atan2(Math.sin(p.yaw - this.yaw), Math.cos(p.yaw - this.yaw)) / dt;
+      this.gain += (clamp((this.v2 - this.v1) / dt, -8, 8) - this.gain) * ease(6);
+      this.spin += (clamp(spin, -4, 4) - this.spin) * ease(6);
+      this.v1 = this.v2;
+      this.yaw = p.yaw;
+    }
     const v = this.v2,
       W = stride(v),
-      walk = smooth(0.05, 0.9, v),
+      walk = smooth(0.03, 0.4, v),
       run = clamp((v - 1) / 4.2);
     if (!dead) this.phase = (this.phase + (went / W.length) * back + 1) % 1;
     const winding = p.swing > 0;
@@ -2521,27 +2595,48 @@ export class Wraith extends Hexapod {
       live = 1 - out;
     // ---- Trunk: it leans into its run, and rolls heavily from one leg to the other
     const lean =
-        live * (0.05 + 0.26 * run + 0.03 * walk + up * hit.lean - this.hurt * 0.3) + out * (onBack ? -1.38 : 1.3),
-      roll = live * Math.sin(a) * 0.07 * walk,
-      twist = live * (Math.cos(a) * 0.1 * walk + up * hit.twist);
-    set('pelvis', lean * (0.55 + 0.45 * out), -twist * 0.35, -roll * 0.6);
-    set('spine_01', lean * (0.8 + 0.2 * out) + breath * 0.008, twist * 0.4, roll * 0.3);
-    set('spine_03', lean + breath * 0.02 * live, twist, roll);
+        live * (0.05 + 0.3 * run + 0.05 * walk + this.gain * 0.018 + up * hit.lean - this.hurt * 0.3) +
+        out * (onBack ? -1.38 : 1.3),
+      // Every step comes down with its whole weight, harder on the side of the thick arm, and goes up through the body: hips, then shoulders, then head.
+      thud = (late) => Math.cos(2 * a - late) * (0.8 - 0.35 * Math.cos(a - late)) * walk * live,
+      rock = (late) => Math.sin(a - late) * walk * live,
+      corner = clamp(-v * this.spin * 0.035, -0.2, 0.2) * live,
+      // Standing, it moves its weight from one leg to the other now and then.
+      rest = Math.sin(t * 0.37 + p.seed * 3) * (1 - walk) * live * (1 - up),
+      twist = live * (Math.cos(a - 0.35) * (0.13 + 0.07 * run) * walk + up * hit.twist);
+    set(
+      'pelvis',
+      lean * (0.55 + 0.45 * out) + thud(0.2) * 0.02,
+      live * -Math.cos(a) * (0.1 + 0.08 * run) * walk - up * hit.twist * 0.35,
+      -rock(0) * 0.06 + rest * 0.035 + corner * 0.5,
+    );
+    set(
+      'spine_01',
+      lean * (0.8 + 0.2 * out) + breath * 0.012 + thud(0.6) * 0.03,
+      twist * 0.4,
+      rock(0.3) * 0.03 - rest * 0.02 + corner * 0.8,
+    );
+    set('spine_03', lean + breath * 0.028 * live + thud(1) * 0.045, twist, rock(0.5) * 0.09 - rest * 0.05 + corner);
     // The head stays level, and turns to whatever is being looked at.
     const D = this.D.get('head'),
       look = D ? clamp(E.setFromQuaternion(D).y, -0.4, 0.4) : 0;
     const idle = (1 - walk) * live * (1 - up);
     set(
       'head',
-      live * (lean * 0.45 + Math.sin(t * 0.7 + p.seed * 5) * 0.04) + out * lean,
-      look * live + idle * Math.sin(t * 0.43 + p.seed * 7) * 0.28 + twist * 0.3,
-      idle * Math.sin(t * 0.31) * 0.08,
+      live * (lean * 0.4 + Math.sin(t * 0.7 + p.seed * 5) * 0.04 * (1 - walk)) - thud(1.5) * 0.03 + out * lean,
+      look * live +
+        idle * Math.sin(t * 0.43 + p.seed * 7) * 0.28 +
+        twist * 0.15 +
+        clamp(this.spin * 0.14, -0.4, 0.4) * live,
+      idle * Math.sin(t * 0.31) * 0.08 + rock(0.9) * 0.03 + corner * 0.4,
     );
     B.neck.goal = (B.neck.goal || new THREE.Quaternion()).slerpQuaternions(B.spine_03.goal, B.head.goal, 0.5);
     // ---- Hips: low enough for the legs to reach, lowest when a foot has just come down
     const po = B.pelvis.o.position.copy(B.pelvis.pos);
-    po.y += live * (-0.045 - 0.07 * run - up * 0.05 - 0.035 * walk * Math.cos(a * 2) + breath * 0.004);
-    po.x += live * Math.sin(a) * 0.03 * walk;
+    po.y +=
+      live *
+      (-0.045 - 0.07 * run - up * 0.05 - (0.03 + 0.03 * run) * thud(0.5) + breath * 0.005 - Math.abs(rest) * 0.012);
+    po.x += rock(0) * 0.05 + rest * 0.06;
     po.y += (0.33 - po.y) * out;
     // ---- Legs
     for (const L of this.sides) {
@@ -2581,10 +2676,11 @@ export class Wraith extends Hexapod {
       const thick = L.k < 0,
         from = this.joint(B['shoulder' + L.s], this.from),
         to = this.at.copy(L.hang),
-        swing = -L.k * Math.cos(a) * walk * (thick ? 0.2 : 0.28) * (0.6 + 0.6 * run);
+        // Long arms come late, the thick one later still.
+        swing = -L.k * Math.cos(a - (thick ? 0.65 : 0.4)) * walk * live * (thick ? 0.24 : 0.3) * (0.7 + 0.9 * run);
       to.z += swing + 0.1 * run + 0.05 * (1 - walk);
-      to.y += Math.abs(swing) * 0.25 + 0.05 * run + breath * 0.006;
-      to.x -= L.k * 0.06 * run;
+      to.y += Math.max(0, swing) * 0.45 + 0.05 * run + breath * 0.008 - thud(1.3) * 0.02;
+      to.x -= L.k * (0.06 * run - Math.abs(swing) * 0.08);
       if (thick && up > 0) to.lerp(this.w.set(...hit.at), up);
       else if (up > 0) to.z -= 0.2 * up * (this.down > 0 ? 1 : -0.6);
       if (this.hurt > 0.01) to.lerp(this.w.set(L.k * 0.3, -0.35, 0.45), this.hurt * 0.7);

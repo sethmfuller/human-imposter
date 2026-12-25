@@ -10,8 +10,7 @@ const sin = Math.sin,
     x = clamp((x - a) / (b - a), 0, 1);
     return x * x * (3 - 2 * x);
   };
-export const THIGH = 0.44,
-  SHIN = 0.42;
+const LEG = { thigh: 0.44, shin: 0.42 };
 // Everybody walks a little differently, and always the same way.
 export const manner = (seed) => {
   const r = (k) => {
@@ -32,9 +31,14 @@ export const turning = (from, to, dt, rate = 5, most = 3.6) => from + clamp(wrap
 // Whoever sets off in another direction turns first and gets going while turning.
 export const heading = (off) => (off > 1.05 ? Math.max(0.18, 1 - (off - 1.05) * 1.3) : 1);
 // Where a foot is below the hip (forward, down) for a hip and a knee, and the hip and knee that lift it by h.
-export const foot = (P, K) => [THIGH * sin(P) + SHIN * sin(P - K), THIGH * cos(P) + SHIN * cos(P - K)];
-export function lifted(P, K, h) {
-  const [z, y0] = foot(P, K),
+// L: legs of their own (onfoot.js).
+export const foot = (P, K, { thigh, shin } = LEG) => [
+  thigh * sin(P) + shin * sin(P - K),
+  thigh * cos(P) + shin * cos(P - K),
+];
+export function lifted(P, K, h, L = LEG) {
+  const { thigh: THIGH, shin: SHIN } = L,
+    [z, y0] = foot(P, K, L),
     y = Math.max(0.25, y0 - h),
     d = clamp(Math.hypot(z, y), 0.24, THIGH + SHIN - 0.0004),
     a = Math.acos(clamp((THIGH * THIGH + d * d - SHIN * SHIN) / (2 * THIGH * d), -1, 1)),
@@ -151,7 +155,7 @@ export class Bearing {
         n = sin(w.yaw);
       for (let i = 0; i < 2; i++) {
         const k = i ? -1 : 1,
-          f = foot(o[i ? J.rP : J.lP], o[i ? J.rK : J.lK])[0] * S,
+          f = foot(o[i ? J.rP : J.lP], o[i ? J.rK : J.lK], w.legs)[0] * S,
           sd = k * 0.1 * S,
           x = w.x + c * sd + n * f,
           z = w.z - n * sd + c * f,
@@ -167,7 +171,7 @@ export class Bearing {
           const p = i ? J.rP : J.lP,
             k = i ? J.rK : J.lK,
             u = (this.h[i] - low) / S;
-          if (u > 0.004) [o[p], o[k]] = lifted(o[p], o[k], u);
+          if (u > 0.004) [o[p], o[k]] = lifted(o[p], o[k], u, w.legs);
         }
         o[J.drop] += low / S;
       }

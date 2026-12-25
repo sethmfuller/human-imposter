@@ -2,6 +2,7 @@
 // flight(), pursue(), caught() and beside() are pure and tested in tests/. Children moves them, through E, the engine helpers from game.js.
 import { isFree, buildNav } from './nav.js';
 import { turning } from './bearing.js';
+import { tread } from './onfoot.js';
 const TAU = Math.PI * 2,
   rnd = (a, b) => a + Math.random() * (b - a),
   clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -165,7 +166,7 @@ export class Children {
     kid.z += (z - kid.z) * f;
     kid.y += ((sit ? L.groundAt(kid) : p.y) - kid.y) * Math.min(1, dt * 12);
     kid.v = dt > 0 ? Math.hypot(kid.x - ox, kid.z - oz) / dt : 0;
-    kid.ph += (kid.v * dt * TAU) / (1.42 * kid.scale);
+    tread(kid, dt);
     kid.speed = Math.max(1.1, kid.v);
     kid.fear = p.fear > 0 ? 0.2 : 0;
     if (go) kid.yaw = turning(kid.yaw, p.yaw, dt, 7, 6);
@@ -271,7 +272,7 @@ export class Children {
       p.z = nz;
       p.v = v;
       p.speed = v;
-      p.ph += (v * dt * TAU) / (2.3 * p.scale);
+      tread(p, dt);
       p.y += (this.E.life.groundAt(p) - p.y) * Math.min(1, dt * 14);
       return;
     }

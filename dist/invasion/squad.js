@@ -5,6 +5,7 @@ import { buildNav, findPath, toCar } from '../people/nav.js';
 import { onGrounds } from '../world/estate.js';
 import { SOLDIER, SERGEANT, HEAVY } from '../people/resident.js';
 import { aimChance } from '../people/pursuit.js';
+import { tread } from '../people/onfoot.js';
 import { MARKS, BOARD, PAD } from '../buildings/basement.js';
 import { TEAMS, CAP, LIFTED, place, missing, clearOf } from './teams.js';
 import { CROWDED } from './campaign.js';
@@ -385,6 +386,7 @@ export class Squad {
       hp: T.hp[i],
       name: q.name,
       plain: true,
+      heavy: !!T.heavy,
       look: T.heavy ? HEAVY : i || team ? SOLDIER : SERGEANT,
       top: new THREE.Color(T.color),
       original: true,
@@ -1236,7 +1238,7 @@ export class Squad {
         }
       }
     } else p.act = 'rifle';
-    p.ph += (p.v * dt * TAU) / ((p.v > 3.4 ? 2.3 : 1.42) * p.scale);
+    tread(p, dt);
     if (!hold) {
       const f = E.floorAt(p.x, p.z, p.y, p.y);
       if (p.y > f + 0.35) {
