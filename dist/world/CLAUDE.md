@@ -4,6 +4,13 @@ The land and the streets: where they run, how high, what is solid, what lies or 
 
 ## Modules
 
+- `street.js`: streets and what stands along them: lamps, signals, benches, shelters, parked cars. `wallRoad()`, `road()`, `planter()`, `lamp()`, `outdoorSpot()`, `bench()` and more.
+- `stream.js`: blocks come and go around the player. `createChunk()`, `disposeChunk()`, `desiredChunks()`, `stream()`.
+- `parts.js`: shapes, parts and batches: what blocks are built of, and how it breaks and is put back together. `shape()`, `box()`, `aabb()`, `collider()`, `floor()`, `part()` and more.
+- `parks.js`: parks: trees, shrubs, ponds, playgrounds and what goes on there. `tree()`, `shrub()`, `park()`.
+- `layout.js`: what stands on each block: districts, parks, buildings, and how the city changes from day to day. The same seed and place always give the same layout. `survey()`, `turnCity()`, `cityUpdate()`, `layout()`.
+- `daytime.js`: the clock, the light of the hour, the weather and the seasons. `hazy()`, `setTime()`, `passTime()`, `wake()`, `skipTime()`, `setWeather()` and more.
+- `collision.js`: what is solid: walls, floors and ceilings around a place, room for a car, lines of sight. `insideBuilding()`, `localChunks()`, `overlap()`, `activePart()`, `blocked()`, `wedged()` and more.
 - `storm.js`: weather. `WEATHER` (the kinds, how long each lasts and what follows it), `wet()`, `sight()`, `Forecast`, `flash()`, `thunderAfter()` and `bolt()` (pure: when it rains, and lightning) and `Storm` (drops, splashes, clouds closing, lightning).
 - `air.js`: what moves in the air of the streets. `steaming()`, `pressure()` and `shed()` (pure: which manholes steam and how much, where leaves land) and `Air` (steam, falling and fallen leaves).
 - `pigeons.js`: pigeons in parks and on street corners. `flocks()`, `startle()` and `steer()` (pure: where they gather, how close somebody may come, turning in the air), `pigeonGeometry()` and `Pigeons` (pecking, taking off, circling, landing).
@@ -34,7 +41,7 @@ The land and the streets: where they run, how high, what is solid, what lies or 
 
 ## The plan of the city
 
-- Blocks still lie on the grid of `CELL`, but `Plan` joins two to six of them, and the streets inside such a group do not exist. It follows from the seed alone and is not saved. `survey()` in `game.js` makes it and hands it to `ground.js` (`lay()`); call it whenever `worldSeed` changes.
+- Blocks still lie on the grid of `CELL`, but `Plan` joins two to six of them, and the streets inside such a group do not exist. It follows from the seed alone and is not saved. `survey()` in `layout.js` makes it and hands it to `ground.js` (`lay()`); call it whenever `worldSeed` changes.
 - Ask `street()` before anything drives, parks or stops anywhere; never assume that a block has four streets. `l.sides` holds the sides without one (`e`, `w`, `n`, `s`), each with its `kind`; `l.inner(i, j)` says whether a corner is inside a group (0 or -1 each).
 - Joined blocks never enclose a dead end: every crossing keeps two streets or more, or has none. That holds as long as a group has no hole, which six blocks or fewer cannot have (`SIZES`, `grow()`). Every block keeps at least one street, because fire engines, vans and trucks must be able to come; tests check both.
 - Each block draws its own half of a strip (6 m wide, 42 m long). What stands in the middle is drawn by the northern or western block (`first`); the other one calls `keep()`, so that paths go round it. Numbers both must know come from `mine`, all others from `r`. The last three metres at both ends stay free, because people cross there.
@@ -54,7 +61,7 @@ The land and the streets: where they run, how high, what is solid, what lies or 
 - Stations and tunnels are not chunks but `sets` (`E.newSet()`), which `localChunks()` adds to the city's blocks. `Subway.update()` runs before `move()`, so a train carries the player along.
 - Soldiers ride along: with the player aboard, `lead()` sends them to the nearest door and `board()` gives each a place (`berth()`) that moves with the train. The doors wait up to `HOLD` seconds for whoever is still coming (`waits()`), and they get off when the player does.
 - Passengers are people with `p.still`: they never walk, plan a path or flee. Wardens do not go down, so the subway is a way to escape.
-- `deep` and `dug` (game.js) replace daylight by lamplight underground; from the platforms the city is not drawn.
+- `deep` and `dug` (core/state.js) replace daylight by lamplight underground; from the platforms the city is not drawn.
 - `rivers: 1` in the world save means it knows both; `load()` drops older damage in the blocks they replaced.
 
 ## Seasons and snow
@@ -82,7 +89,7 @@ The land and the streets: where they run, how high, what is solid, what lies or 
 - **Only the picture is bent.** Everything else (collision, people, traffic, saves, all coordinates) stays on the straight grid, so nothing needs to know about it. `Lie.node(I, K)` says how far a crossing is moved; in between, everything moves by the four crossings around it. It follows from the seed.
 - `lieShaders()` changes the shader chunks at import, as the folded city does. Things turn with the street they stand on; the ground bends point by point. A `ShaderMaterial` on city ground needs `lieOwn()`.
 - `bend.enter()` and `leave()` go around every rendering of the city: they place the camera and the lights, and nothing else. Whatever hangs on the camera, and whatever has `userData.eye`, stays with it.
-- Blocks made by hand (`PIECES` in `game.js`) keep their shape and only lean as a whole. A new one that spans several blocks belongs there.
+- Blocks made by hand (`PIECES` in `layout.js`) keep their shape and only lean as a whole. A new one that spans several blocks belongs there.
 - A mark on the screen for a place in the city goes through `seen()`. A line of sight goes through `lie.ray()`; weapons do that in `follow()`. The map draws through `pt()`.
 - `stride()` lets the player go straight in the picture, so that one steers along a bend. `lie.k` is its strength: 0 in the folded city and above the clouds.
 - Too strong a bend shears houses. `strain()` must stay below .5; a test checks it.
@@ -103,7 +110,7 @@ The land and the streets: where they run, how high, what is solid, what lies or 
 - `terraces()` in `quarter.js` puts a stone base over the bank around each house, and steps before doors. It hugs the house, so that the pavement stays free. They are solid but not parts, and draw no random numbers.
 - Whatever is drawn at one place moves with that place; large flat pieces need a fine mesh (`tile_fine`, `tile_near`, `tile_far` in `buildMeshes()`), or they cut through the ground.
 - Heights below the street are not lifted (`deep()`). `lie.up()` and `lie.under()` change between the city's height and the picture's; `lie.ray()` and `lie.meet()` are for lines of sight.
-- `climbs()` in `game.js` is the only rule: cars and bikes lose speed uphill and gain it downhill.
+- `climbs()` in `movement.js` is the only rule: cars and bikes lose speed uphill and gain it downhill.
 
 ## The elevated highway
 
@@ -117,7 +124,7 @@ The land and the streets: where they run, how high, what is solid, what lies or 
 
 ## Weather
 
-- `raining` and `heavy` (game.js) are the weather people react to and switch at once; `storm.cloud` and `storm.fury` (0 to 1) follow within seconds and are what the sky, the fog and the light use. The kinds are the keys of `WEATHER`; ask `wet()` whether one is rain.
+- `raining` and `heavy` (`core/state.js`) are the weather people react to and switch at once; `storm.cloud` and `storm.fury` (0 to 1) follow within seconds and are what the sky, the fog and the light use. The kinds are the keys of `WEATHER`; ask `wet()` whether one is rain.
 - **The player cannot change the weather**, and nothing in the game may offer it: only `Forecast` (and `dev`) calls `setWeather()`. It follows the table `WEATHER`, so clouds gather before it rains; the kind and the time left are in the world save (`weather`).
 - In rain and fog residents, wardens and cameras see less far: whatever asks how far somebody sees multiplies it by `G.sight()`.
 - `Forecast` does not run with `#dev`, so that tests stay dry. In tests `dev.wet(true, 'storm')` closes the clouds at once and `dev.storm.hit(metres)` makes lightning.

@@ -4,6 +4,9 @@ Buildings from outside and inside: uses, furniture, rooms, signs, and the places
 
 ## Modules
 
+- `furnishing.js`: rooms are furnished only while the player is near. `furnishFloor()`, `roomsUpdate()`.
+- `facade.js`: houses: façades, floors, stairs, roofs, near and far. `carved()`, `building()`.
+- `doors.js`: doors and shutters, and the hand that opens them. `reachFor()`, `hangDoor()`, `hangShutter()`, `openDoor()`, `closeDoor()`, `doorInReach()` and more.
 - `neon.js`: neon signs of the shops. `NEON` (picture, word and colour per use), `strokes()`, `design()`, `burning()` and `hang()` (pure: the tubes of a sign, when it is lit, where it goes) and `Neon`.
 - `masonry.js`: carved pieces for façades and roofs (`m_crown`, `m_sill`, `m_bracket`, `m_fan`…), each one unit in size like the box it replaces.
 - `purposes.js`: building uses (`USES`), the mix per district (`MIX`), opening hours, furniture (`ITEMS`) and `furnish()`.
@@ -34,7 +37,7 @@ Buildings from outside and inside: uses, furniture, rooms, signs, and the places
 - Outside walls use materials made by `outer()` in `gfx.js` (`stucco`, `brickwall`, `limestone`, `cladding`, `ledge`): `weather()` adds stains, dirt and faded paint by world position, only on faces whose local normal is +z. `facade()` therefore turns every piece so that its +z looks outwards. Use the plain `brick`, `paint` and `concrete` indoors.
 - `piece()` in `facade()` takes a geometry as its last argument; use the profiles in `masonry.js` for mouldings instead of plain boxes. Every new pair of geometry and material is another draw call per block. `carved()` gives stone houses trim of their own stone.
 - `trimFacade()` adds relief (cornices, corner stones, window surrounds, rain pipes) to existing parts. It must not make parts, draw random numbers or add panes, or saved damage shifts.
-- Distant buildings are plain boxes; `farMaterial()` draws storeys and windows on them. Its table `FAR` repeats `OPENING`, `GF` and `FH` from `game.js`: change both together, or buildings change shape as the player comes near.
+- Distant buildings are plain boxes; `farMaterial()` draws storeys and windows on them. Its table `FAR` repeats `OPENING`, `GF` and `FH` from `facade.js`: change both together, or buildings change shape as the player comes near.
 
 ## The embassy and its hill
 

@@ -48,7 +48,7 @@ test('cars knock over what stands in the street and lose little speed to a cone'
     assert.ok(slowed(s.m) >= 0.55);
   }
   assert.ok(slowed(3) > 0.98);
-  const src = ['game', 'purposes'].map((f) => source(f + '.js')).join('');
+  const src = ['game', 'street', 'parks', 'facade', 'purposes'].map((f) => source(f + '.js')).join('');
   for (const k in STREET) assert.ok(src.includes("'" + k + "'"), k);
 });
 test('drawings stay inside their square', () => {

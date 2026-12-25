@@ -3,7 +3,7 @@ import * as THREE from '../vendor/three/three.module.min.js';
 
 export const VIEW = 7,
   FAR = 11; // how many blocks to see on foot, and from the hat of Upper Management
-// The boxes a building is made of from afar, like simpleBuilding() in game.js: [height of the foot, height, how wide]. Tall glass towers step back twice.
+// The boxes a building is made of from afar, like simpleBuilding() in facade.js: [height of the foot, height, how wide]. Tall glass towers step back twice.
 export function boxes(style, n, GF, FH) {
   const h = GF + (n - 1) * FH;
   if (style !== 'glass' || n < 7) return [[0, h, 1]];

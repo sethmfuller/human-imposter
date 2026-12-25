@@ -1,5 +1,5 @@
 // Takes the pictures of the game wiki inside the game: node tools/shoot_guide.mjs [name…]   (all of them without names)
-// Every `pic` in dist/ui/wiki.js needs a scene here with the same name. Needs Playwright with Chromium, like the smoke test.
+// Every `pic` in dist/ui/wiki.js needs a scene here with the same name. Needs Playwright with Chromium, like the smoke test. GL=metal draws with the graphics card of a Mac.
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -338,7 +338,10 @@ try {
       await new Promise((r) => setTimeout(r, 100));
     }
   browser = await chromium.launch({
-    args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+    args: [
+      ...(process.env.GL ? ['--use-angle=' + process.env.GL] : ['--use-gl=swiftshader', '--enable-unsafe-swiftshader']),
+      '--ignore-gpu-blocklist',
+    ],
   });
   const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
   page.setDefaultTimeout(240000);

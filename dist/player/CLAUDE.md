@@ -4,6 +4,9 @@ What the player carries, wears, owns, earns and can do. Rules for the whole game
 
 ## Modules
 
+- `respawn.js`: back to the embassy: on request, when caught, or after dying. `home()`, `wakeUp()`, `die()`.
+- `movement.js`: walking, driving, and where the camera is. `look()`, `stride()`, `updateCamera()`.
+- `actions.js`: what the player does with the hands: tools, repairs, lifts, talking. `target()`, `pulseRingAt()`, `useTool()`, `findLift()`, `hideSpeech()`, `speak()` and more.
 - `weapons.js`: what the player carries. `Supply` (pure charge count), `Arsenal` (pure: bought guns and their ammunition) and `Weapons` (fists, pistol, machine gun, bazooka, charges, explosions, what is drawn in the hands).
 - `store.js`: weapons stores. `GOODS`, `refusal()` and `buy()` (pure: what is sold, and when it cannot be bought) and `Store` (the counter and its panel).
 - `heist.js`: money. `Wallet` (pure), `fortify()` (the vault in every bank), `buildSafe()` (the player's safe) and `Heist` (cracking, taking, depositing, cameras, alarm).

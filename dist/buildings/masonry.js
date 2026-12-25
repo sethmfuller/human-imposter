@@ -1,5 +1,5 @@
 // Carved and cast pieces for the outside of buildings, all one unit in size so that they replace a plain box of the same measure:
-// x runs along the wall, y upwards, and +z looks at the street. facade() in game.js scales and places them.
+// x runs along the wall, y upwards, and +z looks at the street. facade() in facade.js scales and places them.
 import * as THREE from '../vendor/three/three.module.min.js';
 import { merge, crease, at as M, BOX, CYL } from '../vehicles/models.js';
 

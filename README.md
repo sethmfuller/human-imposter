@@ -20,7 +20,9 @@ Alternatively, run `python3 -m http.server 8000 --directory dist`.
 - `dist/ui/title.js` — the title page and its camera
 - `dist/ui/wiki.js`, `dist/ui/guide.js` — the game wiki: its articles, and how they are shown
 - `dist/style.css` — interface styles
-- `dist/game.js` — world generation, streaming, collision, controls, driving, damage, repair and weather
+- `dist/game.js` — starts the game, makes its systems and runs the loop
+- `dist/core/` — what everything else is built on: shared state, scene, materials, saving
+- The other folders of `dist/` hold one concern each: `world`, `buildings`, `people`, `vehicles`, `player`, `story`, `sports`, `invasion`, `render`, `audio`, `ui`. Each has a `CLAUDE.md` that lists its modules and their rules. Some of them:
 - `dist/world/plan.js`, `dist/world/quarter.js` — the plan of the city: streets that were never built and what lies there instead, houses on their plots, hills in parks
 - `dist/player/weapons.js` — fists, pistol, explosive charges and restocking, machine gun and bazooka
 - `dist/player/store.js` — weapons and clothing stores, and improvements of the embassy: goods, prices and the counter

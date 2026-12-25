@@ -563,7 +563,7 @@ export function frame(E, ch, b, GF, FH) {
   }
   return S;
 }
-// Scaffolding round a house whose walls are being closed. b is a building that stands (building() in game.js has made it).
+// Scaffolding round a house whose walls are being closed. b is a building that stands (building() in facade.js has made it).
 export function scaffold(E, ch, b, GF, FH) {
   const [x0, x1, z0, z1] = outline(b),
     S = { b, x: b.x, z: b.z, posts: [], stage: 'skin', posters: [] },

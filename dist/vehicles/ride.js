@@ -83,18 +83,16 @@ export class Rides {
     const E = this.E,
       pl = E.player,
       own = E.getParked(),
-      L = E.physics
-        .parked(pl.x, pl.z, pl.y)
-        .map((q) => ({
-          type: q.p.carType,
-          x: q.x,
-          z: q.z,
-          y: pl.y,
-          yaw: q.yaw,
-          v: 0,
-          empty: q.p,
-          take: () => E.physics.loosen(q.p),
-        }));
+      L = E.physics.parked(pl.x, pl.z, pl.y).map((q) => ({
+        type: q.p.carType,
+        x: q.x,
+        z: q.z,
+        y: pl.y,
+        yaw: q.yaw,
+        v: 0,
+        empty: q.p,
+        take: () => E.physics.loosen(q.p),
+      }));
     if (own)
       L.push({
         type: own.type,

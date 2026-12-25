@@ -611,7 +611,7 @@ export class Fest {
     }
     return o.leads?.some((q) => Math.hypot(q.x - x, q.z - z) < 30) || false;
   }
-  // Sets near a place, for walls and floors (localChunks() in game.js).
+  // Sets near a place, for walls and floors (localChunks() in collision.js).
   near(x, z) {
     return this.set && Math.hypot(x - this.set.l.x, z - this.set.l.z) < 150 ? [this.set] : [];
   }

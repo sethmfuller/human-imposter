@@ -86,7 +86,7 @@ Residents: who they are, how they move, look, talk and react, and the crews that
 - `E.hands.touch(p,x,y,z,seconds)` lets somebody reach for a place once; `follow` is asked again every frame for things that move. `openDoor()` does this for the handle: the leaves marked `grip` in `hangDoor()`.
 - A railing is any part with a collider whose name matches `RAIL`.
 - `GRIPS` in `bike.js` repeats where the handlebars end in `models.js` and `moto.js`: change both together. The driver's arms are drawn in `throughGlass()` and again in `Bodywork.cabin()`.
-- The player's own hand: `reachFor()` in `game.js` for doors and places, in first person drawn by `Weapons.reaching()`, seen from behind by `Hands`. Whatever is used by hand should call it.
+- The player's own hand: `reachFor()` in `doors.js` for doors and places, in first person drawn by `Weapons.reaching()`, seen from behind by `Hands`. Whatever is used by hand should call it.
 
 ## Faces
 
@@ -127,7 +127,7 @@ Residents: who they are, how they move, look, talk and react, and the crews that
 
 ## Street scenes
 
-- One at a time, in `scenes.on` (`happen` in `game.js`), never saved, and with `#dev` never by itself (`calm`). `begin(kind)` starts one.
+- One at a time, in `scenes.on` (`happen` in `core/state.js`), never saved, and with `#dev` never by itself (`calm`). `begin(kind)` starts one.
 - The cast are ordinary passers-by with `p.scene` and `p.place` (where to stand, what to do). `Life.think()` and `arrive()` hand them to `Scenes.think()`; `let()` gives them back. Whoever is needed besides comes from out of sight.
 - `step` is `come` (they walk there), `wait`, for the bag `run` and `back`, for the wallet `lies` and `have`, then `end`.
 - A new scene is an entry in `SCENES` with a `cast` and `cases`; every case needs one way each of `good`, `odd` and `bad`. A test checks it, and that the wiki covers it.
@@ -142,7 +142,7 @@ Residents: who they are, how they move, look, talk and react, and the crews that
 
 ## Health, police cars and gunfire
 
-- `Pursuit.hurt(n, why)` is the only way the player loses health. At zero it calls `die()` in `game.js`, whose texts are in `DEATHS`; being caught and dying both end in `wakeUp()`. Health is not saved. It works in free roam too, where dying costs no money.
+- `Pursuit.hurt(n, why)` is the only way the player loses health. At zero it calls `die()` in `respawn.js`, whose texts are in `DEATHS`; being caught and dying both end in `wakeUp()`. Health is not saved. It works in free roam too, where dying costs no money.
 - Police cars of this module are entries in `life.cars` with `unit: true`, so drawing, collisions, bullets and explosions treat them like traffic, but `Pursuit.drive()` moves them, not `Life.drive()`. Police cars without `unit` are ordinary traffic.
 - They follow the roads (`route()`) and only leave them to ram the player's car nearby. When the player is on foot or stopped, the crew gets out; when the player drives off, wardens run back (`p.ride`) and get in.
 - Wardens in a car have state `ride` and are not in `life.people`; only `c.crew` and `cover.wardens` hold them. `watching()` makes a crew count as a watcher during a chase.
@@ -165,7 +165,7 @@ Residents: who they are, how they move, look, talk and react, and the crews that
 - The truck is ordinary traffic with `works`, `steer(k)` (its turn at each crossing) and `park` (where to stop); `Life.drive()` moves it until it is `parked`. Afterwards `leave()` makes it normal traffic.
 - Workers are people with `p.works` (their job); `Life.think()` and `arrive()` hand them to `Crew`. Fewer workers standing means slower repairs.
 - `held()` lists what must wait: pieces where the player or their car stands, the whole building the player is in, and buildings still collapsing. Never repair around the player, or they are walled in.
-- Damaged blocks without detail nearby are forgotten after `AWAY` seconds (`forget()` in `game.js`); they are drawn whole anyway. The embassy's estate is never repaired: aliens do not enter it. River valleys are only repaired this way.
+- Damaged blocks without detail nearby are forgotten after `AWAY` seconds (`forget()` in `save.js`); they are drawn whole anyway. The embassy's estate is never repaired: aliens do not enter it. River valleys are only repaired this way.
 
 - `job.guards` are wardens at repairs of `SITE` pieces or more, in story mode; they have `p.site` until the crew leaves. `Life.news()` lets residents talk about damage (`E.removed`) and recent repairs (`crew.mended`) on their block.
 - `crew.truck` is the last truck sent, also after it has become ordinary traffic. The mission of kind `ride` counts the metres the player spends hidden in it.

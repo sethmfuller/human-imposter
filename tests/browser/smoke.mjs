@@ -634,8 +634,11 @@ try {
       await page.evaluate((h) => {
         dev.time(h);
         window.hazeFrame = dev.renderer.info.render.frame;
+        window.hazeAt = performance.now(); // it settles over time, however fast the frames are
       }, h);
-      await page.waitForFunction(() => dev.renderer.info.render.frame > hazeFrame + 30);
+      await page.waitForFunction(
+        () => dev.renderer.info.render.frame > hazeFrame + 30 && performance.now() > hazeAt + 2000,
+      );
       return page.evaluate(() => dev.post.final.uniforms.haze_.value.toArray());
     };
     const dawn = await at(6.4),

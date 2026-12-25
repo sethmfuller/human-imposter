@@ -99,7 +99,7 @@ Each milestone ends with something playable. Do them in order: later ones depend
 
 ### 1. Foundation
 - Put the project in version control and turn on the checks in `.github/workflows/check.yml`
-- Split `dist/game.js` by concern: world, player, tools, interface
+- Done: `dist/game.js` split by concern, and all modules sorted into folders
 - Automated browser smoke test: load, start, talk, get caught, reload
 - **Done when** a broken change is caught before anybody plays it
 

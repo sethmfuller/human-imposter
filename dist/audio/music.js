@@ -1,5 +1,5 @@
 // The music: recorded songs, made into MP3s by tools/pack_music.py. They play one after another, each slowly blending into the next;
-// then the city is left to itself for a while before they come back in another order. A chase has its own loop (see ambient() in game.js), so the songs wait until it is over.
+// then the city is left to itself for a while before they come back in another order. A chase has its own loop (see ambient() in cues.js), so the songs wait until it is over.
 // Pure: lay(), loud(). Music plays them.
 export const SONGS = ['bounce', 'levelup'],
   BLEND = 10,

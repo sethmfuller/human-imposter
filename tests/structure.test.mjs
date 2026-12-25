@@ -28,3 +28,13 @@ test('every import leads to a file, and nobody but game.js brings in game.js', (
       assert.notEqual(at(to), 'game.js', at(u) + ' imports game.js');
     }
 });
+
+test('what modules read of the shared state is there', async () => {
+  const { state } = await import('../dist/core/state.js');
+  for (const u of modules) {
+    const text = readFileSync(u, 'utf8');
+    if (!/import \{ state \} from/.test(text)) continue;
+    for (const [, k] of text.replace(/\/\/.*$/gm, '').matchAll(/(?<![\w$./])state\.(\w+)/g))
+      assert.ok(k in state, at(u) + ' asks for state.' + k);
+  }
+});

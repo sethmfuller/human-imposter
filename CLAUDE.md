@@ -10,6 +10,7 @@ Every folder has a `CLAUDE.md` of its own with its modules and their rules. A ne
 
 | Folder | What is in it |
 | --- | --- |
+| `dist/core/` | What every other folder is built on: shared state, measures and random numbers, scene, materials, saving, test hooks. |
 | `dist/world/` | The land and the streets: where they run, how high, what is solid, what lies or grows there, weather and seasons. |
 | `dist/buildings/` | Buildings from outside and inside: uses, furniture, rooms, signs, and the places made by hand. |
 | `dist/people/` | Residents: who they are, how they move, look, talk and react, and the crews that come when something has happened. |
@@ -24,13 +25,13 @@ Every folder has a `CLAUDE.md` of its own with its modules and their rules. A ne
 
 Outside those folders:
 
-- `dist/game.js`: the core (world generation, chunk streaming, collision, controls, player driving, lifts, destruction/repair, clock and weather, UI wiring, animation loop). It is long: find code with `grep -n "function name(" dist/game.js` instead of paging through it.
+- `dist/game.js`: starts the game, makes its systems, fills `E`, and runs the loop (`animate()`).
 - `dist/vendor/rapier/`: the Rapier physics engine, unmodified `@dimforge/rapier3d-compat` v0.21.0 (`rapier.mjs` renamed to `rapier.js`, source map comment removed). Only `physics.js` imports it, once the game runs.
 - `tools/shoot_guide.mjs`: takes the pictures of the wiki inside the game, into `dist/assets/guide/`.
 - `tools/repair_bob.py`: run before packing Bob. The generated mesh had no rear thighs; this rebuilds the rear legs from the front ones. Then pack with `--colours`.
 - `tools/pack_resident.py`: turns a generated GLB into the three files the game loads (`name.glb`, `name-mid.glb`, `name-far.glb`). With `--crowd` it makes the two lighter ones for `throng.js` (`name-crowd.glb`, `name-stand.glb`) out of `name-far.glb`.
 - `dist/index.html`: HUD, welcome screen and menu DOM. `dist/style.css`: styles, including the responsive and touch layouts.
-- `dist/vendor/three/three.module.min.js` and `dist/vendor/three/three.core.min.js`: Three.js v0.179.1, vendored. `game.js` imports `./three.module.min.js` directly. Don't switch to the npm `three` package (listed in package.json) unless asked.
+- `dist/vendor/three/three.module.min.js` and `dist/vendor/three/three.core.min.js`: Three.js v0.179.1, vendored. All modules import that file directly. Don't switch to the npm `three` package (listed in package.json) unless asked.
 - `dist/vendor/three/addons/`: unmodified Three.js v0.179.1 add-ons (`GLTFLoader`). They import `three` by name, which the import map in `index.html` points at the bundled copy.
 - `server.mjs`: a local-only static server for `dist/`. It binds to 127.0.0.1 and guards against path traversal; keep that behavior.
 
@@ -40,14 +41,14 @@ Outside those folders:
 - Alternative: `python3 -m http.server 8000 --directory dist`
 - `npm run check`: runs `node --check` on every module in `dist/` that we wrote and on `server.mjs`. This checks syntax only.
 
-`npm test` runs the rule tests in `tests/` with Node's test runner; run one with `node --test --test-name-pattern="chase" tests/rules.test.mjs`. `npm run smoke` plays the first minutes in a real browser (`tests/browser/smoke.mjs`); it needs Playwright with Chromium, and also runs on GitHub. Add a step there for a feature that touches the engine. Its first step starts the game without `#dev`, as players do: whatever is `calm` with `#dev` is only seen by that one, so load the page without it too before you call a feature done. There is no linter or build step. `npm run format` lays out the code with Prettier (`.prettierrc.json`); run it before a commit. To verify a gameplay change, run the server and load the page in a browser. `window.imposter` exposes read-only debug getters (seed, player position, loaded blocks, explored blocks, removed pieces, pending chunks, people, traffic, time). Loading the page with `#dev` also exposes `window.dev`, with teleport (`go`), clock (`time`), weather (`rain`) and engine internals for testing.
+`npm test` runs the rule tests in `tests/` with Node's test runner; run one with `node --test --test-name-pattern="chase" tests/rules.test.mjs`. `npm run smoke` plays the first minutes in a real browser (`tests/browser/smoke.mjs`); it needs Playwright with Chromium, and also runs on GitHub. On a Mac, `GL=metal npm run smoke` draws with the graphics card. Add a step there for a feature that touches the engine. Its first step starts the game without `#dev`, as players do: whatever is `calm` with `#dev` is only seen by that one, so load the page without it too before you call a feature done. There is no linter or build step. `npm run format` lays out the code with Prettier (`.prettierrc.json`); run it before a commit. To verify a gameplay change, run the server and load the page in a browser. `window.imposter` exposes read-only debug getters (seed, player position, loaded blocks, explored blocks, removed pieces, pending chunks, people, traffic, time). Loading the page with `#dev` also exposes `window.dev`, with teleport (`go`), clock (`time`), weather (`rain`) and engine internals for testing.
 
 ## Architecture
 
 ### Rules that cross folders
 
 - **Read the `CLAUDE.md` of a folder before changing anything in it**, also when you come from another folder. They load by themselves only once a file there is read.
-- **Taking the player elsewhere** (teleport, embassy, caught, asleep, a menu that moves them): first let go of whatever holds them. That is `rides.drop()`, `bikes.drop()`, `flight.drop()`, `giant.drop()`, `fold.drop()`, `climb.drop()`, `vigor.drop()`, `sports.drop()`, `hide.leave()`, `phone.open(false)`, and on the way to the embassy `caper.abandon()`, `capture.abandon()` and then `squad.retreat()`. `wakeUp()` and `home()` in `game.js` show the order.
+- **Taking the player elsewhere** (teleport, embassy, caught, asleep, a menu that moves them): first let go of whatever holds them. That is `rides.drop()`, `bikes.drop()`, `flight.drop()`, `giant.drop()`, `fold.drop()`, `climb.drop()`, `vigor.drop()`, `sports.drop()`, `hide.leave()`, `phone.open(false)`, and on the way to the embassy `caper.abandon()`, `capture.abandon()` and then `squad.retreat()`. `wakeUp()` and `home()` in `respawn.js` show the order.
 - **Looking for the player**: ask `rides.hidden()` besides a clear line, and multiply how far somebody sees by `G.sight()`.
 - **Nobody can harm a child** (`p.kid`), whatever the means.
 - **Nothing flickers**: lightning, flames, neon, screens. It can cause seizures. Respect reduced motion.
@@ -97,8 +98,8 @@ Outside those folders:
 
 ## Conventions
 
-- Put changes in the module that owns the concern. Modules receive engine helpers through the `E` object from `game.js`; they do not import `game.js`.
-- New UI goes in `index.html` (markup, with element IDs), `style.css` (styles) and `game.js` (wiring, with elements looked up through the `$()` ID helper).
+- Put changes in the module that owns the concern. Modules receive engine helpers through the `E` object, which `game.js` fills; nobody imports `game.js`. `dist/core/CLAUDE.md` says who may import `state`.
+- New UI goes in `index.html` (markup, with element IDs), `style.css` (styles) and `ui/controls.js` (wiring, with elements looked up through the `$()` ID helper).
 - All `dist/` modules are browser-only (DOM, pointer lock, touch, `localStorage`). Don't use Node APIs in them.
 
 ## Known limits

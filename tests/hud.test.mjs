@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { source as read } from './sources.mjs';
+import { readFileSync } from 'node:fs';
+import { own, source as read } from './sources.mjs';
 import {
   tidy,
   START,
@@ -134,6 +135,9 @@ test('HUD: every element the game asks for exists once', () => {
     ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
   assert.equal(new Set(ids).size, ids.length, ids.filter((x, i) => ids.indexOf(x) !== i).join());
   for (const m of read('hud.js').matchAll(/\$\('([\w-]+)'\)/g)) assert.ok(ids.includes(m[1]), m[1]);
-  for (const m of read('game.js').matchAll(/\$\('([\w-]+)'\)\.(?:textContent|onclick|classList|style)/g))
-    assert.ok(ids.includes(m[1]), m[1]);
+  for (const u of own())
+    for (const m of readFileSync(u, 'utf8').matchAll(
+      /(?<![\w$])\$\('([\w-]+)'\)\.(?:textContent|onclick|classList|style)/g,
+    ))
+      assert.ok(ids.includes(m[1]), m[1] + ' in ' + u.pathname);
 });

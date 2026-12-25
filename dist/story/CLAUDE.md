@@ -15,7 +15,7 @@ Undercover rules and missions, and the large events of the city. Rules for the w
 ## Undercover mode
 
 - The premise: the world looks human, every resident is an alien, and the player is the only human. Keep new residents, pets and dialogue consistent with that.
-- `Infiltration` reaches the engine only through the `G` object built in `game.js`. `Cover` has no DOM or Three.js, so test rule changes in `tests/`.
+- `Infiltration` reaches the engine only through the `G` object built in `street.js`. `Cover` has no DOM or Three.js, so test rule changes in `tests/`.
 - Offences are listed in `OFFENCES`: `rate` applies while somebody watches, `hit` is one-off. Residents must face the player with a clear line of sight (`clearLine()`).
 - To add a mission, add it to `MISSIONS` in `culture.js`, at any place. The story save remembers its `id` (`bookmark()`, `resume()`), so never change or reuse one. An `errand` has `steps` at City Hall, in the building's own metres; `Infiltration.did()` moves on to the next. New kinds also need a goal in `goal()` and a call to `advance()`.
 - Wardens are people with `role:'Warden'` and state `hunt`; `Life.hunt()` moves them. They go round the player's car (`aroundCar()`), and stand around it (`post()`) while the player sits inside. After a chase, `dismiss()` lets them walk off; they are removed only when out of view, or turned back by `spawnWarden()`.

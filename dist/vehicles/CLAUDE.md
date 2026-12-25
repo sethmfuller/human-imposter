@@ -4,6 +4,7 @@ Everything with wheels, who drives it, what damages it, and the physics engine. 
 
 ## Modules
 
+- `entering.js`: finding a car, getting in, getting out, and what becomes of the one left behind. `findCar()`, `makeCarModel()`, `releaseParked()`, `claim()`, `enterCar()`, `exitCar()` and more.
 - `models.js`: vehicle, foliage and people geometry, and what is held in the hands: the pistol (`pistolGeometry()`, shared by the player and the wardens), `machineGunGeometry()`, `bazookaGeometry()`, and the hands themselves (`gripGeometry()`, `foreGeometry()`, `fistGeometry()`, `packHandGeometry()`). All guns share the pistol's grip and the same fore-end, so the same two hands fit them. Vehicles face -z, people face +z.
 - `ride.js`: riding along with traffic. `reach()`, `inBed()`, `overSide()`, `atDoors()` and `intoHold()` (pure) and `Rides` (climbing on, being carried, hopping off, being out of sight).
 - `drivers.js`: people at the wheel. `TEMPERS`, `temper()`, `room()`, `mayPass()`, `slots()` and `quarrel()` (pure: how somebody drives, and when they may overtake) and `Drivers` (overtaking, parking, pulling out, stopping in the second row, the horn, bumps and arguments).

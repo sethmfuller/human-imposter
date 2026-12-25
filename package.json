@@ -3,7 +3,7 @@
   "version": "2.0.0",
   "description": "Human Imposter: go undercover in a living city run by aliens (browser, WebGL)",
   "scripts": {
-    "format": "npx --yes prettier@3.6.2 --write \"dist/**/*.{js,css}\" \"tests/**/*.mjs\" \"tools/*.mjs\" server.mjs",
+    "format": "npx --yes prettier@3.10.3 --write \"dist/**/*.{js,css}\" \"tests/**/*.mjs\" \"tools/*.mjs\" server.mjs",
     "start": "node server.mjs",
     "test": "node --test tests/*.test.mjs",
     "smoke": "node tests/browser/smoke.mjs",

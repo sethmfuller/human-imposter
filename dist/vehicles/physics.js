@@ -535,7 +535,7 @@ export class Physics {
       this.crash(v, c, n, hard);
       return true;
     }
-    // Slow cars are checked all around (wedged() in game.js). A fast one must stop at its nose, or the engine would find it halfway through the wall.
+    // Slow cars are checked all around (wedged() in collision.js). A fast one must stop at its nose, or the engine would find it halfway through the wall.
     if (Math.abs(v.speed) >= WALL)
       for (const u of [-0.6, 0, 0.6]) {
         const [nx, nz] = fromCar(a, u, -Math.sign(v.speed) * (a.L / 2 - 0.3));

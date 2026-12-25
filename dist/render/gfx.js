@@ -1226,7 +1226,7 @@ function outdoors(m, renderer, scans) {
     ? worldUV(pebbles, T('gravel'))
     : worldUV(new THREE.MeshStandardMaterial({ ...pebbles, roughness: 0.97 }), 1.7);
 }
-// Distant buildings. They have the storeys, the window sizes and the frames that facade() in game.js would give them, so nothing changes shape when the player comes near.
+// Distant buildings. They have the storeys, the window sizes and the frames that facade() in facade.js would give them, so nothing changes shape when the player comes near.
 // win and low: width, height and middle of a window upstairs and on the ground floor (a negative width is taken off the segment). wall: average colour of the detailed wall.
 const FAR = {
   stone: {

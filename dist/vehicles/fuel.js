@@ -373,7 +373,7 @@ export class Upkeep {
   get busy() {
     return !!this.on;
   }
-  // What the engine still gives, for move() in game.js.
+  // What the engine still gives, for move() in movement.js.
   power(v) {
     return v.type in TANK ? power(this.of(v).fuel) : 1;
   }
