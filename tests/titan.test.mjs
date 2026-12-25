@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../dist/vendor/three/three.module.min.js';
 import { Armour, ENOUGH, TITAN, Titan, glide, noticed, thrust } from '../dist/player/titan.js';
-import { arms, bend, cadence, duty, foot } from '../dist/player/bulwark.js';
+import { arms, bend, cadence, duty, foot, heading } from '../dist/player/bulwark.js';
 import { OFFENCES } from '../dist/story/infiltration.js';
 
 test('the suit takes a moment to get going and to stop, and never overshoots', () => {
@@ -227,4 +227,13 @@ test('whoever is in the way is moved aside, and once the plates are gone the pla
   run(TITAN.wait + 1);
   T.call();
   assert.equal(T.state, 'fall');
+});
+
+test('walking sideways it turns its hips that way, and does not dither between forwards and backwards', () => {
+  assert.equal(heading(0, 1, false).turn, 0);
+  assert.ok(Math.abs(heading(0, -1, false).turn) < 1e-9 && heading(0, -1, false).back);
+  assert.ok(heading(1, 0, false).turn > 1 && heading(-1, 0, false).turn < -1);
+  for (const back of [false, true])
+    for (const a of [1.5, 1.57, 1.64]) assert.equal(heading(Math.sin(a), Math.cos(a), back).back, back);
+  assert.ok(heading(1, -1, true).turn < 0, 'backwards to the left of its back');
 });

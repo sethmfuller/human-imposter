@@ -53,6 +53,15 @@ export function foot(k, v) {
     tip: big * (-0.42 * (1 - smooth(0, 0.55, u)) + 0.28 * smooth(0.6, 1, u)),
   };
 }
+// How far the hips turn towards the way it goes (0 is ahead), so that the legs do not cross when it walks sideways. back: whether it goes backwards now.
+export function heading(u, f, back) {
+  let a = Math.atan2(u, f);
+  if (Math.abs(a) > (back ? 1.4 : 1.75)) {
+    a -= Math.sign(a) * Math.PI;
+    back = true;
+  } else back = false;
+  return { turn: clamp(a, -1.15, 1.15), back };
+}
 // Where a knee goes between two joints that are fixed: the point at a from the first and b from the second, on the side of `pole`.
 export function bend(from, to, a, b, pole, out = V()) {
   const d = V().subVectors(to, from),
@@ -129,6 +138,7 @@ export class Bulwark {
     this.phase = 0;
     this.pace = 0;
     this.kneel = 1;
+    this.turn = 0; // of the hips and legs, towards the way it goes
     this.own = 0;
     this.slam = 0;
     this.high = JOINTS.hips[1];
@@ -260,7 +270,11 @@ export class Bulwark {
     if (v > 0.1) {
       this.ux = u / v;
       this.uz = f / v;
+      const h = heading(u, f, this.back);
+      this.back = h.back;
+      this.way = h.turn;
     }
+    this.turn += ((this.way || 0) * clamp(this.pace / 2) * (1 - clamp(this.kneel)) - this.turn) * e(6);
     const still = clamp(1 - this.pace / 0.8),
       step = still * clamp((this.spin - 0.35) / 1.2), // on the spot, to turn round
       was = this.phase;
@@ -290,16 +304,20 @@ export class Bulwark {
       const k = i ? -1 : 1,
         q = feet[i].copy(T[i ? 'footR' : 'footL']),
         a = o.along * (1 - air) * (1 - kneel);
-      q.x += a * (this.ux || 0) + 0.12 * k * stoop;
+      q.x += 0.12 * k * stoop;
+      q.applyAxisAngle(AXIS[1], this.turn);
+      q.x += a * (this.ux || 0);
       q.z += a * (this.uz || 0) + (i ? -0.95 : 0.62) * kneel + (i ? -0.5 : 0.3) * stoop + (i ? -0.55 : 0.15) * air;
       q.y += o.up * (1 - air) + 0.12 * (i ? 1 : 0) * kneel + (i ? 0.45 : 0.25) * air;
       o.tip = mix(mix(o.tip, i ? -0.55 : -0.25, air), i ? -1.05 : 0, kneel);
     });
     // The hips as high as both legs allow, a little lower with weight on one of them.
+    const d = V();
     let high = T.hips.y - 0.06 - 0.03 * clamp(this.pace / 3);
     for (const [i, n] of ['thighL', 'thighR'].entries()) {
-      const dx = feet[i].x - T[n].x,
-        dz = feet[i].z - T[n].z,
+      const hip = d.copy(T[n]).applyAxisAngle(AXIS[1], this.turn),
+        dx = feet[i].x - hip.x,
+        dz = feet[i].z - hip.z,
         l = (L.thigh + L.shin) * 0.985;
       if (F[i].up < 0.05 || kneel > 0.5)
         high = Math.min(high, feet[i].y + Math.sqrt(Math.max(0.05, l * l - dx * dx - dz * dz)) + T.hips.y - T[n].y);
@@ -324,7 +342,7 @@ export class Bulwark {
     const hips = P.hips,
       chest = P.chest;
     hips.p.set(T.hips.x + over * 0.8, this.high, T.hips.z - 0.05 * stoop);
-    hips.q.setFromEuler(E3.set(0.1 * run, -swing * 0.1, -over * 0.5, 'YXZ'));
+    hips.q.setFromEuler(E3.set(0.1 * run, this.turn - swing * 0.1, -over * 0.5, 'YXZ'));
     const from = (o, n, b) => o.p.clone().add(V().subVectors(T[n], T[b]).applyQuaternion(o.q));
     chest.p.copy(from(hips, 'chest', 'hips'));
     chest.q.setFromEuler(
@@ -335,8 +353,7 @@ export class Bulwark {
         'YXZ',
       ),
     );
-    const d = V(),
-      e = V(),
+    const e = V(),
       front = V();
     for (const [i, s] of [1, -1].entries()) {
       const n = i ? 'R' : 'L',
@@ -356,13 +373,13 @@ export class Bulwark {
         sole = P['foot' + n],
         q = feet[i];
       thigh.p.copy(from(hips, 'thigh' + n, 'hips'));
-      const pole = V(s * 0.12, 0, 1);
+      const pole = V(s * 0.12, 0, 1).applyAxisAngle(AXIS[1], this.turn);
       bend(thigh.p, q, L.thigh, L.shin, pole, shin.p);
       align(d.subVectors(T['shin' + n], T['thigh' + n]), e.subVectors(shin.p, thigh.p), pole, thigh.q);
       e.subVectors(q, shin.p);
       sole.p.copy(shin.p).addScaledVector(e.normalize(), L.shin);
       align(d.subVectors(T['foot' + n], T['shin' + n]), e, pole, shin.q);
-      sole.q.setFromAxisAngle(AXIS[0], -F[i].tip);
+      sole.q.setFromEuler(E3.set(-F[i].tip, this.turn, 0, 'YXZ'));
     }
     if (!this.ready) return;
     const root = this.root,
