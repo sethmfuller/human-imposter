@@ -171,6 +171,24 @@ What you buy stays yours, in every world. Colours cost nothing.
 );
 add(
   'start',
+  'app',
+  'The game as an app',
+  'It can have its own window and icon, and it starts from your computer.',
+  `
+The first time you play, the browser fetches the files of the game. Fifteen seconds after the start it quietly fetches the rest, and from then on they stay on your computer. Whenever the game has been changed, only the files that are different are fetched again.
+
+## Installing it
+- **Chrome and Edge**: press **Install as an app** at the top of the title page. If it is not there, look for the install sign in the address bar, or the game is installed already.
+- **Safari on a Mac**: choose **Add to Dock** in the File menu.
+
+## Good to know
+- Once everything has been fetched, the game also starts while its server is switched off. Start the server now and then: that is how changes arrive.
+- The app and the page in the same browser share one save. Safari gives the app a save of its own.
+- Clearing the data of this site in the browser also clears the kept files, and your save with them.`,
+  { see: ['controls', 'first-day'] },
+);
+add(
+  'start',
   'controls',
   'Controls',
   'The keys that matter most. The full list is in the pause menu.',
@@ -2654,6 +2672,7 @@ const BORROW = {
   premise: 'residents',
   'first-day': 'plaza',
   controls: 'v-sedan',
+  app: 'city',
   death: 'b-hospital',
   missions: 'b-library',
   'm-words': 'residents',

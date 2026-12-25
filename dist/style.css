@@ -1606,6 +1606,23 @@ body.giant #touchMimic {
   letter-spacing: 0;
   color: #c3cfca;
 }
+.welcome-install {
+  position: absolute;
+  top: max(24px, env(safe-area-inset-top));
+  right: max(24px, env(safe-area-inset-right));
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 8px;
+  background: #142624e6;
+  color: #f4f2ea;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.welcome-install:hover,
+.welcome-install:focus-visible {
+  background: #24433f;
+}
 .welcome-read {
   flex: 0 1 340px;
   display: block;

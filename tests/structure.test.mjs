@@ -11,7 +11,7 @@ test('every module is in a folder, and no two share a name', () => {
   assert.ok(modules.length > 130);
   assert.deepEqual(
     modules.map(at).filter((f) => !f.includes('/')),
-    ['game.js'],
+    ['game.js', 'sw.js'],
   );
   const names = modules.map((u) => at(u).split('/').at(-1));
   assert.deepEqual(

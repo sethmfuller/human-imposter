@@ -6,6 +6,7 @@ What every other folder is built on. Rules for the whole game are in the `CLAUDE
 
 - `basics.js`: what everything else is built with: measures, random numbers, places of blocks, the player, and E, which modules ask for things of the game.
 - `dev.js`: for tests: window.dev, only with #dev in the address.
+- `keep.js`: what stays on the computer besides the save. `stamp()` (pure), `kept()` (bytes that take long to work out, until the files they come from change), `settle()` (starts `sw.js`) and the button that installs the app.
 - `materials.js`: materials, shapes and what draws the picture. The photographs of surfaces are loaded here, before anything is built.
 - `save.js`: what is kept between visits: saving, loading, repairing everything, and new worlds.
 - `stage.js`: the canvas, the scene, the camera and the lights.

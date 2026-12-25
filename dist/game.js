@@ -1,3 +1,4 @@
+import { settle } from './core/keep.js';
 import { Acoustics } from './audio/acoustics.js';
 import { Drivers } from './vehicles/drivers.js';
 import { Faces } from './people/faces.js';
@@ -1245,6 +1246,7 @@ try {
   requestAnimationFrame(animate);
   state.title.show(state.cover.s);
   state.title.focus();
+  if (location.hash !== '#dev') settle();
   if (/^#wiki\b/.test(location.hash)) readWiki(location.hash.slice(6).replace(/^shelf/, ''));
 } catch (e) {
   console.error(e);

@@ -1,5 +1,6 @@
 // Modelled residents: sculpted, textured meshes that are given a skeleton here and driven by the same joint matrices as the simple bodies.
 // Model: one design, shared. Resident: one body in the scene, with its own bones and colours. Crowd: lends bodies to whoever is nearest.
+import { kept } from '../core/keep.js';
 import { SHAPE, AGE } from './builds.js';
 import { mouth } from '../audio/voices.js';
 import * as THREE from '../vendor/three/three.module.min.js';
@@ -1048,6 +1049,7 @@ function pieces(pts, links, rule) {
 }
 
 // Texture seams split the surface; weights are worked out on the joined-up surface and relaxed along it, so seams never open.
+// Gives the weights of four bones for each point, and after them which bones those are.
 // budget: milliseconds of work before the game gets a turn. Whatever loads while somebody plays needs one.
 async function skinWeights(g, M, index, passes, budget = Infinity) {
   let since = performance.now();
@@ -1110,8 +1112,9 @@ async function skinWeights(g, M, index, passes, budget = Infinity) {
     });
     W = B;
   }
-  const si = new Uint16Array(p.count * 4),
-    sw = new Float32Array(p.count * 4),
+  const out = new ArrayBuffer(p.count * 24),
+    sw = new Float32Array(out, 0, p.count * 4),
+    si = new Uint16Array(out, p.count * 16, p.count * 4),
     ord = Array.from({ length: N }, (_, b) => b);
   const best = [];
   await each(pts, (_, i) => {
@@ -1127,8 +1130,7 @@ async function skinWeights(g, M, index, passes, budget = Infinity) {
       si[i * 4 + k] = b;
       sw[i * 4 + k] = w;
     });
-  g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4));
-  g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
+  return out;
 }
 
 // ---------- Surface ----------
@@ -1306,7 +1308,17 @@ export class Model {
       g.applyMatrix4(mesh.matrixWorld);
       if (this.table.unit) g.scale(this.table.unit, this.table.unit, this.table.unit);
       g.translate(this.table.aside || 0, this.table.lift ?? LIFT, 0);
-      await skinWeights(g, this.table, this.index, passes[i], budget);
+      // Which bone moves which point takes a second or two for everybody together, so it is kept until the mesh or a module here changes.
+      const file = 'assets/' + this.table.file + ends[i] + '.glb',
+        n = g.attributes.position.count * 4;
+      const b = await kept(
+        this.table.file + ends[i],
+        (p) => p === file || /^people\/.*\.js$/.test(p),
+        n * 6,
+        () => skinWeights(g, this.table, this.index, passes[i], budget),
+      );
+      g.setAttribute('skinWeight', new THREE.BufferAttribute(new Float32Array(b, 0, n), 4));
+      g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint16Array(b, n * 4, n), 4));
       out.push(g);
       if (!i) first?.(mesh.material);
       await new Promise((r) => setTimeout(r));
