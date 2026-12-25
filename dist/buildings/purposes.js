@@ -1982,7 +1982,7 @@ export const ITEMS = {
     },
     { fc: 1.0 },
   ],
-  // Guns are the models the player holds (geo.w_mg, geo.w_tube, geo.w_pistol in game.js), lying along x.
+  // Guns are the models the player holds (geo.w_rifle, geo.w_sniper, geo.w_tube, geo.w_revolver in materials.js), lying along x.
   gunwall: [
     'Gun rack',
     2.4,
@@ -2002,7 +2002,7 @@ export const ITEMS = {
       else
         for (const y of [1.02, 1.42, 1.82])
           for (const x of [-0.56, 0.6]) {
-            I.g('w_mg', x, y - 0.05, -0.02, 1, 1, 1, 0xffffff, 'vtrim');
+            I.g(y > 1.7 ? 'w_sniper' : 'w_rifle', x, y - 0.05, -0.02, 1, 1, 1, 0xffffff, 'vtrim');
             for (const k of [-0.2, 0.22]) I.b(x + k, y - 0.032, -0.05, 0.02, 0.02, 0.14, 0xc9a24a, 'chrome');
           }
       I.b(0, 2.18, -0.05, 2.2, 0.05, 0.06, 0xffe1ae, 'glow');
@@ -2011,7 +2011,7 @@ export const ITEMS = {
     { fc: 0.8 },
   ],
   guncase: [
-    'Pistol case',
+    'Revolver case',
     1.8,
     1.08,
     0.66,
@@ -2020,7 +2020,7 @@ export const ITEMS = {
       I.b(0, 0.815, 0, 1.72, 0.03, 0.58, 0x7a2430, 'fabric');
       for (let i = 0; i < 4; i++)
         for (const z of [-0.14, 0.12])
-          I.g('w_pistol', -0.63 + i * 0.42, 0.85, z, 1, 1, 1, 0xffffff, 'vtrim', Math.PI / 2);
+          I.g('w_revolver', -0.63 + i * 0.42, 0.85, z, 1, 1, 1, 0xffffff, 'vtrim', Math.PI / 2);
       I.b(0, 0.95, 0, 1.76, 0.24, 0.62, 0xf4fbfb, 'glass');
       for (const k of [-1, 1]) I.b(k * 0.885, 0.95, 0, 0.03, 0.26, 0.64, 0xc9cdcf, 'chrome');
       I.b(0, 1.075, 0.31, 1.8, 0.02, 0.03, 0xc9cdcf, 'chrome');

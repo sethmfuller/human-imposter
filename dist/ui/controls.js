@@ -1,7 +1,7 @@
 // Buttons, keys, mouse and touch.
 import { tune } from '../render/gfx.js';
 import { STYLES } from '../invasion/reign.js';
-import { MACHINEGUN } from '../player/weapons.js';
+import { RIFLE } from '../player/weapons.js';
 import { music } from '../audio/cues.js';
 import { $, E, keys, notify, player, touch } from '../core/basics.js';
 import { camera, renderer, scene } from '../core/stage.js';
@@ -333,12 +333,12 @@ export function listen() {
     }
     if (state.photos.on && (/^Digit/.test(e.code) || e.code === 'KeyE')) return;
     if (/^Digit[1-4]$/.test(e.code) && state.cover.question) state.cover.choose(+e.code.slice(-1) - 1);
-    else if (/^Digit[1-6]$/.test(e.code)) selectTool(Number(e.code.slice(-1)));
+    else if (/^Digit[1-7]$/.test(e.code)) selectTool(Number(e.code.slice(-1)));
     if (e.code === 'KeyR' && state.vehicle && state.vehicle.type !== 'tank') state.radio.turn(e.shiftKey ? -1 : 1);
     if (e.code === 'KeyY' && state.outside.free) state.outside.toggle();
     if (e.code === 'KeyE') interact();
     if (e.code === 'KeyF') useTool();
-    if (e.code === 'KeyC') state.rides.duck();
+    if (e.code === 'KeyC') state.rides.on ? state.rides.duck() : state.weapons.scope();
     if (e.code === 'KeyT') state.transit.nap();
     if (e.code === 'KeyZ') state.squad.give('follow');
     if (e.code === 'KeyX') state.squad.give('hold');
@@ -400,7 +400,7 @@ export function listen() {
           keys.add('Fire');
           useTool();
         }
-      }
+      } else if (e.button === 2) state.weapons.scope();
       return;
     }
     state.dragged = false;
@@ -424,16 +424,17 @@ export function listen() {
   });
   renderer.domElement.addEventListener('pointercancel', () => (state.drag = null));
   renderer.domElement.oncontextmenu = (e) => e.preventDefault();
-  // The machine gun fires while the button is held (animate()), everything else once per press.
+  // The rifle fires while the button is held (animate()), everything else once per press.
   $('touchAct').onpointerdown = () => {
-    if (state.tool === MACHINEGUN || state.flight.on || state.toss.held || state.fire.hose || state.sports.foot)
+    if (state.tool === RIFLE || state.flight.on || state.toss.held || state.fire.hose || state.sports.foot)
       keys.add('Fire');
     if (state.toss.held) state.toss.press();
   };
   $('touchAct').onclick = () => {
-    if (state.tool !== MACHINEGUN) useTool();
+    if (state.tool !== RIFLE) useTool();
   };
   $('touchInteract').onclick = interact;
+  $('touchScope').onclick = () => state.weapons.scope();
   $('viewBtn').onclick = () => {
     if (state.outside.free) state.outside.toggle();
   };

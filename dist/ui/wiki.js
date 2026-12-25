@@ -41,7 +41,7 @@ import { KINDS } from '../player/toss.js';
 import { WAGES, CUPS, STOPS, HELP } from '../player/jobs.js';
 import { GOODS as TRADE, KEY, CALLS } from '../people/trade.js';
 import { MOODS, AGAIN, LASTS } from '../people/bonds.js';
-import { FUSE, MAX_CHARGES, MAX_ROCKETS, MAX_ROUNDS } from '../player/weapons.js';
+import { FUSE, MAX_CHARGES, MAX_ROCKETS, MAX_ROUNDS, MAX_SHELLS, SCOPE } from '../player/weapons.js';
 import { SPEED as SHIP } from '../invasion/flight.js';
 import { OFFENCES } from '../story/infiltration.js';
 import { LOAD as SEATS, WAIT } from '../people/relief.js';
@@ -806,7 +806,7 @@ const HOUSE = {
   ],
   weapons: [
     'Humans kept these beside the bed, so somebody has to sell them.',
-    'Machine gun, bazooka, rounds, rockets and charges. Cash only, open all night, and marked W on the map. See [[weapons]].',
+    'Rifle, sniper rifle, bazooka, ammunition for all of them, and charges. Cash only, open all night, and marked W on the map. See [[weapons]].',
   ],
   flowers: [
     'The most honest shop in the city: they really like flowers.',
@@ -1519,14 +1519,15 @@ add(
   'gear',
   'weapons',
   'Weapons and tools',
-  'Six slots, two of them empty until you can afford it.',
+  'Seven slots, three of them empty until you can afford it.',
   `
 - \`1\` **Fists** knock out whoever is close
-- \`2\` **Pistol**, with ammunition that never runs out
+- \`2\` **Revolver**, with ammunition that never runs out
 - \`3\` [[charges|Explosive charges]]
 - \`4\` **Repair**, which puts back what you broke
-- \`5\` **Machine gun**, from a [[b-weapons|weapons store]]
+- \`5\` **Rifle**, from a [[b-weapons|weapons store]]. It fires for as long as you hold the button
 - \`6\` [[bazooka|Bazooka]], from the same place
+- \`7\` [[sniper|Sniper rifle]], also from there
 
 Bullets hurt people and break glass. Only explosions damage buildings. Carrying any of this in the open is an offence, so put it away with \`1\`.
 
@@ -1538,11 +1539,11 @@ You can also use whatever is lying around: see [[throwing]].`,
     pic: 'gear',
     covers: ['good:mg', 'good:rounds', 'offence:tool', 'offence:shot'],
     facts: [
-      ['Machine gun', price('mg')],
+      ['Rifle', price('mg')],
       ['100 rounds', price('rounds')],
       ['Most rounds', String(MAX_ROUNDS)],
     ],
-    see: ['throwing', 'charges', 'b-weapons'],
+    see: ['sniper', 'throwing', 'charges', 'b-weapons'],
   },
 );
 add(
@@ -1613,6 +1614,27 @@ The rocket goes exactly where you look. It stops a [[v-tank|tank]], opens a wall
       ['You carry', MAX_ROCKETS + ' rockets'],
     ],
     see: ['weapons', 'v-tank'],
+  },
+);
+add(
+  'gear',
+  'sniper',
+  'Sniper rifle',
+  'One shot, two streets away. Nobody up there saw a thing.',
+  `
+Right click or press \`C\` to look through the scope, and again to stop. It brings everything ${SCOPE} times nearer. On a touch screen there is a **Scope** button.
+
+Through the scope the bullet goes exactly where the lines cross. Without it, it goes roughly there. One hit is enough for anybody, [[wardens]] included. Then the bolt has to be worked, which takes more than a second.
+
+It is as loud as it looks, and whoever is near you hears it. Choose your roof, and your way down from it, before you fire.`,
+  {
+    covers: ['good:sniper', 'good:shells'],
+    facts: [
+      ['Price', price('sniper')],
+      ['5 rounds', price('shells')],
+      ['Most rounds', String(MAX_SHELLS)],
+    ],
+    see: ['weapons', 'wardens'],
   },
 );
 add(
@@ -2565,6 +2587,7 @@ Your best time is remembered, and so is the ship, which gets a new coat of paint
 
 // Articles that have no picture of their own borrow one.
 const BORROW = {
+  sniper: 'gear',
   premise: 'residents',
   'first-day': 'plaza',
   controls: 'v-sedan',

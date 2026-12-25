@@ -7,6 +7,7 @@ export const SOUNDS = {
   shot: [0.45, ['shot'], 0.04],
   load: [0.26, ['load'], 0.02],
   mg: [0.34, ['mg'], 0.05],
+  sniper: [0.6, ['sniper'], 0.03],
   rocket: [0.6, ['rocket'], 0.05],
   boom: [0.95, ['boom'], 0.06],
   collapse: [0.65, ['collapse'], 0.05],

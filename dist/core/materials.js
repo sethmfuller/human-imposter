@@ -2,6 +2,7 @@
 import * as THREE from '../vendor/three/three.module.min.js';
 import { Atmosphere, Post, makeMaterials } from '../render/gfx.js';
 import { bottleGeometry } from '../player/toss.js';
+import { loadGuns } from '../player/guns.js';
 import { loadScans } from '../render/scans.js';
 import { coat, fit, lookInside } from '../vehicles/coach.js';
 import { dented, measure } from '../vehicles/dents.js';
@@ -17,10 +18,8 @@ import {
   bazookaGeometry,
   buildVehicle,
   foliage,
-  machineGunGeometry,
   pane,
   pineLayer,
-  pistolGeometry,
   prism,
   rackBike,
 } from '../vehicles/models.js';
@@ -41,7 +40,8 @@ export function texture(size, draw, repeat = 1) {
   t.repeat.set(repeat, repeat);
   return t;
 }
-// The photographs of surfaces come first; the city is built with them.
+// The photographs of surfaces come first; the city is built with them. The guns on display load meanwhile.
+const guns = loadGuns();
 export const scans = await loadScans(renderer, (k) => ($('loadbar').style.transform = `scaleX(${k})`));
 $('loadingText').textContent = 'Building the city they copied…';
 export const mats = makeMaterials(renderer, scans);
@@ -97,14 +97,17 @@ for (const t in VEHICLES) {
 }
 geo.v_truck_open_trim = buildVehicle('truck', true).trim;
 // Guns on display in the weapons stores: the models the player holds, lying along x.
-for (const [k, g] of [
-  ['w_pistol', pistolGeometry],
-  ['w_mg', machineGunGeometry],
-  ['w_tube', bazookaGeometry],
+const { far } = await guns;
+for (const [k, g, x] of [
+  ['w_revolver', far.revolver, 0],
+  ['w_rifle', far.rifle, 0],
+  ['w_sniper', far.sniper, 0.26],
+  ['w_tube', bazookaGeometry().whole, -0.15],
 ])
-  geo[k] = g()
-    .whole.rotateY(Math.PI / 2)
-    .translate(k === 'w_pistol' ? 0 : -0.15, 0, 0);
+  geo[k] = g
+    .clone()
+    .rotateY(Math.PI / 2)
+    .translate(x, 0, 0);
 export const CARMATS = [
   ['paint', 'carPaint'],
   ['glass', 'cglass'],

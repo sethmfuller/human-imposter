@@ -2,7 +2,7 @@
 import { alien, ours } from '../audio/voices.js';
 import * as THREE from '../vendor/three/three.module.min.js';
 import { lie } from '../world/lie.js';
-import { BAZOOKA, MACHINEGUN, PISTOL, REPAIR } from './weapons.js';
+import { GUNNED, REPAIR, SNIPER } from './weapons.js';
 import { closeDoor, doorInReach, openDoor, reachFor } from '../buildings/doors.js';
 import { sound, voices } from '../audio/cues.js';
 import { $, E, EYE, collapseQueue, keys, notify, player, rings } from '../core/basics.js';
@@ -307,9 +307,10 @@ export function selectTool(i) {
     return;
   }
   keys.delete('Fire');
-  if (state.started && state.tool !== i && [PISTOL, MACHINEGUN, BAZOOKA].includes(i)) sound('load');
+  if (state.started && state.tool !== i && GUNNED.includes(i)) sound('load');
   state.tool = i;
   document.querySelectorAll('.tool').forEach((b) => b.classList.toggle('active', +b.dataset.tool === i));
-  $('touchAct').textContent = ['', 'Punch', 'Fire', 'Set charge', 'Repair', 'Hold to fire', 'Fire rocket'][i];
+  $('touchAct').textContent = ['', 'Punch', 'Fire', 'Set charge', 'Repair', 'Hold to fire', 'Fire rocket', 'Fire'][i];
+  $('touchScope').classList.toggle('hidden', i !== SNIPER);
   if (state.started) state.hud.touch('tools');
 }

@@ -1,6 +1,6 @@
 // Weapons stores: what they sell, for how much, and the panel at the counter.
 // GOODS and refusal() are pure and tested in tests/. Store connects them to the running game through E, the engine helpers from game.js.
-import { MAX_ROUNDS, MAX_ROCKETS } from './weapons.js';
+import { MAX_ROUNDS, MAX_ROCKETS, MAX_SHELLS } from './weapons.js';
 import { dollars } from './heist.js';
 import { MAX_PAPERS, OUTFITS } from './disguise.js';
 
@@ -8,7 +8,7 @@ import { MAX_PAPERS, OUTFITS } from './disguise.js';
 export const GOODS = [
   {
     id: 'mg',
-    name: 'Machine gun',
+    name: 'Rifle',
     text: 'Fires for as long as you hold the button. Comes with 200 rounds.',
     price: 6000,
     once: (a) => a.mg,
@@ -20,12 +20,34 @@ export const GOODS = [
   {
     id: 'rounds',
     name: '100 rounds',
-    text: 'For the machine gun.',
+    text: 'For the rifle.',
     price: 500,
     needs: 'mg',
     full: (a) => a.rounds + 100 > MAX_ROUNDS,
     give(a) {
       a.rounds += 100;
+    },
+  },
+  {
+    id: 'sniper',
+    name: 'Sniper rifle',
+    text: 'One shot is enough, two streets away. Right click or C looks through the scope. Comes with 10 rounds.',
+    price: 11000,
+    once: (a) => a.sniper,
+    give(a) {
+      a.sniper = true;
+      a.shells = 10;
+    },
+  },
+  {
+    id: 'shells',
+    name: '5 sniper rounds',
+    text: 'For the sniper rifle.',
+    price: 450,
+    needs: 'sniper',
+    full: (a) => a.shells + 5 > MAX_SHELLS,
+    give(a) {
+      a.shells += 5;
     },
   },
   {
@@ -159,7 +181,7 @@ export function buy(g, arms, supply, wallet, me) {
 }
 
 const REACH = 1.7,
-  SLOT = { mg: 5, bazooka: 6 },
+  SLOT = { mg: 5, bazooka: 6, sniper: 7 },
   $ = (id) => document.getElementById(id);
 export class Store {
   constructor(E) {
@@ -259,6 +281,7 @@ export class Store {
         : [
             W.arms.mg && W.arms.rounds + ' rounds',
             W.arms.bazooka && W.arms.rockets + (W.arms.rockets === 1 ? ' rocket' : ' rockets'),
+            W.arms.sniper && W.arms.shells + (W.arms.shells === 1 ? ' sniper round' : ' sniper rounds'),
             W.supply.left + (W.supply.left === 1 ? ' charge' : ' charges'),
           ]
             .filter(Boolean)

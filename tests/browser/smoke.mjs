@@ -3605,6 +3605,49 @@ try {
       dev.E.selectTool(1);
     });
   });
+  await step('holds the new guns, and looks through the scope', async () => {
+    await page.evaluate(async () => {
+      const { guns } = await import('./player/guns.js'),
+        E = dev.E,
+        W = E.weapons;
+      if (!guns.skin?.map) throw new Error('the models of the guns did not load');
+      window.kept = { ...W.arms };
+      Object.assign(W.arms, { mg: true, rounds: 50, sniper: true, shells: 3 });
+      W.render();
+      E.player.pitch = 1;
+      E.selectTool(7);
+    });
+    await page.waitForFunction(() => dev.E.weapons.sniper.visible);
+    await page.keyboard.press('KeyC');
+    await page.waitForFunction(() => dev.E.weapons.scoped && dev.E.camera.fov < 30);
+    await page.evaluate(() => {
+      // Nobody hears it, or the wardens would come.
+      const E = dev.E,
+        { event } = E.cover,
+        { scare } = E.life;
+      E.cover.event = () => {};
+      E.life.scare = () => 0;
+      E.weapons.wait = 0;
+      E.weapons.use(7);
+      E.cover.event = event;
+      E.life.scare = scare;
+    });
+    assert.equal(await page.evaluate(() => dev.E.weapons.arms.shells), 2);
+    await page.evaluate(() => dev.E.selectTool(5));
+    await page.waitForFunction(
+      () =>
+        dev.E.weapons.mg.visible &&
+        !dev.E.weapons.scoped &&
+        document.querySelector('#scope').classList.contains('hidden') &&
+        dev.E.camera.fov > 60,
+    );
+    await page.evaluate(() => {
+      Object.assign(dev.E.weapons.arms, window.kept);
+      dev.E.weapons.render();
+      dev.E.player.pitch = 0;
+      dev.E.selectTool(1);
+    });
+  });
   await step('is caught, and wakes up in the embassy', async () => {
     await page.evaluate(() => {
       dev.life.update(0, 10, false);

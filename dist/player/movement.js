@@ -13,6 +13,7 @@ import { $, E, EYE, coord, keys, player, touch } from '../core/basics.js';
 import { camera } from '../core/stage.js';
 import { state } from '../core/state.js';
 import { sound } from '../audio/cues.js';
+import { SCOPE } from './weapons.js';
 import { blocked, ceiling, clearLine, fits, floorAt, wedged } from '../world/collision.js';
 import { rideHeight } from '../vehicles/entering.js';
 
@@ -25,6 +26,7 @@ export function look(dx, dy, s = 0.0021) {
     state.driving.look(dx, dy, s);
     return;
   }
+  if (state.weapons.scoped) s /= SCOPE * 0.7;
   player.yaw -= dx * s;
   player.pitch = THREE.MathUtils.clamp(player.pitch - dy * s, -1.35, 1.35);
 }
@@ -316,9 +318,11 @@ let walkPhase = 0;
 let stepCount = 0;
 export const leap = new Leap();
 const eyes = new Eyes();
+const narrow = (fov, by) => (2 * Math.atan(Math.tan((fov * Math.PI) / 360) / by) * 180) / Math.PI;
 // The view widens with speed.
 function widen(want, dt) {
-  if (state.photos.on) want = (2 * Math.atan(Math.tan((want * Math.PI) / 360) / state.photos.zoom) * 180) / Math.PI;
+  if (state.photos.on) want = narrow(want, state.photos.zoom);
+  if (state.weapons.scoped) want = narrow(want, SCOPE);
   const f = camera.fov + (want - camera.fov) * (1 - Math.exp(-5 * (dt || 0)));
   if (Math.abs(f - camera.fov) > 0.01) {
     camera.fov = f;

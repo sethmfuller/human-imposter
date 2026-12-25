@@ -24,7 +24,7 @@ Alternatively, run `python3 -m http.server 8000 --directory dist`.
 - `dist/core/` — what everything else is built on: shared state, scene, materials, saving
 - The other folders of `dist/` hold one concern each: `world`, `buildings`, `people`, `vehicles`, `player`, `story`, `sports`, `invasion`, `render`, `audio`, `ui`. Each has a `CLAUDE.md` that lists its modules and their rules. Some of them:
 - `dist/world/plan.js`, `dist/world/quarter.js` — the plan of the city: streets that were never built and what lies there instead, houses on their plots, hills in parks
-- `dist/player/weapons.js` — fists, pistol, explosive charges and restocking, machine gun and bazooka
+- `dist/player/weapons.js` — fists, pistol, explosive charges and restocking, rifle, bazooka and sniper rifle
 - `dist/player/store.js` — weapons and clothing stores, and improvements of the embassy: goods, prices and the counter
 - `dist/vehicles/tuning.js` — garages: repairs, paint, wheels, tuning, and cars you keep and send for
 - `dist/player/look.js`, `dist/people/human.js`, `dist/player/outside.js` — the player's own look: choices and wardrobe, the human body (sculpted by `tools/sculpt_human.py`), and the view from behind
@@ -113,9 +113,9 @@ Wardens who are taken out are not replaced by magic. Their post stays empty unti
 
 The weather changes by itself: clear, cloudy, rain, storms and fog. In rain and fog nobody sees as far.
 
-Weapons stores (marked **W** on the map) sell a machine gun (**5**, hold to keep firing) for $6,000 and a bazooka (**6**) for $15,000, plus rounds, rockets and charges. They only take the cash you carry; the safe in the embassy lets you take money out. Bought guns are yours for good, even after being caught or in a new world.
+Weapons stores (marked **W** on the map) sell a rifle (**5**, hold to keep firing) for $6,000, a bazooka (**6**) for $15,000 and a sniper rifle (**7**, right click or **C** for the scope) for $11,000, plus ammunition and charges. They only take the cash you carry; the safe in the embassy lets you take money out. Bought guns are yours for good, even after being caught or in a new world.
 
-Weapons are always at hand: **1** punch, **2** pistol (unlimited ammunition), **3** explosive charge (five-second fuse), and **4** repairs damage. Fists and pistol knock out anybody, wardens included. The pistol also shatters windows, but nothing else in the city except cars: their windows break, their tires burst and the metal keeps the holes. A car with flat tires is slow and pulls to one side, and so are the police. Shoot at somebody's car and they jump out and run; the car is yours. You can also jump through a broken window if it is big enough. Charges blow up any structure. You carry up to five; restock at the crate in the embassy's weapons room, behind the entrance hall.
+Weapons are always at hand: **1** punch, **2** revolver (unlimited ammunition), **3** explosive charge (five-second fuse), and **4** repairs damage. Fists and revolver knock out anybody, wardens included. Bullets also shatter windows, but nothing else in the city except cars: their windows break, their tires burst and the metal keeps the holes. A car with flat tires is slow and pulls to one side, and so are the police. Shoot at somebody's car and they jump out and run; the car is yours. You can also jump through a broken window if it is big enough. Charges blow up any structure. You carry up to five; restock at the crate in the embassy's weapons room, behind the entrance hall.
 
 What you destroy does not stay destroyed. About 20 seconds after the last damage on a block, an orange Housekeeper truck (orange on the map) drives there and a crew floats the pieces back into place. They wait while you are inside the building. Knock them out or blow up the truck and another comes later. Blocks you leave behind are repaired while you are away. Only the embassy is yours to repair.
 
