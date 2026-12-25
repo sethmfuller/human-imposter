@@ -75,6 +75,10 @@ function move(dt) {
     state.giant.move(dt, forward, strafe);
     return;
   }
+  if (state.titan.on) {
+    state.titan.move(dt, forward, strafe);
+    return;
+  }
   if (state.vehicle) {
     const v = state.vehicle,
       arrow = (a, b) => (keys.has(a) ? 1 : 0) - (keys.has(b) ? 1 : 0),
@@ -283,6 +287,7 @@ function move(dt) {
   }
   const free = (x, z) =>
     !blocked(x, player.y, z) &&
+    !state.titan.bars(x, z) &&
     !(state.life.hit(x, z, 0.3, player.y) && !state.life.hit(player.x, player.z, 0.3, player.y));
   // Wading through the river is slow.
   if (valleyRow(coord(player.z)) && player.y < WATER - 0.25) {
@@ -381,6 +386,12 @@ export function updateCamera(dt) {
     widen(state.giant.riding ? 74 : 66, dt);
     eyes.reset();
     state.giant.camera(dt || 0);
+    return;
+  }
+  if (state.titan?.on) {
+    widen(70 + (state.weapons.calm ? 0 : Math.max(0, player.pace - 5) * 1.4), dt);
+    eyes.reset();
+    state.titan.camera(dt || 0);
     return;
   }
   if (state.vehicle) {

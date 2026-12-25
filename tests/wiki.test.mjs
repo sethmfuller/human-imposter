@@ -63,7 +63,7 @@ test('everything in the game has an article in the guide', () => {
       story: Object.keys(STORIES),
       favour: Object.keys(FAVOURS),
       use: Object.keys(USES),
-      vehicle: Object.keys(VEHICLES),
+      vehicle: [...Object.keys(VEHICLES), 'titan'],
       mission: MISSIONS.map((m) => m.id),
       custom: CUSTOMS.map((c) => c.id),
       outfit: Object.keys(OUTFITS),

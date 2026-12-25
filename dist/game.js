@@ -53,6 +53,7 @@ import { Flight } from './invasion/flight.js';
 import { Fold } from './story/fold.js';
 import { lie } from './world/lie.js';
 import { Giant } from './story/giant.js';
+import { Titan } from './player/titan.js';
 import { BLOCK as EMBASSY, embassySpawn } from './buildings/embassy.js';
 import { Clock, HALL } from './buildings/cityhall.js';
 import { Address } from './people/address.js';
@@ -267,6 +268,7 @@ function animate(now) {
   if (!state.paused && state.started) {
     state.fold.update(Math.min(dt, 0.1));
     state.giant.update(Math.min(dt, 0.1));
+    state.titan.update(Math.min(dt, 0.1));
   }
   stream();
   if (!state.paused) soak(dt);
@@ -313,7 +315,8 @@ function animate(now) {
       !state.climb.on &&
       !state.command.on &&
       !state.flight.on &&
-      !state.giant.on,
+      !state.giant.on &&
+      !state.titan.on,
   );
   if (!state.paused) state.flight.update(Math.min(dt, 0.05));
   if (frame % 7 === 0) {
@@ -888,6 +891,9 @@ state.cover = new Infiltration({
     flying: state.flight.on,
     giant: state.giant.here && !state.giant.on && !state.giant.log.own,
     aboard: !!state.giant.on,
+    // Somewhere the suit could come, once the first missions are done.
+    sky: state.cover.s.mission > 2 && !state.titan.refuse(),
+    plated: state.titan.used,
     war: state.war.phase === 'war',
     won: state.war.phase === 'won',
     taken: state.war.taken.length,
@@ -926,6 +932,7 @@ state.cover = new Infiltration({
   state: () => ({
     vehicle: state.vehicle,
     riding: !!state.rides.on,
+    suit: !!state.titan.on,
     company: state.squad.company,
     guilty: state.heist.guilty,
     building: insideBuilding(),
@@ -947,7 +954,7 @@ state.cover = new Infiltration({
   }),
   sees: (p) =>
     !state.rides.hidden(p.x, p.y + 1.5 * p.scale, p.z) &&
-    clearLine(p.x, p.y + 1.5 * p.scale, p.z, player.x, player.y + 1.45, player.z),
+    clearLine(p.x, p.y + 1.5 * p.scale, p.z, player.x, player.y + (state.titan.on ? 3 : 1.45), player.z),
   // Searches start at the gate while the player is in the embassy's grounds: there is no other way out.
   nearest(use) {
     const [gx, gz] = onGrounds(player.x, player.z) ? gatePost(CELL, 0) : [player.x, player.z],
@@ -1014,6 +1021,7 @@ Object.assign(E, {
     !state.bikes.on &&
     !state.flight.on &&
     !state.giant.on &&
+    !state.titan.on &&
     !state.photos.on &&
     !state.command.on &&
     !state.hide.on &&
@@ -1071,7 +1079,8 @@ Object.assign(E, {
     !state.hide.on &&
     !state.climb.on &&
     !state.flight.on &&
-    !state.giant.on,
+    !state.giant.on &&
+    !state.titan.on,
   running: () =>
     (keys.has('ShiftLeft') || keys.has('ShiftRight')) && E.onFoot() && !E.vigor.busy && (player.pace || 0) > 3,
   passTime,
@@ -1160,12 +1169,14 @@ Object.assign(E, {
     state.rides.drop();
     state.hide.leave();
     state.bikes.drop();
+    state.titan.drop();
     restockCars();
   },
   goTo(x, z, yaw) {
     state.fold.drop();
     state.flight.drop();
     state.giant.drop();
+    state.titan.drop();
     Object.assign(player, { x, z, y: 0.16, yaw, pitch: 0, vy: 0, kx: 0, kz: 0, grounded: true });
     state.fly = false;
     state.lastCenter = '';
@@ -1307,6 +1318,7 @@ state.skyline = new Skyline({
   roof: geo.prism,
 });
 state.giant = E.giant = new Giant(Object.assign(E, { low: () => state.quality === 'low' }));
+state.titan = E.titan = new Titan(E);
 state.hud = E.hud = new Hud(E);
 window.imposter = {
   get seed() {

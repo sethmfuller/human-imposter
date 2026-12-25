@@ -53,6 +53,7 @@ export function devHooks() {
       flight: state.flight,
       fold: state.fold,
       giant: state.giant,
+      titan: state.titan,
       get spare() {
         return state.spare;
       },
@@ -132,6 +133,7 @@ export function devHooks() {
       roomsUpdate,
       go(x, z, yaw = 0, y = 0.16, pitch = 0) {
         state.giant.drop();
+        state.titan.drop();
         Object.assign(player, { x, z, y, yaw, pitch, vy: 0 });
         state.lastCenter = '';
         stream();

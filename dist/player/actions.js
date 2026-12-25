@@ -86,6 +86,10 @@ export function useTool() {
     state.giant.stamp();
     return;
   }
+  if (state.titan.on) {
+    if (state.started && !state.paused) state.titan.strike();
+    return;
+  }
   if (state.sports.foot) return;
   if (!state.started || state.paused) return;
   if (state.vehicle) {
@@ -175,6 +179,10 @@ export function interact() {
     state.giant.leave();
     return;
   }
+  if (state.titan.on) {
+    state.titan.leave();
+    return;
+  }
   if (E.vigor.busy) {
     E.vigor.press();
     return;
@@ -206,6 +214,7 @@ export function interact() {
     return;
   }
   if (
+    state.titan.interact() ||
     state.fire.interact() ||
     E.talk.interact() ||
     E.detective.interact() ||

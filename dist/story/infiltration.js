@@ -3,12 +3,15 @@
 import { CUSTOMS, MISSIONS, missionAt, resume, bookmark } from '../people/culture.js';
 import { dollars } from '../player/heist.js';
 import { Lessons, ease } from './lessons.js';
+import { noticed } from '../player/titan.js';
 import { OUTFITS, PAPERS, Disguise, excused, gossip, rumour, DEEDS, REMEMBER } from '../player/disguise.js';
 // rate = suspicion per second while a resident watches; hit = one-off when somebody sees it happen
 export const OFFENCES = {
   site: { rate: 4, label: 'On a building site' },
   wanted: { rate: 8, label: 'Looks like the sketch' },
   alike: { rate: 2.2, label: 'Looks a little like the sketch' },
+  suit: { rate: 1.6, label: 'Rather tall' },
+  board: { hit: 30, label: 'Seen climbing in or out of the suit' },
   poster: { hit: 14, label: 'Tearing down a notice' },
   run: { rate: 7, label: 'Running' },
   jump: { hit: 5, label: 'Jumping' },
@@ -357,7 +360,7 @@ export class Infiltration {
   colleague(dt) {
     const k = this.me.as,
       o = OUTFITS[k];
-    if ((this.asked -= dt) > 0 || !o?.asks.length || this.question || this.cover.exposed || this.G.state().vehicle)
+    if ((this.asked -= dt) > 0 || !o?.asks.length || this.question || this.cover.exposed || this.G.state().vehicle || this.G.state().suit)
       return;
     const p = this.eyes.find((p) => o.asks.includes(p.role) && p.dist < 3.6 && p.fear <= 0 && p.act !== 'sleep');
     if (!p) return;
@@ -620,7 +623,9 @@ export class Infiltration {
     // Residents remember by name who did what to whom, also in a chase and in free roam (town.js).
     if (DEEDS[kind] && this.G.phase() === 'quiet') {
       this.perceive();
-      const eyes = Math.hypot(this.G.player.x - x, this.G.player.z - z) > 30 ? [] : this.eyes;
+      // Whoever is in the suit was somebody very large, and nobody in particular.
+      const eyes =
+        this.G.state().suit || Math.hypot(this.G.player.x - x, this.G.player.z - z) > 30 ? [] : this.eyes;
       this.G.town?.deed(kind, x, z, eyes, this.me.worn);
       this.G.reported?.(kind, x, z, eyes);
     }
@@ -634,7 +639,7 @@ export class Infiltration {
       if (kind !== 'jump') this.perceive();
       n = Math.hypot(this.G.player.x - x, this.G.player.z - z) > 30 ? 0 : this.watch;
     }
-    if (n && DEEDS[kind]) {
+    if (n && DEEDS[kind] && !this.G.state().suit) {
       this.perceive();
       for (const p of this.eyes) p.knows = { what: kind, worn: this.me.worn, until: this.time + REMEMBER };
     }
@@ -679,8 +684,8 @@ export class Infiltration {
       this.clock = 0.2;
       this.perceive();
     }
-    const off = [],
-      st = G.state();
+    let off = [];
+    const st = G.state();
     if (st.running && !c.exposed) off.push('run');
     if (st.company) off.push('army');
     if (st.riding) off.push('ride');
@@ -701,6 +706,7 @@ export class Infiltration {
       const w = !st.vehicle && !c.exposed && G.wanted?.(this.eyes);
       if (w) off.push(w);
     }
+    if (st.suit) off = noticed(off, c.value);
     this.time += dt;
     if (this.me.blown > 0) this.me.blown -= dt;
     c.gentle = (OUTFITS[this.me.as]?.calm || 1) * this.ease.rate * (this.G.homely?.() ?? 1);
@@ -740,7 +746,7 @@ export class Infiltration {
     }
     // Mimic
     this.mimicking = null;
-    if (mimicKey && !st.moving && !st.vehicle && !c.exposed) {
+    if (mimicKey && !st.moving && !st.vehicle && !st.suit && !c.exposed) {
       let bd = 4.6;
       for (const p of G.people())
         if (p.state === 'act' && !p.warden && p.act !== 'sleep' && p.dist < bd && Math.abs(p.y - pl.y) < 1.3) {
@@ -956,6 +962,7 @@ export class Infiltration {
         Math.hypot(w.x - pl.x, w.z - pl.z) < 1.25 &&
         Math.abs(w.y - pl.y) < 1.3 &&
         !this.G.state().vehicle &&
+        !this.G.state().suit &&
         !this.G.state().hiding
           ? (w.clutch || 0) + dt
           : 0;

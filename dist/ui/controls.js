@@ -111,7 +111,7 @@ export function listen() {
     { passive: true },
   );
   $('phoneBtn').onclick = () => {
-    if (state.started && !state.paused && !state.flight.on && !state.giant.on)
+    if (state.started && !state.paused && !state.flight.on && !state.giant.on && !state.titan.on)
       state.pocket.on ? state.pocket.shut() : state.pocket.open(true);
   };
   $('phoneBack').onclick = () => state.pocket.back();
@@ -272,6 +272,7 @@ export function listen() {
       !state.paused &&
       !state.flight.on &&
       !state.giant.on &&
+      !state.titan.on &&
       !state.photos.on &&
       !state.command.on
     ) {
@@ -312,6 +313,21 @@ export function listen() {
       if (e.code === 'KeyE') interact();
       if (e.code === 'KeyF') useTool();
       if (e.code === 'KeyC') state.giant.view();
+      return;
+    }
+    if (state.titan.on && !state.photos.on) {
+      if (e.code === 'KeyE') interact();
+      if (e.code === 'KeyF') useTool();
+      if (e.code === 'Space') state.titan.leap();
+      if (e.code === 'KeyY' || e.code === 'KeyC') state.titan.view();
+      if (e.code === 'KeyZ') state.squad.give('follow');
+      if (e.code === 'KeyX') state.squad.give('hold');
+      if (e.code === 'KeyV') state.squad.give('attack');
+      if (e.code === 'KeyB' && state.squad.members.length) state.squad.next();
+      return;
+    }
+    if (e.code === 'KeyI' && !state.cover.question && !state.photos.on) {
+      state.titan.call();
       return;
     }
     if (e.code === 'KeyH' && state.giant.log.own && !state.cover.question) {
@@ -440,17 +456,20 @@ export function listen() {
   $('touchInteract').onclick = interact;
   $('touchScope').onclick = () => state.weapons.scope();
   $('viewBtn').onclick = () => {
+    state.titan.view();
     if (state.outside.free) state.outside.toggle();
   };
   $('rideDuck').onclick = () => state.rides.duck();
   $('touchJump').onclick = () => {
+    if (state.titan.on) return;
     if (state.rides.on) state.rides.leave();
     else if (state.fly) player.y += 2.8;
     else if (!state.vehicle && !state.flight.on && !state.giant.on) leap.ask();
   };
   $('shipBtn').onclick = () => {
     start();
-    if (state.fold.on) notify('There is no open sky at the moment');
+    if (state.titan.on) notify('Climb out of your suit first');
+    else if (state.fold.on) notify('There is no open sky at the moment');
     else state.flight.call();
   };
   $('radioBtn').onclick = () => state.radio.turn();
@@ -462,8 +481,13 @@ export function listen() {
     start();
     state.giant.call();
   };
+  $('titanBtn').onclick = () => {
+    start();
+    state.titan.call();
+  };
   $('touchJump').onpointerdown = () => {
-    if (state.vehicle || state.flight.on || state.fold.on || state.giant.on) keys.add('Space');
+    if (state.titan.on) state.titan.leap();
+    if (state.titan.on || state.vehicle || state.flight.on || state.fold.on || state.giant.on) keys.add('Space');
   };
   $('touchJump').onpointerup =
     $('touchJump').onpointercancel =

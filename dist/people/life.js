@@ -2963,7 +2963,8 @@ export class Life {
       }
     }
     if (!veh && !E.rides?.on && (pl.y < 0.12 || layered(Math.floor(pl.z / E.CELL + 0.5))))
-      obst.push({ x: pl.x, z: pl.z, y: pl.y, r: 0.6, you: true });
+      obst.push({ x: pl.x, z: pl.z, y: pl.y, r: E.titan?.on ? 1.3 : 0.6, you: true });
+    if (E.titan?.here && !E.titan.on) obst.push({ x: E.titan.s.x, z: E.titan.s.z, y: E.titan.s.y, r: 1.3 });
     if (veh) obst.push({ x: veh.x, z: veh.z, y: veh.y, r: 1.5 });
     const pv = E.getParked();
     if (pv) obst.push({ x: pv.x, z: pv.z, y: pv.y, r: 1.3 });
