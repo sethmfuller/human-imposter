@@ -15,7 +15,7 @@ export const TURRET = {
   burst: 4,
   gap: 0.15,
   rest: 1.8,
-  harm: 7, // what a round takes off the player; through the body of a car less
+  harm: 6, // what a round takes off the player; through the body of a car less
   car: 3,
   wound: 11, // off a soldier
   work: 6, // seconds an engineer needs
