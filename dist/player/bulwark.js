@@ -4,16 +4,16 @@ import * as THREE from '../vendor/three/three.module.min.js';
 
 // Metres, soles at 0, facing +z, its left at +x. Joints of the middle and of the left side; the right one mirrors them.
 export const JOINTS = {
-  hips: [0, 2.05, 0],
-  chest: [0, 2.35, 0],
-  arm: [0.95, 3.3, 0],
-  fore: [1.15, 2.35, 0],
-  thigh: [0.42, 2.0, 0],
-  shin: [0.48, 1.15, 0.05],
-  foot: [0.5, 0.3, -0.05],
+  hips: [0, 2.034, -0.098],
+  chest: [0, 2.255, -0.123],
+  arm: [0.98, 3.676, -0.196],
+  fore: [1.397, 2.696, -0.27],
+  thigh: [0.588, 1.961, -0.025],
+  shin: [0.76, 1.324, -0.049],
+  foot: [0.784, 0.515, -0.172],
 };
-export const TALL = 4.3,
-  EYE = 3.55;
+export const TALL = 4.65,
+  EYE = 3.95;
 const PIECES = ['hips', 'chest', 'arm', 'fore', 'thigh', 'shin', 'foot'],
   BONES = PIECES.flatMap((p, i) => (i < 2 ? [p] : [p + 'L', p + 'R'])),
   NEAR = 26; // metres up to which it is drawn with its picture
@@ -28,8 +28,8 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
 
 // ---------- How it walks ----------
 // Whole strides a second at a pace in metres a second, and how much of one a foot stands on the ground.
-export const cadence = (v) => 0.62 + 0.115 * Math.min(v, 4.6) + 0.094 * Math.max(0, v - 4.6);
-export const duty = (v) => mix(0.64, 0.37, smooth(3.5, 10.5, v));
+export const cadence = (v) => 0.7 + 0.17 * Math.min(v, 4.2) + 0.11 * Math.max(0, v - 4.2);
+export const duty = (v) => mix(0.62, 0.3, smooth(2.5, 10, v));
 // One foot at a moment k (0 to 1) of its stride: how far in front of its place (metres), how high, and how it tips (toes up is positive).
 // While it stands it goes back exactly as fast as the ground does.
 export function foot(k, v) {
@@ -79,8 +79,8 @@ export function bend(from, to, a, b, pole, out = V()) {
 export function arms(w) {
   const own = w.own || 0,
     A = [1, -1].map((s) => ({
-      p: mix(0.12 - s * w.swing * 0.5, 0.42 - s * w.swing * 0.12 + w.pitch * 0.8, own),
-      e: mix(0.5 + Math.abs(w.swing) * 0.2, 1.15, own),
+      p: mix(0.12 - s * w.swing * 0.5, 0.5 - s * w.swing * 0.1 + w.pitch * 0.8, own),
+      e: mix(0.5 + Math.abs(w.swing) * 0.2, 1.3, own),
       r: 0.12,
     }));
   let twist = w.swing * 0.12 * (1 - own),
@@ -96,13 +96,13 @@ export function arms(w) {
       back = smooth(0, 0.24, w.blow) * (1 - smooth(0.24, 0.42, w.blow)),
       hit = smooth(0.26, 0.42, w.blow) * (1 - smooth(0.56, 1, w.blow));
     to(a, mix(-0.35, 0.1, own), 1.75, 0.2, back);
-    to(a, 1.42 + clamp(w.pitch, -0.95, 0.6) * 0.95, 0.12, -0.12, hit);
+    to(a, mix(1.42, 1.12, own) + clamp(w.pitch, -0.95, 0.6) * 0.95, mix(0.12, 0.42, own), mix(-0.12, -0.3, own), hit);
     twist += w.side * (0.22 * back - 0.4 * hit);
     lean += 0.16 * hit;
   }
-  if (w.slam) for (const a of A) to(a, 2.6, 0.7, 0.05, w.slam);
+  if (w.slam) for (const a of A) to(a, mix(2.6, 1.75, own), mix(0.7, 0.45, own), mix(0.05, -0.2, own), w.slam);
   if (w.stoop) {
-    for (const a of A) to(a, 0.75, 0.25, 0.1, w.stoop);
+    for (const a of A) to(a, mix(0.75, 1.1, own), 0.25, mix(0.1, -0.2, own), w.stoop);
     lean += 0.55 * w.stoop;
   }
   if (w.kneel) {
@@ -162,7 +162,15 @@ export class Bulwark {
         [a, b] = await Promise.all(
           ['titan', 'titan-far'].map((f) => L.loadAsync(new URL('../assets/' + f + '.glb', import.meta.url).href)),
         ),
-        of = (f) => Object.fromEntries(BONES.map((n) => [n, f.scene.getObjectByName(n).geometry]));
+        of = (f) =>
+          Object.fromEntries(
+            BONES.map((n) => {
+              // The files hold the left limbs only.
+              const g = f.scene.getObjectByName(PIECES.includes(n) ? n : n.slice(0, -1)).geometry;
+              if (!g.attributes.normal) g.computeVertexNormals();
+              return [n, n.endsWith('R') ? mirrored(g) : g];
+            }),
+          );
       near = { of: of(a), m: a.scene.getObjectByName('chest').material };
       near.m.map.anisotropy = 4;
       far = { of: of(b), m: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.25 }) };
@@ -192,9 +200,9 @@ export class Bulwark {
         q.bind(skeleton, new THREE.Matrix4());
         return q;
       },
-      trunk = ['hips', 'chest'],
+      trunk = ['hips', 'chest', 'armL', 'armR'],
       limbs = BONES.filter((n) => !trunk.includes(n));
-    // From the inside only its limbs are drawn.
+    // From the inside only legs, forearms and fists are drawn: the rest is around the eyes.
     this.near = [make(near, trunk), make(near, limbs)];
     this.far = make(far, BONES);
     const flame = new THREE.MeshBasicMaterial({
@@ -366,7 +374,7 @@ export class Bulwark {
       aim(a.p, a.r);
       align(d.subVectors(T['fore' + n], T['arm' + n]), e, ahead(a.p), arm.q).premultiply(chest.q);
       fore.p.copy(from(arm, 'fore' + n, 'arm' + n));
-      aim(a.p + a.e, a.r * 0.4 - 0.1 * a.e * this.own);
+      aim(a.p + a.e, a.r * 0.4 - 0.34 * Math.min(1, a.e) * this.own);
       align(d.set(0, -1, 0), e, ahead(a.p + a.e), fore.q).premultiply(chest.q);
       const thigh = P['thigh' + n],
         shin = P['shin' + n],
@@ -404,6 +412,17 @@ export class Bulwark {
     this.shade.visible = w.grounded;
     this.shade.position.y = 0.03;
   }
+}
+// The same piece for the other side.
+function mirrored(g) {
+  const m = g.clone(),
+    i = m.index.array;
+  for (const n of ['position', 'normal']) {
+    const a = m.attributes[n];
+    for (let k = 0; k < a.count; k++) a.setX(k, -a.getX(k));
+  }
+  for (let k = 0; k < i.length; k += 3) [i[k], i[k + 1]] = [i[k + 1], i[k]];
+  return m;
 }
 // One mesh of several pieces, each with the number of its bone. The geometry of a piece has its joint at the origin.
 function joined(of, names, at) {

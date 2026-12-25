@@ -5,9 +5,9 @@ import { inShaft } from '../world/ground.js';
 import { Bulwark, EYE, TALL } from './bulwark.js';
 
 export const TITAN = {
-  walk: 4.6,
+  walk: 4.2,
   run: 11, // metres a second
-  wide: 1.05, // half its width
+  wide: 1.2, // half its width
   over: 0.95, // what is lower than this it steps over
   reach: 3.3, // metres in front of the eyes where a fist lands
   fist: 1.35, // metres around the fist that give way
@@ -123,14 +123,18 @@ export class Titan {
   place() {
     const E = this.E,
       p = E.player;
+    let second = null;
     for (const d of [5, 6.5, 4, 8.5])
       for (const a of [0, 0.4, -0.4, 0.9, -0.9, 1.5, -1.5, 2.3, -2.3, Math.PI]) {
         const x = p.x - Math.sin(p.yaw + a) * d,
           z = p.z - Math.cos(p.yaw + a) * d,
           y = E.floorAt(x, z, p.y + 1, p.y + 1);
-        if (Math.abs(y - p.y) < 1.6 && this.room(x, y, z) && !E.life.hit(x, z, 1.4, y)) return { x, y, z };
+        if (Math.abs(y - p.y) >= 1.6 || !this.room(x, y, z) || E.life.hit(x, z, 1.4, y)) continue;
+        // Best where nothing is in between, not even a low wall.
+        if (E.clear(p.x, p.y + 0.4, p.z, x, y + 0.4, z)) return { x, y, z };
+        second ||= { x, y, z };
       }
-    return null;
+    return second;
   }
   refuse() {
     const E = this.E;
@@ -165,7 +169,15 @@ export class Titan {
     this.state = 'fall';
     this.t = 0;
     E.flight.zap(420, 90, DROP, 0.05, 'sawtooth');
-    E.notify('Your suit is on its way. Look up.');
+    // Which way to look, if it is not in front.
+    const a = angle(Math.atan2(p.x - at.x, p.z - at.z) - p.yaw),
+      where =
+        Math.abs(a) < 0.7
+          ? ''
+          : Math.abs(a) > 2.2
+            ? ' It lands behind you.'
+            : ' It lands on your ' + (a > 0 ? 'left.' : 'right.');
+    E.notify('Your suit is on its way. Look up.' + where);
   }
   // ---------- In and out ----------
   near() {

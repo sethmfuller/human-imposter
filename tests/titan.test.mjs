@@ -64,7 +64,7 @@ test('a knee is always as long as the leg, and bends to the front', () => {
   }
 });
 test('a blow goes out with one arm, and both arms end where they began', () => {
-  const at = (blow, side = 1) => arms({ swing: 0, own: 1, pitch: 0, blow, side, slam: 0, stoop: 0, kneel: 0 }).A,
+  const at = (blow, side = 1) => arms({ swing: 0, own: 0, pitch: 0, blow, side, slam: 0, stoop: 0, kneel: 0 }).A,
     rest = at(0);
   assert.ok(at(0.45)[0].p > 1.2 && at(0.45)[0].e < 0.4);
   assert.deepEqual(at(0.45)[1], rest[1]);

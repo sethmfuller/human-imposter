@@ -704,7 +704,7 @@ export class Pursuit {
       } else if (
         p.reload <= 0 &&
         aiming < MAX_AIMING &&
-        d > 2.6 &&
+        (d > 2.6 || E.titan?.on) &&
         d < RANGE &&
         Math.abs(p.y - pl.y) < 7 &&
         this.sees(p.x, y, p.z)
@@ -774,7 +774,8 @@ export class Pursuit {
         this.remove(c);
     }
     this.feud = this.sheltered ? 0 : Math.max(0, this.feud - dt);
-    if (chasing && (E.atWar || this.feud > 0 || E.cover.ease.armed)) this.guns(dt);
+    // Early on they carry no guns, but nobody goes up to a suit of armour without one.
+    if (chasing && (E.atWar || this.feud > 0 || E.cover.ease.armed || E.titan?.on)) this.guns(dt);
     if ((this.slow -= dt) <= 0) {
       this.slow = 0.7;
       if (!chasing) {

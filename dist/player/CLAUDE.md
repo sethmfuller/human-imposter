@@ -100,6 +100,7 @@ What the player carries, wears, owns, earns and can do. Rules for the whole game
 - Nobody sees who is inside. `noticed()` leaves only the offences that can be seen from outside, and `suit` by itself stops at `ENOUGH`. Being seen climbing in or out is `board`. Witnesses of what the suit does never know the player for it.
 - Harm goes to the plates (`titan.take()`, from `Pursuit.hurt()`), never to the player. When they give way the player stands beside it unhurt.
 - Fists damage the city through `weapons.wreck()`, as every explosion does, and people through `Life.down()`, which spares children.
+- Nobody can grab hold of it: `Life.hunt()` keeps wardens at a distance, and `Pursuit` lets all of them shoot, also in the first missions.
 - It is one skeleton of hard plates: nothing bends, so every point follows one bone. Feet are placed first (`foot()`), then the hips, then the knees (`bend()`). A foot that stands goes back as fast as the ground, or it skids; a test checks it. `JOINTS` belongs to the model and to `tools/pack_titan.py`: change them together.
 
 ## Undercover jobs

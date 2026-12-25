@@ -1645,7 +1645,7 @@ It is too large for doors, tunnels and [[subway|subway]] stairs. People make way
 ## What the residents think
 They have never seen one, so they suppose that it is normal. Nobody can see who is inside: running, leaping or being looked for does not matter in there. They do wonder about its size, but that alone never exposes you.
 
-What you do with it counts as always. Whoever sees you hit somebody or break something calls the [[wardens]], who shoot at the suit. They will not know you by your face afterwards, unless they **see you climb in or out**. Find a quiet corner for that.
+What you do with it counts as always. Whoever sees you hit somebody or break something calls the [[wardens]]. They cannot grab hold of the suit, so they keep their distance and shoot at it. They will not know you by your face afterwards, unless they **see you climb in or out**. Find a quiet corner for that.
 
 ## Its plates
 While you wear it, the ring around the map shows its plates instead of your health. They mend after ${TITAN.rest} seconds of peace. Once they are gone the suit lets go of you, unhurt, and the next one takes ${TITAN.wait} seconds.

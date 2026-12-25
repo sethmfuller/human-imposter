@@ -1920,6 +1920,14 @@ export class Life {
       p.yaw += angle(Math.atan2(pl.x - p.x, pl.z - p.z) - p.yaw) * Math.min(1, dt * 14);
       return;
     }
+    // Nobody can grab hold of a suit of armour: they keep out of its reach and shoot.
+    const gap =
+      !foe && !p.ride && E.titan?.on && Math.abs(p.y - pl.y) < 3 ? Math.hypot(p.x - pl.x, p.z - pl.z) || 0.01 : 0;
+    if (gap > 5 && gap < 8.5 && E.pursuit.sees(p.x, p.y + 1.4 * p.scale, p.z)) {
+      p.v = 0;
+      p.yaw += angle(Math.atan2(pl.x - p.x, pl.z - p.z) - p.yaw) * Math.min(1, dt * 8);
+      return;
+    }
     // The embassy is out of bounds: they wait at the gate while the player is inside, and otherwise go round it.
     const T = p.ride
       ? E.pursuit.door(p.ride, p.seat)
@@ -1927,7 +1935,9 @@ export class Life {
         ? gatePost(E.CELL, ((this.people.indexOf(p) % 3) - 1) * 0.9)
         : driving
           ? this.post(p, car)
-          : [pl.x, pl.z];
+          : gap && gap <= 5
+            ? [pl.x + ((p.x - pl.x) / gap) * 7, pl.z + ((p.z - pl.z) / gap) * 7]
+            : [pl.x, pl.z];
     let next = around(p.x, p.z, T[0], T[1], E.CELL);
     if (
       car &&
