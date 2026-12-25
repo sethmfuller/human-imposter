@@ -79,6 +79,7 @@ Residents: who they are, how they move, look, talk and react, and the crews that
 ## The player on foot
 
 - Seen from behind, the player is not posed by `poses.js` but by `Motion` in `gait.js`: the feet are placed first and stay where they stand, and `Human.stand()` bends the legs to them. `Outside.draw()` sets `p.motion` for that one call of `Life.body()`; without it (bikes, exercises, flying) `Human` takes poses like everybody.
+- `w.mood` (optional) carries fear, tiredness, a limp and the like into `Motion.tick()`; it comes from `nerves.js`. Anybody else can leave it out.
 - One clock for all of it: `player.gait` counts strides (a foot lands at every half) and is moved on in `movement.js` by `cadence()`. Steps are heard, the eyes bob and the hands in front of them sway by it, so never give one of them a rhythm of its own.
 - How far a foot travels while it stands follows from speed, `duty` and `f`. Change the table in `gait.js`, never the path of a foot, or it slides. `tests/gait.test.mjs` checks knees, sliding and jumps.
 - `Human` has two pairs of joints more than the pieces know: `toes` and `tips` (of the fingers). `divide()` gives them their share of the skin when a piece is loaded.

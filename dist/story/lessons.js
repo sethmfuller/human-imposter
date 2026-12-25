@@ -304,6 +304,14 @@ export const LESSONS = [
     urgent: true,
   },
   {
+    id: 'vault',
+    text: 'You need not walk round that. Go at it and press Space to get over. While you run, low walls need no key at all.',
+    touch:
+      'You need not walk round that. Go at it and tap Jump to get over. While you run, low walls need no tap at all.',
+    when: (s) => s.wall,
+    done: (s) => s.vaulted,
+  },
+  {
     id: 'ship',
     text: 'That ship is yours. Press E to beam up. Later, K calls it to you wherever there is open sky.',
     touch: 'That ship is yours. Tap Interact to beam up. Later you can call it from the pause menu.',

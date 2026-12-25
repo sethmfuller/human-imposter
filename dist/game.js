@@ -44,6 +44,8 @@ import { Hide } from './player/hide.js';
 import { Jobs } from './player/jobs.js';
 import { Town } from './people/town.js';
 import { Climb } from './player/climb.js';
+import { Vault } from './player/vault.js';
+import { Nerves } from './player/nerves.js';
 import { Bikes } from './vehicles/bike.js';
 import { Physics } from './vehicles/physics.js';
 import { Bodywork } from './vehicles/bodywork.js';
@@ -340,6 +342,7 @@ function animate(now) {
         E.upkeep.update(Math.min(dt, 0.1));
         E.flat.update(Math.min(dt, 0.1));
         E.vigor.update(Math.min(dt, 0.1));
+        state.nerves.update(Math.min(dt, 0.1));
         state.transit.update(Math.min(dt, 0.1));
         state.fest.update(Math.min(dt, 0.1));
         state.business.update(Math.min(dt, 0.1));
@@ -632,6 +635,8 @@ Object.assign(E, {
   insideBuilding,
   chunkAt: (x, z) => chunks.get(chunkKey(coord(x), coord(z))),
   blocked: (x, y, z, r) => blocked(x, y, z, r, EYE, false),
+  solid: blocked,
+  raining: () => state.raining,
   clear: clearLine,
   localChunks,
   rayAABB,
@@ -703,6 +708,8 @@ state.jobs = E.jobs = new Jobs(E);
 state.labels = E.labels = new Labels(E);
 state.firstAid = E.firstAid = new FirstAid(E);
 state.climb = E.climb = new Climb(E);
+state.vault = E.vault = new Vault(E);
+state.nerves = E.nerves = new Nerves(E);
 state.bikes = E.bikes = new Bikes(E);
 state.driving = E.driving = new Driving(E);
 state.estate = new Estate(E);
@@ -743,7 +750,7 @@ state.winter = E.snow = new Winter(E, state.savedGround);
 snowKinds(mats);
 state.bareLeaves = new Set([mats.leaf]);
 state.forecast.cold = () => state.winter.cold;
-state.fire.calm = state.winter.calm = location.hash === '#dev';
+state.fire.calm = state.winter.calm = state.nerves.calm = location.hash === '#dev';
 if (state.winter.calm) state.winter.day = 1;
 E.segmentsOf = segmentsOf;
 state.neon = E.neon = new Neon(scene, E);
@@ -832,6 +839,8 @@ state.cover = new Infiltration({
     cab: !!E.transit && !E.transit.calm && !E.transit.on && !!E.transit.hint()?.startsWith('E · Hail'),
     rode: !!E.transit?.on,
     winded: !!E.vigor?.out,
+    wall: state.vault.wall,
+    vaulted: state.vault.used,
     tooled: !!state.hud?.wheeled,
     cared: !!E.vigor && (E.vigor.fed || E.vigor.me.stamina > 0.04),
     home: !!E.flat?.home(),
@@ -1146,6 +1155,7 @@ Object.assign(E, {
     state.command.open(false);
     state.flight.drop(false);
     state.climb.drop();
+    state.vault.drop();
     if (state.vehicle) exitCar();
     state.rides.drop();
     state.hide.leave();

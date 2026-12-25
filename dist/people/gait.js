@@ -7,6 +7,7 @@ const sin = Math.sin,
   cos = Math.cos,
   abs = Math.abs,
   PI = Math.PI,
+  max = Math.max,
   clamp = (v, a, b) => Math.min(b, Math.max(a, v)),
   mix = (a, b, k) => a + (b - a) * k,
   ease = (k, dt) => 1 - Math.exp(-k * dt),
@@ -211,6 +212,8 @@ export function flying(rise, go, first, out = {}) {
 }
 // ---------- The body ----------
 const REST = [0.1, -0.028]; // where a foot stands: beside the middle, and the ankle from below the hips
+// Nothing on their mind. What the player's body shows besides moving comes in as w.mood (nerves.js); whoever has none may leave it out.
+const EASY = { fear: 0, tired: 0, limp: 0, rain: 0, slip: 0, trip: 0, lurch: 0, plunge: 0, glance: 0 };
 export class Motion {
   constructor(seed = 0) {
     this.m = manner(seed);
@@ -263,11 +266,12 @@ export class Motion {
       f.h = f.tip = 0;
     }
   }
-  // w: { x, y, z, yaw, vx, vz: metres per second, vy, grounded, phase: strides so far, t, ground(x, z), calm }
+  // w: { x, y, z, yaw, vx, vz: metres per second, vy, grounded, phase: strides so far, t, ground(x, z), calm, mood (optional) }
   tick(w, dt) {
     const c = this.c,
       m = this.m,
-      P = this.pelvis;
+      P = this.pelvis,
+      M = w.mood || EASY;
     if (!this.on || Math.hypot(w.x - this.x, w.z - this.z) > 1.5 || abs(w.y - this.y) > 1.5) {
       this.reset();
       this.on = true;
@@ -319,7 +323,8 @@ export class Motion {
     const go = (this.go += (step(0.12, 0.9, v) - this.go) * (still ? 0 : ease(11, dt))),
       air = this.air,
       g = gait(Math.max(this.v, 0.5), this.g),
-      ph = w.phase,
+      // The hurt leg, the right one, is stood on for a shorter time.
+      ph = w.phase - M.limp * 0.055 * sin(2 * PI * (w.phase - 0.25)),
       H = hips(g, ph, this.h),
       s = 1 - go,
       ground = 1 - air,
@@ -327,7 +332,10 @@ export class Motion {
       way = this.way,
       hip = clamp(way * 0.62, -0.75, 0.75),
       idle = weight(w.t, m) * s * ground * (w.calm ? 0.4 : 1),
-      breath = sin((this.lungs += dt * (1.7 + this.puff * 3.4))) * (0.4 + 0.6 * s) * (1 + this.puff * 2.2);
+      breath =
+        sin((this.lungs = M.lungs ?? this.lungs + dt * (1.7 + this.puff * 3.4))) *
+        (0.4 + 0.6 * s) *
+        (1 + max(this.puff * 2.2, M.tired * 3.4, M.fear * 1.5));
     if (this.back) H.tilt = 0.02;
     // The feet.
     const cw = cos(way),
@@ -411,7 +419,12 @@ export class Motion {
           X = x + o[0],
           Z = z + o[1],
           at = G && air < 0.5 ? G(w.x + cs * X + sn * Z, w.z - sn * X + cs * Z) : w.y,
-          d = clamp((at ?? w.y) - w.y, -0.36, 0.36) - this.lift;
+          // A foot on its way is lifted before the kerb, not by it.
+          next =
+            G && !down && go > 0.3 && air < 0.5 && !this.back
+              ? G(w.x + cs * (X + sw * 0.24) + sn * (Z + cw * 0.24), w.z - sn * (X + sw * 0.24) + cs * (Z + cw * 0.24))
+              : at,
+          d = clamp(max(at ?? w.y, next ?? w.y) - w.y, -0.36, 0.36) - this.lift;
         f.h += (d - f.h) * ease(down ? 24 : 15, dt);
         const b = G && air < 0.5 ? G(w.x + cs * X + sn * (Z + 0.13), w.z - sn * X + cs * (Z + 0.13)) - at : 0;
         f.tip += ((abs(b) < 0.09 ? Math.atan2(b, 0.13) : 0) - f.tip) * ease(14, dt);
@@ -435,6 +448,14 @@ export class Motion {
     P.yaw = H.yaw * go * ground + hip * go;
     P.list = H.list * go * ground + idle * 0.075;
     P.tilt = mix(0.02, H.tilt, go) + lean * 0.5 - dip * 1.2;
+    // Weight on the hurt leg: the knee gives, and the chest goes over it. Tired: bent over the knees. Stumbling: down, and after it.
+    const sore = M.limp * go * ground * max(0, sin(2 * PI * (ph - 0.5))),
+      bow = M.tired * s * ground,
+      trip = M.trip * ground;
+    P.y -= sore * 0.045 + bow * 0.12 + trip * 0.07 + M.fear * s * 0.012 + M.rain * s * 0.008;
+    P.z -= bow * 0.17;
+    P.tilt += bow * 0.42 + trip * M.plunge * 0.12;
+    P.list -= sore * 0.07;
     // The chest turns against the hips, the head stays where it looks.
     const beat = 2 * PI * ph,
       swing = cos(beat + 0.12) * go * ground,
@@ -480,7 +501,27 @@ export class Motion {
       this.shoulder[i] = (a * g.turn * 0.55 * A + air * 0.08) * k;
       this.wrist[i] = -late * 0.14 * A * (1 - g.run * 0.5) - this.lag * 0.25;
     }
-    this.shrug = breath * 0.012 + g.run * go * 0.05 + air * 0.08;
+    // What is on their mind.
+    const drawn = max(M.fear * 0.7, M.rain * 0.55);
+    c[J.lean] +=
+      sore * 0.09 + M.limp * go * 0.05 + bow * (0.74 + breath * 0.012) + M.rain * (0.13 - 0.06 * go) + M.fear * 0.045;
+    c[J.lean] += trip * M.plunge * 0.5;
+    c[J.side] += sore * 0.13 + trip * M.lurch * 0.3;
+    c[J.nod] += M.rain * 0.17 - bow * 0.3 - M.fear * 0.05 - trip * M.plunge * 0.25;
+    c[J.look] += M.glance * 0.85 * (w.calm ? 0.3 : 1) - M.slip * 0.4;
+    c[J.twist] += M.glance * 0.14 * (w.calm ? 0.3 : 1) + M.slip * 0.62 * ground;
+    for (const p of [J.LP, J.RP]) {
+      const k = p === J.LP ? 1 : -1;
+      // Afraid or wet, the arms swing less and stay close.
+      c[p] += (g.back * go - c[p]) * drawn * 0.4 * ground + (M.rain * 0.12 + M.fear * 0.06) * s;
+      c[p + 1] += -c[p + 1] * max(drawn * 0.45, abs(M.slip) * 0.8) + trip * (0.55 + 0.3 * k * M.lurch);
+      c[p + 2] += M.fear * 0.24 * (1 - g.run * go) + M.rain * 0.4 * s + trip * 0.35;
+      c[p + 3] += M.rain * 0.35 * s;
+    }
+    // One hand stays near the leg that hurts.
+    c[J.RP] += (0.12 - c[J.RP]) * M.limp * 0.7 * ground;
+    c[J.RE] += (0.5 - c[J.RE]) * M.limp * 0.6 * ground;
+    this.shrug = breath * 0.012 + g.run * go * 0.05 + air * 0.08 + M.fear * 0.11 + M.rain * 0.09;
     this.curl = mix(0.34, g.curl, go) * (1 - air * 0.35);
     return c;
   }

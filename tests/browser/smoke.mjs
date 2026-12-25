@@ -1137,6 +1137,55 @@ try {
     });
     assert.deepEqual(mended, [0, 0]);
   });
+  await step('gets over a bench, and shows what the body feels', async () => {
+    const r = await page.evaluate(async () => {
+      const E = dev.E,
+        pl = E.player,
+        V = E.vault,
+        frame = () => new Promise((ok) => requestAnimationFrame(ok)),
+        until = async (f) => {
+          for (const t = performance.now(); performance.now() - t < 20e3; await frame()) if (f()) return true;
+          return false;
+        };
+      dev.go(0, 3);
+      dev.settle();
+      const s = dev.chunks
+        .get('0,0')
+        .parts.filter((p) => /bench/i.test(p.name) && p.collider && p.alive)
+        .map((p) => {
+          const c = p.collider,
+            flat = c.maxX - c.minX > c.maxZ - c.minZ,
+            x = flat ? p.x : c.minX - 0.45,
+            z = flat ? c.minZ - 0.45 : p.z;
+          return { x, z, ux: flat ? 0 : 1, uz: flat ? 1 : 0, y: E.floorAt(x, z, 0.4, 0.4) };
+        })
+        .find((q) => !E.solid(q.x, q.y + 0.01, q.z, 0.32, 1.7));
+      if (!s) return { found: false };
+      Object.assign(pl, { x: s.x, z: s.z, y: s.y, vy: 0, mx: 0, mz: 0, grounded: true });
+      const went = V.tries(s.ux, s.uz, true, 1);
+      const over = await until(() => !V.on),
+        far = (pl.x - s.x) * s.ux + (pl.z - s.z) * s.uz;
+      E.vigor.out = true;
+      E.vigor.air = 0;
+      pl.mx = pl.mz = 0;
+      const tired = await until(() => ((E.vigor.air = 0), E.nerves.mood.tired > 0.5));
+      E.vigor.out = false;
+      E.vigor.air = 1;
+      E.nerves.hit(20, [pl.x + 1, pl.z]);
+      const trip = E.nerves.mood.trip > 0.5;
+      E.nerves.begin('watch');
+      return {
+        found: true,
+        went,
+        over,
+        far: far > 0.8,
+        stuck: E.solid(pl.x, pl.y + 0.02, pl.z, 0.3, 1.7),
+        tired,
+        trip,
+      };
+    });
+    assert.deepEqual(r, { found: true, went: true, over: true, far: true, stuck: false, tired: true, trip: true });
+  });
   await step('changes clothes at the wardrobe, has a haircut, and walks seen from behind', async () => {
     await page.waitForFunction(() => dev.E.you.ready);
     await page.evaluate(() => {

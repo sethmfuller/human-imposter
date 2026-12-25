@@ -8,7 +8,7 @@ import { lie } from '../world/lie.js';
 import { heightAt, onGrounds } from '../world/estate.js';
 import { WATER, groundAt, inShaft, inTunnel, layered, valleyRow } from '../world/ground.js';
 import { HANDLING, across, drive, scrape } from '../vehicles/drive.js';
-import { Eyes, Leap, glide } from './stride.js';
+import { EARLY, Eyes, LATE, Leap, glide } from './stride.js';
 import { ahead, cadence, gait, landing } from '../people/gait.js';
 import { $, E, EYE, coord, keys, player, touch } from '../core/basics.js';
 import { camera } from '../core/stage.js';
@@ -221,6 +221,10 @@ function move(dt) {
     state.climb.move(Math.sign(forward), dt);
     return;
   }
+  if (state.vault.on) {
+    state.vault.move(dt);
+    return;
+  }
   let co = Math.cos(player.yaw),
     si = Math.sin(player.yaw),
     len = Math.max(1, Math.hypot(forward, strafe)),
@@ -267,6 +271,16 @@ function move(dt) {
     if (Math.hypot(player.kx, player.kz) < 0.3) player.kx = player.kz = 0;
   }
   player.pace = dt > 0 ? Math.hypot(dx, dz) / dt : 0;
+  // Something in the way that can be got over: by a jump, or in full run without one.
+  if ((forward || strafe) && dt > 0 && !state.bikes.on && !state.fold.on && !player.kx && !player.kz) {
+    const l = Math.hypot(strafe * co - forward * si, strafe * si + forward * co),
+      jump = leap.asked < EARLY && (player.grounded || leap.air <= LATE);
+    if (state.vault.tries((strafe * co - forward * si) / l, (-strafe * si - forward * co) / l, jump, dt)) {
+      leap.asked = 9;
+      state.cover.event('jump');
+      return;
+    }
+  }
   const free = (x, z) =>
     !blocked(x, player.y, z) &&
     !(state.life.hit(x, z, 0.3, player.y) && !state.life.hit(player.x, player.z, 0.3, player.y));
@@ -285,9 +299,15 @@ function move(dt) {
     }
   }
   if (free(player.x + dx, player.z)) player.x += dx;
-  else player.mx = 0;
+  else {
+    if (Math.abs(player.mx) > 5) state.nerves.brace(Math.abs(player.mx), Math.sign(player.mx), 0);
+    player.mx = 0;
+  }
   if (free(player.x, player.z + dz)) player.z += dz;
-  else player.mz = 0;
+  else {
+    if (Math.abs(player.mz) > 5) state.nerves.brace(Math.abs(player.mz), 0, Math.sign(player.mz));
+    player.mz = 0;
+  }
   if (leap.tick(player.grounded, dt)) {
     if (!state.fold.on) state.cover.event('jump');
     player.vy = 6.3;
@@ -449,12 +469,14 @@ export function updateCamera(dt) {
   if (state.rides.on || state.fly) eyes.reset();
   else up = eyes.tick(player.y, player.grounded, side, ran, dt || 0);
   const calm = state.weapons.calm;
+  const felt = calm ? null : state.nerves.eyes(player.gait);
+  if (felt) up += state.vault.low + (state.hide.on || state.fly ? 0 : felt.up);
   if (calm) up = eyes.lift;
   widen(68 + (calm ? 0 : eyes.wide * 6), dt);
   if (state.transit.camera(camera)) return;
   if (state.hide.on) camera.position.set(...state.hide.eye());
   else
     camera.position.set(player.x, player.y + state.rides.eyes + (E.vigor?.low || 0) + (calm ? 0 : bob) + up, player.z);
-  camera.rotation.set(player.pitch, player.yaw, calm ? 0 : eyes.tilt, 'YXZ');
+  camera.rotation.set(player.pitch, player.yaw, calm ? 0 : eyes.tilt + state.vault.tilt + felt.roll, 'YXZ');
   camera.updateMatrixWorld();
 }

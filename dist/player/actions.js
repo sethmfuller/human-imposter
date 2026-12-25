@@ -100,7 +100,7 @@ export function useTool() {
       sound('honk');
     return;
   }
-  if (state.hide.on || state.climb.on) return;
+  if (state.hide.on || state.climb.on || state.vault.on) return;
   if (state.rides.on?.D.door) {
     notify('Not in here. The driver would notice.');
     return;
@@ -188,6 +188,7 @@ export function interact() {
     exitCar();
     return;
   }
+  if (state.vault.on) return;
   if (state.climb.on) {
     state.climb.drop();
     return;
