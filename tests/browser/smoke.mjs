@@ -1061,7 +1061,7 @@ try {
           for (let i = 0; i < 300 && !S.begin(k); i++) L.update(0.1, 12, false);
           const o = S.on;
           for (let i = 0; i < 900 && S.on === o && o?.step === 'come'; i++) tick(1);
-          return S.on === o ? o : null;
+          return S.on === o && o?.step !== 'come' ? o : null; /* somebody held up on the way: begin again */
         };
       let o = null;
       for (let i = 0; i < 4 && !o; i++) o = start('thief');
