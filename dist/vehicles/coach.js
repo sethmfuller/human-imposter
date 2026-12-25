@@ -1,25 +1,68 @@
 // What makes a car look built instead of moulded: a cabin behind the glass, seams and road dirt on the paint.
 // cabin() and panels() are pure and tested in tests/. lookInside() and coat() change the materials of glass and paint.
 // Nothing here is geometry: the shader follows the line of sight through the window and finds the seats, the driver and the street beyond.
-import {Vector2} from '../vendor/three/three.module.min.js';
-import {VEHICLES} from './models.js';
+import { Vector2 } from '../vendor/three/three.module.min.js';
+import { VEHICLES } from './models.js';
 
-export const SEAT=.72; // metres from the front edge of the roof to the front seats, also in bodywork.js
+export const SEAT = 0.72; // metres from the front edge of the roof to the front seats, also in bodywork.js
 
 // The room behind the windows, in the car's own metres: the glass runs from z0 (belt) to z1 (roof) in front and from z3 (belt) to z2 (roof) at the back.
-export function cabin(type){
- const s=VEHICLES[type];if(!s?.roof)return null;const at=z=>{const c=s.cab;for(let i=0;i<c.length-1;i++)if(z<=c[i+1][0]){const t=(z-c[i][0])/(c[i+1][0]-c[i][0]);return c[i].map((v,k)=>v+(c[i+1][k]-v)*t)}return c.at(-1)},[z1,z2]=s.roof,a=at(z1),b=at(z2);
- return{z0:s.cab[0][0],z1,z2,z3:s.cab.at(-1)[0],belt:(a[3]+b[3])/2,roof:(a[4]+b[4])/2,low:a[1],high:(a[2]+b[2])/2}
+export function cabin(type) {
+  const s = VEHICLES[type];
+  if (!s?.roof) return null;
+  const at = (z) => {
+      const c = s.cab;
+      for (let i = 0; i < c.length - 1; i++)
+        if (z <= c[i + 1][0]) {
+          const t = (z - c[i][0]) / (c[i + 1][0] - c[i][0]);
+          return c[i].map((v, k) => v + (c[i + 1][k] - v) * t);
+        }
+      return c.at(-1);
+    },
+    [z1, z2] = s.roof,
+    a = at(z1),
+    b = at(z2);
+  return {
+    z0: s.cab[0][0],
+    z1,
+    z2,
+    z3: s.cab.at(-1)[0],
+    belt: (a[3] + b[3]) / 2,
+    roof: (a[4] + b[4]) / 2,
+    low: a[1],
+    high: (a[2] + b[2]) / 2,
+  };
 }
 // Where the paint has seams: bonnet, boot (none on a pickup) and the end of the rear doors.
-export function panels(type){const s=VEHICLES[type];if(!s?.body||s.box)return null;return{hood:s.cab[0][0]-.03,boot:s.bed?99:s.cab.at(-1)[0]+.03,half:s.W/2,door:s.bed?99:s.wb[1]-s.wr-.09}}
+export function panels(type) {
+  const s = VEHICLES[type];
+  if (!s?.body || s.box) return null;
+  return {
+    hood: s.cab[0][0] - 0.03,
+    boot: s.bed ? 99 : s.cab.at(-1)[0] + 0.03,
+    half: s.W / 2,
+    door: s.bed ? 99 : s.wb[1] - s.wr - 0.09,
+  };
+}
 // The shaders get both as attributes that are the same for the whole car, so one material serves every type. Whatever lacks them is drawn as before.
-export function fit(type,parts,THREE){
- const all=(g,name,v)=>{const n=g.attributes.position.count,a=new Float32Array(n*4);for(let i=0;i<n;i++)a.set(v,i*4);g.setAttribute(name,new THREE.BufferAttribute(a,4))},c=cabin(type),p=panels(type);
- if(c){all(parts.glass,'aCabA',[c.z0,c.z1,c.z2,c.z3]);all(parts.glass,'aCabB',[c.belt,c.roof,c.low,c.high])}if(p)all(parts.paint,'aSeam',[p.hood,p.boot,p.half,p.door]);return parts
+export function fit(type, parts, THREE) {
+  const all = (g, name, v) => {
+      const n = g.attributes.position.count,
+        a = new Float32Array(n * 4);
+      for (let i = 0; i < n; i++) a.set(v, i * 4);
+      g.setAttribute(name, new THREE.BufferAttribute(a, 4));
+    },
+    c = cabin(type),
+    p = panels(type);
+  if (c) {
+    all(parts.glass, 'aCabA', [c.z0, c.z1, c.z2, c.z3]);
+    all(parts.glass, 'aCabB', [c.belt, c.roof, c.low, c.high]);
+  }
+  if (p) all(parts.paint, 'aSeam', [p.hood, p.boot, p.half, p.door]);
+  return parts;
 }
 
-const CABIN_F=`
+const CABIN_F = `
 uniform float uSit,uTint;varying vec4 vCabA,vCabB;varying vec3 vCabP,vCabD,vCabW;varying float vSit;
 vec3 cabTone,cabN;float cabT;
 void slab(vec3 o,vec3 d,vec3 c,vec3 h,vec3 tone){vec3 a=(c-o)/d,b=abs(h/d),n=a-b,f=a+b;float t=max(max(n.x,n.y),n.z);if(t>0.&&t<min(min(f.x,f.y),f.z)&&t<cabT){cabT=t;cabTone=tone;cabN=-sign(d)*step(n.yzx,n.xyz)*step(n.zxy,n.xyz);}}
@@ -73,29 +116,54 @@ vec3 throughGlass(){
 }
 `;
 // sit: how many people are in the car, for a model that is not instanced; the part behind the point chooses what they look like.
-export function lookInside(m,sit={value:0},key='cabin',tint={value:0}){
- const was=m.onBeforeCompile;m.onBeforeCompile=(s,r)=>{was.call(m,s,r);s.uniforms.uSit=sit;s.uniforms.uTint=tint;
-  s.vertexShader='attribute vec4 aCabA,aCabB;attribute float aSit;varying vec4 vCabA,vCabB;varying vec3 vCabP,vCabD,vCabW;varying float vSit;\n'+s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+export function lookInside(m, sit = { value: 0 }, key = 'cabin', tint = { value: 0 }) {
+  const was = m.onBeforeCompile;
+  m.onBeforeCompile = (s, r) => {
+    was.call(m, s, r);
+    s.uniforms.uSit = sit;
+    s.uniforms.uTint = tint;
+    s.vertexShader =
+      'attribute vec4 aCabA,aCabB;attribute float aSit;varying vec4 vCabA,vCabB;varying vec3 vCabP,vCabD,vCabW;varying float vSit;\n' +
+      s.vertexShader.replace(
+        '#include <project_vertex>',
+        `#include <project_vertex>
 mat4 cabM=modelMatrix;
 #ifdef USE_INSTANCING
 cabM=modelMatrix*instanceMatrix;
 #endif
-vCabA=aCabA;vCabB=aCabB;vSit=aSit;vCabP=position;vCabW=(cabM*vec4(position,1.)).xyz-cameraPosition;vCabD=transpose(mat3(cabM))*vCabW;`);
-  s.fragmentShader=s.fragmentShader.replace('void main() {',CABIN_F+'void main() {').replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
-if(vCabB.y>.1){diffuseColor.rgb*=.15;metalnessFactor=0.;float facing=clamp(dot(normalize(vViewPosition),normal),0.,1.);totalEmissiveRadiance+=throughGlass()*(1.-uTint)*(1.-pow(1.-facing,4.)*.85);}`)
- };m.customProgramCacheKey=()=>key;return m
+vCabA=aCabA;vCabB=aCabB;vSit=aSit;vCabP=position;vCabW=(cabM*vec4(position,1.)).xyz-cameraPosition;vCabD=transpose(mat3(cabM))*vCabW;`,
+      );
+    s.fragmentShader = s.fragmentShader.replace('void main() {', CABIN_F + 'void main() {').replace(
+      '#include <emissivemap_fragment>',
+      `#include <emissivemap_fragment>
+if(vCabB.y>.1){diffuseColor.rgb*=.15;metalnessFactor=0.;float facing=clamp(dot(normalize(vViewPosition),normal),0.,1.);totalEmissiveRadiance+=throughGlass()*(1.-uTint)*(1.-pow(1.-facing,4.)*.85);}`,
+    );
+  };
+  m.customProgramCacheKey = () => key;
+  return m;
 }
 // muck: x is mud (-1 just washed, 0 as most cars, 1 all over), y how far back the foam reaches.
-const NONE={value:new Vector2(0,-99)};
-export function coat(m,muck=NONE){
- m.onBeforeCompile=s=>{s.uniforms.uMuck=muck;
-  s.vertexShader='attribute vec4 aSeam;varying vec4 vSeam;varying vec3 vPaintP,vPaintN;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvSeam=aSeam;vPaintP=position;vPaintN=normal;');
-  s.fragmentShader=`uniform vec2 uMuck;varying vec4 vSeam;varying vec3 vPaintP,vPaintN;float grime=0.;
+const NONE = { value: new Vector2(0, -99) };
+export function coat(m, muck = NONE) {
+  m.onBeforeCompile = (s) => {
+    s.uniforms.uMuck = muck;
+    s.vertexShader =
+      'attribute vec4 aSeam;varying vec4 vSeam;varying vec3 vPaintP,vPaintN;\n' +
+      s.vertexShader.replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nvSeam=aSeam;vPaintP=position;vPaintN=normal;',
+      );
+    s.fragmentShader =
+      `uniform vec2 uMuck;varying vec4 vSeam;varying vec3 vPaintP,vPaintN;float grime=0.;
 float ph(vec3 p){p=fract(p*.3183+vec3(.71,.113,.419));p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float pn(vec3 p){vec3 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return mix(mix(mix(ph(i),ph(i+vec3(1,0,0)),f.x),mix(ph(i+vec3(0,1,0)),ph(i+vec3(1,1,0)),f.x),f.y),mix(mix(ph(i+vec3(0,0,1)),ph(i+vec3(1,0,1)),f.x),mix(ph(i+vec3(0,1,1)),ph(i+1.),f.x),f.y),f.z);}
 // A gap of 6 mm. Farther away it gets wider and fainter instead of flickering.
 float gap(float d,float px){float w=max(.003,px*.6);return (1.-smoothstep(w,w+px,abs(d)))*min(1.,.0045/w);}
-`+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+` +
+      s.fragmentShader
+        .replace(
+          '#include <color_fragment>',
+          `#include <color_fragment>
 if(vSeam.z>.1){vec3 p=vPaintP,n=normalize(vPaintN),dp=fwidth(p);float px=max(dp.x,max(dp.y,dp.z)),ax=abs(p.x),k=0.,top=smoothstep(.35,.6,n.y),side=smoothstep(.5,.75,abs(n.x));
  if(p.z<vSeam.x){k=max(k,gap(ax-vSeam.z*.80,px)*top);}
  if(p.z>vSeam.y){k=max(k,gap(ax-vSeam.z*.78,px)*top);k=max(k,gap(ax-vSeam.z*.78,px)*step(.6,n.z)*step(.62,p.y));}
@@ -113,8 +181,17 @@ if(vSeam.z>.1){vec3 p=vPaintP,n=normalize(vPaintN),dp=fwidth(p);float px=max(dp.
  // Mud climbs up from the sills, first in splashes and then all over.
  if(uMuck.x>.02){float m=uMuck.x,h=(p.y-.25)/1.15,c=clamp((m*1.55-h-.22+(dust-.5)*.95)*3.2,0.,1.),dot=smoothstep(.80-.24*m,.86-.24*m,pn(p*34.))*smoothstep(1.25*m+.25,.9*m,h);
   c=max(c*(.80+.2*pn(p*22.)),dot*.85);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.155,.105,.062)*(.72+.5*pn(p*9.)),c);grime=max(grime,c);}
- if(p.z<uMuck.y){float f=smoothstep(.12,.46,pn(p*7.+vec3(0.,uMuck.y*.6,0.))*.65+pn(p*24.)*.35);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.91,.94),f*.92);grime=max(grime,f*.8);}}`)
-   .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.95,grime);')
-   .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\nmaterial.clearcoat*=1.-min(1.,grime*1.5);')
- };m.customProgramCacheKey=()=>'coat';return m
+ if(p.z<uMuck.y){float f=smoothstep(.12,.46,pn(p*7.+vec3(0.,uMuck.y*.6,0.))*.65+pn(p*24.)*.35);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.91,.94),f*.92);grime=max(grime,f*.8);}}`,
+        )
+        .replace(
+          '#include <roughnessmap_fragment>',
+          '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.95,grime);',
+        )
+        .replace(
+          '#include <lights_physical_fragment>',
+          '#include <lights_physical_fragment>\nmaterial.clearcoat*=1.-min(1.,grime*1.5);',
+        );
+  };
+  m.customProgramCacheKey = () => 'coat';
+  return m;
 }

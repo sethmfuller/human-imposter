@@ -4,14 +4,51 @@
 import * as THREE from '../vendor/three/three.module.min.js';
 
 // The line on a heart monitor over one round of two hearts, which beat one after the other. t from 0 to 1.
-const bump=(t,c,w,h)=>h*Math.exp(-(((t-c)/w)**2));
-export const beat=t=>{t-=Math.floor(t);return bump(t,.10,.025,.10)+bump(t,.17,.012,-.14)+bump(t,.20,.012,1)+bump(t,.235,.012,-.25)+bump(t,.36,.040,.18)+bump(t,.55,.012,-.08)+bump(t,.575,.012,.60)+bump(t,.605,.012,-.15)+bump(t,.72,.040,.12)};
+const bump = (t, c, w, h) => h * Math.exp(-(((t - c) / w) ** 2));
+export const beat = (t) => {
+  t -= Math.floor(t);
+  return (
+    bump(t, 0.1, 0.025, 0.1) +
+    bump(t, 0.17, 0.012, -0.14) +
+    bump(t, 0.2, 0.012, 1) +
+    bump(t, 0.235, 0.012, -0.25) +
+    bump(t, 0.36, 0.04, 0.18) +
+    bump(t, 0.55, 0.012, -0.08) +
+    bump(t, 0.575, 0.012, 0.6) +
+    bump(t, 0.605, 0.012, -0.15) +
+    bump(t, 0.72, 0.04, 0.12)
+  );
+};
 // What a film can show, by name, packed with a number (0 to 1) that varies it into the colour of its pane.
-export const FILMS=['heart','skull','hand','chest','slices','letters','body','charts','sheet','code','mail','servers','notes','clock','map','elements','drawings','case','wanted','heights','citymap'];
-export const show=(name,vary=0)=>Math.round((FILMS.indexOf(name)+.5)/FILMS.length*255)<<16|Math.round(Math.min(1,Math.max(0,vary))*255)<<8;
-export const shown=c=>FILMS[Math.floor((c>>16&255)/255*FILMS.length)];
+export const FILMS = [
+  'heart',
+  'skull',
+  'hand',
+  'chest',
+  'slices',
+  'letters',
+  'body',
+  'charts',
+  'sheet',
+  'code',
+  'mail',
+  'servers',
+  'notes',
+  'clock',
+  'map',
+  'elements',
+  'drawings',
+  'case',
+  'wanted',
+  'heights',
+  'citymap',
+];
+export const show = (name, vary = 0) =>
+  (Math.round(((FILMS.indexOf(name) + 0.5) / FILMS.length) * 255) << 16) |
+  (Math.round(Math.min(1, Math.max(0, vary)) * 255) << 8);
+export const shown = (c) => FILMS[Math.floor((((c >> 16) & 255) / 255) * FILMS.length)];
 
-const FILM=`uniform float fH0;
+const FILM = `uniform float fH0;
 float fH(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float fN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(fH(i),fH(i+vec2(1.,0.)),f.x),mix(fH(i+vec2(0.,1.)),fH(i+1.),f.x),f.y);}
 float fB(float t,float c,float w,float h){t=(t-c)/w;return h*exp(-t*t);}
@@ -116,14 +153,29 @@ vec3 film(float k,vec2 p,vec2 s,float w,float t){
 }
 `;
 // Goes on the geometry `pane` (faces +z). It writes no alpha of its own.
-export function filmMaterial(U){
- const m=new THREE.MeshStandardMaterial({roughness:.35,metalness:0,envMapIntensity:.35});
- m.onBeforeCompile=s=>{s.uniforms.fT0=U.time;s.uniforms.fH0=U.hour;
-  s.vertexShader='varying vec4 fV;varying vec2 fW;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+export function filmMaterial(U) {
+  const m = new THREE.MeshStandardMaterial({ roughness: 0.35, metalness: 0, envMapIntensity: 0.35 });
+  m.onBeforeCompile = (s) => {
+    s.uniforms.fT0 = U.time;
+    s.uniforms.fH0 = U.hour;
+    s.vertexShader =
+      'varying vec4 fV;varying vec2 fW;\n' +
+      s.vertexShader.replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
  fV=vec4(0.,0.,1.,1.);fW=vec2(0.);
  #if defined(USE_INSTANCING)&&defined(USE_INSTANCING_COLOR)
  {vec2 z=vec2(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz)),k=pow(clamp(instanceColor.rg,0.,1.),vec2(1./2.2));fV=vec4(position.x*z.x/z.y,position.y,z);fW=vec2(floor(k.r*${FILMS.length}.),k.g);}
- #endif`);
-  s.fragmentShader='varying vec4 fV;varying vec2 fW;uniform float fT0;\n'+FILM+s.fragmentShader.replace('#include <emissivemap_fragment>','{totalEmissiveRadiance+=film(fW.x+.01,fV.xy,fV.zw,fW.y,mod(fT0,5000.));diffuseColor.rgb=vec3(.03);}')};
- m.customProgramCacheKey=()=>'film';return m
+ #endif`,
+      );
+    s.fragmentShader =
+      'varying vec4 fV;varying vec2 fW;uniform float fT0;\n' +
+      FILM +
+      s.fragmentShader.replace(
+        '#include <emissivemap_fragment>',
+        '{totalEmissiveRadiance+=film(fW.x+.01,fV.xy,fV.zw,fW.y,mod(fT0,5000.));diffuseColor.rgb=vec3(.03);}',
+      );
+  };
+  m.customProgramCacheKey = () => 'film';
+  return m;
 }

@@ -9,7 +9,7 @@ Human Imposter (formerly Sunbreak City) is a static ES-module browser game: an i
 Every folder has a `CLAUDE.md` of its own with its modules and their rules. A new module goes into the folder of its concern and gets a line there; its name must be unique in all of `dist/`. Texts and comments name modules without their folder.
 
 | Folder | What is in it |
-|---|---|
+| --- | --- |
 | `dist/world/` | The land and the streets: where they run, how high, what is solid, what lies or grows there, weather and seasons. |
 | `dist/buildings/` | Buildings from outside and inside: uses, furniture, rooms, signs, and the places made by hand. |
 | `dist/people/` | Residents: who they are, how they move, look, talk and react, and the crews that come when something has happened. |
@@ -24,7 +24,7 @@ Every folder has a `CLAUDE.md` of its own with its modules and their rules. A ne
 
 Outside those folders:
 
-- `dist/game.js`: the core (world generation, chunk streaming, collision, controls, player driving, lifts, destruction/repair, clock and weather, UI wiring, animation loop). Lines are dense and long, so find code with `grep -n "function name(" dist/game.js` instead of paging through it.
+- `dist/game.js`: the core (world generation, chunk streaming, collision, controls, player driving, lifts, destruction/repair, clock and weather, UI wiring, animation loop). It is long: find code with `grep -n "function name(" dist/game.js` instead of paging through it.
 - `dist/vendor/rapier/`: the Rapier physics engine, unmodified `@dimforge/rapier3d-compat` v0.21.0 (`rapier.mjs` renamed to `rapier.js`, source map comment removed). Only `physics.js` imports it, once the game runs.
 - `tools/shoot_guide.mjs`: takes the pictures of the wiki inside the game, into `dist/assets/guide/`.
 - `tools/repair_bob.py`: run before packing Bob. The generated mesh had no rear thighs; this rebuilds the rear legs from the front ones. Then pack with `--colours`.
@@ -36,15 +36,16 @@ Outside those folders:
 
 ## Commands
 
-- `npm start`: serves at http://localhost:8000 (`PORT=8080 npm start` for another port). No `npm install` is needed.
+- `npm start`: serves at <http://localhost:8000> (`PORT=8080 npm start` for another port). No `npm install` is needed.
 - Alternative: `python3 -m http.server 8000 --directory dist`
 - `npm run check`: runs `node --check` on every module in `dist/` that we wrote and on `server.mjs`. This checks syntax only.
 
-`npm test` runs the rule tests in `tests/` with Node's test runner; run one with `node --test --test-name-pattern="chase" tests/rules.test.mjs`. `npm run smoke` plays the first minutes in a real browser (`tests/browser/smoke.mjs`); it needs Playwright with Chromium, and also runs on GitHub. Add a step there for a feature that touches the engine. Its first step starts the game without `#dev`, as players do: whatever is `calm` with `#dev` is only seen by that one, so load the page without it too before you call a feature done. There is no linter or build step. To verify a gameplay change, run the server and load the page in a browser. `window.imposter` exposes read-only debug getters (seed, player position, loaded blocks, explored blocks, removed pieces, pending chunks, people, traffic, time). Loading the page with `#dev` also exposes `window.dev`, with teleport (`go`), clock (`time`), weather (`rain`) and engine internals for testing.
+`npm test` runs the rule tests in `tests/` with Node's test runner; run one with `node --test --test-name-pattern="chase" tests/rules.test.mjs`. `npm run smoke` plays the first minutes in a real browser (`tests/browser/smoke.mjs`); it needs Playwright with Chromium, and also runs on GitHub. Add a step there for a feature that touches the engine. Its first step starts the game without `#dev`, as players do: whatever is `calm` with `#dev` is only seen by that one, so load the page without it too before you call a feature done. There is no linter or build step. `npm run format` lays out the code with Prettier (`.prettierrc.json`); run it before a commit. To verify a gameplay change, run the server and load the page in a browser. `window.imposter` exposes read-only debug getters (seed, player position, loaded blocks, explored blocks, removed pieces, pending chunks, people, traffic, time). Loading the page with `#dev` also exposes `window.dev`, with teleport (`go`), clock (`time`), weather (`rain`) and engine internals for testing.
 
 ## Architecture
 
 ### Rules that cross folders
+
 - **Read the `CLAUDE.md` of a folder before changing anything in it**, also when you come from another folder. They load by themselves only once a file there is read.
 - **Taking the player elsewhere** (teleport, embassy, caught, asleep, a menu that moves them): first let go of whatever holds them. That is `rides.drop()`, `bikes.drop()`, `flight.drop()`, `giant.drop()`, `fold.drop()`, `climb.drop()`, `vigor.drop()`, `sports.drop()`, `hide.leave()`, `phone.open(false)`, and on the way to the embassy `caper.abandon()`, `capture.abandon()` and then `squad.retreat()`. `wakeUp()` and `home()` in `game.js` show the order.
 - **Looking for the player**: ask `rides.hidden()` besides a clear line, and multiply how far somebody sees by `G.sight()`.
@@ -89,16 +90,19 @@ Outside those folders:
 - `save()` debounces world state to `localStorage` under the key `human-imposter-world-v1`: seed, removed part IDs, visited chunks, discovered districts, charges left and vaults. `load()` also reads `sunbreak-world-v3` saves, and v2 saves without their removed parts, whose IDs no longer match. If you change that schema, update `load()`, `resetWorld()` and `newWorld()` to match.
 
 ## How much to test
+
 - Test in proportion to the change, and use common sense. Once is enough: don't repeat a check that passed.
 - After a merge without conflicts, push. Don't run the tests again.
 - Text and documentation need no tests. `npm run check` and `npm test` are enough for most code; keep `npm run smoke`, pictures and timings for changes to the engine or the look.
 
 ## Conventions
+
 - Put changes in the module that owns the concern. Modules receive engine helpers through the `E` object from `game.js`; they do not import `game.js`.
 - New UI goes in `index.html` (markup, with element IDs), `style.css` (styles) and `game.js` (wiring, with elements looked up through the `$()` ID helper).
 - All `dist/` modules are browser-only (DOM, pointer lock, touch, `localStorage`). Don't use Node APIs in them.
 
 ## Known limits
+
 Only people and traffic near the player have a body; they are recreated when an area loads again. Residents of the census are the same people wherever they are met, but away from the player they are only a place in their day. Traffic follows lanes and signals; only rubble and cars that have just been hit are moved by the physics engine.
 
 The roadmap and library decisions are in `docs/GAME_PLAN.md`.

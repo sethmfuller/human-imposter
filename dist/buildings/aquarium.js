@@ -3,10 +3,13 @@
 import * as THREE from '../vendor/three/three.module.min.js';
 
 // What an instance of the pane shows is told by its colour: red picks the view, green the mood of the water, blue where in the endless reef it looks.
-export const VIEW={reef:0,above:.5,jelly:1};
-export const pane=(view,mood=0,place=0)=>{const q=v=>Math.round(Math.min(1,Math.max(0,v))*255);return q(VIEW[view])<<16|q(mood)<<8|q(place)};
+export const VIEW = { reef: 0, above: 0.5, jelly: 1 };
+export const pane = (view, mood = 0, place = 0) => {
+  const q = (v) => Math.round(Math.min(1, Math.max(0, v)) * 255);
+  return (q(VIEW[view]) << 16) | (q(mood) << 8) | q(place);
+};
 
-const SEA=`
+const SEA = `
 float aH(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float aN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(aH(i),aH(i+vec2(1.,0.)),f.x),mix(aH(i+vec2(0.,1.)),aH(i+1.),f.x),f.y);}
 float caustic(vec2 p,float t){vec2 w=vec2(aN(p*1.3+t*.22),aN(p*1.3-t*.19+7.));float a=abs(sin(p.x*2.6+w.x*5.+t*.5)+sin(p.y*2.9+w.y*5.-t*.4));return pow(clamp(1.-a*.55,0.,1.),4.);}
@@ -68,10 +71,16 @@ vec3 jelly(vec2 p,vec2 d,float R,float H,float id,float t){
 `;
 
 // Panes ('pane' geometry) for reef and above, 'cyl' for jellyfish. Opaque: nothing is sorted, and the picture's alpha stays alone.
-export function aquaMaterial(U){
- const m=new THREE.MeshStandardMaterial({roughness:.06,metalness:0,envMapIntensity:.7});m.userData.probe=.35;
- m.onBeforeCompile=s=>{s.uniforms.aT=U.time;
-  s.vertexShader='varying vec3 aP,aV,aC,aK;varying vec2 aS;varying vec2 aE;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+export function aquaMaterial(U) {
+  const m = new THREE.MeshStandardMaterial({ roughness: 0.06, metalness: 0, envMapIntensity: 0.7 });
+  m.userData.probe = 0.35;
+  m.onBeforeCompile = (s) => {
+    s.uniforms.aT = U.time;
+    s.vertexShader =
+      'varying vec3 aP,aV,aC,aK;varying vec2 aS;varying vec2 aE;\n' +
+      s.vertexShader.replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
  aP=vec3(0.);aV=vec3(0.,0.,-1.);aS=vec2(1.);aC=vec3(0.);aK=vec3(0.);aE=vec2(0.,1.);
  #ifdef USE_INSTANCING
  {vec3 sc=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz)),wp=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz,d=wp-cameraPosition;
@@ -80,11 +89,20 @@ export function aquaMaterial(U){
  #endif
  #ifdef USE_INSTANCING_COLOR
  aC=pow(clamp(instanceColor,0.,1.),vec3(1./2.2));
- #endif`);
-  s.fragmentShader='varying vec3 aP,aV,aC,aK;varying vec2 aS;varying vec2 aE;uniform float aT;\n'+SEA+s.fragmentShader.replace('#include <emissivemap_fragment>',`{
+ #endif`,
+      );
+    s.fragmentShader =
+      'varying vec3 aP,aV,aC,aK;varying vec2 aS;varying vec2 aE;uniform float aT;\n' +
+      SEA +
+      s.fragmentShader.replace(
+        '#include <emissivemap_fragment>',
+        `{
   vec3 sea,v=normalize(aV);float t=mod(aT,5000.);
   if(aC.r>.8){vec2 f=normalize(aE),r=vec2(-f.y,f.x);float R=aS.x*.5,go=max(dot(v.xz,f),.12),k=-dot(aK.xz,f)/go;vec3 q=vec3(aK.x,aP.y,aK.z)+v*k;vec2 d=vec2(dot(v.xz,r),v.y)/go;sea=jelly(vec2(dot(q.xz,r),q.y),d*-1.,R,aS.y,aC.b,t);float rim=abs(dot(aK.xz,r))/R;sea*=1.-.55*pow(rim,6.);sea+=vec3(.03,.06,.12)*pow(rim,10.);}
   else{vec2 d=v.xy/max(-v.z,.22);sea=aC.r>.25?above(aP.xy+aC.b*300.,d,aS,aC.g,aC.b,t):reef(vec2(aP.x+aC.b*300.,aP.y),d,aS,aC.g,aC.b,t);vec2 e=min(aP.xy,aS-aP.xy);sea*=.55+.45*smoothstep(0.,.22,min(e.x,e.y));}
-  totalEmissiveRadiance+=sea*1.35;diffuseColor.rgb=vec3(.006,.010,.012);}`)};
- m.customProgramCacheKey=()=>'aqua';return m
+  totalEmissiveRadiance+=sea*1.35;diffuseColor.rgb=vec3(.006,.010,.012);}`,
+      );
+  };
+  m.customProgramCacheKey = () => 'aqua';
+  return m;
 }

@@ -3,10 +3,20 @@
 import * as THREE from '../vendor/three/three.module.min.js';
 
 // Streets lie 54 m apart, the middle of one at x (or z) = 27, and are 12 m wide. The same in numbers for tests: how far a place is from the middle of its street, or null beside it.
-export const PITCH=54,SIDE=6,LANE=2.35,WHEEL=.78;
-export function across(x,z){const f=v=>((v%PITCH)+PITCH)%PITCH-PITCH/2,a=f(x),b=f(z),n=Math.abs(a)<=SIDE,e=Math.abs(b)<=SIDE;return n&&e?{crossing:true}:n?{a,way:'z'}:e?{a:b,way:'x'}:null}
+export const PITCH = 54,
+  SIDE = 6,
+  LANE = 2.35,
+  WHEEL = 0.78;
+export function across(x, z) {
+  const f = (v) => (((v % PITCH) + PITCH) % PITCH) - PITCH / 2,
+    a = f(x),
+    b = f(z),
+    n = Math.abs(a) <= SIDE,
+    e = Math.abs(b) <= SIDE;
+  return n && e ? { crossing: true } : n ? { a, way: 'z' } : e ? { a: b, way: 'x' } : null;
+}
 
-const GRID=`
+const GRID = `
 float wh(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
 float line(float d,float w,float px){return smoothstep(w+px,max(0.,w-px),abs(d))*w/(w+px*.5);}
 // q: metres from the middle of the street and along it from the last crossing (0 to 54); id: which street, which stretch of it, which way it runs. Returns 0 beside the streets, 1 on one, 2 where two cross.
@@ -15,7 +25,9 @@ float street(vec2 p,out vec2 q,out vec3 id){vec2 k=floor(p/54.),f=p-k*54.-27.,b=
 float tracks(float a){return smoothstep(.36,.08,abs(abs(abs(a)-${LANE.toFixed(2)})-${WHEEL.toFixed(2)}));}
 `;
 // c: colour of the clean surface, changed in place; returns how much smoother it has become.
-export const ROAD=GRID+`
+export const ROAD =
+  GRID +
+  `
 float roadWear(vec2 p,inout vec3 c,sampler2D t){
  vec3 n1=texture2D(t,p/23.).rgb,n2=texture2D(t,p/4.7+.21).rgb,n3=texture2D(t,p.yx/67.).rgb;float px=max(length(dFdx(p)),length(dFdy(p))),g=0.,seam=0.;vec2 q;vec3 id;float on=street(p,q,id);if(on<.5)return 0.;
  // Every stretch was laid in another year.
@@ -43,7 +55,9 @@ float roadWear(vec2 p,inout vec3 c,sampler2D t){
  c*=1.-seam*.74;g+=seam*.36;return g;
 }
 `;
-export const PAVE=GRID+`
+export const PAVE =
+  GRID +
+  `
 float paveWear(vec2 p,inout vec3 c,sampler2D t){
  vec3 n1=texture2D(t,p/17.+.4).rgb,n2=texture2D(t,p/3.9).rgb;float px=max(length(dFdx(p)),length(dFdy(p)));c*=.84+.32*n1.r;
  // Trodden chewing gum, spilt drinks, and dirt washed towards the kerb.
@@ -53,14 +67,28 @@ float paveWear(vec2 p,inout vec3 c,sampler2D t){
 }
 `;
 // Lines and crossings: the paint has chipped off where wheels roll, and the road shows through. Far away it only looks paler.
-export function worn(m,stains){
- m.alphaToCoverage=true;
- m.onBeforeCompile=s=>{s.uniforms.uStain={value:stains};
-  s.vertexShader='varying vec2 vMark;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvMark=vec2(0.);\n#ifdef USE_INSTANCING\nvMark=(instanceMatrix*vec4(position,1.)).xz;\n#endif');
-  s.fragmentShader='varying vec2 vMark;uniform sampler2D uStain;\n'+GRID+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+export function worn(m, stains) {
+  m.alphaToCoverage = true;
+  m.onBeforeCompile = (s) => {
+    s.uniforms.uStain = { value: stains };
+    s.vertexShader =
+      'varying vec2 vMark;\n' +
+      s.vertexShader.replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nvMark=vec2(0.);\n#ifdef USE_INSTANCING\nvMark=(instanceMatrix*vec4(position,1.)).xz;\n#endif',
+      );
+    s.fragmentShader =
+      'varying vec2 vMark;uniform sampler2D uStain;\n' +
+      GRID +
+      s.fragmentShader.replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
   {vec2 q;vec3 id;float on=street(vMark,q,id),px=max(length(dFdx(vMark)),length(dFdy(vMark))),near=smoothstep(.09,.02,px);vec3 a=texture2D(uStain,vMark/2.3).rgb,b=texture2D(uStain,vMark.yx/.71).rgb,w=texture2D(uStain,vMark/19.).rgb,d=texture2D(uStain,vMark/.19).rgb;
    float left=a.r*.18+b.b*.44+d.r*.38,gone=.40+.07*tracks(q.x)*step(on,1.5)+(w.r-.5)*.30;// Soft edges: the picture's samples share out a half worn pixel.
    float e=max(.03,fwidth(left)*.7);diffuseColor.a=smoothstep(gone*near-e,gone*near+e,left+(1.-near));if(diffuseColor.a<.05)discard;
-   diffuseColor.rgb*=(.74+.34*w.g)*(.80+.24*a.r)*mix(1.-gone*.35,1.,near);diffuseColor.rgb*=1.-near*.40*smoothstep(gone+.09,gone,left);}`)};
- m.customProgramCacheKey=()=>'worn';return m
+   diffuseColor.rgb*=(.74+.34*w.g)*(.80+.24*a.r)*mix(1.-gone*.35,1.,near);diffuseColor.rgb*=1.-near*.40*smoothstep(gone+.09,gone,left);}`,
+      );
+  };
+  m.customProgramCacheKey = () => 'worn';
+  return m;
 }

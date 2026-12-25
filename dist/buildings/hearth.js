@@ -3,9 +3,10 @@
 import * as THREE from '../vendor/three/three.module.min.js';
 
 // x across from -1 to 1, t in seconds. It wanders slowly; nothing about it blinks.
-export const tongue=(x,t)=>Math.max(0,1-x*x)*(.62+.20*Math.sin(x*5.1+t*1.3)+.12*Math.sin(x*11.7-t*2.1));
+export const tongue = (x, t) =>
+  Math.max(0, 1 - x * x) * (0.62 + 0.2 * Math.sin(x * 5.1 + t * 1.3) + 0.12 * Math.sin(x * 11.7 - t * 2.1));
 
-const FIRE=`
+const FIRE = `
 float hH(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float hN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hH(i),hH(i+vec2(1.,0.)),f.x),mix(hH(i+vec2(0.,1.)),hH(i+1.),f.x),f.y);}
 float hT(float x,float t){return max(0.,1.-x*x)*(.62+.20*sin(x*5.1+t*1.3)+.12*sin(x*11.7-t*2.1));}
@@ -24,15 +25,29 @@ vec3 hearth(vec2 p,vec2 d,vec2 s,float t){
 }
 `;
 // Goes on the geometry `pane` (faces +z). It writes no alpha of its own.
-export function hearthMaterial(U){
- const m=new THREE.MeshStandardMaterial({roughness:.95,metalness:0,envMapIntensity:.1});
- m.onBeforeCompile=s=>{s.uniforms.hT0=U.time;
-  s.vertexShader='varying vec3 hV;varying vec2 hP,hS;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+export function hearthMaterial(U) {
+  const m = new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0, envMapIntensity: 0.1 });
+  m.onBeforeCompile = (s) => {
+    s.uniforms.hT0 = U.time;
+    s.vertexShader =
+      'varying vec3 hV;varying vec2 hP,hS;\n' +
+      s.vertexShader.replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
  hP=vec2(0.);hS=vec2(1.);hV=vec3(0.,0.,-1.);
  #ifdef USE_INSTANCING
  {vec3 sc=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz)),d=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz-cameraPosition;
   hV=vec3(dot(d,instanceMatrix[0].xyz)/sc.x,dot(d,instanceMatrix[1].xyz)/sc.y,dot(d,instanceMatrix[2].xyz)/sc.z);hS=sc.xy;hP=(position.xy+.5)*sc.xy;}
- #endif`);
-  s.fragmentShader='varying vec3 hV;varying vec2 hP,hS;uniform float hT0;\n'+FIRE+s.fragmentShader.replace('#include <emissivemap_fragment>',`{vec3 v=normalize(hV);totalEmissiveRadiance+=hearth(hP,v.xy/max(-v.z,.3),hS,mod(hT0,5000.))*1.5;diffuseColor.rgb=vec3(.02);}`)};
- m.customProgramCacheKey=()=>'hearth';return m
+ #endif`,
+      );
+    s.fragmentShader =
+      'varying vec3 hV;varying vec2 hP,hS;uniform float hT0;\n' +
+      FIRE +
+      s.fragmentShader.replace(
+        '#include <emissivemap_fragment>',
+        `{vec3 v=normalize(hV);totalEmissiveRadiance+=hearth(hP,v.xy/max(-v.z,.3),hS,mod(hT0,5000.))*1.5;diffuseColor.rgb=vec3(.02);}`,
+      );
+  };
+  m.customProgramCacheKey = () => 'hearth';
+  return m;
 }

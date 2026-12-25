@@ -2,32 +2,64 @@
 // Uniforms are cut in the shader: every point of the body knows where it is on the standing figure (vRest), so seams, pockets, buttons and stripes are
 // drawn there, sharp at any distance. What sticks out (hats, badges, belts, glasses) is geometry that hangs on a bone.
 import * as THREE from '../vendor/three/three.module.min.js';
-import {merge,limb,at as M,SPH,CYL,BOX} from '../vehicles/models.js';
+import { merge, limb, at as M, SPH, CYL, BOX } from '../vehicles/models.js';
 
 // The order is the number in the shader (uKit); 0 is everyday clothes.
-export const KITS=['','police','chef','med','doctor','apron','hivis','mech','suit','red','fire','sport','patient','parka'];
-export const kitOf=n=>Math.max(0,KITS.indexOf(n));
+export const KITS = [
+  '',
+  'police',
+  'chef',
+  'med',
+  'doctor',
+  'apron',
+  'hivis',
+  'mech',
+  'suit',
+  'red',
+  'fire',
+  'sport',
+  'patient',
+  'parka',
+];
+export const kitOf = (n) => Math.max(0, KITS.indexOf(n));
 // On days off: the pattern of the shirt (uPrint; 0 keeps the flowers) and something to put on.
-export const PRINTS=['flowers','plain','stripes','check','dots','pinstripes'];
-export const EXTRAS=['glasses','shades','cap','sunhat','beanie','phones','camera'];
+export const PRINTS = ['flowers', 'plain', 'stripes', 'check', 'dots', 'pinstripes'];
+export const EXTRAS = ['glasses', 'shades', 'cap', 'sunhat', 'beanie', 'phones', 'camera'];
 // Always the same for the same person: `seed` is anything from 0 to 100.
-export function casual(seed){const a=seed*17.31%1,b=seed*5.77%1,c=seed*29.9%1;return{print:a<.34?0:1+Math.floor((a-.34)/.66*(PRINTS.length-1)*.9999),extra:b<.42?EXTRAS[Math.floor(c*EXTRAS.length*.9999)]:null}}
+export function casual(seed) {
+  const a = (seed * 17.31) % 1,
+    b = (seed * 5.77) % 1,
+    c = (seed * 29.9) % 1;
+  return {
+    print: a < 0.34 ? 0 : 1 + Math.floor(((a - 0.34) / 0.66) * (PRINTS.length - 1) * 0.9999),
+    extra: b < 0.42 ? EXTRAS[Math.floor(c * EXTRAS.length * 0.9999)] : null,
+  };
+}
 
 // ---------- Cut and sewn in the shader ----------
-const n4=v=>v.toFixed(4);
+const n4 = (v) => v.toFixed(4);
 // Where the clothes of a design end: its waist, the top of its shoes, its elbow and wrist, and which points belong to an arm.
-export function tailor(T){
- const[ex,ey]=T.side.lowerarm,[hx,hy]=T.side.hand,dx=hx-ex,dy=hy-ey,l=dx*dx+dy*dy,fem=T.file==='sara';
- return{fem,define:`
-const float WAIST=${fem?'.5660':'.5520'},SHOE=${fem?'.0700':'.0980'},FEM=${fem?'1.':'0.'};
-float armOf(float ax,float y){return step(.300,y)*${fem?'step(.085+(.57-y)*.35,ax)':'step(.1150,ax)'};}
-float along(float ax,float y){return dot(vec2(ax-${n4(ex)},y-${n4(ey)}),vec2(${n4(dx/l)},${n4(dy/l)}));}
-`}}
-export const VERTEX=`
+export function tailor(T) {
+  const [ex, ey] = T.side.lowerarm,
+    [hx, hy] = T.side.hand,
+    dx = hx - ex,
+    dy = hy - ey,
+    l = dx * dx + dy * dy,
+    fem = T.file === 'sara';
+  return {
+    fem,
+    define: `
+const float WAIST=${fem ? '.5660' : '.5520'},SHOE=${fem ? '.0700' : '.0980'},FEM=${fem ? '1.' : '0.'};
+float armOf(float ax,float y){return step(.300,y)*${fem ? 'step(.085+(.57-y)*.35,ax)' : 'step(.1150,ax)'};}
+float along(float ax,float y){return dot(vec2(ax-${n4(ex)},y-${n4(ey)}),vec2(${n4(dx / l)},${n4(dy / l)}));}
+`,
+  };
+}
+export const VERTEX = `
  // Sleeves and trouser legs lie over the skin.
  if(uKit>.5&&position.y>SHOE&&position.y<.78){ float a=armOf(abs(position.x),position.y);transformed+=normal*(uKit>12.5&&position.y>.44?.0125:.0042)*(1.-a*smoothstep(.86,.95,along(abs(position.x),position.y))); }
 `;
-export const FRAGMENT=`
+export const FRAGMENT = `
 uniform float uKit,uPrint;uniform vec3 uExtra;float gCloth=0.,gShine=0.;
 float aa(float d){return clamp(.5-d/(fwidth(d)+1e-6),0.,1.);}
 float rect(vec2 p,vec2 c,vec2 h){vec2 q=abs(p-c)-h;return aa(max(q.x,q.y));}
@@ -104,7 +136,7 @@ void dress(inout vec3 c){
 }
 `;
 // Threads, wrinkles and pores: too fine for the texture, so they are only felt by the light. For the most detailed mesh.
-export const FINE=`
+export const FINE = `
  { vec3 r=vRest*vec3(1.,1.,1.);float w=max(length(dFdx(r)),length(dFdy(r))),wide=gSkin>.5?640.:1150.,fade=1.-smoothstep(.10,.34,w*wide/6.2832);
    if(fade>0.&&gEye<.5){ float h;if(gSkin>.5)h=(sin(r.x*640.+sin(r.y*410.)*2.)*sin(r.y*610.+sin(r.z*380.)*2.)*sin(r.z*570.+1.3))*.00016;else h=(sin((r.x+r.z*.7)*1150.)*sin(r.y*1150.))*.00009;
      vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),R1=cross(sy,normal),R2=cross(normal,sx);float det=dot(sx,R1);h*=fade*1.8;
@@ -113,54 +145,406 @@ export const FINE=`
 
 // ---------- What sticks out ----------
 // Measured on the standing figure, like the joints in resident.js: 1 is the height of a body, faces look to +z. The skull reaches y=.95 and is .083 wide each way.
-const S=(x,y,z,a,b,c,col,rx=0,ry=0,rz=0)=>({g:SPH,m:M(x,y,z,a,b,c,rx,ry,rz),c:col}),C=(x,y,z,a,b,c,col,rx=0,ry=0,rz=0)=>({g:CYL,m:M(x,y,z,a,b,c,rx,ry,rz),c:col}),B=(x,y,z,a,b,c,col,rx=0,ry=0,rz=0)=>({g:BOX,m:M(x,y,z,a,b,c,rx,ry,rz),c:col});
-const dome=(rows,c,seg=28)=>({g:limb(rows,seg),c}),ring=(x,y,z,r,w,c,rx=0,ry=0,rz=0,arc=Math.PI*2)=>({g:new THREE.TorusGeometry(r,w,8,28,arc),m:M(x,y,z,1,1,1,rx,ry,rz),c});
+const S = (x, y, z, a, b, c, col, rx = 0, ry = 0, rz = 0) => ({ g: SPH, m: M(x, y, z, a, b, c, rx, ry, rz), c: col }),
+  C = (x, y, z, a, b, c, col, rx = 0, ry = 0, rz = 0) => ({ g: CYL, m: M(x, y, z, a, b, c, rx, ry, rz), c: col }),
+  B = (x, y, z, a, b, c, col, rx = 0, ry = 0, rz = 0) => ({ g: BOX, m: M(x, y, z, a, b, c, rx, ry, rz), c: col });
+const dome = (rows, c, seg = 28) => ({ g: limb(rows, seg), c }),
+  ring = (x, y, z, r, w, c, rx = 0, ry = 0, rz = 0, arc = Math.PI * 2) => ({
+    g: new THREE.TorusGeometry(r, w, 8, 28, arc),
+    m: M(x, y, z, 1, 1, 1, rx, ry, rz),
+    c,
+  });
 // A visor or brim: part of a flat ring round the head, drooping towards its edge.
-function brim(y,rx,rz,cz,out,a0,a1,c,droop=.012,thick=.0035){
- const n=26,p=[],idx=[];for(let i=0;i<=n;i++){const a=a0+(a1-a0)*i/n,e=Math.sin(Math.PI*i/n),o=a1-a0>6?out:out*Math.pow(Math.max(0,e),.55),s=Math.sin(a),q=Math.cos(a);for(const[k,h]of[[0,0],[o,-droop*(o/out)],[o,-droop*(o/out)-thick],[0,-thick]])p.push((rx+k)*s,y+h,cz+(rz+k)*q)}
- for(let i=0;i<n;i++)for(let j=0;j<4;j++){const a=i*4+j,b=i*4+(j+1)%4;idx.push(a,a+4,b,b,a+4,b+4)}
- const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(p.length/3*2),2));g.setIndex(idx);const f=g.toNonIndexed();f.computeVertexNormals();return{g:f,c}}
-const FRONT=[-1.15,1.15],ALL=[0,Math.PI*2],Z0=.012;
-const HATS={
- police:()=>[dome([[.924,.085,.090,Z0],[.950,.086,.091,Z0]],0x0c1120),dome([[.950,.086,.091,Z0],[.962,.108,.112,Z0+.004],[.974,.112,.116,Z0+.004],[.986,.085,.090,Z0],[.989,.02,.02,Z0]],0x16203a),brim(.930,.084,.089,Z0,.040,...FRONT,0x07080b,.020),ring(0,.934,Z0,.0885,.0022,0xc79a35,Math.PI/2),S(0,.965,.123,.024,.028,.008,0xe0b444),S(0,.965,.127,.010,.012,.006,0xf4f2ea)],
- chef:()=>[dome([[.924,.084,.089,Z0],[.985,.086,.090,Z0]],0xf6f5f0),...Array.from({length:11},(_,i)=>{const a=i/11*Math.PI*2;return S(Math.sin(a)*.062,1.012,Z0+Math.cos(a)*.064,.075,.066,.075,0xfaf9f5)}),S(0,1.030,Z0,.13,.060,.13,0xfaf9f5)],
- med:()=>[dome([[.922,.085,.090,Z0],[.950,.084,.089,Z0-.004],[.972,.066,.070,Z0-.008],[.982,.02,.02,Z0-.008]],0x3f8f94),dome([[.922,.0865,.0915,Z0],[.932,.0865,.0915,Z0]],0x2c6a70)],
- doctor:()=>[ring(0,.934,Z0,.088,.0045,0x23262a,Math.PI/2),C(0,.950,.108,.046,.006,.046,0xe9edf0,Math.PI/2-.25),C(0,.950,.1115,.010,.004,.010,0x15171a,Math.PI/2-.25)],
- apron:c=>[dome([[.924,.085,.090,Z0],[.945,.086,.091,Z0],[.966,.074,.078,Z0-.002],[.978,.044,.046,Z0-.004],[.981,.01,.01,Z0-.004]],c),brim(.930,.084,.089,Z0,.048,...FRONT,c,.016),S(0,.981,Z0-.004,.012,.008,.012,0xf0ead8)],
- hivis:()=>[dome([[.924,.090,.096,Z0],[.950,.090,.096,Z0],[.975,.074,.080,Z0],[.991,.042,.046,Z0],[.996,.01,.01,Z0]],0xf0bc14),brim(.928,.089,.095,Z0,.016,...ALL,0xf0bc14,.006),brim(.929,.089,.095,Z0,.030,...FRONT,0xf0bc14,.010),...[-1,0,1].map(k=>({g:new THREE.TorusGeometry(.078,.006,6,20,Math.PI),m:M(k*.022,.920,Z0,1,1-Math.abs(k)*.05,1.14,0,Math.PI/2),c:0xf0bc14})),B(0,.948,.108,.028,.018,.004,0xf4f2ea,-.2)],
- mech:()=>[dome([[.924,.085,.090,Z0],[.945,.086,.091,Z0],[.966,.074,.078,Z0-.002],[.978,.044,.046,Z0-.004],[.981,.01,.01,Z0-.004]],0x26405c),brim(.930,.084,.089,Z0,.052,Math.PI-1.15,Math.PI+1.15,0x1b2f45,.014),B(0,.945,.103,.040,.018,.003,0xd8552a,-.12)],
- red:()=>[dome([[.932,.074,.078,Z0],[.975,.070,.074,Z0],[.979,.05,.05,Z0]],0x8c1f2a),ring(0,.938,Z0,.0765,.003,0xd9ac3f,Math.PI/2),ring(0,.972,Z0,.0722,.0025,0xd9ac3f,Math.PI/2),S(0,.984,Z0,.014,.014,.014,0xd9ac3f)],
- fire:()=>[dome([[.924,.090,.096,Z0],[.950,.088,.094,Z0],[.978,.066,.074,Z0],[.994,.030,.036,Z0],[.997,.01,.01,Z0]],0x9c1c16),brim(.930,.089,.095,Z0,.022,...ALL,0x9c1c16,.010),brim(.929,.089,.095,Z0,.055,Math.PI-1.3,Math.PI+1.3,0x9c1c16,.026),{g:new THREE.TorusGeometry(.082,.008,6,20,Math.PI),m:M(0,.918,Z0,1,1,1.12,0,Math.PI/2),c:0x7d140f},B(0,.968,.106,.040,.048,.004,0xe0b444,-.28),B(0,.968,.1085,.026,.006,.004,0x7d140f,-.28),B(0,.968,.1085,.006,.030,.004,0x7d140f,-.28)],
- sport:()=>[dome([[.916,.0865,.0935,Z0],[.920,.0885,.0955,Z0],[.936,.0885,.0955,Z0],[.940,.0865,.0935,Z0]],0xf4f3ee),dome([[.925,.0890,.0960,Z0],[.931,.0890,.0960,Z0]],0xd8432f)],
- cap:c=>[dome([[.924,.085,.090,Z0],[.945,.086,.091,Z0],[.966,.074,.078,Z0-.002],[.978,.044,.046,Z0-.004],[.981,.01,.01,Z0-.004]],c),brim(.930,.084,.089,Z0,.052,...FRONT,c,.016),S(0,.981,Z0-.004,.012,.008,.012,0xf0ead8),S(0,.950,.102,.030,.020,.006,0xf0ead8)],
- sunhat:c=>[dome([[.926,.085,.090,Z0],[.965,.076,.081,Z0],[.984,.058,.062,Z0],[.988,.02,.02,Z0]],0xdcc48a),dome([[.929,.0862,.0912,Z0],[.944,.0830,.0880,Z0]],c),brim(.930,.084,.089,Z0,.070,...ALL,0xdcc48a,.018)],
- beanie:c=>[dome([[.915,.087,.093,Z0],[.920,.091,.097,Z0],[.938,.091,.097,Z0],[.942,.087,.093,Z0]],c),dome([[.938,.086,.092,Z0],[.962,.078,.083,Z0],[.982,.050,.054,Z0],[.990,.01,.01,Z0]],c),S(0,1.000,Z0,.040,.036,.040,0xf0ead8)],
- parka:c=>[...HATS.beanie(c),...[-1,1].map(k=>S(k*.082,.905,Z0,.030,.050,.052,c))],
- phones:c=>[{g:new THREE.TorusGeometry(.094,.0055,8,28,Math.PI),m:M(0,.868,-.012,1,1.0,1),c:0x1d2024},...[-1,1].flatMap(k=>[C(k*.093,.868,-.012,.052,.022,.052,0x1d2024,0,0,Math.PI/2),C(k*.106,.868,-.012,.040,.006,.040,c,0,0,Math.PI/2)])],
- glasses:(c,f)=>[...[-1,1].flatMap(k=>[ring(k*.0475,f?.878:.8855,.104,.0335,.0032,0x17191c,0,k*.30),B(k*.0855,.888,.040,.0035,.005,.100,0x17191c,0,-k*.06)]),B(0,f?.882:.890,.111,.026,.0045,.004,0x17191c)],
- shades:(c,f)=>[...[-1,1].flatMap(k=>[C(k*.0475,f?.878:.8855,.106,.072,.006,.066,0x07090c,Math.PI/2,0,-k*.30),B(k*.0855,.888,.040,.0035,.006,.100,0x07090c,0,-k*.06)]),B(0,f?.888:.896,.112,.030,.006,.004,0x07090c)]
-};
-const CHEST={ // on spine_03; the shirt is at about z=.05 there
- parka:c=>[{g:new THREE.TorusGeometry(.050,.017,10,26),m:M(0,.742,-.004,1.05,1,1.0,Math.PI/2+.16),c},{g:new THREE.TorusGeometry(.052,.013,10,26),m:M(0,.726,.006,1.08,1,1.05,Math.PI/2+.22),c},B(.026,.672,.066,.032,.105,.014,c,-.10,0,.10),B(.026,.624,.072,.032,.010,.015,0xe8e2d6,-.10,0,.10)],
- police:()=>[S(-.046,.688,.052,.020,.024,.008,0xe0b444),S(-.046,.688,.056,.009,.011,.005,0xf4f2ea),B(.046,.690,.052,.026,.007,.004,0xe0b444),B(.066,.716,.032,.016,.034,.014,0x101216),C(.071,.740,.030,.004,.030,.004,0x101216),...[-1,1].map(k=>B(k*.088,.728,-.026,.034,.005,.026,0x0c1120,0,0,-k*.55))],
- doctor:()=>[{g:new THREE.TorusGeometry(.046,.0034,8,28,Math.PI*1.12),m:M(0,.706,.034,.92,1.35,1,-.30,0,Math.PI*.94),c:0x15171b},C(.030,.628,.060,.026,.007,.026,0xd2d7da,Math.PI/2),C(.030,.628,.064,.018,.004,.018,0x15171b,Math.PI/2)],
- med:()=>[C(.046,.668,.054,.018,.004,.018,0xe9edf0,Math.PI/2),B(.046,.682,.053,.006,.014,.003,0xb9bec2)],
- hivis:()=>[B(.060,.690,.050,.018,.036,.014,0x15171b),C(.066,.716,.050,.004,.030,.004,0x15171b)],
- fire:()=>[B(-.056,.690,.052,.020,.034,.016,0x15171b),C(-.050,.714,.052,.004,.026,.004,0x15171b)],
- sport:()=>[{g:new THREE.TorusGeometry(.040,.0018,6,24,Math.PI*1.1),m:M(0,.710,.036,.9,1.6,1,-.30,0,Math.PI*.95),c:0xd8432f},S(0,.642,.064,.018,.014,.014,0xd9dcde)],
- camera:()=>[{g:new THREE.TorusGeometry(.044,.0026,6,24,Math.PI*1.1),m:M(0,.704,.036,.95,1.7,1,-.30,0,Math.PI*.95),c:0x3a2418},B(0,.622,.074,.062,.040,.026,0x17191b),C(0,.620,.094,.034,.022,.034,0x2a2d30,Math.PI/2),C(0,.620,.106,.024,.004,.024,0x4a6a88,Math.PI/2),B(.018,.646,.074,.014,.008,.014,0xc4c8ca)]
-};
-const HIPS={ // on the pelvis
- police:()=>[B(-.092,.540,.000,.022,.036,.026,0x0b0c0f),B(.094,.545,-.004,.018,.028,.030,0x0b0c0f),B(.070,.545,.036,.024,.022,.014,0x0b0c0f,0,.6),C(.100,.520,-.030,.010,.070,.010,0x0b0c0f)],
- hivis:()=>[B(-.094,.532,-.006,.026,.046,.040,0x6a4526),C(-.098,.566,-.006,.008,.040,.008,0xd8432f),C(-.092,.562,.008,.006,.036,.006,0xc4c8ca),B(.094,.534,.000,.022,.040,.034,0x6a4526),B(.098,.520,.004,.010,.080,.010,0x8a6240),B(.098,.562,.004,.012,.014,.038,0x3a3e41)],
- mech:()=>[B(.094,.532,-.006,.024,.044,.036,0x3a2a1c),C(.098,.565,-.010,.007,.044,.007,0xc4c8ca),C(.093,.565,.006,.007,.040,.007,0xd8a52a),B(-.090,.520,-.030,.030,.070,.006,0xc9c2ae,0,.5)],
- fire:()=>[B(-.094,.536,-.004,.024,.040,.030,0x2a2d30),C(.096,.545,-.010,.030,.012,.030,0xc4c8ca,0,0,Math.PI/2)]
-};
-const cache=new Map(),hex=c=>'#'+c.getHexString();
-// [bone, geometry] pairs for a kit or an extra, measured from the bone's joint `pos(bone)`. They are shared by everybody who wears the same.
-export function gear(what,colour,T){
- if(!what)return[];const f=T.file==='sara',dyed=['cap','sunhat','beanie','phones','apron','parka'].includes(what),key=what+f+(dyed?hex(colour):'');let L=cache.get(key);
- if(!L){L=[];const c=dyed?colour.getHex():0;for(const[bone,table]of[['head',HATS],['spine_03',CHEST],['pelvis',HIPS]])if(table[what]){const g=merge(table[what](c,f)),[x,y,z]=T.centre[bone],o=T.fit.chest||0;g.translate(-x,-y,-z+(bone==='spine_03'?o:0));L.push([bone,g])}cache.set(key,L)}
- return L
+function brim(y, rx, rz, cz, out, a0, a1, c, droop = 0.012, thick = 0.0035) {
+  const n = 26,
+    p = [],
+    idx = [];
+  for (let i = 0; i <= n; i++) {
+    const a = a0 + ((a1 - a0) * i) / n,
+      e = Math.sin((Math.PI * i) / n),
+      o = a1 - a0 > 6 ? out : out * Math.pow(Math.max(0, e), 0.55),
+      s = Math.sin(a),
+      q = Math.cos(a);
+    for (const [k, h] of [
+      [0, 0],
+      [o, -droop * (o / out)],
+      [o, -droop * (o / out) - thick],
+      [0, -thick],
+    ])
+      p.push((rx + k) * s, y + h, cz + (rz + k) * q);
+  }
+  for (let i = 0; i < n; i++)
+    for (let j = 0; j < 4; j++) {
+      const a = i * 4 + j,
+        b = i * 4 + ((j + 1) % 4);
+      idx.push(a, a + 4, b, b, a + 4, b + 4);
+    }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((p.length / 3) * 2), 2));
+  g.setIndex(idx);
+  const f = g.toNonIndexed();
+  f.computeVertexNormals();
+  return { g: f, c };
 }
-export const gearMaterial=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.52,metalness:.08,side:THREE.DoubleSide});
+const FRONT = [-1.15, 1.15],
+  ALL = [0, Math.PI * 2],
+  Z0 = 0.012;
+const HATS = {
+  police: () => [
+    dome(
+      [
+        [0.924, 0.085, 0.09, Z0],
+        [0.95, 0.086, 0.091, Z0],
+      ],
+      0x0c1120,
+    ),
+    dome(
+      [
+        [0.95, 0.086, 0.091, Z0],
+        [0.962, 0.108, 0.112, Z0 + 0.004],
+        [0.974, 0.112, 0.116, Z0 + 0.004],
+        [0.986, 0.085, 0.09, Z0],
+        [0.989, 0.02, 0.02, Z0],
+      ],
+      0x16203a,
+    ),
+    brim(0.93, 0.084, 0.089, Z0, 0.04, ...FRONT, 0x07080b, 0.02),
+    ring(0, 0.934, Z0, 0.0885, 0.0022, 0xc79a35, Math.PI / 2),
+    S(0, 0.965, 0.123, 0.024, 0.028, 0.008, 0xe0b444),
+    S(0, 0.965, 0.127, 0.01, 0.012, 0.006, 0xf4f2ea),
+  ],
+  chef: () => [
+    dome(
+      [
+        [0.924, 0.084, 0.089, Z0],
+        [0.985, 0.086, 0.09, Z0],
+      ],
+      0xf6f5f0,
+    ),
+    ...Array.from({ length: 11 }, (_, i) => {
+      const a = (i / 11) * Math.PI * 2;
+      return S(Math.sin(a) * 0.062, 1.012, Z0 + Math.cos(a) * 0.064, 0.075, 0.066, 0.075, 0xfaf9f5);
+    }),
+    S(0, 1.03, Z0, 0.13, 0.06, 0.13, 0xfaf9f5),
+  ],
+  med: () => [
+    dome(
+      [
+        [0.922, 0.085, 0.09, Z0],
+        [0.95, 0.084, 0.089, Z0 - 0.004],
+        [0.972, 0.066, 0.07, Z0 - 0.008],
+        [0.982, 0.02, 0.02, Z0 - 0.008],
+      ],
+      0x3f8f94,
+    ),
+    dome(
+      [
+        [0.922, 0.0865, 0.0915, Z0],
+        [0.932, 0.0865, 0.0915, Z0],
+      ],
+      0x2c6a70,
+    ),
+  ],
+  doctor: () => [
+    ring(0, 0.934, Z0, 0.088, 0.0045, 0x23262a, Math.PI / 2),
+    C(0, 0.95, 0.108, 0.046, 0.006, 0.046, 0xe9edf0, Math.PI / 2 - 0.25),
+    C(0, 0.95, 0.1115, 0.01, 0.004, 0.01, 0x15171a, Math.PI / 2 - 0.25),
+  ],
+  apron: (c) => [
+    dome(
+      [
+        [0.924, 0.085, 0.09, Z0],
+        [0.945, 0.086, 0.091, Z0],
+        [0.966, 0.074, 0.078, Z0 - 0.002],
+        [0.978, 0.044, 0.046, Z0 - 0.004],
+        [0.981, 0.01, 0.01, Z0 - 0.004],
+      ],
+      c,
+    ),
+    brim(0.93, 0.084, 0.089, Z0, 0.048, ...FRONT, c, 0.016),
+    S(0, 0.981, Z0 - 0.004, 0.012, 0.008, 0.012, 0xf0ead8),
+  ],
+  hivis: () => [
+    dome(
+      [
+        [0.924, 0.09, 0.096, Z0],
+        [0.95, 0.09, 0.096, Z0],
+        [0.975, 0.074, 0.08, Z0],
+        [0.991, 0.042, 0.046, Z0],
+        [0.996, 0.01, 0.01, Z0],
+      ],
+      0xf0bc14,
+    ),
+    brim(0.928, 0.089, 0.095, Z0, 0.016, ...ALL, 0xf0bc14, 0.006),
+    brim(0.929, 0.089, 0.095, Z0, 0.03, ...FRONT, 0xf0bc14, 0.01),
+    ...[-1, 0, 1].map((k) => ({
+      g: new THREE.TorusGeometry(0.078, 0.006, 6, 20, Math.PI),
+      m: M(k * 0.022, 0.92, Z0, 1, 1 - Math.abs(k) * 0.05, 1.14, 0, Math.PI / 2),
+      c: 0xf0bc14,
+    })),
+    B(0, 0.948, 0.108, 0.028, 0.018, 0.004, 0xf4f2ea, -0.2),
+  ],
+  mech: () => [
+    dome(
+      [
+        [0.924, 0.085, 0.09, Z0],
+        [0.945, 0.086, 0.091, Z0],
+        [0.966, 0.074, 0.078, Z0 - 0.002],
+        [0.978, 0.044, 0.046, Z0 - 0.004],
+        [0.981, 0.01, 0.01, Z0 - 0.004],
+      ],
+      0x26405c,
+    ),
+    brim(0.93, 0.084, 0.089, Z0, 0.052, Math.PI - 1.15, Math.PI + 1.15, 0x1b2f45, 0.014),
+    B(0, 0.945, 0.103, 0.04, 0.018, 0.003, 0xd8552a, -0.12),
+  ],
+  red: () => [
+    dome(
+      [
+        [0.932, 0.074, 0.078, Z0],
+        [0.975, 0.07, 0.074, Z0],
+        [0.979, 0.05, 0.05, Z0],
+      ],
+      0x8c1f2a,
+    ),
+    ring(0, 0.938, Z0, 0.0765, 0.003, 0xd9ac3f, Math.PI / 2),
+    ring(0, 0.972, Z0, 0.0722, 0.0025, 0xd9ac3f, Math.PI / 2),
+    S(0, 0.984, Z0, 0.014, 0.014, 0.014, 0xd9ac3f),
+  ],
+  fire: () => [
+    dome(
+      [
+        [0.924, 0.09, 0.096, Z0],
+        [0.95, 0.088, 0.094, Z0],
+        [0.978, 0.066, 0.074, Z0],
+        [0.994, 0.03, 0.036, Z0],
+        [0.997, 0.01, 0.01, Z0],
+      ],
+      0x9c1c16,
+    ),
+    brim(0.93, 0.089, 0.095, Z0, 0.022, ...ALL, 0x9c1c16, 0.01),
+    brim(0.929, 0.089, 0.095, Z0, 0.055, Math.PI - 1.3, Math.PI + 1.3, 0x9c1c16, 0.026),
+    {
+      g: new THREE.TorusGeometry(0.082, 0.008, 6, 20, Math.PI),
+      m: M(0, 0.918, Z0, 1, 1, 1.12, 0, Math.PI / 2),
+      c: 0x7d140f,
+    },
+    B(0, 0.968, 0.106, 0.04, 0.048, 0.004, 0xe0b444, -0.28),
+    B(0, 0.968, 0.1085, 0.026, 0.006, 0.004, 0x7d140f, -0.28),
+    B(0, 0.968, 0.1085, 0.006, 0.03, 0.004, 0x7d140f, -0.28),
+  ],
+  sport: () => [
+    dome(
+      [
+        [0.916, 0.0865, 0.0935, Z0],
+        [0.92, 0.0885, 0.0955, Z0],
+        [0.936, 0.0885, 0.0955, Z0],
+        [0.94, 0.0865, 0.0935, Z0],
+      ],
+      0xf4f3ee,
+    ),
+    dome(
+      [
+        [0.925, 0.089, 0.096, Z0],
+        [0.931, 0.089, 0.096, Z0],
+      ],
+      0xd8432f,
+    ),
+  ],
+  cap: (c) => [
+    dome(
+      [
+        [0.924, 0.085, 0.09, Z0],
+        [0.945, 0.086, 0.091, Z0],
+        [0.966, 0.074, 0.078, Z0 - 0.002],
+        [0.978, 0.044, 0.046, Z0 - 0.004],
+        [0.981, 0.01, 0.01, Z0 - 0.004],
+      ],
+      c,
+    ),
+    brim(0.93, 0.084, 0.089, Z0, 0.052, ...FRONT, c, 0.016),
+    S(0, 0.981, Z0 - 0.004, 0.012, 0.008, 0.012, 0xf0ead8),
+    S(0, 0.95, 0.102, 0.03, 0.02, 0.006, 0xf0ead8),
+  ],
+  sunhat: (c) => [
+    dome(
+      [
+        [0.926, 0.085, 0.09, Z0],
+        [0.965, 0.076, 0.081, Z0],
+        [0.984, 0.058, 0.062, Z0],
+        [0.988, 0.02, 0.02, Z0],
+      ],
+      0xdcc48a,
+    ),
+    dome(
+      [
+        [0.929, 0.0862, 0.0912, Z0],
+        [0.944, 0.083, 0.088, Z0],
+      ],
+      c,
+    ),
+    brim(0.93, 0.084, 0.089, Z0, 0.07, ...ALL, 0xdcc48a, 0.018),
+  ],
+  beanie: (c) => [
+    dome(
+      [
+        [0.915, 0.087, 0.093, Z0],
+        [0.92, 0.091, 0.097, Z0],
+        [0.938, 0.091, 0.097, Z0],
+        [0.942, 0.087, 0.093, Z0],
+      ],
+      c,
+    ),
+    dome(
+      [
+        [0.938, 0.086, 0.092, Z0],
+        [0.962, 0.078, 0.083, Z0],
+        [0.982, 0.05, 0.054, Z0],
+        [0.99, 0.01, 0.01, Z0],
+      ],
+      c,
+    ),
+    S(0, 1.0, Z0, 0.04, 0.036, 0.04, 0xf0ead8),
+  ],
+  parka: (c) => [...HATS.beanie(c), ...[-1, 1].map((k) => S(k * 0.082, 0.905, Z0, 0.03, 0.05, 0.052, c))],
+  phones: (c) => [
+    { g: new THREE.TorusGeometry(0.094, 0.0055, 8, 28, Math.PI), m: M(0, 0.868, -0.012, 1, 1.0, 1), c: 0x1d2024 },
+    ...[-1, 1].flatMap((k) => [
+      C(k * 0.093, 0.868, -0.012, 0.052, 0.022, 0.052, 0x1d2024, 0, 0, Math.PI / 2),
+      C(k * 0.106, 0.868, -0.012, 0.04, 0.006, 0.04, c, 0, 0, Math.PI / 2),
+    ]),
+  ],
+  glasses: (c, f) => [
+    ...[-1, 1].flatMap((k) => [
+      ring(k * 0.0475, f ? 0.878 : 0.8855, 0.104, 0.0335, 0.0032, 0x17191c, 0, k * 0.3),
+      B(k * 0.0855, 0.888, 0.04, 0.0035, 0.005, 0.1, 0x17191c, 0, -k * 0.06),
+    ]),
+    B(0, f ? 0.882 : 0.89, 0.111, 0.026, 0.0045, 0.004, 0x17191c),
+  ],
+  shades: (c, f) => [
+    ...[-1, 1].flatMap((k) => [
+      C(k * 0.0475, f ? 0.878 : 0.8855, 0.106, 0.072, 0.006, 0.066, 0x07090c, Math.PI / 2, 0, -k * 0.3),
+      B(k * 0.0855, 0.888, 0.04, 0.0035, 0.006, 0.1, 0x07090c, 0, -k * 0.06),
+    ]),
+    B(0, f ? 0.888 : 0.896, 0.112, 0.03, 0.006, 0.004, 0x07090c),
+  ],
+};
+const CHEST = {
+  // on spine_03; the shirt is at about z=.05 there
+  parka: (c) => [
+    { g: new THREE.TorusGeometry(0.05, 0.017, 10, 26), m: M(0, 0.742, -0.004, 1.05, 1, 1.0, Math.PI / 2 + 0.16), c },
+    { g: new THREE.TorusGeometry(0.052, 0.013, 10, 26), m: M(0, 0.726, 0.006, 1.08, 1, 1.05, Math.PI / 2 + 0.22), c },
+    B(0.026, 0.672, 0.066, 0.032, 0.105, 0.014, c, -0.1, 0, 0.1),
+    B(0.026, 0.624, 0.072, 0.032, 0.01, 0.015, 0xe8e2d6, -0.1, 0, 0.1),
+  ],
+  police: () => [
+    S(-0.046, 0.688, 0.052, 0.02, 0.024, 0.008, 0xe0b444),
+    S(-0.046, 0.688, 0.056, 0.009, 0.011, 0.005, 0xf4f2ea),
+    B(0.046, 0.69, 0.052, 0.026, 0.007, 0.004, 0xe0b444),
+    B(0.066, 0.716, 0.032, 0.016, 0.034, 0.014, 0x101216),
+    C(0.071, 0.74, 0.03, 0.004, 0.03, 0.004, 0x101216),
+    ...[-1, 1].map((k) => B(k * 0.088, 0.728, -0.026, 0.034, 0.005, 0.026, 0x0c1120, 0, 0, -k * 0.55)),
+  ],
+  doctor: () => [
+    {
+      g: new THREE.TorusGeometry(0.046, 0.0034, 8, 28, Math.PI * 1.12),
+      m: M(0, 0.706, 0.034, 0.92, 1.35, 1, -0.3, 0, Math.PI * 0.94),
+      c: 0x15171b,
+    },
+    C(0.03, 0.628, 0.06, 0.026, 0.007, 0.026, 0xd2d7da, Math.PI / 2),
+    C(0.03, 0.628, 0.064, 0.018, 0.004, 0.018, 0x15171b, Math.PI / 2),
+  ],
+  med: () => [
+    C(0.046, 0.668, 0.054, 0.018, 0.004, 0.018, 0xe9edf0, Math.PI / 2),
+    B(0.046, 0.682, 0.053, 0.006, 0.014, 0.003, 0xb9bec2),
+  ],
+  hivis: () => [
+    B(0.06, 0.69, 0.05, 0.018, 0.036, 0.014, 0x15171b),
+    C(0.066, 0.716, 0.05, 0.004, 0.03, 0.004, 0x15171b),
+  ],
+  fire: () => [
+    B(-0.056, 0.69, 0.052, 0.02, 0.034, 0.016, 0x15171b),
+    C(-0.05, 0.714, 0.052, 0.004, 0.026, 0.004, 0x15171b),
+  ],
+  sport: () => [
+    {
+      g: new THREE.TorusGeometry(0.04, 0.0018, 6, 24, Math.PI * 1.1),
+      m: M(0, 0.71, 0.036, 0.9, 1.6, 1, -0.3, 0, Math.PI * 0.95),
+      c: 0xd8432f,
+    },
+    S(0, 0.642, 0.064, 0.018, 0.014, 0.014, 0xd9dcde),
+  ],
+  camera: () => [
+    {
+      g: new THREE.TorusGeometry(0.044, 0.0026, 6, 24, Math.PI * 1.1),
+      m: M(0, 0.704, 0.036, 0.95, 1.7, 1, -0.3, 0, Math.PI * 0.95),
+      c: 0x3a2418,
+    },
+    B(0, 0.622, 0.074, 0.062, 0.04, 0.026, 0x17191b),
+    C(0, 0.62, 0.094, 0.034, 0.022, 0.034, 0x2a2d30, Math.PI / 2),
+    C(0, 0.62, 0.106, 0.024, 0.004, 0.024, 0x4a6a88, Math.PI / 2),
+    B(0.018, 0.646, 0.074, 0.014, 0.008, 0.014, 0xc4c8ca),
+  ],
+};
+const HIPS = {
+  // on the pelvis
+  police: () => [
+    B(-0.092, 0.54, 0.0, 0.022, 0.036, 0.026, 0x0b0c0f),
+    B(0.094, 0.545, -0.004, 0.018, 0.028, 0.03, 0x0b0c0f),
+    B(0.07, 0.545, 0.036, 0.024, 0.022, 0.014, 0x0b0c0f, 0, 0.6),
+    C(0.1, 0.52, -0.03, 0.01, 0.07, 0.01, 0x0b0c0f),
+  ],
+  hivis: () => [
+    B(-0.094, 0.532, -0.006, 0.026, 0.046, 0.04, 0x6a4526),
+    C(-0.098, 0.566, -0.006, 0.008, 0.04, 0.008, 0xd8432f),
+    C(-0.092, 0.562, 0.008, 0.006, 0.036, 0.006, 0xc4c8ca),
+    B(0.094, 0.534, 0.0, 0.022, 0.04, 0.034, 0x6a4526),
+    B(0.098, 0.52, 0.004, 0.01, 0.08, 0.01, 0x8a6240),
+    B(0.098, 0.562, 0.004, 0.012, 0.014, 0.038, 0x3a3e41),
+  ],
+  mech: () => [
+    B(0.094, 0.532, -0.006, 0.024, 0.044, 0.036, 0x3a2a1c),
+    C(0.098, 0.565, -0.01, 0.007, 0.044, 0.007, 0xc4c8ca),
+    C(0.093, 0.565, 0.006, 0.007, 0.04, 0.007, 0xd8a52a),
+    B(-0.09, 0.52, -0.03, 0.03, 0.07, 0.006, 0xc9c2ae, 0, 0.5),
+  ],
+  fire: () => [
+    B(-0.094, 0.536, -0.004, 0.024, 0.04, 0.03, 0x2a2d30),
+    C(0.096, 0.545, -0.01, 0.03, 0.012, 0.03, 0xc4c8ca, 0, 0, Math.PI / 2),
+  ],
+};
+const cache = new Map(),
+  hex = (c) => '#' + c.getHexString();
+// [bone, geometry] pairs for a kit or an extra, measured from the bone's joint `pos(bone)`. They are shared by everybody who wears the same.
+export function gear(what, colour, T) {
+  if (!what) return [];
+  const f = T.file === 'sara',
+    dyed = ['cap', 'sunhat', 'beanie', 'phones', 'apron', 'parka'].includes(what),
+    key = what + f + (dyed ? hex(colour) : '');
+  let L = cache.get(key);
+  if (!L) {
+    L = [];
+    const c = dyed ? colour.getHex() : 0;
+    for (const [bone, table] of [
+      ['head', HATS],
+      ['spine_03', CHEST],
+      ['pelvis', HIPS],
+    ])
+      if (table[what]) {
+        const g = merge(table[what](c, f)),
+          [x, y, z] = T.centre[bone],
+          o = T.fit.chest || 0;
+        g.translate(-x, -y, -z + (bone === 'spine_03' ? o : 0));
+        L.push([bone, g]);
+      }
+    cache.set(key, L);
+  }
+  return L;
+}
+export const gearMaterial = new THREE.MeshStandardMaterial({
+  vertexColors: true,
+  roughness: 0.52,
+  metalness: 0.08,
+  side: THREE.DoubleSide,
+});

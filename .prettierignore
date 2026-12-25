@@ -1,0 +1,8 @@
+dist/vendor/
+dist/assets/
+assets/
+concepts/
+docs/
+package-lock.json
+*.md
+*.html
