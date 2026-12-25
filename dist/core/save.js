@@ -165,6 +165,7 @@ export function newWorld() {
   state.leaders.reset();
   state.base.reset();
   state.battle.reset();
+  state.turrets.reset();
   state.reign.reset();
   state.war = E.war = new Campaign();
   enlist();

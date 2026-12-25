@@ -112,6 +112,10 @@ const DEATHS = {
     'An Iron Wraith swept you off your feet.',
     'It has been told to be gentle. The wardens return you to your embassy, with a form for the coat.',
   ],
+  turret: [
+    'A machine did not recognise you.',
+    'The wardens tell it that it did very well. Then they carry you home, walking round it in a wide circle.',
+  ],
   ram: ['They ran you off the road.', 'The wardens fill in a form about it, and leave you at your embassy.'],
 };
 export function die(why) {

@@ -1,4 +1,5 @@
 // The state of the invasion: what the player found out and sabotaged, and what that changes in the battle. Pure, tested in tests/; saved apart from the world.
+import { TURRETS } from '../buildings/base.js';
 // What can be done in the base, in any order. n: how many pieces it takes; war: what it changes, as the war table says it; radio: what a leader says once it is done.
 export const PLANS = {
   plans: {
@@ -50,6 +51,9 @@ export class Campaign {
         ([k, n]) => /^(plaza|prison|motor|command|hall|gate)$/.test(k) && Number.isInteger(n) && n > 0 && n < 9,
       ),
     );
+    this.turned = [
+      ...new Set((Array.isArray(o?.turned) ? o.turned : []).filter((k) => TURRETS.some((t) => t.id === k))),
+    ];
     this.general = !!o?.general;
     this.gloat = !!o?.gloat;
     this.phase = ['quiet', 'war', 'won'].includes(o?.phase) ? o.phase : 'quiet';
@@ -59,7 +63,7 @@ export class Campaign {
     this.reserve = Number.isInteger(o?.reserve) ? n(o.reserve, 0) : 0;
     this.rule = o?.rule && typeof o.rule === 'object' ? o.rule : null;
   }
-  // guard: troopers left at a place; general: whether General Vorn is a prisoner; gloat: whether the council still has to boast about its victory.
+  // guard: troopers left at a place; turned: turrets of the base that fight for the player; general: whether General Vorn is a prisoner; gloat: whether the council still has to boast about its victory.
   pack() {
     return {
       done: this.done,
@@ -67,6 +71,7 @@ export class Campaign {
       taken: this.taken,
       tries: this.tries,
       guard: this.guard,
+      turned: this.turned,
       general: this.general,
       gloat: this.gloat,
       reserve: this.reserve,
@@ -112,6 +117,7 @@ export class Campaign {
     this.phase = 'quiet';
     this.taken = [];
     this.guard = {};
+    this.turned = [];
     this.general = false;
     this.tries++;
     this.reserve = 0;
