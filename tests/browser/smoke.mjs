@@ -1704,6 +1704,7 @@ try {
           (c = L.cars.find(
             (c) =>
               !c.turn &&
+              !c.unit &&
               !c.works &&
               !c.parked &&
               Math.abs(c.pull || 0) < 0.5 &&
