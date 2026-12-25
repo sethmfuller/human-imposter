@@ -237,6 +237,7 @@ const S = {
   vorn: `H.go(0,-212);H.tick=()=>{const p=dev.life.people.find(p=>p.general);if(p){if(dev.player.z>-230)Object.assign(dev.player,{x:2,z:-272,y:.2});const a=p.yaw;H.pose([p.x+Math.sin(a+.3)*2.1,p.y+1.75,p.z+Math.cos(a+.3)*2.1],[p.x,p.y+1.6,p.z],56)}}`,
   okafor: `H.go(4,17);const p=dev.squad.make(0,3.6,.16,12.8,0,{team:0,leader:true});H.hold.push([p,{x:3.6,z:12.8,yaw:.2,state:'beam',act:'rifle'}]);H.pose([4.4,1.6,16.3],[3.6,1.2,12.8],38)`,
   trooper: `H.go(4,17);for(let i=0;i<2;i++){const p=dev.squad.make(i+1,3+i*1.5,.16,12.8-i*.8,0,{team:2,leader:false});H.hold.push([p,{x:3+i*1.5,z:12.8-i*.8,yaw:.2-.4*i,state:'beam',act:'rifle'}])}H.pose([4.2,1.5,17],[3.7,1.1,12.4],38)`,
+  heavies: `H.go(4,17);[[2.8,12.6,.35,true],[4.6,11.8,-.3,false]].forEach(([x,z,yaw,leader],i)=>{const p=dev.squad.make(i,x,.16,z,0,{team:1,leader});H.hold.push([p,{x,z,yaw,state:'beam',act:'rifle'}])});H.pose([4.1,1.5,17.4],[3.7,1.15,12.2],38)`,
   squad: `H.go(20,20);H.tick=()=>H.clear(27,8,20);[[0,1],[2,1],[1,0],[3,0],[0,0]].forEach(([t,l],i)=>{const p=dev.squad.make(i,24+i*1.45,.16,8+(i%2)*1.6,0,{team:t,leader:!!l});H.hold.push([p,{x:24+i*1.45,z:8+(i%2)*1.6,yaw:.1-.08*i}])});H.pose([25,1.5,15.5],[27.2,1.3,8],44)`,
   outfits: `H.go(4,17);['Doctor','Civil servant','Warden','Foreman'].forEach((role,i)=>H.person({role},1.4+i*1.45,12.8-(i%2)*.5,.35-i*.2,{warden:false}));H.pose([3.6,1.5,18.2],[3.55,1.05,12.6],38)`,
   // transport

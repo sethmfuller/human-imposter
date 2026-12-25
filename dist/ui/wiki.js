@@ -532,7 +532,7 @@ add(
   `
 ${TEAMS.map((t) => '- [[' + t.id + '|' + t.leader + ']], ' + t.what.toLowerCase() + ': ' + t.about).join('\n')}
 
-Troopers wear sealed helmets with a band in the colour of their squad. A lost trooper is replaced. A leader is never killed, only taken to [[prison|prison]], from where you can fetch them.`,
+Troopers wear sealed helmets with a band in the colour of their squad. ${TEAMS.find((t) => t.heavy).short}'s heavies are easy to find: they wear big, rusty machines with bright eyes, and shoulders in the colour of the squad. A lost trooper is replaced. A leader is never killed, only taken to [[prison|prison]], from where you can fetch them.`,
   { see: ['squads', 'basement'] },
 );
 const WHO = {
@@ -541,7 +541,7 @@ const WHO = {
     'Pull the odd book in the office of the embassy. Okafor arrives with the first beam.',
   ],
   kowalski: [
-    'Enormous, gentle, and fond of the six-legged dogs. Hums.',
+    'Enormous, gentle, and fond of the six-legged dogs. Hums inside a rusty suit of armour.',
     "Tiny's beam went wrong and ended in a cell of [[prison|the Guest House]]. Open it.",
   ],
   vex: [
@@ -565,7 +565,7 @@ ${t.about}
 ## Where to find ${t.short}
 ${WHO[t.id][1]}`,
     {
-      pic: t.id === 'okafor' ? 'okafor' : 'trooper',
+      pic: t.id === 'okafor' ? 'okafor' : t.heavy ? 'heavies' : 'trooper',
       covers: ['team:' + t.id],
       hidden: 'team',
       facts: [
