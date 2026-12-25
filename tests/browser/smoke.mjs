@@ -2015,11 +2015,15 @@ try {
       c.printed || ((c.sketch = { hat: 'none', top: 'hoodie', hair: 'short' }), (c.printed = true));
       const told = c.asked > 0,
         like = D.like;
+      // The player wears what is on the sketch, whatever everybody starts with.
+      const now = E.wardrobe.look.now;
+      E.wardrobe.look.now = { ...now, hat: 'none', top: 'hoodie', topC: 9, legs: 'jeans' };
       c.sketch = { hat: 'none', top: 'hoodie', colour: 'moss', legs: 'jeans' };
       const own = D.offence([{ inspector: true }]);
       E.cover.me.own = ['vest'];
       E.cover.me.worn = 'vest';
       const other = D.offence([{ inspector: true }]);
+      E.wardrobe.look.now = now;
       E.cover.me.own = [];
       E.cover.me.worn = null;
       D.slow = 0;
