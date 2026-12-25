@@ -974,8 +974,14 @@ export class Life {
             az = p.z - pl.z,
             r = Math.hypot(ax, az);
           if (r < 1.1 && r > 0.01) {
-            ox += (ax / r) * (1.1 - r) * 3;
-            oz += (az / r) * (1.1 - r) * 3;
+            // Where they are going, the player stands: this is as close as they come.
+            if (p.i === p.path.length - 1 && Math.hypot(g[0] - pl.x, g[1] - pl.z) < 1.1) {
+              p.i++;
+              break;
+            }
+            const f = (1.1 - r) * 3;
+            ox += (ax / r) * f + uz * f * 0.55;
+            oz += (az / r) * f - ux * f * 0.55;
           }
         }
         let nx = p.x + (ux * sp + ox) * dt,

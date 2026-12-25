@@ -3620,7 +3620,7 @@ try {
     await page.waitForFunction(() => dev.titan.state === 'empty', null, { timeout: 60000 });
     await page.evaluate(() => {
       const s = dev.titan.s;
-      dev.go(s.x + 2, s.z + 1.5, 0, s.y + 0.03);
+      /* dev.go() would send it away */ Object.assign(dev.player, { x: s.x + 2, z: s.z + 1.5 });
       dev.interact();
     });
     await page.waitForFunction(() => dev.titan.on === 'in');
