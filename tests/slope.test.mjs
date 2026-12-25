@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {Slope,GRADE,climb,deep,walls} from '../dist/slope.js';import {CELL,valleyRow,stationBlock} from '../dist/ground.js';import {Lie} from '../dist/lie.js';
+import {Slope,GRADE,climb,deep,walls} from '../dist/world/slope.js';import {CELL,valleyRow,stationBlock} from '../dist/world/ground.js';import {Lie} from '../dist/world/lie.js';
 const FLAT=[[-3,4,3,10],[3,-1,4,0]],house=(i,k)=>[{x:i*CELL-9,z:k*CELL-2,w:15,d:26},{x:i*CELL+9,z:k*CELL+1,w:17,d:22}],land=(seed=7)=>{const S=new Slope();S.lay(seed,FLAT,house);return S};
 test('hills: the same seed gives the same hills, and some are worth climbing',()=>{
  assert.equal(land(5).node(-8,7),land(5).node(-8,7));for(const s of[1,5,6,79091]){const S=land(s);let lo=0,hi=0,n=0,up=0;for(let i=-20;i<20;i++)for(let k=-20;k<20;k++){const h=S.node(i,k);lo=Math.min(lo,h);hi=Math.max(hi,h);n++;if(Math.abs(h-S.node(i+1,k))>.8)up++}assert.ok(hi-lo>6,'from '+lo+' to '+hi);assert.ok(up/n>.15,'streets that climb: '+up/n)}

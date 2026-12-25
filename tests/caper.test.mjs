@@ -1,6 +1,6 @@
 // Bank robberies with a plan: what a plan needs, and who gets what.
 import test from 'node:test';import assert from 'node:assert/strict';
-import {SIGHTS,WAYS,CREW,SIZE,EXTRA,ready,minutes,settle,stars} from '../dist/caper.js';
+import {SIGHTS,WAYS,CREW,SIZE,EXTRA,ready,minutes,settle,stars} from '../dist/player/caper.js';
 const names=Object.keys(CREW),pairs=names.flatMap((a,i)=>names.slice(i+1).map(b=>[a,b])),plan=o=>({target:{name:'Bank'},seen:Object.keys(SIGHTS),way:'quiet',crew:['oda','pim'],...o});
 test('a plan is ready when bank, way in and crew are settled',()=>{
  assert.equal(ready(plan()),null);assert.match(ready(plan({target:null})),/bank/);assert.match(ready(plan({way:null})),/way in/);assert.match(ready(plan({crew:['oda']})),/one more/);

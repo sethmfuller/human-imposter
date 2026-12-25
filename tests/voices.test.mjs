@@ -1,8 +1,8 @@
 // The language of the residents and their voices.
-import test from 'node:test';import assert from 'node:assert/strict';import {readdirSync,readFileSync} from 'node:fs';
-import {translate,alien,syllables,voiceOf,prosody,mouth,VOWELS,CONSONANTS} from '../dist/voices.js';
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {own} from './sources.mjs';
+import {translate,alien,syllables,voiceOf,prosody,mouth,VOWELS,CONSONANTS} from '../dist/audio/voices.js';
 test('a word is always the same word, and endings mean the same',()=>{assert.equal(translate('Hello'),translate('hello'));assert.notEqual(translate('tea'),translate('queue'));assert.ok(translate('walking').endsWith('ren'));assert.ok(translate('kettles').endsWith('i'));assert.equal(alien('Hello, Zorla. We wait.').includes('Zorla'),true);assert.match(alien('Is it on?'),/^[A-Z].*\?$/)});
-test('no word of theirs means something in ours',()=>{const words=new Set(),dir=new URL('../dist/',import.meta.url);for(const f of readdirSync(dir))if(f.endsWith('.js')&&!f.startsWith('three.'))for(const w of readFileSync(new URL(f,dir),'utf8').toLowerCase().match(/[a-z]{1,16}/g))words.add(w);
+test('no word of theirs means something in ours',()=>{const words=new Set();for(const f of own())for(const w of readFileSync(f,'utf8').toLowerCase().match(/[a-z]{1,16}/g))words.add(w);
  const BAD=/\b(bum|anal|numb|boo+b|bal+z|moron|venal)\w*\b/;let n=0;for(const w of words){const a=translate(w);assert.ok(a&&/^[a-z]+$/.test(a),w);assert.ok(!BAD.test(a),w+' would be '+a);n++}assert.ok(n>5000)});
 test('everything written can be said',()=>{for(const l of['Move along, please. Or do not.','No!','Room 12 is free.','Zorla Vint? Ts ts.']){const S=syllables(alien(l));assert.ok(S.length);for(const s of S)assert.ok(VOWELS[s.v]&&(s.c===''||CONSONANTS[s.c]),l)}});
 test('everybody keeps a voice of their own',()=>{const a=voiceOf({seed:12.3,look:0});assert.deepEqual(a,voiceOf({seed:12.3,look:0}));assert.notEqual(a.pitch,voiceOf({seed:40.1,look:0}).pitch);const kid=voiceOf({seed:12.3,kid:true}),bob=voiceOf({seed:12.3,six:true});assert.ok(kid.pitch>voiceOf({seed:12.3,look:1}).pitch&&bob.pitch<a.pitch)});

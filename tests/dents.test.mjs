@@ -1,7 +1,7 @@
 // What a crash does to a car.
 import test from 'node:test';import assert from 'node:assert/strict';
-import {VEHICLES} from '../dist/models.js';
-import {ZONES,LOOSE,fresh,span,where,bash,crush,engine,lamps} from '../dist/dents.js';
+import {VEHICLES} from '../dist/vehicles/models.js';
+import {ZONES,LOOSE,fresh,span,where,bash,crush,engine,lamps} from '../dist/vehicles/dents.js';
 const near=(a,b,e=1e-9)=>assert.ok(Math.abs(a-b)<e,a+' '+b);
 test('a blow lands where it was struck',()=>{
  const top=(u,v)=>ZONES[where('sedan',u,v).sort((a,b)=>b[1]-a[1])[0][0]];

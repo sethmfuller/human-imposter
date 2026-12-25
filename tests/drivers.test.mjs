@@ -1,6 +1,6 @@
 // People at the wheel.
 import test from 'node:test';import assert from 'node:assert/strict';
-import {TEMPERS,temper,room,mayPass,slots,QUARRELS,quarrel,SCOLDS} from '../dist/drivers.js';
+import {TEMPERS,temper,room,mayPass,slots,QUARRELS,quarrel,SCOLDS} from '../dist/vehicles/drivers.js';
 test('every temper is met, as often as it should be',()=>{const n={};for(let i=0;i<1000;i++){const k=temper(i/1000);n[k]=(n[k]||0)+1}let sum=0;for(const[k,T]of Object.entries(TEMPERS)){assert.ok(Math.abs(n[k]/1000-T.share)<.01,k);sum+=T.share}assert.ok(Math.abs(sum-1)<1e-9);assert.ok(TEMPERS[temper(1)])});
 test('nobody overtakes without room, against somebody coming, or for no gain',()=>{const o={gap:4,v:4,mine:12,L:4.5,l:4.5,left:45,oncoming:[]};assert.ok(mayPass(o));assert.ok(!mayPass({...o,left:25}));assert.ok(!mayPass({...o,oncoming:[[40,10]]}));assert.ok(mayPass({...o,oncoming:[[90,10]]}));assert.ok(!mayPass({...o,v:11}));
  // Whoever starts is back in their lane before they meet: checked by driving it.

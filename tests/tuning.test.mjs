@@ -1,7 +1,7 @@
 // Garages: prices, what tuning does, and what is kept of a car.
 import test from 'node:test';import assert from 'node:assert/strict';
-import {HANDLING} from '../dist/drive.js';import {fresh,bash} from '../dist/dents.js';import {VEHICLES} from '../dist/models.js';
-import {STAGES,PAINT,able,plain,bill,tuned,tough,worth,packCar} from '../dist/tuning.js';
+import {HANDLING} from '../dist/vehicles/drive.js';import {fresh,bash} from '../dist/vehicles/dents.js';import {VEHICLES} from '../dist/vehicles/models.js';
+import {STAGES,PAINT,able,plain,bill,tuned,tough,worth,packCar} from '../dist/vehicles/tuning.js';
 const all=()=>({...plain(),engine:3,tires:2,brakes:2,frame:2});
 test('tuning makes a car better in every way, and leaves the table alone',()=>{
  const was=JSON.stringify(HANDLING);for(const t in VEHICLES){if(!able(t))continue;const h=HANDLING[t],g=tuned(h,all());assert.ok(g.top>h.top&&g.pull>h.pull&&g.grip>h.grip&&g.brake>1);assert.ok(g.top<48,t)}

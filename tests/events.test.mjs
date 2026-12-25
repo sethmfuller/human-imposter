@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {EVENTS,STALLS,programme,week,venue,along,shopper,place,ACROSS,line,LONG,field,ran,RUNNERS,places,medal,SPACING} from '../dist/events.js';
-import {Match,HALF,roll,BALL,clockOf,POSTS} from '../dist/football.js';import {seats,standAt,letters,inStadium,stadiumLayout,PITCH,GOAL,WORDS,OUT} from '../dist/stadium.js';
-import {Plan} from '../dist/plan.js';import {compose,bar} from '../dist/tunes.js';
+import {EVENTS,STALLS,programme,week,venue,along,shopper,place,ACROSS,line,LONG,field,ran,RUNNERS,places,medal,SPACING} from '../dist/story/events.js';
+import {Match,HALF,roll,BALL,clockOf,POSTS} from '../dist/sports/football.js';import {seats,standAt,letters,inStadium,stadiumLayout,PITCH,GOAL,WORDS,OUT} from '../dist/world/stadium.js';
+import {Plan} from '../dist/world/plan.js';import {compose,bar} from '../dist/audio/tunes.js';
 const dice=s=>()=>{s=s*16807%2147483647;return s/2147483647};
 test('every four days bring each event once, the same in the same world',()=>{for(let s=0;s<30;s++)for(let d=0;d<40;d+=4){const L=[0,1,2,3].map(i=>programme(d+i,s));assert.equal(new Set(L).size,4);assert.deepEqual(L,[0,1,2,3].map(i=>programme(d+i,s)))}assert.ok(new Set(Array.from({length:12},(_,i)=>programme(i*4,3))).size>1);assert.equal(week(7,1).length,5);for(const D of Object.values(EVENTS))assert.ok(D.from<=D.at&&D.at<D.to&&D.to<22)});
 test('an event closes only streets that exist, and leaves a way out',()=>{const all=()=>true;for(const kind of Object.keys(EVENTS))for(let d=0;d<40;d++){const v=venue(kind,d,5,all,all);assert.ok(v,kind);if(!v.axis)continue;assert.equal(v.n,kind==='market'?1:4);assert.deepEqual(v,venue(kind,d,5,all,all))}

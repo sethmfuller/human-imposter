@@ -1,7 +1,7 @@
 // The car radio: songs from a number, stations that never stop, and the news.
 import test from 'node:test';import assert from 'node:assert/strict';
-import {STYLES,LENGTH,compose,chord,bar} from '../dist/tunes.js';
-import {STATIONS,playlist,onAir,tuneTo,news,shade,SAY} from '../dist/radio.js';
+import {STYLES,LENGTH,compose,chord,bar} from '../dist/audio/tunes.js';
+import {STATIONS,playlist,onAir,tuneTo,news,shade,SAY} from '../dist/audio/radio.js';
 const VOICES=new Set(['kick','snare','clap','hat','shake','brush','rim','tom','bass','pad','arp','keys','vibes','nylon','pluck','strum','saw','flute','fiddle']);
 test('the same number gives the same song, another one another',()=>{for(const s in STYLES){const a=compose(s,5);assert.deepEqual(a,compose(s,5));assert.deepEqual(bar(a,9),bar(a,9));assert.notDeepEqual(bar(a,9),bar(compose(s,6),9))}});
 test('songs last about as long as they should, begin and end',()=>{for(const s in STYLES)for(let i=0;i<40;i++){const c=compose(s,i);assert.ok(Math.abs(c.length-LENGTH)<LENGTH*.25,s+i+' '+c.length);assert.equal(c.form[0],'i');assert.equal(c.form.at(-1),'o');assert.ok(c.form.includes('A')&&c.form.includes('B'));assert.notDeepEqual(c.ways.A,c.ways.B)}});

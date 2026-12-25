@@ -1,6 +1,6 @@
 // Ambulances and tow trucks.
 import test from 'node:test';import assert from 'node:assert/strict';
-import {trail,order,deck,clearOf,hoist,REACH,BEDS,LINES} from '../dist/services.js';import {VEHICLES} from '../dist/models.js';
+import {trail,order,deck,clearOf,hoist,REACH,BEDS,LINES} from '../dist/people/services.js';import {VEHICLES} from '../dist/vehicles/models.js';
 test('who carries behind stays at the end of the stretcher and turns with it',()=>{let r=[0,-2.15];for(let i=0;i<200;i++){const u=i*.05,h=[Math.sin(u)*3,u*.4];r=trail(...h,...r,2.15);assert.ok(Math.abs(Math.hypot(h[0]-r[0],h[1]-r[1])-2.15)<1e-9)}});
 test('the nearest are fetched first, and only as many as fit in',()=>{const l=[9,3,60,5,1].map(x=>({x,z:0}));assert.deepEqual(order(l,0,0).map(p=>p.x),[1,3,5].slice(0,BEDS));assert.ok(!order(l,0,0,REACH,9).some(p=>p.x>REACH))});
 test('cars stand on the deck, long vehicles are pulled',()=>{for(const k of['sedan','hatch','suv','pickup','van','taxi','police','ambulance']){const d=deck(VEHICLES[k].L);assert.ok(d,k);assert.ok(d[1]-VEHICLES[k].L/2>=VEHICLES.tow.deck.front,k+' stands clear of the cab');assert.ok(d[1]+VEHICLES[k].L/2<VEHICLES.tow.L/2+.6,k)}for(const k of['bus','truck','fire'])assert.equal(deck(VEHICLES[k].L),null)});

@@ -1,6 +1,6 @@
 // Bodies that fall by their own weight.
 import test from 'node:test';import assert from 'node:assert/strict';
-import {Ragdoll,COUNT,THICK,blow} from '../dist/ragdoll.js';
+import {Ragdoll,COUNT,THICK,blow} from '../dist/people/ragdoll.js';
 const rand=s=>()=>{s=(s+0x6D2B79F5)|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 // Somebody standing at 0,0 who looks along +z: their left is +x.
 const STAND=[[0,.92,0],[0,1.385,0],[0,1.59,0],[.186,1.385,0],[.20,1.11,0],[.21,.87,.02],[-.186,1.385,0],[-.20,1.11,0],[-.21,.87,.02],[.086,.90,0],[.09,.46,.01],[.09,.05,0],[-.086,.90,0],[-.09,.46,.01],[-.09,.05,0]];

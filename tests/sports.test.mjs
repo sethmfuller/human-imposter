@@ -1,6 +1,6 @@
 // Races, basketball, fishing and the arcade machines.
 import test from 'node:test';import assert from 'node:assert/strict';
-import {EVENTS,meet,circuit,track,spot,lane,pace,standing,prize,nth,clock,way} from '../dist/race.js';import {need,force,speed,meter,value,fly,goes,Word,aimOf,lob,HIGH,WORD} from '../dist/hoops.js';import {FISH,wait,catchOf,worth,reel,tug,jettyAt} from '../dist/angling.js';import {MACHINES,scores,beaten,machine,Queue,Crossing,Windows} from '../dist/arcade.js';import {book,reward} from '../dist/sports.js';
+import {EVENTS,meet,circuit,track,spot,lane,pace,standing,prize,nth,clock,way} from '../dist/sports/race.js';import {need,force,speed,meter,value,fly,goes,Word,aimOf,lob,HIGH,WORD} from '../dist/sports/hoops.js';import {FISH,wait,catchOf,worth,reel,tug,jettyAt} from '../dist/sports/angling.js';import {MACHINES,scores,beaten,machine,Queue,Crossing,Windows} from '../dist/sports/arcade.js';import {book,reward} from '../dist/sports/sports.js';
 const rand=s=>()=>{s=(s+0x6D2B79F5)|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296},all=()=>true;
 // Some streets are missing, as in the city.
 const holes=(axis,line,i)=>((line*7+i*13+(axis==='x'?5:0))%6+6)%6!==0;

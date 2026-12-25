@@ -106,7 +106,7 @@ Each milestone ends with something playable. Do them in order: later ones depend
 ### 2. Prove it is fun
 - Watch five people play for 20 minutes without helping them
 - Tune suspicion, chase length and mission order from what they do
-- Done: a gentler first five minutes that teaches one idea at a time (`dist/lessons.js`). Adjust its numbers to what the players do
+- Done: a gentler first five minutes that teaches one idea at a time (`dist/story/lessons.js`). Adjust its numbers to what the players do
 - **Done when** most of them finish mission 5 unprompted
 
 ### 3. Real art
@@ -130,7 +130,7 @@ Each milestone ends with something playable. Do them in order: later ones depend
 
 ## Libraries
 
-Reviewed from [GEXP's list of Three.js libraries](https://gexpsoftware.com/resources/best-libraries-for-threejs). So far only Three.js's own `GLTFLoader` has been added, for the modelled residents (`dist/resident.js`); their files are packed with gltfpack through `tools/pack_resident.py`.
+Reviewed from [GEXP's list of Three.js libraries](https://gexpsoftware.com/resources/best-libraries-for-threejs). So far only Three.js's own `GLTFLoader` has been added, for the modelled residents (`dist/people/resident.js`); their files are packed with gltfpack through `tools/pack_resident.py`.
 
 | Library | Decision | Why |
 |---|---|---|

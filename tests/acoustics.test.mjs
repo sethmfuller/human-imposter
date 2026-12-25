@@ -1,6 +1,6 @@
 // Where a sound is: echo, walls, footsteps.
 import test from 'node:test';import assert from 'node:assert/strict';
-import {ROOMS,STEPS,UNDER,space,through,side,impulse,top} from '../dist/acoustics.js';
+import {ROOMS,STEPS,UNDER,space,through,side,impulse,top} from '../dist/audio/acoustics.js';
 const rand=s=>()=>{s=(s+0x6D2B79F5)|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 test('every place has its own answer',()=>{assert.equal(space({deep:1}),'station');assert.equal(space({tunnel:1}),'tunnel');assert.equal(space({vault:true,deep:1}),'hall');assert.equal(space({vehicle:true}),'cabin');assert.equal(space({area:120}),'room');assert.equal(space({area:120,big:true}),'hall');assert.equal(space({area:900}),'hall');assert.equal(space({high:0}),'street');assert.equal(space({high:0,green:true}),'open');assert.equal(space({high:30}),'open');assert.ok(ROOMS.tunnel[1]>ROOMS.hall[1]&&ROOMS.hall[1]>ROOMS.room[1])});
 test('the echo dies away, sooner in a room than in a tunnel, and never gets louder than the sound',()=>{const e=(d,a,b)=>{let n=0;for(let i=a;i<b;i++)n+=d[i]*d[i];return n/(b-a)};for(const k of['street','room','hall','station','tunnel']){const d=impulse(k,8000,rand(3)),n=d.length;assert.ok(e(d,n*.75|0,n)<e(d,n*.1|0,n*.35|0)*.1,k);assert.ok(d.every(v=>Math.abs(v)<=1.2),k);assert.equal(d[0],0)}});

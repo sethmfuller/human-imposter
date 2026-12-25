@@ -1,9 +1,9 @@
 // Fires, the newspaper and favours: their rules.
 import test from 'node:test';import assert from 'node:assert/strict';
-import {burn,Blaze,lob,risky,FUEL,JET,HAND,GRAVITY} from '../dist/fire.js';
-import {STORIES,SMALL,ADS,SKY,merge,edition,issue,lines,EXTRA} from '../dist/paper.js';
-import {FAVOURS,SAYINGS,able,offer,words,options} from '../dist/favours.js';
-import {WEATHER} from '../dist/storm.js';import {JOBS,settle} from '../dist/census.js';
+import {burn,Blaze,lob,risky,FUEL,JET,HAND,GRAVITY} from '../dist/story/fire.js';
+import {STORIES,SMALL,ADS,SKY,merge,edition,issue,lines,EXTRA} from '../dist/ui/paper.js';
+import {FAVOURS,SAYINGS,able,offer,words,options} from '../dist/people/favours.js';
+import {WEATHER} from '../dist/world/storm.js';import {JOBS,settle} from '../dist/people/census.js';
 const stream=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 
 test('a fire grows by itself, and two hoses beat it',()=>{

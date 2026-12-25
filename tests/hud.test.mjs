@@ -1,6 +1,6 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
-import {tidy,START,MODES,HOLD,visible,bearing,rim,pick,sector,arc,Feed,roll,reach,hint} from '../dist/hud.js';
-const near=(a,b,e=1e-6)=>assert.ok(Math.abs(a-b)<e,a+' is not '+b),read=f=>readFileSync(new URL('../dist/'+f,import.meta.url),'utf8');
+import test from 'node:test';import assert from 'node:assert/strict';import {source as read} from './sources.mjs';
+import {tidy,START,MODES,HOLD,visible,bearing,rim,pick,sector,arc,Feed,roll,reach,hint} from '../dist/ui/hud.js';
+const near=(a,b,e=1e-6)=>assert.ok(Math.abs(a-b)<e,a+' is not '+b);
 
 test('HUD: settings that make no sense become sensible ones',()=>{
  assert.deepEqual(tidy(null),START);assert.deepEqual(tidy({show:'toString',size:'big',turn:1}),START);assert.deepEqual(tidy({show:'min',size:112,turn:false}),{show:'min',size:110,turn:false});assert.equal(tidy({size:999}).size,130);assert.equal(tidy({size:1}).size,80);assert.ok(MODES.auto&&MODES.full&&MODES.min)});

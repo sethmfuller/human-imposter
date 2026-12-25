@@ -1,51 +1,51 @@
-import {DRESS} from '../dist/life.js';import {KITS,kitOf,casual,PRINTS,EXTRAS,FRAGMENT} from '../dist/wardrobe.js';import {masonry} from '../dist/masonry.js';import {casts,sortCasters,limitShadow} from '../dist/swift.js';
-import * as THREE from '../dist/three.module.min.js';import {paneHit,gapAt} from '../dist/glass.js';
+import {DRESS} from '../dist/people/life.js';import {KITS,kitOf,casual,PRINTS,EXTRAS,FRAGMENT} from '../dist/people/wardrobe.js';import {masonry} from '../dist/buildings/masonry.js';import {casts,sortCasters,limitShadow} from '../dist/render/swift.js';
+import * as THREE from '../dist/vendor/three/three.module.min.js';import {paneHit,gapAt} from '../dist/buildings/glass.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Cover,OFFENCES,shuffled,Infiltration} from '../dist/infiltration.js';
-import {CUSTOMS,MISSIONS,missionAt,resume,bookmark,alienName,LINES} from '../dist/culture.js';
-import {Campaign,PLANS,CROWDED} from '../dist/campaign.js';
-import {PLACES as FRONTS,guards,armour,chance,assault,standing,repel,wave,placeOf} from '../dist/war.js';
-import {Rule,DECREES,STYLES,rebels,TRUE,FALSE,RULED} from '../dist/reign.js';
-import {CAMPS,POINTS,campAt,zone} from '../dist/base.js';
-import {turned,USES,ITEMS,assignUse} from '../dist/purposes.js';
-import {Supply,MAX_CHARGES,Arsenal,MAX_ROUNDS,MAX_ROCKETS} from '../dist/weapons.js';
-import {GOODS,buy} from '../dist/store.js';
-import {Wallet} from '../dist/heist.js';
-import {Health,MAX_HEALTH,REST,impact,aimChance,route} from '../dist/pursuit.js';
-import {Gait,bend} from '../dist/legs.js';
-import {aroundCar,toCar} from '../dist/nav.js';
-import {Schedule,order,directions,follow,kerbs} from '../dist/crew.js';
-import {reach,inBed,overSide,REACH,SLOW,atDoors,intoHold} from '../dist/ride.js';import {VEHICLES,buildVehicle} from '../dist/models.js';import {pedal,steer,lap,legs,LAP,TOP,SPRINT,CRANK} from '../dist/bike.js';
-import {steaming,pressure,shed} from '../dist/air.js';import {flocks,startle,steer as veer,pigeonGeometry} from '../dist/pigeons.js';import {mist,glow} from '../dist/haze.js';import {NEON,strokes,design,burning,hang} from '../dist/neon.js';import {THEMES,theme,lines,panel} from '../dist/rooms.js';
-import {pane as tankPane} from '../dist/aquarium.js';
-import {puff,tiny} from '../dist/upholstery.js';
-import {tongue} from '../dist/hearth.js';
-import {HOMES as LIVED,HOME_ITEMS,wallsOf,covers} from '../dist/homes.js';
-import {treat,REST_AID,CLINIC_ITEMS} from '../dist/clinic.js';
-import {CIVIC_ITEMS,classrooms} from '../dist/civic.js';
-import {HOTEL_ITEMS,chambers} from '../dist/hotel.js';
-import {OFFICE_ITEMS,working} from '../dist/offices.js';
-import {FILMS,show,shown,beat} from '../dist/film.js';
-import {PICTURES,hue,which,crop} from '../dist/art.js';
-import {RELICS,spine,reading,MUSEUM_ITEMS} from '../dist/museum.js';
-import {cabin,panels,SEAT} from '../dist/coach.js';import {panes,paneOf,wheels,wheelAt,lean,limp} from '../dist/bodywork.js';import {beside} from '../dist/ride.js';import {work} from '../dist/heist.js';import {sway} from '../dist/weapons.js';
-import {contact,closing,ease,lanePose,CRASH} from '../dist/physics.js';
-import {BLOCK,buildEmbassy,embassyLayout,embassySpawn} from '../dist/embassy.js';
-import {onGrounds,gatePost,around,inEstate,street,heightAt,hitGround,DRIVE,HEART,HILL,AREA,EDGE} from '../dist/estate.js';
-import {valleyOf,valleyRow,subwayLine,stationBlock,roadV,roadTurn,roadY,bridge,groundAt,solidAt,walled,seeThrough,street as anyStreet,trainAt,trainNear,SPACING,PLATFORM,hitGround as groundHit} from '../dist/ground.js';
-import {estateLayout,buildGrounds} from '../dist/scenery.js';
-import {GLOAT,SPEECHES,moment,lasts,assembling,GATHER,START,LATEST} from '../dist/address.js';
-import {lay,loud,SONGS,BLEND,REST as SILENCE} from '../dist/music.js';
-import {review,keep,MAX} from '../dist/photo.js';
-import {OUTFITS,excused,Disguise,gossip,MAX_PAPERS} from '../dist/disguise.js';
-import {rounds} from '../dist/hide.js';import {patches,minus,CELL as SQUARE} from '../dist/grass.js';import {SURFACES,EXTRA,files} from '../dist/scans.js';import {smooth} from '../dist/models.js';import {existsSync} from 'node:fs';
-import {Army,chances,raid} from '../dist/capture.js';import {TEAMS,CAP,LIFTED,missing,clearOf,teamOf} from '../dist/teams.js';import {ground,middle,apart} from '../dist/command.js';
-import {PRISON,DESK,ROOM,berth,forbidden,prisonLayout,buildPrison} from '../dist/prison.js';
-import {LESSONS,pick as lesson,ease as start,Lessons,SHOWN} from '../dist/lessons.js';
-import {fits,sites,climbTo,thud,buildEscape} from '../dist/climb.js';
-import {pour,punctual,due,WAGES,LINE,ZONE,LATE as OVERDUE} from '../dist/jobs.js';
-import {PODIUM,AUDIENCE,HALL,ROOMS,MAYOR_SPOTS,hallLayout,buildHall,levelAt,isPrivate,inSession,handsAt} from '../dist/cityhall.js';
+import {Cover,OFFENCES,shuffled,Infiltration} from '../dist/story/infiltration.js';
+import {CUSTOMS,MISSIONS,missionAt,resume,bookmark,alienName,LINES} from '../dist/people/culture.js';
+import {Campaign,PLANS,CROWDED} from '../dist/invasion/campaign.js';
+import {PLACES as FRONTS,guards,armour,chance,assault,standing,repel,wave,placeOf} from '../dist/invasion/war.js';
+import {Rule,DECREES,STYLES,rebels,TRUE,FALSE,RULED} from '../dist/invasion/reign.js';
+import {CAMPS,POINTS,campAt,zone} from '../dist/buildings/base.js';
+import {turned,USES,ITEMS,assignUse} from '../dist/buildings/purposes.js';
+import {Supply,MAX_CHARGES,Arsenal,MAX_ROUNDS,MAX_ROCKETS} from '../dist/player/weapons.js';
+import {GOODS,buy} from '../dist/player/store.js';
+import {Wallet} from '../dist/player/heist.js';
+import {Health,MAX_HEALTH,REST,impact,aimChance,route} from '../dist/people/pursuit.js';
+import {Gait,bend} from '../dist/people/legs.js';
+import {aroundCar,toCar} from '../dist/people/nav.js';
+import {Schedule,order,directions,follow,kerbs} from '../dist/people/crew.js';
+import {reach,inBed,overSide,REACH,SLOW,atDoors,intoHold} from '../dist/vehicles/ride.js';import {VEHICLES,buildVehicle} from '../dist/vehicles/models.js';import {pedal,steer,lap,legs,LAP,TOP,SPRINT,CRANK} from '../dist/vehicles/bike.js';
+import {steaming,pressure,shed} from '../dist/world/air.js';import {flocks,startle,steer as veer,pigeonGeometry} from '../dist/world/pigeons.js';import {mist,glow} from '../dist/render/haze.js';import {NEON,strokes,design,burning,hang} from '../dist/buildings/neon.js';import {THEMES,theme,lines,panel} from '../dist/buildings/rooms.js';
+import {pane as tankPane} from '../dist/buildings/aquarium.js';
+import {puff,tiny} from '../dist/buildings/upholstery.js';
+import {tongue} from '../dist/buildings/hearth.js';
+import {HOMES as LIVED,HOME_ITEMS,wallsOf,covers} from '../dist/buildings/homes.js';
+import {treat,REST_AID,CLINIC_ITEMS} from '../dist/buildings/clinic.js';
+import {CIVIC_ITEMS,classrooms} from '../dist/buildings/civic.js';
+import {HOTEL_ITEMS,chambers} from '../dist/buildings/hotel.js';
+import {OFFICE_ITEMS,working} from '../dist/buildings/offices.js';
+import {FILMS,show,shown,beat} from '../dist/buildings/film.js';
+import {PICTURES,hue,which,crop} from '../dist/buildings/art.js';
+import {RELICS,spine,reading,MUSEUM_ITEMS} from '../dist/buildings/museum.js';
+import {cabin,panels,SEAT} from '../dist/vehicles/coach.js';import {panes,paneOf,wheels,wheelAt,lean,limp} from '../dist/vehicles/bodywork.js';import {beside} from '../dist/vehicles/ride.js';import {work} from '../dist/player/heist.js';import {sway} from '../dist/player/weapons.js';
+import {contact,closing,ease,lanePose,CRASH} from '../dist/vehicles/physics.js';
+import {BLOCK,buildEmbassy,embassyLayout,embassySpawn} from '../dist/buildings/embassy.js';
+import {onGrounds,gatePost,around,inEstate,street,heightAt,hitGround,DRIVE,HEART,HILL,AREA,EDGE} from '../dist/world/estate.js';
+import {valleyOf,valleyRow,subwayLine,stationBlock,roadV,roadTurn,roadY,bridge,groundAt,solidAt,walled,seeThrough,street as anyStreet,trainAt,trainNear,SPACING,PLATFORM,hitGround as groundHit} from '../dist/world/ground.js';
+import {estateLayout,buildGrounds} from '../dist/world/scenery.js';
+import {GLOAT,SPEECHES,moment,lasts,assembling,GATHER,START,LATEST} from '../dist/people/address.js';
+import {lay,loud,SONGS,BLEND,REST as SILENCE} from '../dist/audio/music.js';
+import {review,keep,MAX} from '../dist/ui/photo.js';
+import {OUTFITS,excused,Disguise,gossip,MAX_PAPERS} from '../dist/player/disguise.js';
+import {rounds} from '../dist/player/hide.js';import {patches,minus,CELL as SQUARE} from '../dist/world/grass.js';import {SURFACES,EXTRA,files} from '../dist/render/scans.js';import {smooth} from '../dist/vehicles/models.js';import {existsSync} from 'node:fs';
+import {Army,chances,raid} from '../dist/invasion/capture.js';import {TEAMS,CAP,LIFTED,missing,clearOf,teamOf} from '../dist/invasion/teams.js';import {ground,middle,apart} from '../dist/invasion/command.js';
+import {PRISON,DESK,ROOM,berth,forbidden,prisonLayout,buildPrison} from '../dist/buildings/prison.js';
+import {LESSONS,pick as lesson,ease as start,Lessons,SHOWN} from '../dist/story/lessons.js';
+import {fits,sites,climbTo,thud,buildEscape} from '../dist/player/climb.js';
+import {pour,punctual,due,WAGES,LINE,ZONE,LATE as OVERDUE} from '../dist/player/jobs.js';
+import {PODIUM,AUDIENCE,HALL,ROOMS,MAYOR_SPOTS,hallLayout,buildHall,levelAt,isPrivate,inSession,handsAt} from '../dist/buildings/cityhall.js';
 
 const run=(c,s,...a)=>{let r=null;for(let t=0;t<s;t+=.1)r=c.tick(.1,...a)||r;return r};
 test('offences only count when somebody is watching',()=>{const c=new Cover();run(c,20,0,['run']);assert.equal(c.value,0);run(c,3,2,['run']);assert.ok(c.value>10)});
@@ -182,7 +182,7 @@ test('hands hold still when standing, and swing more when running than when walk
 test('at the cab of a parked pickup E drives it, at the bed it climbs in',()=>{const D=VEHICLES.pickup.deck;assert.ok(!beside(D,-.3));assert.ok(beside(D,1.7)&&beside(D,3))});
 
 // Driving and moving on foot.
-import {drive,gears,slide,across,scrape,HANDLING} from '../dist/drive.js';import {glide,Leap,Eyes,LATE,EARLY} from '../dist/stride.js';
+import {drive,gears,slide,across,scrape,HANDLING} from '../dist/vehicles/drive.js';import {glide,Leap,Eyes,LATE,EARLY} from '../dist/player/stride.js';
 const still=()=>({speed:0,side:0,steer:0,spin:0,yaw:0}),go=(c,s,input,h=HANDLING.sedan,dt=1/60)=>{let far=0,slip=0;for(let t=0;t<s-1e-9;t+=dt){Object.assign(c,drive(c,h,input,dt));far+=c.speed*dt;slip=Math.max(slip,c.slip)}return{far,slip}};
 test('every vehicle can be driven',()=>{for(const k in VEHICLES){const h=HANDLING[k],c=still();assert.ok(h,k);go(c,30,{throttle:1},h);assert.ok(Math.abs(c.speed-h.top)<1,k+' '+c.speed)}});
 test('a car cannot turn on the spot, and steers the other way round in reverse',()=>{const c=still();go(c,2,{steer:1});assert.equal(Math.abs(c.yaw),0);const f=still(),b=still();go(f,1,{throttle:1,steer:1});go(b,1,{throttle:-1,steer:1});assert.ok(f.yaw<-.1&&b.yaw>.1)});
@@ -195,7 +195,7 @@ test('a car that grazes a wall slides along it',()=>{const c={speed:12,side:0,ya
 test('jumps forgive being a moment early or late',()=>{const early=new Leap();early.tick(false,.3);early.ask();assert.equal(early.tick(false,.05),false);assert.equal(early.tick(true,.05),true);assert.equal(early.tick(false,.01),false);const late=new Leap();late.tick(true,.02);late.tick(false,LATE*.8);late.ask();assert.equal(late.tick(false,.02),true);const never=new Leap();never.tick(false,1);never.ask();never.tick(false,EARLY+.05);assert.equal(never.tick(true,.02),false)});
 test('walking speeds up quickly, and little changes in the air',()=>{let g=0,a=0;for(let i=0;i<12;i++){g=glide(g,5,true,1/60);a=glide(a,5,false,1/60)}assert.ok(g>4.4&&a<2.2);for(let i=0;i<30;i++)g=glide(g,0,true,1/60);assert.equal(g,0)});
 test('kerbs, stairs and landings are soft, and the eyes come to rest',()=>{const e=new Eyes();e.tick(0,true,0,false,1/60);const h=.15+e.tick(.15,true,0,false,1/60);assert.ok(h>0&&h<.05);e.land(8);let low=0;for(let i=0;i<120;i++)low=Math.min(low,e.tick(.15,true,0,false,1/60));assert.ok(low<-.02&&low>-.2,low);assert.ok(Math.abs(e.tick(.15,true,0,false,1/60))<.003);const lift=new Eyes();lift.tick(0,true,0,false,.02);assert.equal(lift.tick(3.4,true,0,false,.02),0)});
-import {revs} from '../dist/audio.js';
+import {revs} from '../dist/audio/audio.js';
 test('the engine recording idles at its own speed, rises with the revs, and is lower in heavy vehicles',()=>{assert.ok(Math.abs(revs(.16)-.95)<1e-9);assert.ok(revs(1)>2.5&&revs(1)<3.5);assert.ok(revs(.6)>revs(.3));assert.ok(revs(.5,true)<revs(.5))});
 
 // City Hall, built the way the game does it, with its furniture and the places where people can be.
@@ -286,7 +286,7 @@ test('only pieces that would leave a visible shadow are drawn into the shadow ma
  assert.equal(sortCasters(b,g),2);assert.deepEqual(b.entries.map(q=>q.n),[1,3,0,2]);assert.deepEqual(b.entries.map(q=>q.index),[0,1,2,3]);
  const m=new THREE.InstancedMesh(g,new THREE.MeshBasicMaterial(),4);m.castShadow=true;limitShadow(m,2);m.onBeforeShadow();assert.equal(m.count,2);m.onAfterShadow();assert.equal(m.count,4);const o=new THREE.InstancedMesh(g,m.material,4);o.castShadow=true;limitShadow(o,0);assert.equal(o.castShadow,false);
 });
-import {call as sendLift,MARKS,BOARD,PAD} from '../dist/basement.js';import {CHAMBER,LIFT,inBasement,below as underneath} from '../dist/ground.js';import {slot,inLine,stepAside,choose,rival} from '../dist/squad.js';
+import {call as sendLift,MARKS,BOARD,PAD} from '../dist/buildings/basement.js';import {CHAMBER,LIFT,inBasement,below as underneath} from '../dist/world/ground.js';import {slot,inLine,stepAside,choose,rival} from '../dist/invasion/squad.js';
 
 test('the lift to the basement waits for soldiers, but not for ever, and does not leave with nobody on it',()=>{
  const l=o=>sendLift({at:'top',home:'top',armed:true,on:true,waiting:0,boarding:0,aboard:0,patience:4,...o});
@@ -376,7 +376,7 @@ test('a retreat keeps what a defeat loses, and only a defeat is boasted about',(
  for(const w of[a,b]){assert.equal(w.phase,'quiet');assert.deepEqual([w.taken,w.guard,w.general,w.has('core'),w.has('plans')],[[],{},false,false,true])}
  assert.ok(a.has('key')&&a.has('cells0')&&a.has('tanks0')&&!a.gloat);assert.ok(!b.has('key')&&!b.has('cells0')&&b.gloat);for(const S of GLOAT)assert.ok(START+lasts(S)/60<14)});
 
-import {fly,lead as aim,chase as homing,blur,record,ahead as nose,SPEED as WINGS,CLOUDS} from '../dist/flight.js';import {GATES as LOCKS,TUNNEL,CORE as REACTOR,MOUTH,END as TUBE,RIM,CHAMBER as DOME,HOME as SKYSHIP,bend as winding,hits as strikes,confine,bump as hull,fire as flames,ESCAPE as DEADLINE,skin as shell} from '../dist/mothership.js';
+import {fly,lead as aim,chase as homing,blur,record,ahead as nose,SPEED as WINGS,CLOUDS} from '../dist/invasion/flight.js';import {GATES as LOCKS,TUNNEL,CORE as REACTOR,MOUTH,END as TUBE,RIM,CHAMBER as DOME,HOME as SKYSHIP,bend as winding,hits as strikes,confine,bump as hull,fire as flames,ESCAPE as DEADLINE,skin as shell} from '../dist/invasion/mothership.js';
 test('the ship gets up to speed, boosts until the boost is empty, stops by itself and turns the short way',()=>{
  const none={forward:0,side:0,lift:0,boost:false,yaw:0,pitch:0},go=(s,i,t)=>{for(let k=0;k<t*60;k++)s=fly(s,{...none,...i},1/60);return s},rest={yaw:0,pitch:0,roll:0,vx:0,vy:0,vz:0,fuel:1,spent:false};
  assert.ok(Math.abs(-go(rest,{forward:1},5).vz-WINGS.ahead)<.5);const b=go(rest,{forward:1,boost:true},3);assert.ok(-b.vz>WINGS.boost*.95&&b.fuel<.4);const dry=go(rest,{forward:1,boost:true},4.4);assert.ok(dry.spent&&!dry.burn);assert.ok(go(b,{},6).fuel>b.fuel);
@@ -395,7 +395,7 @@ test('nothing leaves the tunnel through its wall, and the hull stops a ship outs
 test('the fire can be outrun with boost, and catches whoever dawdles',()=>{
  assert.equal(flames(0),REACTOR);for(let s=0;s<30;s++)assert.ok(flames(s+1)>=flames(s));assert.ok(DEADLINE>15&&DEADLINE<35);const way=MOUTH-REACTOR;assert.ok(way/WINGS.boost<DEADLINE-6);assert.ok(way/(WINGS.ahead*.65)>DEADLINE)});
 
-import {bent,refold,across as stepOver,polar,place as putAt,nightly,record as folds,AXIS,SIDES as ROUND,TURN,CELL as ROW} from '../dist/fold.js';
+import {bent,refold,across as stepOver,polar,place as putAt,nightly,record as folds,AXIS,SIDES as ROUND,TURN,CELL as ROW} from '../dist/story/fold.js';
 test('the folded city closes: every street stays joined, and twelve rows make one round',()=>{
  for(const a of[0,.2,TURN])for(let d=-6;d<6;d++){const p=bent(d,a),q=bent(d+1,a),h=ROW/2;assert.ok(Math.hypot(p.x+h*Math.cos(p.turn)-q.x+h*Math.cos(q.turn),p.y+h*Math.sin(p.turn)-q.y+h*Math.sin(q.turn))<1e-9)}
  const flat=bent(3,0);assert.deepEqual([flat.x,flat.y],[3*ROW,0]);const round=bent(ROUND,TURN);assert.ok(Math.hypot(round.x,round.y)<1e-9);const top=bent(ROUND/2,TURN);assert.ok(Math.abs(top.x)<1e-9&&Math.abs(top.y-2*AXIS)<1e-9)});
@@ -405,7 +405,7 @@ test('in the tube, down is always the nearest street, and places survive being m
  for(let a=-3;a<3.1;a+=.37){const q=putAt(a,60),p=polar(q.row,q.u,q.y);assert.ok(Math.abs(p.a-a)<1e-9&&Math.abs(p.r-60)<1e-9&&q.row>=-6&&q.row<=5)}
  assert.ok(nightly(23)&&nightly(1)&&!nightly(12));assert.deepEqual(folds('x'),{own:false,seen:false})});
 
-import {foothold,Strider,allowed as mayTread,visiting,record as giants,SPEED as PACE,S as GIANT,HOMES as SOLES} from '../dist/giant.js';
+import {foothold,Strider,allowed as mayTread,visiting,record as giants,SPEED as PACE,S as GIANT,HOMES as SOLES} from '../dist/story/giant.js';
 test('Upper Management only treads on streets, and always keeps three feet on the ground',()=>{
  const street=(x,z)=>[x,z].some(v=>Math.abs(((v-27)%54+54)%54)<1e-6||Math.abs(((v-27)%54+54)%54-54)<1e-6);for(const[x,z]of[[0,0],[13,-40],[-300,77]])assert.ok(street(...foothold(x,z)));
  for(const sp of[PACE.visit,PACE.run]){const w=new Strider(),b={x:0,z:0,yaw:.4},v={x:Math.sin(.4)*sp,z:Math.cos(.4)*sp,w:0};w.plant(b,()=>0);let steps=0,worst=0;for(let t=0;t<60;t+=.05){b.x+=v.x*.05;b.z+=v.z*.05;steps+=w.update(.05,b,v,()=>0).length;assert.ok(w.standing>=3);w.feet.forEach((f,i)=>{if(f.k>=1){assert.ok(street(f.x,f.z));const h=w.home(i,b);worst=Math.max(worst,Math.hypot(f.x-h[0],f.z-h[1]))}})}assert.ok(steps>30);assert.ok(worst<75,'legs are long enough: '+worst)}
@@ -414,7 +414,7 @@ test('Upper Management stamps where told, stays off the embassy hill and keeps o
  const w=new Strider(),b={x:0,z:0,yaw:0},v={x:0,z:0,w:0};w.plant(b,()=>0);w.stamp={x:10,z:44};let hit=null;for(let i=0;i<60&&hit===null;i++)for(const n of w.update(.05,b,v,()=>0))if(w.feet[n].slam)hit=w.feet[n];assert.deepEqual([hit.x,hit.z,hit.y],[10,44,0]);
  assert.ok(!mayTread(0,7*54)&&mayTread(0,0)&&mayTread(400,378));assert.ok(visiting(15)&&!visiting(18)&&!visiting(12));assert.deepEqual(giants(null),{own:false,stamps:0})});
 
-import {light as lampAt,choose as brightest,carLights,MAX as LAMPS,FAR as DARK} from '../dist/nightlights.js';
+import {light as lampAt,choose as brightest,carLights,MAX as LAMPS,FAR as DARK} from '../dist/render/nightlights.js';
 test('after dark only the nearest lights in view are drawn, and none pops in or out',()=>{
  const eye={x:0,y:2,z:0,dx:0,dy:0,dz:-1},at=(z,r=15)=>lampAt(0,4,z,r,0xffffff,1);
  assert.equal(brightest([at(40),at(5),at(-10)],eye).length,2,'behind the camera, but close enough to shine past it');
@@ -425,13 +425,13 @@ test('cars shine forwards, glow red behind, and a siren changes sides',()=>{
  const c={x:0,y:0,z:0,yaw:0},[head,tail]=carLights(c,4.5);assert.ok(head.z<-2&&head.dz<-.9&&head.cone>0);assert.ok(tail.z>2&&tail.cone===-1);
  assert.ok(carLights(c,4.5,[],{brake:true})[1].power>tail.power);const s=[0,1].map(blink=>carLights(c,4.5,[],{siren:true,blink})[2]);assert.ok(s[0].x*s[1].x<0);assert.notEqual(s[0].color,s[1].color)});
 
-import {boxes,ring,VIEW as BEYOND} from '../dist/skyline.js';
+import {boxes,ring,VIEW as BEYOND} from '../dist/world/skyline.js';
 test('houses beyond the loaded blocks are as tall as the real ones, and stand only where nothing is loaded',()=>{
  for(const[style,n]of[['stone',4],['glass',3],['glass',10]]){const L=boxes(style,n,4.35,3.4);let y=0;for(const[a,h]of L){assert.ok(Math.abs(a-y)<1e-9);y=a+h}assert.ok(Math.abs(y-(4.35+(n-1)*3.4))<1e-9)}
  assert.equal(boxes('glass',10,4.35,3.4).length,3);const near=(i,j)=>Math.max(Math.abs(i-2),Math.abs(j+1))<=3,R=ring(2,-1,BEYOND,near);
  assert.ok(R.length>60);assert.ok(R.every(([i,j])=>!near(i,j)&&Math.hypot(i-2,j+1)<=BEYOND+.4));assert.equal(new Set(R.map(String)).size,R.length)});
 
-import {sheet} from '../dist/water.js';import {WATER as LEVEL,landY as bedAt,riverV,along} from '../dist/ground.js';
+import {sheet} from '../dist/world/water.js';import {WATER as LEVEL,landY as bedAt,riverV,along} from '../dist/world/ground.js';
 test('a sheet of water faces the sky, however its lines run, and knows how deep it is',()=>{
  const up=({P,I})=>{for(let i=0;i<I.length;i+=3){const[a,b,c]=[I[i]*3,I[i+1]*3,I[i+2]*3],y=(P[b+2]-P[a+2])*(P[c]-P[a])-(P[b]-P[a])*(P[c+2]-P[a+2]);if(y<-1e-9)return false}return I.length>0};
  for(const at of[(u,v)=>[u,v],(u,v)=>[v,u],(a,r)=>[Math.cos(a)*r,Math.sin(a)*r]])assert.ok(up(sheet([0,1,2,3],[0,1,2],5,at,()=>1)));
@@ -439,12 +439,12 @@ test('a sheet of water faces the sky, however its lines run, and knows how deep 
  const V=valleyOf(-3),s=sheet([10,12],[-16,0,16],LEVEL,(x,d)=>[x,V.z+riverV(along(V,x))+d],(x,z)=>LEVEL-bedAt(V,x,z-V.z));
  assert.ok(s.D[1]>1);for(const i of[0,2,3,5])assert.ok(s.D[i]<0,'edge '+s.D[i]);assert.ok(s.F.every(f=>f===0))});
 
-import {across as onStreet,ROAD as WEAR,LANE as RUT,PITCH} from '../dist/wear.js';
+import {across as onStreet,ROAD as WEAR,LANE as RUT,PITCH} from '../dist/world/wear.js';
 test('wear knows where the streets are',()=>{
  for(const n of[-3,0,2]){assert.equal(onStreet(n*PITCH,n*PITCH),null,'the middle of a block');assert.deepEqual(onStreet(n*PITCH+27,n*PITCH),{a:0,way:'z'});assert.deepEqual(onStreet(n*PITCH,n*PITCH+27+RUT),{a:onStreet(0,27+RUT).a,way:'x'});assert.ok(onStreet(n*PITCH+27,n*PITCH-27).crossing)}
  assert.ok(Math.abs(onStreet(0,27+RUT).a-RUT)<1e-9);assert.equal(onStreet(27+6.2,0),null);assert.ok(WEAR.includes(RUT.toFixed(2)))});
 
-import {Forecast,WEATHER,wet,snowing,sight,flash,thunderAfter,bolt} from '../dist/storm.js';
+import {Forecast,WEATHER,wet,snowing,sight,flash,thunderAfter,bolt} from '../dist/world/storm.js';
 test('the weather changes by itself: clouds before rain, and every kind comes round',()=>{
  let n=7;const r=()=>(n=n*16807%2147483647)/2147483647,f=new Forecast(r),seen=[];let t=0,was=f.kind;for(let i=0;i<90000;i++){const k=f.step(1);if(k){seen.push([was,k,i-t]);was=k;t=i}}
  for(const k in WEATHER)if(!snowing(k))assert.ok(seen.some(s=>s[1]===k),k+' never comes'); // snow has its own test in seasons.test.mjs
@@ -524,7 +524,7 @@ test('furniture against an inner wall looks into its own room, and pictures keep
  const P=[{x:5,z:0,inside:{isX:true,ww:1.4}}];assert.ok(covers({x:4.8,z:.5,w:.1,d:1.6},P));assert.ok(!covers({x:4.8,z:1.9,w:.1,d:1.6},P));assert.ok(!covers({x:-4.8,z:0,w:.1,d:1.6},P));
 });
 test('homes add their things last, so that saved damage keeps its place',async()=>{
- const {furnish,USES}=await import('../dist/purposes.js');const rand=s=>()=>{let t=s+=0x6D2B79F5;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
+ const {furnish,USES}=await import('../dist/buildings/purposes.js');const rand=s=>()=>{let t=s+=0x6D2B79F5;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
  const names=new Set(Object.values(HOME_ITEMS).map(d=>d[0]));let fires=0,homes=0;
  for(const use of Object.keys(USES))for(const f of[0,1]){if(!LIVED.has(f?USES[use].upper:USES[use].ground))continue;for(let s=1;s<6;s++){const parts=[],b={use,seed:s*977,x:0,z:0,w:14,d:18,n:3,liftX:5,liftZ:-3,doors:[{side:'s',x:0,z:9}],parts:[],style:'stone'};
   const E={rand,part:(ch,name,x,y,z,w,h,d)=>{const p={name,x,y,z,w,h,d,entries:[]};parts.push(p);return p},shape:()=>({}),box:()=>({}),addLight(){},collider(){},slabAbove(){}};
@@ -577,8 +577,8 @@ test('classrooms fill the front of a school, two of them upstairs if it is wide'
  const[A,B]=classrooms(10,11,-6,1);assert.ok(A[1]<B[0]);for(const k of Object.keys(CIVIC_ITEMS))assert.equal(ITEMS[k],CIVIC_ITEMS[k]);
  assert.equal(new Set(FILMS).size,FILMS.length);for(const n of FILMS)for(const v of[0,.5,1])assert.equal(shown(show(n,v)),n);
 });
-import {Roster,LOAD as SEATS,WAIT as GAP,SETBACK} from '../dist/relief.js';import {berth as rideAt,aboardX,doorway as trainDoor} from '../dist/subway.js';import {KINDS as THINGS,kindOf,sort as sortThing,force as windUp,speed as thrown,outcome,arc,GRAVITY} from '../dist/toss.js';
-import {SHOTS,glide as drift,standing as standingAt} from '../dist/title.js';import {parse as wikiText,pieces} from '../dist/guide.js';
+import {Roster,LOAD as SEATS,WAIT as GAP,SETBACK} from '../dist/people/relief.js';import {berth as rideAt,aboardX,doorway as trainDoor} from '../dist/world/subway.js';import {KINDS as THINGS,kindOf,sort as sortThing,force as windUp,speed as thrown,outcome,arc,GRAVITY} from '../dist/player/toss.js';
+import {SHOTS,glide as drift,standing as standingAt} from '../dist/ui/title.js';import {parse as wikiText,pieces} from '../dist/ui/guide.js';
 // ---------- Stationed wardens, soldiers on the train, throwing, the title page and the wiki ----------
 test('a taken out warden leaves a gap until a carrier brings another',()=>{
  const r=new Roster();for(let i=0;i<3;i++)r.miss('0,0','p'+i,'spot');assert.ok(r.empty('0,0','p1'));assert.equal(r.short('spot'),3);assert.equal(r.due(),null);

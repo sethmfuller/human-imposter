@@ -1,6 +1,6 @@
 // What residents say to each other, and what can be overheard.
 import test from 'node:test';import assert from 'node:assert/strict';
-import {dialogue,CHATS,TIPS,ALL,seconds} from '../dist/talk.js';import {SIGHTS} from '../dist/caper.js';
+import {dialogue,CHATS,TIPS,ALL,seconds} from '../dist/people/talk.js';import {SIGHTS} from '../dist/player/caper.js';
 const rng=s=>()=>(s=(s*16807)%2147483647)/2147483647;
 const A={name:'Ula Brandt',first:'Ula',shift:1,kind:'worker',role:'Baker',shop:'Crumb & Co',child:'Pim',friend:'Odo Hall',foe:'Vera Lind',why:'copies my hat',hurt:'Odo Hall',likes:'park'},B={name:'Tom Reed',first:'Tom'};
 const C={doing:'way',lack:{shop:'Fold',what:'shirts'},news:'A door has been opened',rain:true,seen:'hits people'};

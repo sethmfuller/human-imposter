@@ -1,6 +1,6 @@
 // Shops of the player: what they cost and bring, stock, reputation, and saves.
 import test from 'node:test';import assert from 'node:assert/strict';
-import {TRADES,PRICES,EXTRAS,ASKS,forSale,pull,profit,load,worth,tidy,hour,stars,cap,has} from '../dist/business.js';import {GOODS,KEY} from '../dist/trade.js';import {USES} from '../dist/purposes.js';
+import {TRADES,PRICES,EXTRAS,ASKS,forSale,pull,profit,load,worth,tidy,hour,stars,cap,has} from '../dist/player/business.js';import {GOODS,KEY} from '../dist/people/trade.js';import {USES} from '../dist/buildings/purposes.js';
 const make=(use,o={})=>tidy({key:'1,1/0',use,ix:1,iz:1,i:0,name:'X',...o});
 const day=(f,stock=1e6)=>{let sold=0;const till=f.till;for(let h=0;h<24;h++){const o=USES[f.use].open,r=hour(f,{open:h>=o[0]&&h<o[1],staffed:true,stock});stock-=r.n;sold+=r.n}return{sold,earned:f.till-till}};
 test('every trade has goods, somebody who runs it, and pays for itself in one to two weeks',()=>{for(const u in TRADES){assert.ok(GOODS[u]&&KEY[u]&&USES[u],u);const n=TRADES[u].price/profit(make(u));assert.ok(n>6&&n<14,u+' '+n)}});

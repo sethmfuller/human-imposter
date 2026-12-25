@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import * as F from '../dist/freeway.js';import {groundAt,walled,seeThrough,valleyRow,stationBlock,tramLine,street,lay} from '../dist/ground.js';import {inEstate} from '../dist/estate.js';import {Plan} from '../dist/plan.js';
+import * as F from '../dist/world/freeway.js';import {groundAt,walled,seeThrough,valleyRow,stationBlock,tramLine,street,lay} from '../dist/world/ground.js';import {inEstate} from '../dist/world/estate.js';import {Plan} from '../dist/world/plan.js';
 const K=[];for(let k=-60;k<70;k++)if(F.freeLine(k))K.push(k);
 
 test('the highway keeps clear of valleys, stations, trams and the embassy',()=>{

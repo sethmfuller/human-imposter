@@ -1,7 +1,7 @@
 // Inspectors: what witnesses remember, the sketch, and how a case goes cold.
 import test from 'node:test';import assert from 'node:assert/strict';
-import {Case,traits,recall,likeness,words,wrong,TRAITS,GRAVE,OPEN,PRINT,KNOWN,LIKE,ALL} from '../dist/detective.js';
-import {START,DRESSED,dressed,HATS,GLASSES,HAIR,BEARDS,TOPS,LEGS,CLOTHS,DYES,SKINS} from '../dist/look.js';import {DEEDS} from '../dist/disguise.js';
+import {Case,traits,recall,likeness,words,wrong,TRAITS,GRAVE,OPEN,PRINT,KNOWN,LIKE,ALL} from '../dist/story/detective.js';
+import {START,DRESSED,dressed,HATS,GLASSES,HAIR,BEARDS,TOPS,LEGS,CLOTHS,DYES,SKINS} from '../dist/player/look.js';import {DEEDS} from '../dist/player/disguise.js';
 const rng=s=>()=>(s=(s*16807)%2147483647)/2147483647;
 const look={...START,hat:'cap',glasses:'round'};
 const full=(l,r=rng(3))=>{const s={};for(let i=0;i<20;i++){const m=recall(l,s,r,0);if(!m)break;s[m.k]=m.v}return s};

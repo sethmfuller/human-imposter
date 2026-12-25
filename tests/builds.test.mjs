@@ -1,6 +1,6 @@
 // Bodies of every shape and age, and children at play.
 import test from 'node:test';import assert from 'node:assert/strict';
-import {build,aged,skips,carry} from '../dist/builds.js';import {Children,flight,pursue,caught,beside,FIELD,RUN} from '../dist/children.js';import {J,N} from '../dist/poses.js';
+import {build,aged,skips,carry} from '../dist/people/builds.js';import {Children,flight,pursue,caught,beside,FIELD,RUN} from '../dist/people/children.js';import {J,N} from '../dist/people/poses.js';
 const all=Array.from({length:400},(_,i)=>i*.2517+.01);
 test('bodies differ, stay within bounds and never change',()=>{const L=all.map(s=>build(s));for(const b of L){assert.ok(b.belly>=0&&b.belly<=1.15&&Math.abs(b.chest)<=1&&Math.abs(b.hips)<=1&&Math.abs(b.limbs)<=1);assert.equal(b.age,0);assert.equal(b.cane,false)}assert.ok(L.filter(b=>b.belly>.5).length>30);assert.ok(L.filter(b=>b.belly<.05).length>100);assert.deepEqual(build(3.7),build(3.7))});
 test('uniforms fit more closely',()=>{const a=all.reduce((n,s)=>n+build(s).belly,0),b=all.reduce((n,s)=>n+build(s,{kit:true}).belly,0);assert.ok(b<a*.5)});

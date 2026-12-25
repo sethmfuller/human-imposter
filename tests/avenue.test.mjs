@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {Plan,noise} from '../dist/plan.js';import {lay,street,ringAt,cutAt,tramLine} from '../dist/ground.js';
-import {swerve,ringWay,cutWay,along,span,clear,lane,zebra,ISLAND,HALF,MEDIAN} from '../dist/avenue.js';
+import {Plan,noise} from '../dist/world/plan.js';import {lay,street,ringAt,cutAt,tramLine} from '../dist/world/ground.js';
+import {swerve,ringWay,cutWay,along,span,clear,lane,zebra,ISLAND,HALF,MEDIAN} from '../dist/world/avenue.js';
 const C=54,plan=s=>{const p=new Plan(s,{park:(x,z)=>noise(s,x,z,1)<.11});lay({closed:(a,l,i)=>p.closed(a,l,i),hill:()=>null,ring:(I,K)=>p.ring(I,K),cut:(x,z)=>p.cut(x,z)});return p};
 test('every world has boulevards and roundabouts, and both have streets to lead on',()=>{
  for(const s of[79091,5,6]){const P=plan(s);let cuts=0,rings=0;

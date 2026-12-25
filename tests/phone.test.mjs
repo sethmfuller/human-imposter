@@ -1,6 +1,6 @@
 // The phone: what residents post, the player's own pictures, and the way along the streets.
 import test from 'node:test';import assert from 'node:assert/strict';
-import {SAID,DAILY,CAPTIONS,GIFTS,feed,liked,won,reach,captions,handle} from '../dist/feed.js';import {STORIES} from '../dist/paper.js';import {Diary,trace,bearing,DAILY_POSTS} from '../dist/phone.js';
+import {SAID,DAILY,CAPTIONS,GIFTS,feed,liked,won,reach,captions,handle} from '../dist/ui/feed.js';import {STORIES} from '../dist/ui/paper.js';import {Diary,trace,bearing,DAILY_POSTS} from '../dist/ui/phone.js';
 const people=Array.from({length:30},(_,i)=>({id:'a'+i,name:'Person'+i+' Lune',shop:'The Bakery'}));
 test('whatever is news is also posted about',()=>{for(const k in STORIES)assert.ok(SAID[k]?.text.length&&SAID[k].talk.length,k);for(const k in SAID)assert.ok(STORIES[k],k)});
 test('the feed is the same every time, in order, and never from the future',()=>{

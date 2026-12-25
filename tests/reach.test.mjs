@@ -1,6 +1,6 @@
 // Hands that touch things.
 import test from 'node:test';import assert from 'node:assert/strict';
-import {clasp,along,sip,tableOf} from '../dist/reach.js';import {grips} from '../dist/bike.js';import {J,N,pose} from '../dist/poses.js';
+import {clasp,along,sip,tableOf} from '../dist/people/reach.js';import {grips} from '../dist/vehicles/bike.js';import {J,N,pose} from '../dist/people/poses.js';
 const near=(a,b,e=1e-6)=>assert.ok(Math.abs(a-b)<e,a+' ≠ '+b);
 test('a hand reaches out, holds, and lets go',()=>{assert.equal(clasp(0,1),0);assert.equal(clasp(.5,1),1);assert.equal(clasp(1,1),0);let was=0;for(let t=0;t<1;t+=.01){const k=clasp(t,1);assert.ok(Math.abs(k-was)<.12);was=k}});
 test('a hand on a railing is on top of it, beside the body',()=>{const b={minX:0,maxX:10,minZ:4,maxZ:4.1,maxY:1.2},q=along(b,3,3.7);near(q.x,3);near(q.z,4.05);near(q.d,.35);assert.equal(q.y,1.2);assert.equal(along(b,-2,4).x,0)});

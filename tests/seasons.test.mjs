@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {YEAR,SEASONS,yearDay,seasonOf,trees,degrees,freezing,shortness,sunHour,Ground,plough,cleared,SQUARES,SPAN} from '../dist/seasons.js';
-import {Forecast,WEATHER,wet,snowing,frozen,sight} from '../dist/storm.js';import {KITS} from '../dist/wardrobe.js';import {drive,HANDLING} from '../dist/drive.js';
+import {YEAR,SEASONS,yearDay,seasonOf,trees,degrees,freezing,shortness,sunHour,Ground,plough,cleared,SQUARES,SPAN} from '../dist/world/seasons.js';
+import {Forecast,WEATHER,wet,snowing,frozen,sight} from '../dist/world/storm.js';import {KITS} from '../dist/people/wardrobe.js';import {drive,HANDLING} from '../dist/vehicles/drive.js';
 test('a year has all four seasons, and a new world begins in summer',()=>{const seen=[];for(let d=0;d<YEAR;d++){const s=seasonOf(yearDay(d));if(seen.at(-1)!==s)seen.push(s)}assert.deepEqual(seen,Object.keys(SEASONS));assert.equal(seasonOf(yearDay(0,10)),'summer');assert.equal(yearDay(YEAR*3+2,12),2.5)});
 test('leaves turn before they fall, and come back; nothing jumps',()=>{let was=trees(0);for(let t=0;t<=YEAR;t+=.02){const k=trees(t%YEAR);for(const n of['fall','bare','bloom','fresh']){assert.ok(k[n]>=0&&k[n]<=1);if(n!=='fall'||k.bare<1)assert.ok(Math.abs(k[n]-was[n])<.05||was.bare===1,n+' at '+t)}if(k.bare>.02&&t<8)assert.ok(k.fall>.5);was=k}
  const s=trees(1),w=trees(10),p=trees(14);assert.deepEqual(s,{fall:0,bare:0,bloom:0,fresh:0});assert.equal(w.bare,1);assert.ok(p.bare<.1&&p.bloom>.9)});

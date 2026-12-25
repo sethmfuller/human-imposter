@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {FARE,STOPS,fare,route,dropAt,nextStop,stopName} from '../dist/transit.js';
-import {CELL,tramLine} from '../dist/ground.js';
-import {Plan} from '../dist/plan.js';
-import {follow} from '../dist/crew.js';
+import {FARE,STOPS,fare,route,dropAt,nextStop,stopName} from '../dist/vehicles/transit.js';
+import {CELL,tramLine} from '../dist/world/ground.js';
+import {Plan} from '../dist/world/plan.js';
+import {follow} from '../dist/people/crew.js';
 
 test('a taxi costs more the farther it goes',()=>{assert.equal(fare(0),FARE.flag);assert.equal(fare(1),FARE.flag+1);for(let m=0;m<2000;m+=70)assert.ok(fare(m+70)>=fare(m)+2)});
 test('a taxi finds the way, and round what is closed',()=>{

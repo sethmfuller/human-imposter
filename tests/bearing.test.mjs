@@ -1,6 +1,6 @@
 // How people carry themselves between two poses.
 import test from 'node:test';import assert from 'node:assert/strict';
-import {Bearing,manner,turning,heading,foot,lifted,weight} from '../dist/bearing.js';import {J,N,walk} from '../dist/poses.js';
+import {Bearing,manner,turning,heading,foot,lifted,weight} from '../dist/people/bearing.js';import {J,N,walk} from '../dist/people/poses.js';
 const near=(a,b,e=1e-3)=>assert.ok(Math.abs(a-b)<e,a+' ≠ '+b),W={x:0,z:0,y:0,yaw:0,moving:false,stand:true,rest:true,free:true,phase:0,t:0,scale:1};
 test('a foot is lifted by exactly as much as the step is high',()=>{for(const[P,K]of[[0,.02],[.4,.1],[-.35,.5]])for(const h of[0,.1,.19,.3]){const a=foot(P,K),[p,k]=lifted(P,K,h),b=foot(p,k);near(a[0],b[0]);near(a[1]-h,b[1]);assert.ok(k>=0)}});
 test('nobody spins like a door, and whoever turns round gets going slowly',()=>{near(turning(0,3,.1),.36);near(turning(3,-3,.1,5),3+.283*.5,.01);assert.equal(heading(.3),1);assert.ok(heading(3)<.3)});

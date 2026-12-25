@@ -1,6 +1,6 @@
 // Motorbikes: speed, curves, the front wheel, falling off, and where they stand.
 import test from 'node:test';import assert from 'node:assert/strict';
-import {MOTOS,COLORS,SHARE,FALL,throttle,swing,lean,rear,leap,thrown,stands,motoGeometry} from '../dist/moto.js';
+import {MOTOS,COLORS,SHARE,FALL,throttle,swing,lean,rear,leap,thrown,stands,motoGeometry} from '../dist/vehicles/moto.js';
 test('each reaches its own top speed and stops again',()=>{
  for(const k in MOTOS){const m=MOTOS[k];let v=0;for(let i=0;i<4000;i++)v=throttle(m,v,1,false,.02);assert.ok(v>m.top*.97&&v<=m.top,k);let t=0;while(v>0&&t<20){v=throttle(m,v,0,true,.02);t+=.02}assert.ok(t<4&&v===0,k);assert.ok(throttle(m,0,-1,false,1)>=-2)}
 });

@@ -1,8 +1,8 @@
 // The plan of the city: streets that were never built, houses on their plots, and hills in parks.
 import test from 'node:test';import assert from 'node:assert/strict';
-import {Plan,grow,arrange,yards,stream,hill,rise,climbAt,KINDS,FOOT} from '../dist/plan.js';
-import {street,lay,groundAt,hitGround,seeThrough,valleyRow,stationBlock} from '../dist/ground.js';
-import {route} from '../dist/pursuit.js';import {directions,kerbs} from '../dist/crew.js';
+import {Plan,grow,arrange,yards,stream,hill,rise,climbAt,KINDS,FOOT} from '../dist/world/plan.js';
+import {street,lay,groundAt,hitGround,seeThrough,valleyRow,stationBlock} from '../dist/world/ground.js';
+import {route} from '../dist/people/pursuit.js';import {directions,kerbs} from '../dist/people/crew.js';
 
 const flat=()=>lay({closed:()=>false,hill:()=>null}),SEEDS=[79091,1,4242,99999999];
 const arms=(open,i,j)=>[[open('z',i,j),i,j-1],[open('z',i,j+1),i,j+1],[open('x',j,i),i-1,j],[open('x',j,i+1),i+1,j]].filter(a=>a[0]);

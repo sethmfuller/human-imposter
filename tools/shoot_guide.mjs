@@ -1,5 +1,5 @@
 // Takes the pictures of the game wiki inside the game: node tools/shoot_guide.mjs [name…]   (all of them without names)
-// Every `pic` in dist/wiki.js needs a scene here with the same name. Needs Playwright with Chromium, like the smoke test.
+// Every `pic` in dist/ui/wiki.js needs a scene here with the same name. Needs Playwright with Chromium, like the smoke test.
 import {spawn} from 'node:child_process';import {createRequire} from 'node:module';import {mkdirSync,writeFileSync} from 'node:fs';import {fileURLToPath} from 'node:url';
 const {chromium}=createRequire(import.meta.url)('playwright'),ROOT=fileURLToPath(new URL('..',import.meta.url)),OUT=(process.env.OUT||ROOT+'dist/assets/guide')+'/';mkdirSync(OUT,{recursive:true});
 // Everything below runs in the page. H: helpers. pose(at,look,fov); go(x,z); people.
@@ -104,7 +104,7 @@ const S={
  invasion:`H.go(20,20);dev.time(18.4);H.at=[22,9];H.shoot();for(let i=0;i<4;i++){const p=dev.squad.make(i,22.5+i*1.9,.16,9+(i%2)*2.4,0,{team:i?0:1,leader:!i});p.act='aim';H.hold.push([p,{x:22.5+i*1.9,z:9+(i%2)*2.4,yaw:Math.PI-.15,act:'aim'}])}for(let i=0;i<3;i++){const w=H.person({role:'Warden'},23+i*3,-9-i*2,.1,{warden:true,act:'aim'})}H.car('tank',0x6d7756,29.5,-17,Math.PI+.2);H.tick=()=>H.clear(27,0,34);H.pose([21.4,2.3,15.5],[27.5,1.4,-8],54)`,
  management:`H.go(27,60);const G=dev.giant;G.arrive(true);Object.assign(G.b,{x:10,z:-20,yaw:.4});G.walk.plant(G.b,G.ground);G.wait=99;H.pose([27,3,74],[8,52,-20],74)`,
  fold:`H.go(27,27);dev.time(22.5);dev.fold.start();H.then=async()=>{while(dev.fold.state!=='close'||dev.E.pending())await H.wait(100);dev.fold.k=.999;while(!dev.fold.closed)await H.wait(50);Object.assign(dev.player,{yaw:0,pitch:.42});H.off=()=>{dev.fold.drop()}}`,
- mothership:`H.go(20,20);dev.flight.board();H.then=async()=>{const F=dev.flight,{HOME}=await import('./mothership.js');F.hull=100;const at=()=>Object.assign(F,{x:HOME.x+150,y:HOME.y-70,z:HOME.z+560,vx:0,vy:0,vz:0,yaw:.26,pitch:.1});at();for(let i=0;i<30;i++){at();await H.wait(50)}H.tick=at;H.off=()=>F.drop()}`
+ mothership:`H.go(20,20);dev.flight.board();H.then=async()=>{const F=dev.flight,{HOME}=await import('./invasion/mothership.js');F.hull=100;const at=()=>Object.assign(F,{x:HOME.x+150,y:HOME.y-70,z:HOME.z+560,vx:0,vy:0,vz:0,yaw:.26,pitch:.1});at();for(let i=0;i<30;i++){at();await H.wait(50)}H.tick=at;H.off=()=>F.drop()}`
 };
 for(const u of['cafe','bakery','restaurant','bookshop','records','grocery','clothes','flowers','barber','laundromat','arcade','clinic','hospital','gym','office','bank','hotel','library','museum','theatre','police','factory','warehouse','school','aquarium'])S['b-'+u]=`H.inside('${u}')`;
 // Large rooms: from closer.

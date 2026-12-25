@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {MEALS,SNACKS,TRAITS,SET,DAILY,tidy,breath,winded,steady,mends,reach,swing,beat,gain,effort,wakeAt,traitOf} from '../dist/vigor.js';
-import {ITEMS,USES} from '../dist/purposes.js';
+import {MEALS,SNACKS,TRAITS,SET,DAILY,tidy,breath,winded,steady,mends,reach,swing,beat,gain,effort,wakeAt,traitOf} from '../dist/player/vigor.js';
+import {ITEMS,USES} from '../dist/buildings/purposes.js';
 test('nobody is worse off for not eating, sleeping or training',()=>{
  assert.equal(steady(0,false,1),1);assert.equal(mends(false,false),1);assert.equal(reach(0),1);assert.ok(breath(0,false)>=25&&winded(true)>.8&&winded(false)===1);
  assert.ok(steady(1,true)<.6&&mends(true,true)>1.8&&reach(1)===1.25&&breath(1,true)>80);assert.ok(steady(0,false,0)<=1.5)

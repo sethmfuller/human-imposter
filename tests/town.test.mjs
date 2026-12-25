@@ -1,10 +1,10 @@
 // The permanent residents: who they are, what they think of the player, and what the shops have. And: nobody in the game says anything they should not.
-import test from 'node:test';import assert from 'node:assert/strict';import {readdirSync,readFileSync} from 'node:fs';
-import {Census,settle,dayOf,doing,dressed,shifts,quarter,stream,JOBS,FUN,hobby} from '../dist/census.js';
-import {Bonds,mood,MOODS,HARM,travels,AGAIN} from '../dist/bonds.js';
-import {Ledger,GOODS,KEY,bare,short,LOW} from '../dist/trade.js';
-import {says,about,ALL} from '../dist/chatter.js';
-import {USES,isOpen} from '../dist/purposes.js';import {MAKERS,WAGES} from '../dist/jobs.js';
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {own as sources} from './sources.mjs';
+import {Census,settle,dayOf,doing,dressed,shifts,quarter,stream,JOBS,FUN,hobby} from '../dist/people/census.js';
+import {Bonds,mood,MOODS,HARM,travels,AGAIN} from '../dist/people/bonds.js';
+import {Ledger,GOODS,KEY,bare,short,LOW} from '../dist/people/trade.js';
+import {says,about,ALL} from '../dist/people/chatter.js';
+import {USES,isOpen} from '../dist/buildings/purposes.js';import {MAKERS,WAGES} from '../dist/player/jobs.js';
 
 const uses=['cafe','bakery','school','house','apartments','office','warehouse','grocery','hospital','factory'];
 const layout=(ix,iz)=>({ix,iz,x:ix*54,z:iz*54,park:(ix+iz)%5===0,bs:(ix+iz)%5===0?[]:[0,1,2].map(i=>({i,use:uses[Math.abs(ix*7+iz*3+i)%uses.length],n:4,name:'NAME '+ix+iz+i,x:0,z:0,w:16,d:16}))});
@@ -58,7 +58,7 @@ test('residents talk in whole sentences',()=>{
 });
 // The rule of the house: no profanity, no foul language, nothing sexual, and no holy names taken in vain. It holds for every word in the game, comments included.
 test('nobody in the game uses foul language',()=>{
- const BAD=/\b(hell|damn\w*|dammit|crap\w*|shit\w*|fuck\w*|bitch\w*|bastard\w*|ass|asses|asshole\w*|arse|arses|bugger\w*|bollocks|bloody|piss\w*|dick\w*|cock|cocks|slut\w*|whore\w*|sex|sexy|sexual\w*|porn\w*|nude|naked|erotic\w*|boob\w*|god|gods|goddamn\w*|omg|jesus|christ|lord|jeez|heck)\b/i,root=new URL('../',import.meta.url),dir=new URL('dist/',root);
- const own=readdirSync(dir).filter(f=>/\.(js|html|css)$/.test(f)&&!f.startsWith('three.')).map(f=>new URL(f,dir)).concat(new URL('README.md',root));assert.ok(own.length>60);
+ const BAD=/\b(hell|damn\w*|dammit|crap\w*|shit\w*|fuck\w*|bitch\w*|bastard\w*|ass|asses|asshole\w*|arse|arses|bugger\w*|bollocks|bloody|piss\w*|dick\w*|cock|cocks|slut\w*|whore\w*|sex|sexy|sexual\w*|porn\w*|nude|naked|erotic\w*|boob\w*|god|gods|goddamn\w*|omg|jesus|christ|lord|jeez|heck)\b/i,root=new URL('../',import.meta.url);
+ const own=sources(/\.(js|html|css)$/).concat(new URL('README.md',root));assert.ok(own.length>130);
  for(const f of own)for(const[i,l]of readFileSync(f,'utf8').split('\n').entries()){const m=BAD.exec(l);assert.ok(!m,`${f.pathname.split('/').at(-1)}:${i+1} says "${m?.[0]}"`)}
 });

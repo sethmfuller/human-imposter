@@ -1,6 +1,6 @@
 // Petrol, mud and petrol stations.
 import test from 'node:test';import assert from 'node:assert/strict';
-import {TANK,RANGE,PER_LITRE,WASH,burn,power,dirt,muddy,litres,start,brushes,pumpAt} from '../dist/fuel.js';import {VEHICLES} from '../dist/models.js';import {HANDLING} from '../dist/drive.js';import {Plan} from '../dist/plan.js';
+import {TANK,RANGE,PER_LITRE,WASH,burn,power,dirt,muddy,litres,start,brushes,pumpAt} from '../dist/vehicles/fuel.js';import {VEHICLES} from '../dist/vehicles/models.js';import {HANDLING} from '../dist/vehicles/drive.js';import {Plan} from '../dist/world/plan.js';
 
 test('a tank lasts long, and hard driving empties it sooner',()=>{let f=1,t=0;while(f>0&&t<1e5){f-=burn('sedan',18,.4,1);t++}assert.ok(t>600&&t<1500,t);assert.ok(burn('sedan',18,1,1)>burn('sedan',18,0,1));assert.equal(burn('bus',18,1,1),0);assert.equal(burn('tank',9,1,1),0)});
 test('an empty tank slows a car down and never stops it',()=>{assert.equal(power(.01),1);assert.ok(power(0)*HANDLING.sedan.top>5)});

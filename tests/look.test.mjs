@@ -1,6 +1,6 @@
 // The player's own look: what can be chosen, what it costs, which pieces it is made of, and the camera behind them.
 import test from 'node:test';import assert from 'node:assert/strict';import {existsSync,readFileSync,readdirSync} from 'node:fs';
-import * as T from '../dist/look.js';import {OUTFITS} from '../dist/disguise.js';import {readPiece,CLOTH,WOVEN} from '../dist/human.js';import {facing,backwards,room,BEHIND} from '../dist/outside.js';
+import * as T from '../dist/player/look.js';import {OUTFITS} from '../dist/player/disguise.js';import {readPiece,CLOTH,WOVEN} from '../dist/people/human.js';import {facing,backwards,room,BEHIND} from '../dist/player/outside.js';
 const file=n=>new URL('../dist/assets/you/'+n+'.bin',import.meta.url);
 test('everything that can be worn has its pieces, for both builds',()=>{const used=new Set();for(const build of[0,1])for(const top in T.TOPS)for(const legs in T.LEGS)for(const shoes in T.SHOES)for(const hair in T.HAIR)for(const beard in T.BEARDS)for(const[n]of T.pieces({...T.START,build,top,legs,shoes,hair,beard}))used.add(n);
  for(const n of used)assert.ok(existsSync(file(n)),n);for(const n of Object.values(WOVEN)){assert.ok(CLOTH[n],n);used.add('cloth-'+n);assert.ok(existsSync(new URL('../dist/assets/you/cloth-'+n+'.webp',import.meta.url)),n)}

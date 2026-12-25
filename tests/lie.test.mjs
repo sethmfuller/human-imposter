@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Lie,strain,CELL} from '../dist/lie.js';
+import {Lie,strain,CELL} from '../dist/world/lie.js';
 
 const land=(seed=79091,whole=[])=>{const L=new Lie();L.lay(seed,whole);return L};
 

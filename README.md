@@ -17,82 +17,82 @@ Alternatively, run `python3 -m http.server 8000 --directory dist`.
 ## Source layout
 
 - `dist/index.html` — game HUD, title page, wiki, controls
-- `dist/title.js` — the title page and its camera
-- `dist/wiki.js`, `dist/guide.js` — the game wiki: its articles, and how they are shown
+- `dist/ui/title.js` — the title page and its camera
+- `dist/ui/wiki.js`, `dist/ui/guide.js` — the game wiki: its articles, and how they are shown
 - `dist/style.css` — interface styles
 - `dist/game.js` — world generation, streaming, collision, controls, driving, damage, repair and weather
-- `dist/plan.js`, `dist/quarter.js` — the plan of the city: streets that were never built and what lies there instead, houses on their plots, hills in parks
-- `dist/weapons.js` — fists, pistol, explosive charges and restocking, machine gun and bazooka
-- `dist/store.js` — weapons and clothing stores, and improvements of the embassy: goods, prices and the counter
-- `dist/tuning.js` — garages: repairs, paint, wheels, tuning, and cars you keep and send for
-- `dist/look.js`, `dist/human.js`, `dist/outside.js` — the player's own look: choices and wardrobe, the human body (sculpted by `tools/sculpt_human.py`), and the view from behind
-- `dist/drivers.js` — how others drive: overtaking, parking, the horn, arguments after a bump
-- `dist/services.js` — ambulances for whoever lies in the street, tow trucks for wrecks
-- `dist/onlookers.js` — crowds that gather, call for help, film, and make way
-- `dist/voices.js` — the language of the residents, and a voice for each of them
-- `dist/bearing.js` — leaning, turning, shifting weight, and feet that find the steps
-- `dist/reach.js`: hands that hold door handles, railings, cups and handlebars
-- `dist/faces.js`: eyes that follow you, expressions, and mouths that shape words
-- `dist/builds.js` and `dist/children.js`: bodies of every shape and age, and children at play
-- `dist/talk.js`: residents talk to each other, and can be overheard
-- `dist/detective.js`: inspectors who ask witnesses, and the sketch of the player
-- `dist/scars.js`: bullet holes, splinters, soot, and furniture and street signs that go over
-- `dist/fuel.js`: petrol stations, filling up, mud and the car wash
-- `dist/flat.js`: the player's own flat, its furniture and the guests who judge it
-- `dist/vigor.js`: food, sleep and fitness
-- `dist/transit.js`: taxis, trams and buses to ride in
-- `dist/events.js`, `football.js`, `stadium.js`: street markets, parades, a run through the city and football
-- `dist/seasons.js`, `snow.js`: the four seasons, snow, slush, bare trees and the snow plough
-- `dist/change.js`, `sites.js`, `posters.js`: shops that change hands, building sites that grow, and posters
-- `dist/lie.js`, `avenue.js`: streets that bend, boulevards across blocks and roundabouts
-- `dist/slope.js`: hills, terraces and retaining walls
-- `dist/hud.js`, `dist/hud.css`: the display while playing: radar, wheel of tools, messages, threats
-- `dist/freeway.js`, `dist/overpass.js`: the elevated highway, its ramps and its traffic
-- `dist/ragdoll.js` — bodies that fall by their own weight
-- `dist/race.js`, `hoops.js`, `angling.js`, `arcade.js`, `sports.js` — street races, basketball, fishing, arcade machines, and what joins them
-- `dist/business.js` — shops the player owns: buying, stock, prices, staff, the till
-- `dist/tunes.js`, `dist/radio.js` — the car radio: songs composed and played in the browser, six stations, their hosts and the news
-- `dist/moto.js` — motorbikes: scooter, road bike and trail bike, with wheelies, jumps and falls
-- `dist/dents.js` — cars that dent where they are hit, and lose bumpers, bonnets, lamps and mirrors
-- `dist/caper.js` — bank robberies with a plan: scouting, three ways in, a crew of two, and the getaway
-- `dist/scenes.js` — small things that happen in the street: a stolen bag, a car that gives up, somebody on one knee
-- `dist/phone.js`, `dist/feed.js` — the phone: what residents post about you, contacts, and a map that finds the way
-- `dist/fire.js`, `dist/paper.js`, `dist/favours.js` — fires and the brigade, the newspaper about what really happened, and favours for residents
-- `dist/census.js`, `dist/bonds.js`, `dist/trade.js`, `dist/chatter.js`, `dist/town.js` — permanent residents with homes, jobs, families and memories, and shops that run out
-- `dist/disguise.js`, `dist/hide.js`, `dist/jobs.js`, `dist/climb.js` — disguises and gossip, hiding places, undercover jobs, fire escapes
-- `dist/swift.js` — which pieces cast shadows, and shaders made ready during loading
-- `dist/masonry.js`, `dist/wardrobe.js` — mouldings and roof machinery; uniforms, clothes, hats and glasses
-- `dist/scans.js`, `dist/probe.js`, `dist/grass.js` — photographed surfaces, live reflections, blades of grass
-- `dist/lessons.js` — what the first missions teach, and how much easier they are
-- `dist/acoustics.js` — echo, sounds behind walls, footsteps by surface
-- `dist/music.js`, `dist/photo.js` — the songs, blended into each other with silences in between; photo mode
-- `dist/embassy.js`, `dist/estate.js`, `dist/scenery.js`, `dist/forms.js` — the embassy, the hill it stands on, and their shapes
-- `dist/cityhall.js` — City Hall, where the mayor works
-- `dist/address.js` — the mayor's daily speech at noon
-- `dist/heist.js` — money, bank vaults and the safe in the embassy
-- `dist/basement.js`, `dist/soldier.js`, `dist/squad.js` — the hidden basement of the embassy, and the player's soldiers
-- `dist/teams.js`, `dist/leaders.js`, `dist/command.js` — the four squads, where their leaders are lost, and the command view
-- `dist/campaign.js`, `dist/base.js`, `dist/shield.js`, `dist/war.js`, `dist/reign.js` — what has been stolen from the army, its base, the shield, the invasion, and governing afterwards
-- `dist/fold.js` — how the city is folded at night
-- `dist/giant.js` — Upper Management, and riding on his hat
-- `dist/flight.js`, `dist/mothership.js` — the player's ship, its beam, weapons and dogfights, and what hides above the clouds
-- `dist/capture.js`, `dist/prison.js` — wounded and captured soldiers, the armoured wagon, and the prison they are taken to
-- `dist/relief.js` — troop carriers that bring new wardens to empty posts
-- `dist/toss.js` — small things to pick up and throw
-- `dist/crew.js` — the alien repair crew that puts damaged blocks back together
-- `dist/bodywork.js` — what bullets do to cars: broken windows, flat tires, holes
-- `dist/glass.js` — windows that shatter when shot
-- `dist/gfx.js` — procedural materials, `Atmosphere` (sun, sky and environment by hour) and `Post` (ambient occlusion, bloom, tone mapping; quality `auto`/`low`/`high`).
-- `dist/models.js`: vehicle, foliage and people geometry. Vehicles face -z, people face +z.
-- `dist/purposes.js`: building uses (`USES`), the mix per district (`MIX`), opening hours, furniture (`ITEMS`) and `furnish()`.
-- `dist/nav.js`: walkable grid and A* pathfinding. `dist/poses.js`: activity poses and walk/run cycles.
-- `dist/life.js`: the `Life` class: people, jobs, routines, dialogue, dogs, traffic and signals.
-- `dist/culture.js`: story data only: names, skin tones, dialogue, `CUSTOMS`, `MISSIONS` and `missionAt()`.
-- `dist/infiltration.js`: `Cover` (pure suspicion rules) and `Infiltration` (perception, missions, wardens, notebook, HUD).
-- `dist/pursuit.js`: the player's health, wardens' gunfire, police cars, patrols and being hit by traffic.
-- `dist/three.module.min.js` and `dist/three.core.min.js` — vendored Three.js v0.179.1
-- `dist/THREE-LICENSE.txt` — Three.js license
-- `dist/rapier/` — vendored Rapier v0.21.0 physics engine and its license (Apache 2.0)
+- `dist/world/plan.js`, `dist/world/quarter.js` — the plan of the city: streets that were never built and what lies there instead, houses on their plots, hills in parks
+- `dist/player/weapons.js` — fists, pistol, explosive charges and restocking, machine gun and bazooka
+- `dist/player/store.js` — weapons and clothing stores, and improvements of the embassy: goods, prices and the counter
+- `dist/vehicles/tuning.js` — garages: repairs, paint, wheels, tuning, and cars you keep and send for
+- `dist/player/look.js`, `dist/people/human.js`, `dist/player/outside.js` — the player's own look: choices and wardrobe, the human body (sculpted by `tools/sculpt_human.py`), and the view from behind
+- `dist/vehicles/drivers.js` — how others drive: overtaking, parking, the horn, arguments after a bump
+- `dist/people/services.js` — ambulances for whoever lies in the street, tow trucks for wrecks
+- `dist/people/onlookers.js` — crowds that gather, call for help, film, and make way
+- `dist/audio/voices.js` — the language of the residents, and a voice for each of them
+- `dist/people/bearing.js` — leaning, turning, shifting weight, and feet that find the steps
+- `dist/people/reach.js`: hands that hold door handles, railings, cups and handlebars
+- `dist/people/faces.js`: eyes that follow you, expressions, and mouths that shape words
+- `dist/people/builds.js` and `dist/people/children.js`: bodies of every shape and age, and children at play
+- `dist/people/talk.js`: residents talk to each other, and can be overheard
+- `dist/story/detective.js`: inspectors who ask witnesses, and the sketch of the player
+- `dist/world/scars.js`: bullet holes, splinters, soot, and furniture and street signs that go over
+- `dist/vehicles/fuel.js`: petrol stations, filling up, mud and the car wash
+- `dist/player/flat.js`: the player's own flat, its furniture and the guests who judge it
+- `dist/player/vigor.js`: food, sleep and fitness
+- `dist/vehicles/transit.js`: taxis, trams and buses to ride in
+- `dist/story/events.js`, `football.js`, `stadium.js`: street markets, parades, a run through the city and football
+- `dist/world/seasons.js`, `snow.js`: the four seasons, snow, slush, bare trees and the snow plough
+- `dist/world/change.js`, `sites.js`, `posters.js`: shops that change hands, building sites that grow, and posters
+- `dist/world/lie.js`, `avenue.js`: streets that bend, boulevards across blocks and roundabouts
+- `dist/world/slope.js`: hills, terraces and retaining walls
+- `dist/ui/hud.js`, `dist/hud.css`: the display while playing: radar, wheel of tools, messages, threats
+- `dist/world/freeway.js`, `dist/world/overpass.js`: the elevated highway, its ramps and its traffic
+- `dist/people/ragdoll.js` — bodies that fall by their own weight
+- `dist/sports/race.js`, `hoops.js`, `angling.js`, `arcade.js`, `sports.js` — street races, basketball, fishing, arcade machines, and what joins them
+- `dist/player/business.js` — shops the player owns: buying, stock, prices, staff, the till
+- `dist/audio/tunes.js`, `dist/audio/radio.js` — the car radio: songs composed and played in the browser, six stations, their hosts and the news
+- `dist/vehicles/moto.js` — motorbikes: scooter, road bike and trail bike, with wheelies, jumps and falls
+- `dist/vehicles/dents.js` — cars that dent where they are hit, and lose bumpers, bonnets, lamps and mirrors
+- `dist/player/caper.js` — bank robberies with a plan: scouting, three ways in, a crew of two, and the getaway
+- `dist/people/scenes.js` — small things that happen in the street: a stolen bag, a car that gives up, somebody on one knee
+- `dist/ui/phone.js`, `dist/ui/feed.js` — the phone: what residents post about you, contacts, and a map that finds the way
+- `dist/story/fire.js`, `dist/ui/paper.js`, `dist/people/favours.js` — fires and the brigade, the newspaper about what really happened, and favours for residents
+- `dist/people/census.js`, `dist/people/bonds.js`, `dist/people/trade.js`, `dist/people/chatter.js`, `dist/people/town.js` — permanent residents with homes, jobs, families and memories, and shops that run out
+- `dist/player/disguise.js`, `dist/player/hide.js`, `dist/player/jobs.js`, `dist/player/climb.js` — disguises and gossip, hiding places, undercover jobs, fire escapes
+- `dist/render/swift.js` — which pieces cast shadows, and shaders made ready during loading
+- `dist/buildings/masonry.js`, `dist/people/wardrobe.js` — mouldings and roof machinery; uniforms, clothes, hats and glasses
+- `dist/render/scans.js`, `dist/render/probe.js`, `dist/world/grass.js` — photographed surfaces, live reflections, blades of grass
+- `dist/story/lessons.js` — what the first missions teach, and how much easier they are
+- `dist/audio/acoustics.js` — echo, sounds behind walls, footsteps by surface
+- `dist/audio/music.js`, `dist/ui/photo.js` — the songs, blended into each other with silences in between; photo mode
+- `dist/buildings/embassy.js`, `dist/world/estate.js`, `dist/world/scenery.js`, `dist/world/forms.js` — the embassy, the hill it stands on, and their shapes
+- `dist/buildings/cityhall.js` — City Hall, where the mayor works
+- `dist/people/address.js` — the mayor's daily speech at noon
+- `dist/player/heist.js` — money, bank vaults and the safe in the embassy
+- `dist/buildings/basement.js`, `dist/invasion/soldier.js`, `dist/invasion/squad.js` — the hidden basement of the embassy, and the player's soldiers
+- `dist/invasion/teams.js`, `dist/invasion/leaders.js`, `dist/invasion/command.js` — the four squads, where their leaders are lost, and the command view
+- `dist/invasion/campaign.js`, `dist/buildings/base.js`, `dist/invasion/shield.js`, `dist/invasion/war.js`, `dist/invasion/reign.js` — what has been stolen from the army, its base, the shield, the invasion, and governing afterwards
+- `dist/story/fold.js` — how the city is folded at night
+- `dist/story/giant.js` — Upper Management, and riding on his hat
+- `dist/invasion/flight.js`, `dist/invasion/mothership.js` — the player's ship, its beam, weapons and dogfights, and what hides above the clouds
+- `dist/invasion/capture.js`, `dist/buildings/prison.js` — wounded and captured soldiers, the armoured wagon, and the prison they are taken to
+- `dist/people/relief.js` — troop carriers that bring new wardens to empty posts
+- `dist/player/toss.js` — small things to pick up and throw
+- `dist/people/crew.js` — the alien repair crew that puts damaged blocks back together
+- `dist/vehicles/bodywork.js` — what bullets do to cars: broken windows, flat tires, holes
+- `dist/buildings/glass.js` — windows that shatter when shot
+- `dist/render/gfx.js` — procedural materials, `Atmosphere` (sun, sky and environment by hour) and `Post` (ambient occlusion, bloom, tone mapping; quality `auto`/`low`/`high`).
+- `dist/vehicles/models.js`: vehicle, foliage and people geometry. Vehicles face -z, people face +z.
+- `dist/buildings/purposes.js`: building uses (`USES`), the mix per district (`MIX`), opening hours, furniture (`ITEMS`) and `furnish()`.
+- `dist/people/nav.js`: walkable grid and A* pathfinding. `dist/people/poses.js`: activity poses and walk/run cycles.
+- `dist/people/life.js`: the `Life` class: people, jobs, routines, dialogue, dogs, traffic and signals.
+- `dist/people/culture.js`: story data only: names, skin tones, dialogue, `CUSTOMS`, `MISSIONS` and `missionAt()`.
+- `dist/story/infiltration.js`: `Cover` (pure suspicion rules) and `Infiltration` (perception, missions, wardens, notebook, HUD).
+- `dist/people/pursuit.js`: the player's health, wardens' gunfire, police cars, patrols and being hit by traffic.
+- `dist/vendor/three/three.module.min.js` and `dist/vendor/three/three.core.min.js` — vendored Three.js v0.179.1
+- `dist/vendor/three/LICENSE.txt` — Three.js license
+- `dist/vendor/rapier/` — vendored Rapier v0.21.0 physics engine and its license (Apache 2.0)
 - `server.mjs` — small local-only development server
 - `package.json` and `package-lock.json` — project package metadata
 
