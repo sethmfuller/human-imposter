@@ -228,6 +228,11 @@ export class Pursuit {
   // ---------- Harm ----------
   // from: [x, z], where it came from; the display points there.
   hurt(n, why, from) {
+    if (this.E.titan?.on) {
+      this.E.titan.take(n, why, from);
+      this.render();
+      return;
+    }
     if (from && n > 0) this.E.hud?.struck(...from);
     if (n > 0) this.E.nerves?.hit(n, from);
     if (this.health.hurt(n)) this.E.die(why);
@@ -238,6 +243,11 @@ export class Pursuit {
     const E = this.E,
       pl = E.player;
     if (this.spared > 0 || E.getVehicle() || E.rides.on) return;
+    if (E.titan?.on) {
+      const c = E.life.hit(pl.x, pl.z, 0.9, pl.y);
+      if (c && !c.wreck) E.titan.rammed(c);
+      return;
+    }
     const c = E.life.hit(pl.x, pl.z, 0.4, pl.y),
       n = c ? impact(c.v) : 0;
     if (!n) return;
@@ -661,7 +671,7 @@ export class Pursuit {
   sees(x, y, z) {
     const E = this.E,
       pl = E.player;
-    return !E.rides.hidden(x, y, z) && E.clear(x, y, z, pl.x, pl.y + 1.2, pl.z);
+    return !E.rides.hidden(x, y, z) && E.clear(x, y, z, pl.x, pl.y + (E.titan?.on ? 2.6 : 1.2), pl.z);
   }
   // A warden stops, takes aim long enough for the player to notice, fires, and runs on. Life.hunt() holds still while p.aim is set.
   guns(dt) {
@@ -694,7 +704,7 @@ export class Pursuit {
       } else if (
         p.reload <= 0 &&
         aiming < MAX_AIMING &&
-        d > 2.6 &&
+        (d > 2.6 || E.titan?.on) &&
         d < RANGE &&
         Math.abs(p.y - pl.y) < 7 &&
         this.sees(p.x, y, p.z)
@@ -720,7 +730,7 @@ export class Pursuit {
       hit = Math.random() < aimChance(d, this.speed()) * (driving ? 0.6 : 1);
     E.sound('shot', 0.6 * E.nearness(x, z), [x, z]);
     E.life.rouse(x, z, EARSHOT);
-    if (E.weapons.incoming(x, y, z, pl.x, pl.y + (veh ? 0.95 : 1.25), pl.z, hit))
+    if (E.weapons.incoming(x, y, z, pl.x, pl.y + (veh ? 0.95 : E.titan?.on ? 2.6 : 1.25), pl.z, hit))
       this.hurt(veh ? BULLET_CAR : BULLET, 'shot', [x, z]);
   }
   // ---------- Frame ----------
@@ -764,7 +774,8 @@ export class Pursuit {
         this.remove(c);
     }
     this.feud = this.sheltered ? 0 : Math.max(0, this.feud - dt);
-    if (chasing && (E.atWar || this.feud > 0 || E.cover.ease.armed)) this.guns(dt);
+    // Early on they carry no guns, but nobody goes up to a suit of armour without one.
+    if (chasing && (E.atWar || this.feud > 0 || E.cover.ease.armed || E.titan?.on)) this.guns(dt);
     if ((this.slow -= dt) <= 0) {
       this.slow = 0.7;
       if (!chasing) {
@@ -783,16 +794,20 @@ export class Pursuit {
     this.render();
   }
   render() {
+    // In the suit the display shows its plates.
     const h = this.health,
-      n = Math.ceil(h.value),
-      low = Math.max(0, 1 - h.value / 45),
+      suit = !!this.E.titan?.on,
+      v = suit ? this.E.titan.plates.share : h.value,
+      n = Math.ceil(v),
+      low = suit ? 0 : Math.max(0, 1 - v / 45),
       glow = Math.min(1, Math.max(h.flash * 0.8, low * 0.75)).toFixed(2),
-      key = n + '|' + glow;
+      key = n + '|' + glow + suit;
     if (key === this.shown) return;
     this.shown = key;
     $('health').style.setProperty('--v', n);
     $('healthValue').textContent = n;
-    $('health').setAttribute('aria-label', 'Health ' + n);
+    $('health').setAttribute('aria-label', (suit ? 'Armour ' : 'Health ') + n);
+    $('health').classList.toggle('suit', suit);
     $('health').classList.toggle('low', n <= 35);
     $('hurt').style.opacity = glow;
   }

@@ -16,6 +16,7 @@ export function home() {
   state.fold.drop();
   state.flight.drop();
   state.giant.drop();
+  state.titan.drop();
   state.climb.drop();
   state.vault.drop();
   if (state.vehicle) exitCar();
@@ -63,6 +64,7 @@ export function wakeUp(title, text) {
   state.fold.drop();
   state.flight.drop();
   state.giant.drop();
+  state.titan.drop();
   state.climb.drop();
   state.vault.drop();
   if (state.vehicle) exitCar();

@@ -1521,6 +1521,9 @@ body.giant :is(#hotbar, #targetHint, #threat, #commandBtn, .vehicle-hud) {
 body.giant #touchMimic {
   display: block !important;
 }
+body.titan #hotbar {
+  display: none !important;
+}
 /* The title page. */
 #game:has(> .welcome:not(.hidden))
   > *:not(#world):not(#vignette):not(#veil):not(.welcome):not(.menu):not(.wiki):not(#loading):not(#error) {

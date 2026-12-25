@@ -287,6 +287,7 @@ export class Scenes {
       E.fold?.on ||
       E.flight?.on ||
       E.giant?.on ||
+      E.titan?.on ||
       (E.cover.story && E.cover.cover.exposed) ||
       E.fire.list.length ||
       pl.y < -1 ||

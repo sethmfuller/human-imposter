@@ -1288,3 +1288,7 @@ body.driving .job {
     }
   }
 }
+/* In the suit: its plates instead of the player's health. */
+.health.suit .fill {
+  stroke: #9fd4ff;
+}

@@ -26,6 +26,8 @@ What the player carries, wears, owns, earns and can do. Rules for the whole game
 - `climb.js`: fire escapes. `fits()`, `sites()`, `climbTo()` and `thud()` (pure), `buildEscape()` and `Climb`.
 - `vault.js`: over walls and up ledges. `judge()` (what is in front, and whether there is a way), `course()` (where the feet are), `over()` and `grips()` (the body) and `long()` (pure) and `Vault`.
 - `nerves.js`: what the body gives away. `dread()`, `lame()`, `slip()`, `glance()` and `HABITS` (pure) and `Nerves` (fear, tiredness, a limp, rain, stumbling, hands on walls and knees, small habits).
+- `titan.js`: the Titan Bulwark, a suit that comes from the sky (key I). `TITAN`, `glide()`, `thrust()`, `noticed()` and `Armour` (pure) and `Titan` (calling, climbing in and out, walking, blows, leaps, plates, both views).
+- `bulwark.js`: what the suit looks like and how it moves. `JOINTS`, `cadence()`, `duty()`, `foot()`, `bend()` and `arms()` (pure) and `Bulwark`.
 
 ## Weapons
 
@@ -90,6 +92,16 @@ What the player carries, wears, owns, earns and can do. Rules for the whole game
 - `nerves.mood` is the only thing `Motion` in `gait.js` knows about the player's state (`w.mood`, optional). It changes how the body looks and never how fast it is.
 - The eyes get a little of it through `nerves.eyes()`, which is off with reduced motion. Breath is one clock, `mood.lungs`: chest, eyes and sound go by it.
 - What the hands hold by themselves goes through `p.grips` (left, right: `[x, y, z, how firmly, curl]`), read by `Hands.of()` in `reach.js`. With `#dev` no habit begins by itself (`calm`); `nerves.begin('watch')` starts one.
+
+## The suit
+
+- `titan.state` is where the suit is (`away`, `fall`, `empty`, `worn`, `rise`, `broken`), `titan.on` whether the player is in it (`board`, `in`, `out`). While `on` is set, `move()` only calls `titan.move()`, and `E.onFoot()` is false. It is there in every mode, from the first day; only `refuse()` says no.
+- Whoever moves the player elsewhere calls `titan.drop()`. Climbing out properly is `leave()`, which looks for room beside it first.
+- Nobody sees who is inside. `noticed()` leaves only the offences that can be seen from outside, and `suit` by itself stops at `ENOUGH`. Being seen climbing in or out is `board`. Witnesses of what the suit does never know the player for it.
+- Harm goes to the plates (`titan.take()`, from `Pursuit.hurt()`), never to the player. When they give way the player stands beside it unhurt.
+- Fists damage the city through `weapons.wreck()`, as every explosion does, and people through `Life.down()`, which spares children.
+- Nobody can grab hold of it: `Life.hunt()` keeps wardens at a distance, and `Pursuit` lets all of them shoot, also in the first missions.
+- It is one skeleton of hard plates: nothing bends, so every point follows one bone. Feet are placed first (`foot()`), then the hips, then the knees (`bend()`). A foot that stands goes back as fast as the ground, or it skids; a test checks it. `JOINTS` belongs to the model and to `tools/pack_titan.py`: change them together.
 
 ## Undercover jobs
 

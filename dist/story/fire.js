@@ -1082,6 +1082,7 @@ export class Fire {
         pl.y > 30 ||
         E.flight?.on ||
         E.giant?.on ||
+        E.titan?.on ||
         E.rides.on ||
         E.bikes.on ||
         E.hide.on ||

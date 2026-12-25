@@ -555,12 +555,16 @@ export class Services {
       if (!L.cars.includes(c) || o.t < 6 || c === E.rides.car || (c.wreck && c.wreck.still < 1)) continue;
       const ch = E.chunkAt(c.x, c.z);
       if (!ch?.detail || ch.l.valley || ch.l.estate) continue;
-      const park = this.place(c) || E.crew.bay(ch, [c]),
+      // A truck that was held up in the jam behind the car does not try the same way again.
+      const bay = E.crew.bay(ch, [c]),
+        ways = [...this.places(c), ...(bay ? [bay] : [])],
+        park = ways[(o.tries || 0) % ways.length],
         t = park && E.crew.arrive(park, 'tow', 0xe0a020);
       if (!t) {
         this.rest = 4;
         return;
       }
+      o.tries = (o.tries || 0) + 1;
       t.cruise = 10.5;
       t.siren = true;
       this.tow = { c: t, ch, park, o, state: 'come', t: 0, k: 0 };
@@ -568,8 +572,8 @@ export class Services {
       return;
     }
   }
-  // Where the truck stops: in front of the car, in its lane or the other one, so that its bed points at it.
-  place(c) {
+  // Where the truck can stop, the best first: in front of the car, in its lane or the other one, so that its bed points at it.
+  places(c) {
     const E = this.E,
       C = E.CELL,
       axis = Math.abs(Math.sin(c.yaw)) > 0.7 ? 'x' : 'z',
@@ -578,14 +582,15 @@ export class Services {
       line = Math.floor(o / C),
       off = o - (line + 0.5) * C,
       own = axis === 'z' ? (off < 0 ? 1 : -1) : off > 0 ? 1 : -1;
-    if (Math.abs(off) > 6) return null;
+    const out = [];
+    if (Math.abs(off) > 6) return out;
     for (const dir of [own, -own]) {
       const q = clearOf(s + dir * (c.L / 2 + VEHICLES.tow.L / 2 + (dir === own ? 5 : 1.6)), dir, C),
         k = dir > 0 ? Math.ceil(q / C - 0.5) : Math.floor(q / C - 0.5);
       if (Math.abs(q - s) > 30 || !street(axis, line, Math.floor(q / C + 0.5))) continue;
-      return { axis, line, dir, k, s: q, pull: dir === own ? 0 : 0.9, in: [0, 0] };
+      out.push({ axis, line, dir, k, s: q, pull: dir === own ? 0 : 0.9, in: [0, 0] });
     }
-    return null;
+    return out;
   }
   driver(p, j) {
     const E = this.E,
@@ -722,7 +727,9 @@ export class Services {
         this.tow = null;
         return;
       }
-      if (this.arrived(j)) {
+      // Held up again and again, but close by: the rope is long enough.
+      j.held = c.v < 0.6 ? (j.held || 0) + dt : 0;
+      if (this.arrived(j) || (j.o.tries > 1 && j.held > 6 && Math.hypot(j.o.c.x - c.x, j.o.c.z - c.z) < 30)) {
         Object.assign(c, { v: 0, parked: true, brake: false, stuck: 0 });
         j.state = 'hook';
         j.t = 0;

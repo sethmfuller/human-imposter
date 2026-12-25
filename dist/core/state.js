@@ -96,6 +96,7 @@ export const state = Object.seal({
   firstAid: null,
   outside: null,
   wardrobe: null,
+  titan: null, // the suit of armour
   sports: null,
   // The story
   cover: null,

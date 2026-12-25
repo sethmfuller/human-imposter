@@ -103,6 +103,7 @@ export class Outside {
       !E.bikes.on &&
       !E.flight?.on &&
       !E.giant?.on &&
+      !E.titan?.on &&
       !E.command?.on &&
       !E.title?.on &&
       !E.hide.on &&

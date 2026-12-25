@@ -345,6 +345,7 @@ export class Toss {
       !E.climb.on &&
       !E.flight?.on &&
       !E.giant?.on &&
+      !E.titan?.on &&
       !E.command?.on
     );
   }

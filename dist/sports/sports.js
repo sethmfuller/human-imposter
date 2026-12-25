@@ -95,7 +95,16 @@ export class Sports {
   }
   get busy() {
     const E = this.E;
-    return !!(E.chased() || E.atWar || E.jobs.on || E.fold?.on || E.flight?.on || E.giant?.on || E.caper?.on);
+    return !!(
+      E.chased() ||
+      E.atWar ||
+      E.jobs.on ||
+      E.fold?.on ||
+      E.flight?.on ||
+      E.giant?.on ||
+      E.titan?.on ||
+      E.caper?.on
+    );
   }
   point() {
     return this.race.point();

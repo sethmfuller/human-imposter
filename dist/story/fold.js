@@ -175,6 +175,7 @@ export class Fold {
     if (z > 1 && z < 14) return 'The city cannot be folded this close to the embassy';
     if (
       E.giant.on ||
+      E.titan.on ||
       E.flight.on ||
       E.flight.calling ||
       E.rides.on ||

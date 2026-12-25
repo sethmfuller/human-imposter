@@ -58,6 +58,8 @@ import { TEAMS as SIDES } from '../sports/football.js';
 import { TRAITS, SET, DAILY, HOTEL, breath } from '../player/vigor.js';
 import { LOW, HIP, LEDGE } from '../player/vault.js';
 import { SORE } from '../player/nerves.js';
+import { TITAN, ENOUGH } from '../player/titan.js';
+import { TALL } from '../player/bulwark.js';
 import { GOODS as HOME_GOODS, NEEDS, REDO } from '../player/flat.js';
 import { PICTURES } from '../buildings/art.js';
 
@@ -201,7 +203,7 @@ add(
 - \`1\` to \`6\` choose a [[weapons|weapon or tool]], or hold \`Tab\` for the wheel; click or \`F\` uses it
 - \`Q\` mimics a resident, \`T\` changes [[outfits|clothes]], \`J\` opens the notebook
 - \`Z\`, \`X\`, \`V\` tell your [[squads|soldiers]] to follow, hold or attack; \`B\` chooses a squad, \`M\` opens the [[command-view]]
-- \`K\` calls [[ship|your ship]], \`P\` takes out the camera, \`Esc\` pauses
+- \`I\` calls [[titan|your suit of armour]], \`K\` [[ship|your ship]], \`P\` takes out the camera, \`Esc\` pauses
 
 On a phone or tablet, the left circle walks, dragging looks around, and buttons appear for everything else.`,
   { see: ['screen', 'first-day', 'throwing'] },
@@ -1621,6 +1623,45 @@ Fighters come if you make trouble. Fly up through the clouds and you will see wh
       ['Boost', kmh(SHIP.boost)],
     ],
     see: ['mothership', 'embassy'],
+  },
+);
+
+add(
+  'transport',
+  'titan',
+  'The Titan Bulwark',
+  'A white suit of armour with room for one person and no luggage.',
+  `
+It is yours from the first day, in the story and in free roam. Press \`I\` wherever there is open sky, and it comes down in front of you. \`E\` climbs in, and out again. On a phone or tablet, call it from the pause menu.
+
+- \`W A S D\` walk, \`Shift\` runs. It steps over benches, bins and low walls
+- Click strikes where you look. Walls, cars and tanks give way
+- \`Space\` leaps. Hold it, and the jets carry you up to a low roof
+- Click in the air to come down with both fists: everything around you feels it
+- \`Y\` shows it from behind
+
+It is too large for doors, tunnels and [[subway|subway]] stairs. People make way for it, and falls do not hurt it.
+
+## What the residents think
+They have never seen one, so they suppose that it is normal. Nobody can see who is inside: running, leaping or being looked for does not matter in there. They do wonder about its size, but that alone never exposes you.
+
+What you do with it counts as always. Whoever sees you hit somebody or break something calls the [[wardens]]. They cannot grab hold of the suit, so they keep their distance and shoot at it. They will not know you by your face afterwards, unless they **see you climb in or out**. Find a quiet corner for that.
+
+## Its plates
+While you wear it, the ring around the map shows its plates instead of your health. They mend after ${TITAN.rest} seconds of peace. Once they are gone the suit lets go of you, unhurt, and the next one takes ${TITAN.wait} seconds.
+
+Left alone, it waits for you. Walk far away and it flies home.`,
+  {
+    pic: 'titan',
+    covers: ['vehicle:titan', 'offence:suit', 'offence:board'],
+    facts: [
+      ['Height', TALL.toFixed(1) + ' m'],
+      ['Walking', kmh(TITAN.walk)],
+      ['Running', kmh(TITAN.run)],
+      ['Bullets it takes', Math.ceil(TITAN.armour / 10)],
+      ['Most suspicion by itself', ENOUGH + ' of 100'],
+    ],
+    see: ['ship', 'suspicion', 'v-tank', 'weapons'],
   },
 );
 

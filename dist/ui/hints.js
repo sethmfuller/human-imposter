@@ -29,7 +29,15 @@ export function hintUpdate() {
       return;
     }
   }
-  if (!state.started || state.paused || state.vehicle || state.flight.on || state.giant.on || state.cover.question) {
+  if (
+    !state.started ||
+    state.paused ||
+    state.vehicle ||
+    state.flight.on ||
+    state.giant.on ||
+    state.titan.on ||
+    state.cover.question
+  ) {
     hint.classList.remove('show');
     return;
   }
@@ -42,6 +50,7 @@ export function hintUpdate() {
     c = findCar(),
     who = state.life.talkTarget(),
     task =
+      state.titan.hint() ||
       state.fire.hint() ||
       E.talk.hint() ||
       E.detective.hint() ||

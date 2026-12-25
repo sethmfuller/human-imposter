@@ -1704,6 +1704,7 @@ try {
           (c = L.cars.find(
             (c) =>
               !c.turn &&
+              !c.unit &&
               !c.works &&
               !c.parked &&
               Math.abs(c.pull || 0) < 0.5 &&
@@ -3607,6 +3608,58 @@ try {
       G.vanish(); /* taken away from high up, with the far city in view */
     });
     assert.equal(await page.evaluate(() => dev.giant.far), false);
+  });
+  await step('calls the suit, climbs in, strikes a wall, leaps, and climbs out', async () => {
+    await page.evaluate(() => {
+      dev.cover.cover.caught();
+      dev.cover.endChase();
+      dev.pursuit.reset();
+      dev.go(27, 40, 0, 0);
+      dev.settle();
+      dev.titan.call();
+    });
+    await page.waitForFunction(() => dev.titan.state === 'empty', null, { timeout: 60000 });
+    await page.evaluate(() => {
+      const s = dev.titan.s;
+      /* dev.go() would send it away */ Object.assign(dev.player, { x: s.x + 2, z: s.z + 1.5 });
+      dev.interact();
+    });
+    await page.waitForFunction(() => dev.titan.on === 'in');
+    assert.ok(await page.evaluate(() => !!dev.titan.body.near[1].material.map), 'the model has loaded');
+    /* up to the nearest wall, and through it */ const cut = await page.evaluate(() => {
+      const T = dev.titan,
+        p = dev.player;
+      p.pitch = 0;
+      for (let d = 3; d < 40; d++)
+        for (let a = 0; a < 6.28; a += 0.1) {
+          const s = Math.sin(a),
+            c = Math.cos(a),
+            x = p.x - s * (d - 2.8),
+            z = p.z - c * (d - 2.8);
+          if (!T.E.solid(p.x - s * d, p.y + 2, p.z - c * d, 0.3) || !T.room(x, p.y, z, false)) continue;
+          Object.assign(p, { x, z, yaw: a });
+          T.strike();
+          return imposter.removed;
+        }
+    });
+    await page.waitForFunction((n) => imposter.removed > n, cut);
+    const health = await page.evaluate(() => {
+      const h = dev.pursuit.health.value;
+      dev.pursuit.hurt(100, 'shot', [0, 0]);
+      dev.keys.add('Space');
+      dev.titan.leap();
+      return h;
+    });
+    assert.ok(await page.evaluate((h) => dev.pursuit.health.value === h && dev.titan.plates.value < 210, health));
+    await page.waitForFunction(() => dev.player.y > 3);
+    await page.evaluate(() => {
+      dev.keys.clear();
+      dev.titan.strike();
+    });
+    await page.waitForFunction(() => dev.player.grounded);
+    await page.evaluate(() => dev.interact());
+    await page.waitForFunction(() => !dev.titan.on && dev.titan.state === 'empty');
+    await page.evaluate(() => dev.titan.reset());
   });
   await step('is put away for the night, crosses over, and is unfolded again', async () => {
     await page.evaluate(() => {

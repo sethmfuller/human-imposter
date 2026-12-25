@@ -149,6 +149,7 @@ export function newWorld() {
   state.caper.reset();
   state.fold.drop();
   state.giant.reset();
+  state.titan.reset();
   state.fire.reset();
   E.onlookers.reset();
   E.children.reset();

@@ -312,6 +312,14 @@ export const LESSONS = [
     done: (s) => s.vaulted,
   },
   {
+    id: 'suit',
+    text: 'You own a suit of armour. Under open sky, I calls it down and E climbs in. Do that where nobody sees you.',
+    touch:
+      'You own a suit of armour. Under open sky, call it from the pause menu, and tap Interact to climb in. Do that where nobody sees you.',
+    when: (s) => s.sky,
+    done: (s) => s.plated,
+  },
+  {
     id: 'ship',
     text: 'That ship is yours. Press E to beam up. Later, K calls it to you wherever there is open sky.',
     touch: 'That ship is yours. Tap Interact to beam up. Later you can call it from the pause menu.',
