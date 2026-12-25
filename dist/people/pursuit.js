@@ -568,7 +568,7 @@ export class Pursuit {
         continue;
       }
       if (p.ride && (!this.units.includes(p.ride) || Math.abs(p.ride.v) > 1 || (!gone && p.dist < 25))) p.ride = null;
-      if (!p.ride && !p.up && ((gone && p.dist > 8) || p.dist > 45)) {
+      if (!p.ride && !p.wraith && !p.up && ((gone && p.dist > 8) || p.dist > 45)) {
         let d = 32;
         for (const c of this.units) {
           const q = Math.hypot(c.x - p.x, c.z - p.z);
@@ -679,7 +679,7 @@ export class Pursuit {
         d = Math.hypot(p.x - pl.x, p.z - pl.z),
         y = p.y + 1.42 * p.scale;
       p.reload = (p.reload ?? rnd(0.8, 2.2)) - dt;
-      if (p.foe || p.seize) continue;
+      if (p.foe || p.seize || p.wraith) continue;
       if (p.stun > 0 || p.ride || this.sheltered) {
         p.aim = 0;
         continue;

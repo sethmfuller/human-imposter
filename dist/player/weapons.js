@@ -710,7 +710,7 @@ export class Weapons {
     if (hit) {
       const p = hit.p;
       p.shots = (p.shots || 0) + 1;
-      if (p.warden && !hit.head && p.shots < WARDEN_SHOTS) {
+      if (p.warden && !p.tough && !hit.head && p.shots < WARDEN_SHOTS) {
         p.stun = 0.4;
         E.hud?.hit();
         E.sound('punch', 0.7);
@@ -719,7 +719,7 @@ export class Weapons {
       } else if (E.life.down(p, pl.x, pl.z, 1.6, hit.head ? 'head' : 'shot')) {
         E.hud?.hit(true);
         E.notify(hit.head ? 'Headshot! ' + p.name + ' is out cold' : p.name + ' is out cold');
-      }
+      } else if (p.tough > 0) E.hud?.hit();
     } else if (t < PISTOL_RANGE) {
       const did = auto && E.bodywork.mark(auto, this.d),
         metal = did ? did === 'metal' : w.at?.box?.p?.entries.some((e) => e.batch.mat === 'carPaint');

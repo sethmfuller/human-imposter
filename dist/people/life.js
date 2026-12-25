@@ -1061,6 +1061,7 @@ export class Life {
     }
     if (p.state === 'down' || p.dead) return false;
     if (p.boss > 0 && this.E.battle.strike(p, x, z, force)) return false;
+    if (p.tough > 0 && this.E.elite.withstand(p, force, how)) return false;
     const E = this.E,
       s = p.spot,
       at = Math.atan2(x - p.x, z - p.z),
@@ -1732,10 +1733,11 @@ export class Life {
     return true;
   }
   // They arrive behind the player, so there is always a way to run. Any who are still walking away from the last chase turn back first.
-  spawnWarden() {
+  // fresh: always somebody new, for whoever needs another body (elite.js).
+  spawnWarden(fresh = false) {
     const E = this.E,
       pl = E.player,
-      back = this.people.find((p) => p.leaving && !p.up && p.state !== 'down' && p.dist < 45);
+      back = !fresh && this.people.find((p) => p.leaving && !p.up && p.state !== 'down' && p.dist < 45);
     if (back) {
       this.recall(back);
       return back;

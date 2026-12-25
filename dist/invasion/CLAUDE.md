@@ -13,6 +13,7 @@ Soldiers, the war, governing, the ship and the mothership. The plan is in `docs/
 - `campaign.js`: `Campaign` (pure, saved): how far the war is: `phase`, what was stolen or sabotaged (`PLANS`), places taken, the reserve.
 - `shield.js`: `Shield`, the dome over the city and how it falls.
 - `war.js`: the invasion. `PLACES`, `guards()`, `armour()`, `chance()`, `assault()`, `repel()` and `standing()` (pure) and `War` (defenders, tanks, landing, squads far away, attacks on what is held, General Vorn, retreat, defeat, victory).
+- `elite.js`: the Iron Wraith. `WRAITH`, `HOMES`, `harm()`, `reaches()` and `escort()` (pure) and `Elite` (who turns out and when, what it withstands, its blow).
 - `reign.js`: after the victory. `Rule`, `DECREES` and `rebels()` (pure) and `Reign` (the desk, risings, the alien among the troopers, revolt).
 - `flight.js`: the player's ship. `fly()`, `lead()`, `chase()`, `blur()` and `record()` (pure) and `Flight` (boarding, camera, cannon, missiles, tractor beam, fighters, sea of clouds, display).
 - `mothership.js`: what hangs above the clouds. `GATES`, `bend()`, `hits()`, `confine()`, `bump()` and `fire()` (pure) and `Mothership` (emitters, hatch, tunnel, reactor, escape).
@@ -69,6 +70,7 @@ Soldiers, the war, governing, the ship and the mothership. The plan is in `docs/
 - Squads sent to a place far away leave the scene (`battle.away`) and `assault()` decides. Whoever comes back is in `battle.coming`. Count both as present (`battle.absent`), or they are replaced twice.
 - In the invasion troopers come from `war.reserve`; before and after it they are always replaced. `standing()` decides when it is lost.
 - `battle.threat` is an attack on a place the player holds, or on `GATE`; after the victory, on the prison. `siege()` runs it: the attackers are people while the player is near, otherwise `decide()` asks `repel()`. A place's `id` is also the key in `war.guard`, the troopers left there (`station()`), who are drawn by `watchmen()`.
+- An Iron Wraith is a warden with `p.wraith` and `p.tough` (hits left; `Life.down()` asks `withstand()` first). It has no gun: `Pursuit.guns()` and `Squad.duel()` leave it out, and `Elite.update()` lets it strike. It never rides a car or arrests anybody. It is only called after an alarm (a chase in the base, reinforcements in `HOMES`), and `p.escort` marks the two beside General Vorn. Without its model (`elite.ready`) none appears.
 - What holding a place is good for is asked with `battle.mine(id)`; its text is `bonus` in `PLACES`. `battle.open` says whether the player can land somewhere, `battle.tanks(id)` whether a tank stands there.
 - General Vorn (`p.boss`: hits left) defends the last place (`last()`). `Life.down()` asks `strike()` first; at zero they surrender (`p.yields`) and `war.general` is set. Squads cannot take the last place alone.
 - `fail(true)` is a retreat, `fail()` a defeat. `war.gloat` makes the next noon speech one of `GLOAT`.

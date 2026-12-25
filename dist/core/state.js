@@ -109,6 +109,7 @@ export const state = Object.seal({
   squad: null,
   capture: null,
   battle: null,
+  elite: null,
   reign: null,
   leaders: null,
   command: null,

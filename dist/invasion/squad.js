@@ -752,7 +752,7 @@ export class Squad {
     }
     if (!got) return;
     t.shots = (t.shots || 0) + 1;
-    if (t.shots >= DOWNED) {
+    if (t.tough || t.shots >= DOWNED) {
       E.life.down(t, p.x, p.z, 1.6);
       p.target = null;
     } else {
@@ -789,7 +789,7 @@ export class Squad {
   duel(dt) {
     const E = this.E;
     for (const w of E.life.people) {
-      if (!w.warden || !w.foe || w.state !== 'hunt') {
+      if (!w.warden || !w.foe || w.wraith || w.state !== 'hunt') {
         continue;
       }
       const q = w.foe;
