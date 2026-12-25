@@ -72,7 +72,7 @@ import { PLACES as FRONTS, War } from './invasion/war.js';
 import { Reign } from './invasion/reign.js';
 import { Estate, bollard } from './world/scenery.js';
 import { Infiltration } from './story/infiltration.js';
-import { BAZOOKA, FISTS, MACHINEGUN, PISTOL, Weapons, bodyBox } from './player/weapons.js';
+import { FISTS, GUNNED, RIFLE, Weapons, bodyBox } from './player/weapons.js';
 import { Store } from './player/store.js';
 import { CALLED, Radio, shade } from './audio/radio.js';
 import { Photos } from './ui/photo.js';
@@ -84,6 +84,7 @@ import { Pursuit } from './people/pursuit.js';
 import { Forecast, Storm, sight } from './world/storm.js';
 import { Heist } from './player/heist.js';
 import { Human } from './people/human.js';
+import { Arms } from './player/arms.js';
 import { Outside } from './player/outside.js';
 import { Wardrobe } from './player/look.js';
 import { doorShut, doorsUpdate, hands, hangDoor, reachFor } from './buildings/doors.js';
@@ -268,7 +269,7 @@ function animate(now) {
   updateEffects(dt);
   if (!state.paused) weather(dt);
   if (
-    state.tool === MACHINEGUN &&
+    state.tool === RIFLE &&
     !state.flight.on &&
     !state.giant.on &&
     !state.paused &&
@@ -698,6 +699,7 @@ state.happen = E.scenes = new Scenes(E);
 state.garage = E.garage = new Garage(E);
 state.radio = E.radio = new Radio(E, recorded, music);
 const you = (E.you = state.life.crowd.you = new Human(E));
+E.arms = new Arms();
 state.outside = E.outside = new Outside(E);
 state.wardrobe = E.wardrobe = new Wardrobe(E);
 state.caper = E.caper = new Caper(E);
@@ -898,7 +900,7 @@ state.cover = new Infiltration({
     camp: state.base.trespass() || E.sites.trespass(),
     crime: state.base.crime() || E.fest?.crime,
     tool: state.tool !== FISTS && !state.vehicle && !state.bikes.on && !state.hide.on,
-    gun: [PISTOL, MACHINEGUN, BAZOOKA].includes(state.tool),
+    gun: GUNNED.includes(state.tool),
     hiding: !!state.hide.on,
     climbing: !!state.climb.on,
     moving: ['KeyW', 'KeyA', 'KeyS', 'KeyD'].some((k) => keys.has(k)) || Math.abs(touch.x) + Math.abs(touch.z) > 0.1,
@@ -1172,7 +1174,7 @@ state.command = E.command = new Command(
     },
   }),
 );
-E.armed = () => [PISTOL, MACHINEGUN, BAZOOKA].includes(state.tool);
+E.armed = () => GUNNED.includes(state.tool);
 state.crew = E.crew = new Crew(E);
 state.relief = E.relief = new Relief(E);
 if (state.oldStores || state.oldTanks) clearStores();

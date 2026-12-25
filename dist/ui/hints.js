@@ -2,7 +2,7 @@
 import * as THREE from '../vendor/three/three.module.min.js';
 import { seen } from '../world/lie.js';
 import { gatePost, onGrounds } from '../world/estate.js';
-import { FISTS, MACHINEGUN, PISTOL, REPAIR } from '../player/weapons.js';
+import { FISTS, RIFLE, REVOLVER, REPAIR } from '../player/weapons.js';
 import { $, CELL, E, player } from '../core/basics.js';
 import { camera, scene } from '../core/stage.js';
 import { state } from '../core/state.js';
@@ -71,7 +71,7 @@ export function hintUpdate() {
   if (
     state.tool === FISTS
       ? state.weapons.inReach()
-      : (state.tool === PISTOL || state.tool === MACHINEGUN) && state.weapons.inSights()
+      : (state.tool === REVOLVER || state.tool === RIFLE) && state.weapons.inSights()
   )
     $('reticle').classList.add('hit');
   if (h) {

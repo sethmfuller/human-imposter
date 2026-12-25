@@ -134,7 +134,7 @@ export const REMEMBER = 300,
   TELL = 3,
   DEEDS = {
     throw: 'teaches cups to fly',
-    shot: 'fires a pistol at breakfast',
+    shot: 'fires a gun at breakfast',
     attack: 'hits people',
     vault: 'opens banks from the side',
     steal: "collects other people's money",

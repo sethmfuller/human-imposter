@@ -327,7 +327,7 @@ export class Caper {
     return !!WAYS[this.plan.way]?.trust && !this.armed();
   }
   armed() {
-    return [2, 3, 5, 6].includes(this.E.toolNow());
+    return [2, 3, 5, 6, 7].includes(this.E.toolNow());
   }
   // Seconds the lock takes.
   lock(V, usual) {

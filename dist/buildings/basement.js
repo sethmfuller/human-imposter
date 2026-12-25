@@ -322,7 +322,7 @@ export class Basement {
       at('box', x, 1.05, z + 0.28, 1.8, 1.7, 0.08, 0x2b3338);
       for (const y of [0.55, 1.0, 1.45]) {
         at('box', x, y - 0.08, z + 0.12, 1.6, 0.05, 0.22, STEEL);
-        at('w_mg', x, y, z + 0.1, 1.15, 1.15, 1.15, 0xffffff, 'vtrim');
+        at('w_rifle', x, y, z + 0.1, 1.15, 1.15, 1.15, 0xffffff, 'vtrim');
       }
       at('box', x, 1.98, z + 0.2, 1.8, 0.07, 0.2, BLUE, 'neon');
       wall(x, z + 0.1, 1.8, 0.6, 2);

@@ -214,19 +214,10 @@ export class Hoops {
     this.hold = new THREE.Group();
     this.held = new THREE.Mesh(g, m);
     this.hold.add(this.held);
-    const H = packHandGeometry(),
-      std = (g, c) =>
-        new THREE.Mesh(
-          g,
-          new THREE.MeshStandardMaterial(
-            c
-              ? { color: c, roughness: 0.87, side: THREE.DoubleSide }
-              : { vertexColors: true, roughness: 0.58, side: THREE.DoubleSide },
-          ),
-        );
+    const H = packHandGeometry();
     for (const k of [1, -1]) {
       const h = new THREE.Group();
-      h.add(std(H.skin), std(H.cuff, 0xdfe3e1), std(H.sleeve, 0x27343c));
+      h.add(E.arms.hand(H, k < 0));
       h.scale.x = k;
       h.position.set(k * 0.035, -0.1, 0.03);
       h.rotation.z = k * 0.1;

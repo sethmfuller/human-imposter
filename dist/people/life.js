@@ -3658,6 +3658,7 @@ export class Life {
     if (!w || (p.state === 'settle' && p.k < 0.5)) return;
     switch (w) {
       case 'gun':
+        if (p.you) break; // outside.js draws the revolver
         this.put('gun', R);
         this.prim('brake', R, 0, -0.1 + (MUZZLE[2] + 0.004) * GUN, 0.066 + 0.01 * GUN, 0.012, 0.01, 0.01, 0xff2a18);
         break;

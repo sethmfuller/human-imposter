@@ -17,8 +17,9 @@ EFFECTS = {
     'punch1': [(PUNCH, .14, .60)], 'punch2': [(PUNCH, 1.12, .65)], 'punch3': [(PUNCH, 2.18, .60)], 'punch4': [(PUNCH, 3.16, .70)],
     'whoosh': [('Woosh Sweep Slide Infographics Basic', 0, .5)],
     'shot': [('591428__gsparrysound__glock-17', 3.68, 1.3)], 'load': [('100804__fr3yr__glock19_reload', .13, .6)],
-    # The machine gun and the rocket are made from what there is: the pistol, lower and cut short, and fire over a whoosh.
+    # The rifle, the sniper rifle and the rocket are made from what there is: the pistol, lower and cut short, and fire over a whoosh.
     'mg': [('591428__gsparrysound__glock-17', 3.68, .30, 'aresample=44100,asetrate=35000,aresample=44100,bass=g=7:f=130')],
+    'sniper': [('591428__gsparrysound__glock-17', 3.68, 2.6, 'aresample=44100,asetrate=31750,aresample=44100,bass=g=6:f=110,aecho=.9:.75:130|290|520:.32|.2|.12,afade=t=out:st=1.5:d=1.1')],
     'rocket': [('FIREWhsh_Whoosh Fire Deep Growl', 0, 1.5, 'bass=g=4:f=110'), ('591428__gsparrysound__glock-17', 3.68, .8, 'aresample=44100,asetrate=22050,aresample=44100,lowpass=f=1600')],
     # There is no recording of a breaking window in the library: this is a sharp crack of ice over falling glass splinters.
     'glass': [('ice, surface cracking, fissure, fast, hard-003', .3, .45, 'highpass=f=1100,volume=.8'), ('Glass Crystal Fragments Sharp', 1.2, 1.4, 'volume=1.1')],

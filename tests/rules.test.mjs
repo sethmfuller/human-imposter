@@ -23,7 +23,7 @@ import {
 import { Rule, DECREES, STYLES, rebels, TRUE, FALSE, RULED } from '../dist/invasion/reign.js';
 import { CAMPS, POINTS, campAt, zone } from '../dist/buildings/base.js';
 import { turned, USES, ITEMS, assignUse } from '../dist/buildings/purposes.js';
-import { Supply, MAX_CHARGES, Arsenal, MAX_ROUNDS, MAX_ROCKETS } from '../dist/player/weapons.js';
+import { Supply, MAX_CHARGES, Arsenal, MAX_ROUNDS, MAX_ROCKETS, MAX_SHELLS } from '../dist/player/weapons.js';
 import { GOODS, buy } from '../dist/player/store.js';
 import { Wallet } from '../dist/player/heist.js';
 import { Health, MAX_HEALTH, REST, impact, aimChance, route } from '../dist/people/pursuit.js';
@@ -697,13 +697,13 @@ const shop = (cash, arms = {}, charges = 0) => ({
   }),
   good = (id) => GOODS.find((g) => g.id === id);
 test('a gun is bought once, for cash, and comes with ammunition', () => {
-  for (const id of ['mg', 'bazooka']) {
+  for (const id of ['mg', 'bazooka', 'sniper']) {
     const { w, a, s } = shop(20000),
       g = good(id);
     assert.equal(buy(g, a, s, w), true);
     assert.equal(w.cash, 20000 - g.price);
     assert.ok(a[id]);
-    assert.ok(a.rounds + a.rockets > 0);
+    assert.ok(a.rounds + a.rockets + a.shells > 0);
     assert.equal(buy(g, a, s, w), false);
     assert.equal(w.cash, 20000 - g.price);
   }
@@ -723,11 +723,14 @@ test('ammunition needs its gun, and stops at what the player can carry', () => {
   const { w, a, s } = shop(1e7);
   assert.equal(buy(good('rounds'), a, s, w), false);
   assert.equal(buy(good('rockets'), a, s, w), false);
+  assert.equal(buy(good('shells'), a, s, w), false);
   buy(good('mg'), a, s, w);
   buy(good('bazooka'), a, s, w);
+  buy(good('sniper'), a, s, w);
   for (const [id, left, max] of [
     ['rounds', () => a.rounds, MAX_ROUNDS],
     ['rockets', () => a.rockets, MAX_ROCKETS],
+    ['shells', () => a.shells, MAX_SHELLS],
     ['charge', () => s.left, MAX_CHARGES],
   ]) {
     let n = 0;
@@ -736,15 +739,24 @@ test('ammunition needs its gun, and stops at what the player can carry', () => {
   }
 });
 test('bought guns are saved, and damaged saves give nothing away', () => {
-  const a = new Arsenal({ mg: true, rounds: 40, bazooka: true, rockets: 2 });
+  const a = new Arsenal({ mg: true, rounds: 40, bazooka: true, rockets: 2, sniper: true, shells: 7 });
   assert.deepEqual(new Arsenal(JSON.parse(JSON.stringify(a.pack()))), a);
   assert.ok(a.take('rockets') && a.take('rockets') && !a.take('rockets'));
-  for (const bad of [undefined, null, {}, { mg: 'yes', rounds: 50 }, { rounds: 9, rockets: 9 }]) {
+  for (const bad of [undefined, null, {}, { mg: 'yes', rounds: 50 }, { rounds: 9, rockets: 9, shells: 9 }]) {
     const b = new Arsenal(bad);
-    assert.deepEqual([b.mg, b.rounds, b.bazooka, b.rockets], [false, 0, false, 0]);
-    assert.ok(b.owns(1) && !b.owns(5) && !b.owns(6));
+    assert.deepEqual([b.mg, b.rounds, b.bazooka, b.rockets, b.sniper, b.shells], [false, 0, false, 0, false, 0]);
+    assert.ok(b.owns(1) && !b.owns(5) && !b.owns(6) && !b.owns(7));
   }
   assert.equal(new Arsenal({ mg: true, rounds: 1e9 }).rounds, MAX_ROUNDS);
+  // A save from before the sniper rifle keeps its machine gun, which is a rifle now.
+  assert.deepEqual(new Arsenal({ mg: true, rounds: 40, bazooka: false, rockets: 0 }).pack(), {
+    mg: true,
+    rounds: 40,
+    bazooka: false,
+    rockets: 0,
+    sniper: false,
+    shells: 0,
+  });
 });
 
 // River valleys, bridges, the road tunnel and the subway.
