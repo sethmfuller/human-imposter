@@ -3330,7 +3330,8 @@ try {
       const w = g.L.find((w) => w.state === 'hunt'),
         ch = w.ch;
       B.vorn({ id: 'plaza', ix: 0, iz: 0 }, g, ch);
-      if (g.L.filter((w) => w.wraith).length !== 2) throw new Error('nobody guards the general');
+      const n = g.L.filter((w) => w.wraith).length;
+      if (n !== 2) throw new Error(n + ' guard the general, not 2');
       g.boss.boss = 1;
       dev.life.down(g.boss, 0, 0, 1);
     });
