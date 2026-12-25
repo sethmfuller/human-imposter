@@ -560,6 +560,11 @@ export class Squad {
           if (q.c > 0.985) best = c;
         } else if (!c.empty && !c.unit && off(q) < 1.1) civil ||= 'car';
       }
+    if (!best)
+      for (const t of E.turrets.foes) {
+        const q = see(t.x, t.y + 0.8, t.z);
+        if (q.l < 60 && q.c > 0.985 && E.turrets.sees(t, E.player)) best = t;
+      }
     if (best) return { who: best, x: best.x, y: best.y || 0, z: best.z };
     if (civil) return { no: civil };
     const h = W.cast(o, d, 75),
@@ -615,18 +620,21 @@ export class Squad {
   sees(p, q) {
     const E = this.E,
       h = isCar(q) ? 0.95 : 1.2;
+    if (q.turret) return E.turrets.sees(q, p);
     return E.clear(p.x, p.y + 1.38, p.z, q.x, (q.y || 0) + h, q.z);
   }
   lives(q) {
     return (
       q &&
-      (q.enemy
-        ? this.E.life.cars.includes(q) && !q.wreck
-        : q.wagon
-          ? this.E.capture.moving(q)
-          : isCar(q)
-            ? q.crew.length > 0 && !q.leaving && this.E.life.cars.includes(q)
-            : !q.dead && q.state !== 'down' && !q.leaving)
+      (q.turret
+        ? this.E.turrets.live(q)
+        : q.enemy
+          ? this.E.life.cars.includes(q) && !q.wreck
+          : q.wagon
+            ? this.E.capture.moving(q)
+            : isCar(q)
+              ? q.crew.length > 0 && !q.leaving && this.E.life.cars.includes(q)
+              : !q.dead && q.state !== 'down' && !q.leaving)
     );
   }
   // Everybody they may shoot at. Wardens who only stand guard are left alone until somebody says otherwise.
@@ -647,6 +655,7 @@ export class Squad {
       ...E.life.cars.filter(
         (c) => (c.unit || c.wagon || c.enemy) && this.lives(c) && (c.siren || c.wagon || c.enemy || told(c)),
       ),
+      ...E.turrets.foes,
     ];
   }
   look() {
@@ -750,15 +759,19 @@ export class Squad {
       }
       return;
     }
-    if (!got) return;
+    if (got && this.wing(t, p)) p.target = null;
+  }
+  // A bullet of ours meets a warden. from: whoever fired it. Returns whether that was enough.
+  wing(t, from) {
+    const E = this.E;
     t.shots = (t.shots || 0) + 1;
     if (t.tough || t.shots >= DOWNED) {
-      E.life.down(t, p.x, p.z, 1.6);
-      p.target = null;
-    } else {
-      t.stun = Math.max(t.stun || 0, 0.28);
-      E.puff(t.x, t.y + 1.2, t.z, 0.22, 1);
+      E.life.down(t, from.x, from.z, 1.6);
+      return true;
     }
+    t.stun = Math.max(t.stun || 0, 0.28);
+    E.puff(t.x, t.y + 1.2, t.z, 0.22, 1);
+    return false;
   }
   // A rocket, if nobody of ours is close to where it lands.
   launch(p, t) {

@@ -2128,6 +2128,7 @@ test('what is found out in the base decides the battle, and a failed invasion co
     reserve: 0,
     rule: null,
     guard: {},
+    turned: [],
     general: false,
     gloat: false,
   });

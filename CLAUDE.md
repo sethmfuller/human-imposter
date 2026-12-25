@@ -30,6 +30,7 @@ Outside those folders:
 - `tools/shoot_guide.mjs`: takes the pictures of the wiki inside the game, into `dist/assets/guide/`.
 - `tools/repair_bob.py`: run before packing Bob. The generated mesh had no rear thighs; this rebuilds the rear legs from the front ones. Then pack with `--colours`.
 - `tools/pack_resident.py`: turns a generated GLB into the three files the game loads (`name.glb`, `name-mid.glb`, `name-far.glb`). With `--crowd` it makes the two lighter ones for `throng.js` (`name-crowd.glb`, `name-stand.glb`) out of `name-far.glb`.
+- `tools/pack_turret.py`: cuts the generated turret into foot and top, and makes `turret.glb` and `turret-far.glb`.
 - `dist/index.html`: HUD, welcome screen and menu DOM. `dist/style.css`: styles, including the responsive and touch layouts.
 - `dist/vendor/three/three.module.min.js` and `dist/vendor/three/three.core.min.js`: Three.js v0.179.1, vendored. All modules import that file directly. Don't switch to the npm `three` package (listed in package.json) unless asked.
 - `dist/vendor/three/addons/`: unmodified Three.js v0.179.1 add-ons (`GLTFLoader`). They import `three` by name, which the import map in `index.html` points at the bundled copy.

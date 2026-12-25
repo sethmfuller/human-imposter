@@ -52,6 +52,14 @@ export const TANKS = [
   [0, -6.6],
   [9, -6.6],
 ];
+// The auto turrets (invasion/turret.js). at: metres from the middle of the block; place: whoever takes that place switches them off. Saves hold the id.
+export const TURRETS = [
+  { id: 'barracks', camp: 'barracks', place: 'command', at: [9.5, 13.4], yaw: 0 },
+  { id: 'gate', camp: 'command', place: 'command', at: [-6.4, 13.4], yaw: 0 },
+  { id: 'yard', camp: 'command', place: 'command', at: [6.4, 13.4], yaw: 0 },
+  { id: 'core', camp: 'command', place: 'command', at: [-2.5, -12], yaw: 0.6 },
+  { id: 'motor', camp: 'motor', place: 'motor', at: [6.4, 13.4], yaw: 0 },
+];
 // Things to do. at: where the player stands; secs: how long it takes; crime: the offence while it lasts; part: whose destruction counts as well; needs: what must have been done before.
 export const POINTS = [
   {
@@ -194,6 +202,7 @@ export function buildCamp(E, ch, l) {
   if (full) {
     ch.camp = camp;
     ROOMS[camp.id](K);
+    turrets(K);
     b.fit = () => furnish(K);
   }
   return b;
@@ -439,6 +448,24 @@ function tower({ E, ch, o, put, piece, full }) {
 function tank({ E, ch, o }, i) {
   const [x, z] = TANKS[i];
   raised(ch, BASE - 0.02, () => named(ch, 'tank' + i, () => E.car(ch, o.x + x, o.z + z, 0x6f7b55, N, 'tank'), 'base'));
+}
+// Only the plinth belongs to the block. What stands on it turns, so turret.js draws it, as long as this part is whole.
+function turrets({ put, piece, camp }) {
+  for (const t of TURRETS)
+    if (t.camp === camp.id) {
+      const [x, z] = t.at;
+      piece(
+        'turret.' + t.id,
+        'Auto turret',
+        [x, 0.75, z, 1.1, 1.5, 1.1],
+        (p) => {
+          p.turret = t.id;
+          put(p, 'cyl', x, 0.1, z, 1.5, 0.2, 1.5, PALE, 'limestone');
+          put(p, 'cyl', x, 0.19, z, 1.3, 0.03, 1.3, AMBER, 'plain');
+        },
+        { solid: true, level: 0, kind: 'piece' },
+      );
+    }
 }
 // ---------- Inside ----------
 const wall = ({ E, ch, b, o, piece, put }, id, along, at, a, c, lo = 0) => {

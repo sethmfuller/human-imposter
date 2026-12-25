@@ -34,7 +34,9 @@ import { GOODS } from '../player/store.js';
 import { TEAMS } from '../invasion/teams.js';
 import { PLACES as FRONTS } from '../invasion/war.js';
 import { WRAITH, HOMES } from '../invasion/elite.js';
+import { TURRET } from '../invasion/turret.js';
 import { PLANS } from '../invasion/campaign.js';
+import { TURRETS } from '../buildings/base.js';
 import { STYLES, DECREES } from '../invasion/reign.js';
 import { WEATHER } from '../world/storm.js';
 import { RANGE, PER_LITRE, CAN, WASH, TANK } from '../vehicles/fuel.js';
@@ -1123,7 +1125,7 @@ ${Object.values(PLANS)
   .map((p) => '- **' + p.title + (p.n > 1 ? ' (' + p.n + ')' : '') + '**: ' + p.war[0].toLowerCase() + p.war.slice(1))
   .join('\n')}
 
-The shield core needs a key. It is on a desk.`,
+The shield core needs a key. It is on a desk. The machines in the yard and beside the core are [[turret|turrets]], and they are asleep. Mostly.`,
   {
     pic: 'base',
     covers: [
@@ -1135,7 +1137,41 @@ The shield core needs a key. It is on a desk.`,
       'offence:sabotage',
       ...Object.keys(PLANS).map((k) => 'plan:' + k),
     ],
-    see: ['vorn', 'shield', 'outfits', 'v-tank'],
+    see: ['vorn', 'shield', 'turret', 'outfits', 'v-tank'],
+  },
+);
+add(
+  'places',
+  'turret',
+  'Auto turrets',
+  'They guard Camp Cordial. They do not greet anybody.',
+  `
+${TURRETS.length} of them stand in [[base|Camp Cordial]]: behind the gates, and one beside the [[shield|shield core]]. On a quiet day they hang their heads and their lamp is dark. They wake up when you are chased inside the camp, and in the [[invasion]] they stay awake until the place they guard is yours.
+
+## What the lamp says
+- **Amber**: it is looking for somebody.
+- **Red**: it has found you, and fires in ${TURRET.lock} seconds. Get behind something.
+- **Blue**: it is yours.
+
+It turns slowly, and it cannot reach whoever stands right at its foot.
+
+## Getting rid of one
+A charge or a rocket is enough, and squads with rockets see to it by themselves. Bullets work too, with patience. The sniper rifle needs a quarter of the shots.
+
+## Turning one round
+[[marlowe|Doc Marlowe]]'s engineers can explain to a turret whose side it is on. One of them has to stand beside it for ${TURRET.work} seconds. From then on it shoots at wardens. Do it before the war, and it says nothing until you give the signal.
+
+The Housekeepers repair a turret that was blown up, and then it is theirs again.`,
+  {
+    pic: 'turret',
+    covers: ['foe:turret'],
+    facts: [
+      ['Bullets it takes', TURRET.hits],
+      ['Range', TURRET.range + ' m'],
+      ['Blind within', TURRET.blind + ' m'],
+      ['A round takes', TURRET.harm + ' of 100'],
+    ],
+    see: ['base', 'marlowe', 'invasion', 'wraith'],
   },
 );
 add(
@@ -1743,7 +1779,7 @@ Give the signal at the war table in [[basement|the basement]]. The mask comes of
 ## Five places
 ${FRONTS.map((p) => '- **' + p.name + '**: ' + p.bonus[0].toLowerCase() + p.bonus.slice(1)).join('\n')}
 
-Beat the defenders and hold the place. Send squads to one while you fight for another. They will come back for what you took, so leave two troopers on guard.
+Beat the defenders and hold the place. In the base, mind the [[turret|turrets]]. Send squads to one while you fight for another. They will come back for what you took, so leave two troopers on guard.
 
 ## Winning
 The last place is defended by [[vorn|General Vorn]] in person, and squads cannot take it without you.
