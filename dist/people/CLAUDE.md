@@ -17,7 +17,7 @@ Residents: who they are, how they move, look, talk and react, and the crews that
 - `children.js`: children out and about. `flight()`, `pursue()`, `caught()` and `beside()` (pure: tag, and walking beside a grown-up) and `Children` (hand in hand, prams, games of tag, drawing sticks and prams).
 - `talk.js`: residents who talk to each other. `CHATS`, `TIPS`, `dialogue()` and `seconds()` (pure: what they say, and which line gives something away) and `Talk` (finds two near each other, subtitles, what the player learns, the envelope).
 - `address.js`: the mayor's daily speech. `SPEECHES`, `moment()` and `assembling()` (pure) and `Address` (lectern, crowd, applause, subtitles, bell).
-- `nav.js`: walkable grid and A* pathfinding. `poses.js`: activity poses and walk/run cycles.
+- `nav.js`: walkable grid and A* pathfinding. `poses.js`: activity poses.
 - `life.js`: the `Life` class: people, jobs, routines, dialogue, dogs, traffic and signals.
 - `census.js`: the permanent residents. `settle()` (pure: who lives and works where, families, friends, grudges), `dayOf()`, `doing()`, `dressed()` (pure: somebody's day), `JOBS` and `shifts()` (who works in which building) and `Census` (one quarter of 6×6 blocks at a time).
 - `bonds.js`: what residents think of the player. `mood()`, `travels()` (pure: how news spreads) and `Bonds` (pure, saved).
@@ -29,6 +29,7 @@ Residents: who they are, how they move, look, talk and react, and the crews that
 - `ragdoll.js`: bodies that fall by their own weight (pure). `Ragdoll` (fifteen points held together by rods: `take()`, `begin()`, `push()`, `update()`, and the matrices `Life.body()` draws from), `blow()` and `speed()` (what a hit does to each point).
 - `bearing.js`: how people carry themselves between two poses (pure). `manner()` (everybody's own walk), `turning()`, `heading()` (turning before walking), `foot()`, `lifted()` (a leg on a higher step), `weight()` (which leg they stand on) and `Bearing` (leaning into corners, steps while turning, out of breath, the ground under each foot).
 - `gait.js`: how the player's body moves on foot (pure). `gait()` (everything about one speed, from a table), `leg()`, `hips()`, `roll()` (one moment of a stride), `flying()` (a jump), `cadence()` (strides per second), `ahead()`, `landing()` and `Motion` (starting, stopping, stairs, corners, steps on the spot, landings).
+- `onfoot.js`: how everybody but the player walks and runs (pure). `legsOf()` (the legs of a design), `WAYS` and `wayOf()` (residents, wardens, soldiers, the old…), `strides()` (the strides of `gait.js` as rows of poses, worked out once), `going()` (the pose of somebody on foot), `tread()` (moves their legs on), `paced()` (steps in time with music).
 - `legs.js`: walking on six legs. `Gait` (pure: where feet stand, which may step) and `bend()` (two-bone IK).
 - `wraith.js`: the Iron Wraith's body (pure): `IRON` (joints, and which bone moves what), `stride()`, `step()` and `blow()` (how it walks and strikes). The class `Wraith` in `resident.js` draws it.
 - `resident.js`: modelled residents, from unrigged meshes in `dist/assets/`. `Model` is one shared design: it builds skin weights at load from a table in `DESIGNS` (`TOURIST`, `SARA`, `WARDEN`, `BOB`, `OFFICIAL`, `TROOPER`, `OKAFOR`, `SENTINEL`, `IRON`). `Resident` is one body in the scene (bones, colours, eyelids, jaw, antenna springs). `Crowd` lends bodies to the nearest people.
@@ -75,6 +76,16 @@ Residents: who they are, how they move, look, talk and react, and the crews that
 - A pose only has to say what somebody does. Do not add swaying, steps or stairs to it.
 - Whoever sits, lies, rides or is thrown about is left alone, and so is everybody farther than 45 metres. The ground under single feet is only asked within 24 metres.
 - Turn people with `turning()`, not with an ease of your own, or their feet cannot keep up.
+
+## Everybody else on foot
+
+- `going()` gives the whole pose of whoever is moving, from the speed at which they really go. There is no separate run: it comes with the speed. What they carry is put on top of it, as before.
+- **Whoever moves a person calls `tread(p, dt)`** after setting `p.v`, and leaves `p.ph` alone: the legs go exactly as far as the body. The left foot lands where the sine of `p.ph` is 1.
+- How somebody walks is a line in `WAYS`: factors for the columns of the table in `gait.js`. A change of that table changes everybody's walk.
+- Rows are made at the first use of a pair of legs and a way, and only looked up afterwards, so a full street stays cheap. Do not work out strides per person and frame.
+- `poses` from `tilt` on belong to walking: the hips turn under the chest, and `lF`, `rF`, `lT`, `rT` are the angles of feet and toes. Other poses leave them at 0. Feet that bend have a bone `toes` in their design.
+- The legs of a pose are not eased while somebody walks (`p.stepping`), or their feet would lag behind and slide.
+- The mayor (`stately`) uses the same strides through `Mayor.finish()`. Bobs sink, sway and lean with their feet (`ride`). The Iron Wraith has its own steps in `wraith.js`.
 
 ## The player on foot
 

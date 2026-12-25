@@ -356,8 +356,19 @@ No two residents walk alike. One swings both arms, one hardly any, one stoops. W
 - **Standing**, they put their weight on one leg, and after a while on the other.
 - **Turning round**, the head goes first, then the shoulders, then the feet, step by step.
 - **Round a corner** they lean inwards, more so when they run.
+- **Walking**, the heel lands first and the toes push off last, the hips swing under the chest, and a foot that stands stays where it is. The faster they go, the more of a run it becomes.
 - **On stairs and slopes** every foot finds its own step.
 - After a run they are **out of breath** for a while, and so are you.
+
+## Told by the walk
+You can often tell who is coming before you see a face.
+
+- [[wardens]] keep their back straight and hardly swing their arms. If one does, you are being chased.
+- **Children** bounce, and **the old** take short, flat steps.
+- **Bobs** move one foot after the other, from back to front, and their body rides between their legs.
+- [[mayor|The mayor]] sways from one leg to the other and has never hurried.
+- **Soldiers** keep the rifle still over quick legs. Those in heavy armour roll from side to side, and every step comes down hard.
+- The [[wraith]] throws its weight from leg to leg, and its thick arm always comes a little late.
 
 ## You
 See yourself from behind (\`Y\`) and you will find that you were taught well.
@@ -380,7 +391,7 @@ You need not look at the display to know how you are doing. Your body knows firs
 - **With nothing to do** you look at your watch, whether you wear one or not. The residents have been studying that for years.
 
 How to get over walls is told in [[vaulting]].`,
-  { pic: 'movement', see: ['residents', 'controls', 'vaulting'] },
+  { pic: 'movement', see: ['residents', 'controls', 'vaulting', 'wardens'] },
 );
 add(
   'people',

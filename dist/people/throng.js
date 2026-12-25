@@ -153,9 +153,9 @@ class Mannequin extends Resident {
   trunk(root, T, H) {
     if (!this.skip) super.trunk(root, T, H);
   }
-  limbs(k, A, F, Q, h, n, foot) {
+  limbs(k, A, F, Q, h, n, foot, bent) {
     if (this.skip) (k > 0 ? this.G.L : this.G.R).copy(Q);
-    else super.limbs(k, A, F, Q, h, n, foot);
+    else super.limbs(k, A, F, Q, h, n, foot, bent);
   }
   finish(p, t, o) {
     if (this.skip) return;

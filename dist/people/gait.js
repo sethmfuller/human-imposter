@@ -17,12 +17,19 @@ const sin = Math.sin,
     x = clamp((x - a) / (b - a), 0, 1);
     return x * x * (3 - 2 * x);
   };
-// The leg of HUMAN in human.js: height and distance of the hip, thigh, shin, height of the ankle; heel, ball and tip of the foot as seen from the ankle.
-export const LEG = { hip: 0.905, wide: 0.092, thigh: 0.4052, shin: 0.4163, ankle: 0.085 };
-const HEEL = [-0.07, -0.081],
-  BALL = [0.112, -0.076],
-  TIP = [0.188, -0.076],
-  BEND = 0.75; // how far toes bend before the foot rolls over their tips
+// The leg of HUMAN in human.js: height and distance of the hip, thigh, shin, height of the ankle; heel, ball and tip of the foot as seen from the ankle;
+// bend: how far toes bend before the foot rolls over their tips. Everybody else has legs of their own (onfoot.js), so what follows can be asked for any leg L.
+export const LEG = {
+  hip: 0.905,
+  wide: 0.092,
+  thigh: 0.4052,
+  shin: 0.4163,
+  ankle: 0.085,
+  heel: [-0.07, -0.081],
+  ball: [0.112, -0.076],
+  tip: [0.188, -0.076],
+  bend: 0.75,
+};
 // ---------- One speed ----------
 // f: strides (two steps) per second; duty: how much of a stride a foot is on the ground; front: how much of that lies before the hips; drop, bob: of the hips;
 // strike, off: the foot's angle when it lands and leaves (toes down is positive); heel: when the heel rises; knee, hip: the farthest each bends in the air, and when;
@@ -72,27 +79,28 @@ export function gait(v, out = {}) {
 export const cadence = (v, backwards = false) => gait(v).f * (backwards ? 1.25 : 1);
 // ---------- One leg ----------
 // Hip and knee that bring the ankle forward by z and down by y from the hip, and the other way round.
-export function bent(z, y) {
-  const { thigh: a, shin: b } = LEG,
+export function bent(z, y, L = LEG) {
+  const { thigh: a, shin: b } = L,
     d = clamp(Math.hypot(z, y), abs(a - b) + 0.05, a + b - 0.0006),
     h = Math.acos(clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1));
   return [Math.atan2(z, y) + h, PI - Math.acos(clamp((a * a + b * b - d * d) / (2 * a * b), -1, 1))];
 }
-export const reached = (P, K) => [
-  LEG.thigh * sin(P) + LEG.shin * sin(P - K),
-  LEG.thigh * cos(P) + LEG.shin * cos(P - K),
+export const reached = (P, K, L = LEG) => [
+  L.thigh * sin(P) + L.shin * sin(P - K),
+  L.thigh * cos(P) + L.shin * cos(P - K),
 ];
 // Where the ankle is when a foot that stood flat rolls by a: over the heel, over the ball, and at last over the tips of the toes. Returns [forward, up, how far the toes bend].
-export function roll(a) {
+export function roll(a, L = LEG) {
   const round = ([z, y], a) => {
       const s = sin(a),
         c = cos(a);
       // from the point it turns on to the ankle
       return [z - z * c - y * s, y - y * c + z * s];
     },
-    b = clamp(a, 0, BEND);
-  if (a < 0) return [...round(HEEL, a), 0];
-  const [z, y] = round(BALL, b),
+    b = clamp(a, 0, L.bend),
+    TIP = L.tip;
+  if (a < 0) return [...round(L.heel, a), 0];
+  const [z, y] = round(L.ball, b),
     e = a - b;
   if (e <= 0) return [z, y, b];
   const s = sin(e),
@@ -121,42 +129,42 @@ export function hips(g, ph, out = {}) {
   return out;
 }
 // Where a hip joint is, from the middle of the ground below the body: forward and up. k: 1 left, -1 right.
-const socket = (g, ph, k) => {
+const socket = (g, ph, k, L) => {
   const h = hips(g, ph, H0);
-  return [-k * LEG.wide * sin(h.yaw), LEG.hip + h.y + k * LEG.wide * sin(h.list)];
+  return [-k * L.wide * sin(h.yaw), L.hip + h.y + k * L.wide * sin(h.list)];
 };
 const H0 = {};
 // A foot at one moment of its own stride (0: it lands). ph: of the whole body. Returns { z, y: the ankle, a: the foot's angle, toe: how far the toes bend, down }.
-function standing(g, own, out) {
+function standing(g, own, out, L) {
   const s = own / g.duty,
     land = 0.16,
     a = s < land ? g.strike * (1 - step(0, land, s)) : s > g.heel ? g.off * ((s - g.heel) / (1 - g.heel)) ** 1.7 : 0,
-    [z, y, toe] = roll(a);
+    [z, y, toe] = roll(a, L);
   out.z = g.reach * (g.front - s) + z;
-  out.y = LEG.ankle + y;
+  out.y = L.ankle + y;
   out.a = a;
   out.toe = toe;
   out.down = true;
   return out;
 }
 const S0 = {};
-const angles = (g, own, k) => {
-  const f = standing(g, own, S0),
-    [z, y] = socket(g, k > 0 ? own : own + 0.5, k),
-    [P, K] = bent(f.z - z, y - f.y);
+const angles = (g, own, k, L) => {
+  const f = standing(g, own, S0, L),
+    [z, y] = socket(g, k > 0 ? own : own + 0.5, k, L),
+    [P, K] = bent(f.z - z, y - f.y, L);
   return [P, K, f.a, f.toe];
 };
-export function leg(g, ph, k, out = {}) {
+export function leg(g, ph, k, out = {}, L = LEG) {
   const own = part(k > 0 ? ph : ph + 0.5);
-  if (own <= g.duty) return standing(g, own, out);
+  if (own <= g.duty) return standing(g, own, out, L);
   // In the air hip and knee swing like a pendulum, from how the leg left the ground to how it will land.
   const u = (own - g.duty) / (1 - g.duty),
     e = 0.012,
     w = (1 - g.duty) / e,
-    [P1, K1, a1, t1] = angles(g, g.duty, k),
-    [p1, k1] = angles(g, g.duty - e, k),
-    [P0, K0, a0] = angles(g, 0, k),
-    [p0, k0] = angles(g, e, k),
+    [P1, K1, a1, t1] = angles(g, g.duty, k, L),
+    [p1, k1] = angles(g, g.duty - e, k, L),
+    [P0, K0, a0] = angles(g, 0, k, L),
+    [p0, k0] = angles(g, e, k, L),
     soft = 0.7,
     P = over(
       u,
@@ -176,8 +184,8 @@ export function leg(g, ph, k, out = {}) {
       K0,
       clamp((k0 - K0) * w * soft, -1.5, 0.6),
     ),
-    [z, y] = socket(g, ph, k),
-    [fz, fy] = reached(P, K),
+    [z, y] = socket(g, ph, k, L),
+    [fz, fy] = reached(P, K, L),
     ankle = over(u, 0.5, a1 - (K1 - P1), 0, -0.06, a0 - (K0 - P0), 0);
   out.z = z + fz;
   out.y = y - fy;

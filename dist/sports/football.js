@@ -4,6 +4,7 @@ import * as THREE from '../vendor/three/three.module.min.js';
 import { MIDDLE, PITCH, GOAL, GRASS, OUT, seats, standAt } from '../world/stadium.js';
 import { turning } from '../people/bearing.js';
 import { build } from '../people/builds.js';
+import { tread } from '../people/onfoot.js';
 export const HALF = 80,
   BREAK = 9,
   BALL = 0.13; // seconds of a half (45 minutes on the board) and of the break; how big the ball is
@@ -907,7 +908,7 @@ export class Football {
         q.y = GRASS;
         q.v = p.v;
         q.speed = Math.max(1.2, p.v);
-        q.ph += (p.v * dt * TAU) / (2.3 * q.scale);
+        tread(q, dt);
         q.yaw = turning(q.yaw, p.to || 0, dt, 10, 9);
         q.act = p.act;
         q.dist = Math.hypot(x - E.player.x, z - E.player.z);
