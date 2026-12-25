@@ -11,12 +11,14 @@ How the picture is made: materials, light, haze, photographed surfaces, shadows.
 - `haze.js`: mist and haze. `mist()` and `glow()` (pure: how much, by hour, sun and weather) and `HAZE` (GLSL for the last step of the picture).
 - `scans.js`: photographed surfaces, loaded before the city is built. `SURFACES` (names, and the metres one picture covers), `files()` (pure) and `loadScans()`. The pictures in `dist/assets/surfaces/` are made by `tools/pack_surfaces.py` from Poly Haven's (CC0).
 - `probe.js`: `Probe`, pictures of the surroundings that cars, glass and polished stone reflect.
-- `swift.js`: speed. `casts()` (pure: which pieces are worth drawing into the shadow map), `sortCasters()`, `limitShadow()`, and `prepare()`, which compiles shaders ahead.
+- `swift.js`: speed. `casts()` (pure: which pieces are worth drawing into the shadow map), `sortCasters()`, `limitShadow()`, `prepare()`, which compiles shaders ahead, `upload()`, which hands pictures and meshes to the graphics card ahead, and `Gate`, which leaves something new out of the picture until its shaders are ready.
 
 ## Batches, shaders and lamps
 
 - In a batch, pieces that cast no shadow worth seeing stand last, and the shadow pass stops before them. `sortCasters()` renumbers `e.index` for this, so never keep an index from before `buildMeshes()`. Panes are counted per part and are not affected.
 - Every shader is compiled while the loading screen is up, with the lamps lit and unlit: `samples()` covers all of `mats`, `E.prepare(object)` whatever is made later (modelled residents, before anybody wears them). A new material outside `mats` that is not in the scene at the start should go through it too, or the game stutters at the first look. `renderer.info.programs` shows whether something was missed.
+- `Gate` catches what was missed: `animate()` calls `enter()` before anything is drawn and `leave()` afterwards. It is a net, not a reason to skip `E.prepare()`: what it holds back appears a few frames late.
+- Reflecting changes a shader, so `Probe.blank()` gives every material empty surroundings before the first shaders are made. A new material with `userData.probe` goes through `Probe.wear()` (`E.prepare()` and `Gate` do that).
 - `lampPool` is a fixed set of point lights that is shown or hidden as a whole. Changing the number of visible lights recompiles every shader.
 
 ## Wet streets and light

@@ -102,6 +102,7 @@ Residents: who they are, how they move, look, talk and react, and the crews that
 - `SHAPE` moves the surface of the standing figure before the bones bend it, so clothes and all three meshes follow. Uniforms get 40% of it, because belts and radios hang where they were measured.
 - **Nobody can harm a child** (`p.kid`): `down()` lets them flee, `dodge()` takes them out of the way of a car, and bullets, fists and throws leave them out. Keep it that way in anything new that hurts people.
 - A child with `p.guide` walks at the hand of a grown-up and one with `p.game` plays tag; both have the state `beam`, so `Life.step()` leaves them to `Children`. When the pair or the game ends they go on by themselves (`part()`, `stop()`).
+- `p.grab` belongs to `Hands`: a place to touch, or nothing. How long a warden has held on to the player is `clutch`, a number.
 - `p.grab` with a very long time and `follow` is how two hands stay together. With `#dev` no game starts by itself (`calm`).
 
 ## Conversations between residents

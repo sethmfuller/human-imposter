@@ -86,7 +86,7 @@ Outside those folders:
 
 ### Player, interaction and persistence
 
-- `animate()` drives movement, streaming, camera, effects, rain and rendering.
+- `animate()` drives movement, streaming, camera, effects, rain and rendering. The rules run inside `carefully()`: an error there is printed once and the picture goes on, but whatever came after it in that frame is skipped, so it still has to be fixed.
 - `blocked()`, `floorAt()` and `ceiling()` query chunk colliders and floors. `useTool()` hands slots 1 to 3 to `Weapons` and handles Repair (slot 4) itself; `target()` finds the removed piece to repair.
 - `interact()` handles talking (`life.talkTarget()`), restocking charges (`weapons.interact()`), lifts (`findLift()`) and parked cars (`findCar()`).
 - `save()` debounces world state to `localStorage` under the key `human-imposter-world-v1`: seed, removed part IDs, visited chunks, discovered districts, charges left and vaults. `load()` also reads `sunbreak-world-v3` saves, and v2 saves without their removed parts, whose IDs no longer match. If you change that schema, update `load()`, `resetWorld()` and `newWorld()` to match.

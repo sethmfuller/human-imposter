@@ -3667,9 +3667,15 @@ try {
       dev.life.update(0, 10, false);
       dev.cover.expose('Test');
     });
-    await page.waitForFunction(() => dev.cover.wardens.length > 0);
-    await page.evaluate(() => dev.cover.catch());
-    await page.waitForFunction(() => !document.querySelector('#caught').classList.contains('hidden'));
+    // A warden in plain view takes hold of the player: the frames in which that happens must be drawn like any other.
+    await page.waitForFunction(() => {
+      if (!document.querySelector('#caught').classList.contains('hidden')) return true;
+      const w = dev.cover.wardens.find((w) => w.state === 'hunt'),
+        pl = dev.player;
+      if (w && !w.clutch)
+        Object.assign(w, { x: pl.x - Math.sin(pl.yaw), z: pl.z - Math.cos(pl.yaw), y: pl.y, up: false, aim: 0 });
+      return false;
+    });
     assert.ok(await page.evaluate(() => imposter.position.z > 300));
     assert.equal((await story()).caught, 1);
     await page.waitForFunction(() => document.querySelector('#caught').classList.contains('hidden'));

@@ -233,13 +233,7 @@ export class Turrets {
           ['turret', 'turret-far'].map((f) => L.loadAsync(new URL('../assets/' + f + '.glb', import.meta.url).href)),
         ),
         of = (f, k) => f.scene.getObjectByName(k);
-      // One picture a frame: together they would be felt.
       const m = of(near, 'gun').material;
-      for (const k of ['map', 'normalMap', 'roughnessMap'])
-        if (m[k]) {
-          E.renderer.initTexture(m[k]);
-          await new Promise((r) => requestAnimationFrame(r));
-        }
       const plain = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.35 });
       part = {
         near: PARTS.map((k) => [of(near, k).geometry, m]),
