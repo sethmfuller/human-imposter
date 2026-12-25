@@ -1204,6 +1204,18 @@ try {
       };
     });
     assert.deepEqual(v, { eyes: true, behind: true, body: true });
+    // The body strides along, and both feet are where the ground is once it stops.
+    const from = await page.evaluate(() => (dev.keys.add('KeyW'), dev.E.player.gait));
+    await page.waitForFunction((g) => dev.E.player.gait > g + 1.5 && dev.E.outside.motion.go > 0.8, from);
+    await page.evaluate(() => dev.keys.delete('KeyW'));
+    await page.waitForFunction(() => dev.E.outside.motion.go < 0.02);
+    const feet = await page.evaluate(() =>
+      ['_l', '_r'].map((s) => dev.E.you.B['foot' + s].o.matrixWorld.elements[13] - dev.E.player.y),
+    );
+    assert.ok(
+      feet.every((y) => y > 0.04 && y < 0.2),
+      'ankles above the ground: ' + feet,
+    );
     await page.evaluate(() => dev.E.outside.toggle(false));
     await page.waitForFunction(() => !dev.E.outside.live && !dev.E.you.group.visible);
   });

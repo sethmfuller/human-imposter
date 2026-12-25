@@ -193,7 +193,7 @@ add(
   'Controls',
   'The keys that matter most. The full list is in the pause menu.',
   `
-- \`W A S D\` walk or drive, \`Shift\` run, \`Space\` jump or handbrake
+- \`W A S D\` walk or drive, \`Shift\` run, \`U\` stroll, \`Space\` jump or handbrake
 - \`E\` does whatever the hint in the middle of the screen says: talk, open, climb, ride, buy, pick up
 - \`1\` to \`6\` choose a [[weapons|weapon or tool]], or hold \`Tab\` for the wheel; click or \`F\` uses it
 - \`Q\` mimics a resident, \`T\` changes [[outfits|clothes]], \`J\` opens the notebook
@@ -356,7 +356,14 @@ No two residents walk alike. One swings both arms, one hardly any, one stoops. W
 - **On stairs and slopes** every foot finds its own step.
 - After a run they are **out of breath** for a while, and so are you.
 
-You move by the same rules when you see yourself from behind (Y).`,
+## You
+See yourself from behind (\`Y\`) and you will find that you were taught well.
+
+- Your usual pace is an easy **jog**, \`Shift\` makes it a **sprint**. Press \`U\` to **stroll** like somebody who has time, and again to stop strolling.
+- Your heel lands first and your toes leave last, and a foot that stands stays where it is. What you hear is each foot landing.
+- Your hips and shoulders turn against each other, and your arms swing against your legs.
+- **Jumping** with a run-up is a leap: the leg in front lands first. On the spot you jump off both feet. Either way your knees take the landing.
+- When you turn on the spot, your feet come along step by step.`,
   { pic: 'movement', see: ['residents', 'controls'] },
 );
 add(

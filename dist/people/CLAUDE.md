@@ -28,6 +28,7 @@ Residents: who they are, how they move, look, talk and react, and the crews that
 - `scenes.js`: what happens in the street. `SCENES`, `fitting()`, `next()`, `deal()` and `directions()` (pure) and `Scenes` (finding room and passers-by, acting it out, what comes of it).
 - `ragdoll.js`: bodies that fall by their own weight (pure). `Ragdoll` (fifteen points held together by rods: `take()`, `begin()`, `push()`, `update()`, and the matrices `Life.body()` draws from), `blow()` and `speed()` (what a hit does to each point).
 - `bearing.js`: how people carry themselves between two poses (pure). `manner()` (everybody's own walk), `turning()`, `heading()` (turning before walking), `foot()`, `lifted()` (a leg on a higher step), `weight()` (which leg they stand on) and `Bearing` (leaning into corners, steps while turning, out of breath, the ground under each foot).
+- `gait.js`: how the player's body moves on foot (pure). `gait()` (everything about one speed, from a table), `leg()`, `hips()`, `roll()` (one moment of a stride), `flying()` (a jump), `cadence()` (strides per second), `ahead()`, `landing()` and `Motion` (starting, stopping, stairs, corners, steps on the spot, landings).
 - `legs.js`: walking on six legs. `Gait` (pure: where feet stand, which may step) and `bend()` (two-bone IK).
 - `wraith.js`: the Iron Wraith's body (pure): `IRON` (joints, and which bone moves what), `stride()`, `step()` and `blow()` (how it walks and strikes). The class `Wraith` in `resident.js` draws it.
 - `resident.js`: modelled residents, from unrigged meshes in `dist/assets/`. `Model` is one shared design: it builds skin weights at load from a table in `DESIGNS` (`TOURIST`, `SARA`, `WARDEN`, `BOB`, `OFFICIAL`, `TROOPER`, `OKAFOR`, `SENTINEL`, `IRON`). `Resident` is one body in the scene (bones, colours, eyelids, jaw, antenna springs). `Crowd` lends bodies to the nearest people.
@@ -74,6 +75,13 @@ Residents: who they are, how they move, look, talk and react, and the crews that
 - A pose only has to say what somebody does. Do not add swaying, steps or stairs to it.
 - Whoever sits, lies, rides or is thrown about is left alone, and so is everybody farther than 45 metres. The ground under single feet is only asked within 24 metres.
 - Turn people with `turning()`, not with an ease of your own, or their feet cannot keep up.
+
+## The player on foot
+
+- Seen from behind, the player is not posed by `poses.js` but by `Motion` in `gait.js`: the feet are placed first and stay where they stand, and `Human.stand()` bends the legs to them. `Outside.draw()` sets `p.motion` for that one call of `Life.body()`; without it (bikes, exercises, flying) `Human` takes poses like everybody.
+- One clock for all of it: `player.gait` counts strides (a foot lands at every half) and is moved on in `movement.js` by `cadence()`. Steps are heard, the eyes bob and the hands in front of them sway by it, so never give one of them a rhythm of its own.
+- How far a foot travels while it stands follows from speed, `duty` and `f`. Change the table in `gait.js`, never the path of a foot, or it slides. `tests/gait.test.mjs` checks knees, sliding and jumps.
+- `Human` has two pairs of joints more than the pieces know: `toes` and `tips` (of the fingers). `divide()` gives them their share of the skin when a piece is loaded.
 
 ## Falling down
 

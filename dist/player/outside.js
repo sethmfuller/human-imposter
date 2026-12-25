@@ -1,7 +1,8 @@
 // The player seen from outside: which pose their body takes, and the camera behind the shoulder.
 // All rules of the game still belong to the eyes. The other camera is only put in its place while the picture is drawn: enter() and leave().
 import * as THREE from '../vendor/three/three.module.min.js';
-import { J, N, pose, walk, run, soldierArms } from '../people/poses.js';
+import { J, N, pose, soldierArms } from '../people/poses.js';
+import { Motion } from '../people/gait.js';
 import { FISTS, REVOLVER, CHARGE, RIFLE, BAZOOKA, SNIPER, GUNNED } from './weapons.js';
 import { BARREL, guns } from './guns.js';
 import { bazookaGeometry } from '../vehicles/models.js';
@@ -21,8 +22,6 @@ export function facing(yaw, vx, vz, armed) {
     d = angle(way - look);
   return Math.abs(d) > 2.2 ? angle(way + Math.PI) : way;
 }
-// Whether the legs go backwards for that.
-export const backwards = (face, vx, vz) => Math.hypot(vx, vz) > 0.4 && Math.sin(face) * vx + Math.cos(face) * vz < -0.1;
 // How far behind the eyes the camera may be. free(d): whether there is room at that distance.
 export function room(free, want = BEHIND, step = 0.2) {
   let d = want;
@@ -55,6 +54,10 @@ export class Outside {
     this.last = null;
     this.vx = this.vz = 0;
     this.goal = new Float32Array(N);
+    this.motion = new Motion(3);
+    // What the hands and the chest do besides walking, and how much of it.
+    this.does = new Float32Array(N);
+    this.part = new Float32Array(N);
     const solid = (...g) => {
         const o = new THREE.Group();
         for (const [q, r, m] of g)
@@ -160,9 +163,11 @@ export class Outside {
       const k = ease(12, dt),
         x = (pl.x - this.last.x) / dt,
         z = (pl.z - this.last.z) / dt,
-        ok = Math.hypot(x, z) < 30;
-      this.vx += ((ok ? x : 0) - this.vx) * k;
-      this.vz += ((ok ? z : 0) - this.vz) * k;
+        v = Math.hypot(x, z),
+        // After a slow frame the way is longer than its time: nobody goes faster than their own pace.
+        f = v < 30 ? Math.min(1, (pl.pace ?? v) / (v || 1)) : 0;
+      this.vx += (x * f - this.vx) * k;
+      this.vz += (z * f - this.vz) * k;
     }
     (this.last ||= new THREE.Vector3()).set(pl.x, pl.y, pl.z);
     if (this.glass) {
@@ -240,102 +245,86 @@ export class Outside {
       c = p.cur,
       t = life.t,
       tool = E.toolNow(),
-      air = !pl.grounded && !this.glass,
-      v = Math.hypot(this.vx, this.vz),
-      armed = this.armed && !this.glass;
+      m = this.motion,
+      armed = this.armed && !this.glass,
+      fists = tool === FISTS && E.weapons.swing > 0 && !this.glass,
+      act = !this.glass && E.vigor?.act,
+      flying = E.flying() && !this.glass;
     for (const g of Object.values(this.arms)) g.visible = false;
     this.flame.visible = false;
     const want = this.glass
       ? this.face + (E.wardrobe?.turn || 0)
       : facing(pl.yaw, this.vx, this.vz, armed || E.weapons.swing > 0);
-    this.turned = (this.turned ?? want) + angle(want - (this.turned ?? want)) * (this.glass ? 1 : ease(11, dt));
+    this.turned = (this.turned ?? want) + angle(want - (this.turned ?? want)) * (this.glass ? 1 : ease(10, dt));
     p.state = 'act';
     p.act = 'stand';
-    p.fist = tool === FISTS && E.weapons.swing > 0 && !this.glass;
+    p.fist = fists;
     p.spot = null;
     p.talk = 0;
-    p.roll = 0;
+    p.roll = p.sway = p.shift = 0;
+    p.motion = null;
+    if (act) {
+      p.act = act;
+      p.spot = E.vigor.on.s;
+      this.turned = p.spot.yaw;
+    }
     Object.assign(p, { x: pl.x, y: pl.y, z: pl.z, yaw: this.turned });
-    const go = v > 0.45 && !air && !this.glass;
-    if (go) {
-      this.ph =
-        (this.ph || 0) +
-        dt * (v > 4.6 ? v * 1.32 + 3 : v * 1.9 + 2.2) * (backwards(this.turned, this.vx, this.vz) ? -1 : 1);
-      v > 4.6 ? run(o.fill(0), this.ph, 1) : walk(o.fill(0), this.ph, Math.min(1.1, (v - 1.1) * 0.32));
-    } else {
-      const V = E.vigor?.act;
-      pose(o, V || 'idle', t, 0);
-      if (V && !this.glass) {
-        p.act = V;
-        p.spot = E.vigor.on.s;
-        p.yaw = this.turned = p.spot.yaw;
+    if (act || flying) {
+      // Exercises, meals, sleep and flying are poses like everybody's.
+      pose(o, act || 'idle', t, 0);
+      if (flying) {
+        o[J.LR] = o[J.RR] = 0.6;
+        o[J.lP] = 0.12;
+        o[J.rK] = 0.35;
+        o[J.drop] = 0.02;
       }
+      m.on = false;
+      const k = dt > 0 && this.fresh ? ease(16, dt) : 1;
+      for (let i = 0; i < N; i++) c[i] += (o[i] - c[i]) * k;
+      if (p.bear) p.bear.on = p.bear.feet = false;
+      life.body(p, flying ? c : life.bear(p, c, o, 2.5, dt, false, false), 2.5, false);
+    } else {
+      const go = this.glass ? 0 : 1,
+        own = m.tick(
+          {
+            x: pl.x,
+            y: pl.y,
+            z: pl.z,
+            yaw: this.turned,
+            vx: this.vx * go,
+            vz: this.vz * go,
+            vy: pl.vy || 0,
+            grounded: pl.grounded || this.glass,
+            phase: pl.gait || 0,
+            t,
+            calm: this.glass || armed,
+            ground: (this.under ||= (x, z) => E.floorAt(x, z, pl.y + 0.02, pl.y)),
+          },
+          dt,
+        );
+      this.busy(o.fill(NaN), { tool, armed, fists, t });
+      const k = dt > 0 && this.fresh ? ease(14, dt) : 1;
+      for (let i = 0; i < N; i++) {
+        const on = !Number.isNaN(o[i]);
+        if (on) this.does[i] = this.part[i] < 0.02 ? o[i] : this.does[i] + (o[i] - this.does[i]) * k;
+        this.part[i] += ((on ? 1 : 0) - this.part[i]) * k;
+        c[i] = own[i] + (this.does[i] - own[i]) * this.part[i];
+      }
+      if (!armed && !this.glass && !film && !E.phone?.on)
+        c[J.nod] += Math.max(-0.6, Math.min(0.5, -pl.pitch * 0.75)) * (1 - this.part[J.nod]);
+      if (this.glass) c[J.look] *= 0.2;
+      if (armed) p.act = tool === REVOLVER ? 'aim' : 'stand';
+      else if (tool === CHARGE && !this.glass) p.act = 'pack';
+      if (E.phone?.on) p.act = 'phone';
+      if (p.bear) p.bear.on = p.bear.feet = false;
+      p.y += m.lift;
+      p.sway = m.roll;
+      p.motion = m;
+      life.body(p, c, 2.5, false);
+      p.motion = null;
+      p.y = pl.y;
     }
-    if (this.glass) o[J.look] *= 0.2;
-    if (air && !E.flying()) {
-      o[J.lP] = 0.75;
-      o[J.lK] = 1.1;
-      o[J.rP] = 0.1;
-      o[J.rK] = 0.55;
-      o[J.LP] = 0.5;
-      o[J.RP] = 0.35;
-      o[J.LR] = 0.5;
-      o[J.RR] = 0.5;
-      o[J.LE] = o[J.RE] = 0.6;
-      o[J.drop] = 0.02;
-    }
-    if (E.flying()) {
-      o[J.LR] = o[J.RR] = 0.6;
-      o[J.lP] = 0.12;
-      o[J.rK] = 0.35;
-      o[J.drop] = 0.02;
-    }
-    const nod = -pl.pitch;
-    if (armed) {
-      const a = this.goal.slice();
-      if (tool === REVOLVER) {
-        pose(o, 'aim', t, 0);
-        p.act = 'aim';
-      } else soldierArms(o, 1);
-      for (const k of [J.LP, J.RP]) o[k] += pl.pitch * 0.95;
-      for (const k of [J.lP, J.lR, J.lK, J.rP, J.rR, J.rK, J.drop]) o[k] = a[k];
-      o[J.nod] = nod * 0.7;
-      o[J.lean] += nod * 0.12;
-    } else if (!this.glass && !film) o[J.nod] += Math.max(-0.6, Math.min(0.5, nod * 0.75));
-    if (tool === FISTS && E.weapons.swing > 0 && !this.glass) {
-      const s = Math.sin(E.weapons.swing * Math.PI),
-        k = E.weapons.side > 0;
-      o[k ? J.RP : J.LP] = 0.7 + s * 0.85;
-      o[k ? J.RE : J.LE] = 1.7 - s * 1.6;
-      o[k ? J.LP : J.RP] = 0.7;
-      o[k ? J.LE : J.RE] = 1.9;
-      o[J.twist] = (k ? 1 : -1) * s * 0.45;
-    }
-    if (tool === CHARGE && !this.glass) {
-      o[J.RP] = 0.55;
-      o[J.RE] = 1.0;
-      p.act = 'pack';
-    }
-    if (E.phone?.on) {
-      o[J.RP] = 0.55;
-      o[J.RE] = 1.75;
-      o[J.RY] = 0.45;
-      o[J.nod] = 0.35;
-      p.act = 'phone';
-    }
-    const k = dt > 0 ? ease(16, dt) : 1;
-    for (let i = 0; i < N; i++) c[i] += (o[i] - c[i]) * (this.fresh ? k : 1);
     this.fresh = true;
-    p.ph = this.ph || 0;
-    const walks = go && !air && !E.flying();
-    life.body(
-      p,
-      this.glass || air || E.flying()
-        ? ((p.sway = p.shift = 0), p.bear && (p.bear.on = p.bear.feet = false), c)
-        : life.bear(p, c, o, 2.5, dt, walks, armed || p.act === 'phone'),
-      2.5,
-      false,
-    );
     const R = E.you.G.R,
       g = armed && this.arms[tool];
     if ((E.weapons.kick > 0.72 && armed) || g) {
@@ -360,6 +349,38 @@ export class Outside {
         this.flame.scale.setScalar(tool === BAZOOKA ? 0.2 : 0.09);
       }
     }
+  }
+  // What hands, chest and head do instead of swinging along: fills in only the joints that something is done with.
+  busy(o, { tool, armed, fists, t }) {
+    const E = this.E,
+      pl = E.player,
+      set = (v) => {
+        for (const k in v) o[J[k]] = v[k];
+      };
+    if (armed) {
+      const a = (this.aims ||= new Float32Array(N)).fill(0);
+      tool === REVOLVER ? pose(a, 'aim', t, 0) : soldierArms(a, 1);
+      for (let i = J.lean; i <= J.RY; i++) o[i] = a[i];
+      for (const k of [J.LP, J.RP]) o[k] += pl.pitch * 0.95;
+      o[J.nod] = -pl.pitch * 0.7;
+      // The chest goes on leaning into the run a little.
+      o[J.lean] += -pl.pitch * 0.12 + this.motion.c[J.lean] * 0.5;
+      o[J.side] = this.motion.c[J.side] * 0.5;
+    }
+    if (fists) {
+      const s = Math.sin(E.weapons.swing * Math.PI),
+        k = E.weapons.side > 0,
+        [A, B] = k ? ['R', 'L'] : ['L', 'R'];
+      set({
+        [A + 'P']: 0.7 + s * 0.85,
+        [A + 'E']: 1.7 - s * 1.6,
+        [B + 'P']: 0.7,
+        [B + 'E']: 1.9,
+        twist: (k ? 1 : -1) * s * 0.45,
+      });
+    }
+    if (tool === CHARGE && !this.glass) set({ RP: 0.55, RE: 1.0 });
+    if (E.phone?.on) set({ RP: 0.55, RE: 1.75, RY: 0.45, nod: 0.35 });
   }
   // Where shots seem to come from, or null for the gun in front of the eyes.
   muzzle() {
