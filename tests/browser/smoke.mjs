@@ -3288,6 +3288,12 @@ try {
     });
     await page.waitForTimeout(2500);
     assert.ok(await page.evaluate(() => dev.base.trespass() && dev.cover.cover.value < 4));
+    await page.waitForFunction(() => dev.turrets.group && dev.turrets.list.some((t) => t.p));
+    assert.ok(
+      await page.evaluate(
+        () => dev.turrets.list.every((t) => t.mode === 'off') && dev.turrets.near[0].geometry.index.count > 9000,
+      ),
+    ); /* the turrets have their model, and sleep on a quiet day */
     await page.evaluate(() => {
       dev.war.mark('key');
       dev.war.mark('core');
@@ -3324,7 +3330,8 @@ try {
       const w = g.L.find((w) => w.state === 'hunt'),
         ch = w.ch;
       B.vorn({ id: 'plaza', ix: 0, iz: 0 }, g, ch);
-      if (g.L.filter((w) => w.wraith).length !== 2) throw new Error('nobody guards the general');
+      const n = g.L.filter((w) => w.wraith).length;
+      if (n !== 2) throw new Error(n + ' guard the general, not 2');
       g.boss.boss = 1;
       dev.life.down(g.boss, 0, 0, 1);
     });

@@ -772,6 +772,7 @@ export class Weapons {
       if (did && E.life.bail(auto.c)) E.notify('The driver is making a run for it');
       this.flash(end, metal ? 0xfff2c8 : 0xffd9a0, metal ? 0.22 : 0.1, 0.12);
       if (!did && w.at) this.scar(w.at);
+      if (!did) E.turrets?.struck(w.at?.box?.p, force);
     }
     this.shatter((hit || w).panes);
     if (heard) {

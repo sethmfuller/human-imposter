@@ -51,6 +51,7 @@ export function hintUpdate() {
       state.sports.hint() ||
       state.leaders.hint() ||
       state.base.hint() ||
+      state.turrets.hint() ||
       state.reign.hint() ||
       state.cover.hint() ||
       state.weapons.hint() ||

@@ -61,6 +61,11 @@ wraith.glb, wraith-mid.glb, wraith-far.glb
   3D model supplied by the author of this project (generated with Meshy).
   Changes: as above, from 300,000 triangles. The mid and far files carry one colour per point.
 
+turret.glb, turret-far.glb
+  3D model of the auto turret, supplied by the author of this project (generated with Meshy).
+  Changes: cut into foot, neck and gun, textures converted to JPEG (1024 and 512 px), then reduced from 300,000 triangles to about
+  18,000 with tools/pack_turret.py. The far file carries one colour per point.
+
 you/*.bin
   The player's body and clothes, sculpted for this project with tools/sculpt_human.py.
 you/cloth-*.webp

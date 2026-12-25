@@ -427,21 +427,26 @@ export class War {
     });
     g.L.push(w);
     g.boss = w;
-    // One on either side.
+    // One on either side, or wherever there is room: a market may be in the way. The general's own place is always free.
     if (E.elite.ready)
       for (let i = 0; i < WRAITH.guards; i++) {
-        const side = i % 2 ? -2.6 : 2.6,
-          u = [side, side / 2, 0].find((u) => !E.blocked(x + u, 0.25, z + 1.2, 0.5));
-        if (u === undefined) continue;
+        const side = i % 2 ? -1 : 1,
+          [u, v] = [
+            [2.6, 1.2],
+            [1.3, 1.2],
+            [2.6, -1.2],
+            [1.3, -1.2],
+            [1.5, 0],
+          ].find(([u, v]) => !E.blocked(x + side * u, 0.25, z + v, 0.5)) || [0.4, 0],
+          at = { x: x + side * u, z: z + v };
         const e = E.life.uniform(E.life.person({ role: 'Warden', staff: true }));
         Object.assign(e, {
-          x: x + u,
-          z: z + 1.2,
-          y: E.floorAt(x + u, z + 1.2, 0.6, 0.16),
+          ...at,
+          y: E.floorAt(at.x, at.z, 0.6, 0.16),
           ch,
           state: 'hunt',
           fear: 0,
-          post: { x: x + u, y: 0.16, z: z + 1.2 },
+          post: { ...at, y: 0.16 },
           place: p.id,
           escort: true,
           yaw: 0,

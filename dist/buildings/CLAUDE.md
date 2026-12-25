@@ -26,7 +26,7 @@ Buildings from outside and inside: uses, furniture, rooms, signs, and the places
 - `embassy.js`: the player's hub, a hand-made building that is the same in every world. Tables for walls, rooms, furniture, shells and pavilions.
 - `cityhall.js`: City Hall on block 0,1, hand-made and the same in every world. Tables for walls, rooms, furniture, places to be, council sessions and the mayor's places; `Clock` turns the hands on the tower.
 - `basement.js`: what is under the embassy. `call()` (pure: when the lift goes) and `Basement` (the odd book, the lift in the office floor, the chamber, the console, the columns of light).
-- `base.js`: Camp Cordial on blocks -1,-5 to 1,-5, hand-made and the same in every world. `zone()` (pure) and `Base` (what can be done there, trespassing, the general).
+- `base.js`: Camp Cordial on blocks -1,-5 to 1,-5, hand-made and the same in every world. `zone()` (pure) and `Base` (what can be done there, trespassing, the general). `TURRETS` says where the auto turrets stand; `invasion/turret.js` runs them.
 - `prison.js`: the prison on block -5,0, hand-made and the same in every world: outer wall, cells, reception, guard room. `CELLS`, `berth()`, `inYard()` and `forbidden()` are pure.
 
 ## Purposes, interiors, doors and façades
