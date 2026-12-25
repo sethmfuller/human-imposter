@@ -22,7 +22,7 @@ All six steps at the end are built; what was left out is noted there. **Decided*
 
 Everybody is an informer: warm, charming, and ready to turn you in.
 
-The base is hand-made and the same in every world, like the embassy. It has rings (fence, barracks, motor pool, command, shield core), and each needs a better disguise. The aliens learned armies from films, so they are funny until the alarm goes off, and then they are good.
+The base is hand-made and the same in every world, like the embassy. It has rings (fence, barracks, motor pool, command, shield core), and each needs a better disguise. The aliens learned armies from films, so they are funny until the alarm goes off, and then they are good. **Built:** the Iron Wraith, their elite, only turns out after the alarm; two of them guard the general.
 
 Everything done here changes the battle, in any order, and the battle says so out loud:
 

@@ -62,12 +62,15 @@ export class Elite {
     const w = this.E.life.spawnWarden(true);
     return w && this.enlist(w);
   }
+  inBase() {
+    const pl = this.E.player,
+      at = (v) => Math.floor(v / this.E.CELL + 0.5);
+    return !!campAt(at(pl.x), at(pl.z));
+  }
   // A chase inside Camp Cordial brings one, and never a second while it stands. Returns a list for the wardens of the chase.
   alarm() {
-    const E = this.E,
-      pl = E.player,
-      at = (v) => Math.floor(v / E.CELL + 0.5);
-    if (!campAt(at(pl.x), at(pl.z)) || E.life.people.some((p) => p.wraith && !p.dead && p.state !== 'down')) return [];
+    const E = this.E;
+    if (!this.inBase() || E.life.people.some((p) => p.wraith && !p.dead && p.state !== 'down')) return [];
     const w = this.call();
     return w ? [w] : [];
   }
@@ -88,6 +91,8 @@ export class Elite {
   }
   update(dt) {
     const E = this.E;
+    // The model is fetched before the alarm can go off: in the base, and once there is a war.
+    if (E.atWar || this.inBase()) E.life.crowd.also('wraith');
     for (const w of E.life.people) {
       if (!w.wraith || w.state !== 'hunt' || w.dead) continue;
       if (w.stun > 0) {

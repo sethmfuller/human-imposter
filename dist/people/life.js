@@ -1134,7 +1134,7 @@ export class Life {
       vy: force > 2 ? 3 + force * 0.5 : 0,
       until: this.t + 14,
     });
-    if (!p.six && !p.mayor) p.rag = this.limp(p, ux, uz, force, how);
+    if (!p.six && !p.mayor && !p.wraith) p.rag = this.limp(p, ux, uz, force, how);
     if (p.who) this.E.town.fell(p);
     this.E.services.call(p);
     return true;
@@ -3563,7 +3563,7 @@ export class Life {
         feet: p.bear?.feet ? p.bear.h : null,
         face: this.E.faces?.of(p, this.t, this.step1, camd, c[J.look], c[J.nod]),
         touch: this.E.hands?.of(p, this.t, this.step1, camd, p.state === 'walk' || p.state === 'crossing'),
-        ...(p.six ? this.footing(p, c, umb) : null),
+        ...(p.six ? this.footing(p, c, umb) : p.wraith ? { ground: (x, z) => this.E.floorAt(x, z, p.y, p.y) } : null),
       });
       RH = own.G.R;
       LH = own.G.L;

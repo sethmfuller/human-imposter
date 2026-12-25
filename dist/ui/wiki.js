@@ -33,6 +33,7 @@ import { OUTFITS } from '../player/disguise.js';
 import { GOODS } from '../player/store.js';
 import { TEAMS } from '../invasion/teams.js';
 import { PLACES as FRONTS } from '../invasion/war.js';
+import { WRAITH, HOMES } from '../invasion/elite.js';
 import { PLANS } from '../invasion/campaign.js';
 import { STYLES, DECREES } from '../invasion/reign.js';
 import { WEATHER } from '../world/storm.js';
@@ -522,7 +523,33 @@ add(
 General Vorn is in the command building of [[base|Camp Cordial]], beside a desk covered in medals. In an officer's uniform you can salute and be told how the war is going. It is going splendidly.
 
 In the [[invasion]] the general defends the last place in person, and takes a good deal of convincing. Then they surrender, and ask for a receipt.`,
-  { pic: 'vorn', see: ['base', 'invasion', 'prison'] },
+  { pic: 'vorn', see: ['base', 'invasion', 'prison', 'wraith'] },
+);
+add(
+  'people',
+  'wraith',
+  'Iron Wraith',
+  'The elite of the alien army. Three metres of it.',
+  `
+Nobody mentions the Iron Wraith while things are quiet. It turns out once the alarm has gone off, and never for anything small.
+
+- One joins the chase when you are exposed inside [[base|Camp Cordial]].
+- In the [[invasion]] one comes with the reinforcements of ${HOMES.map((id) => FRONTS.find((p) => p.id === id).name).join(', ')}.
+- ${WRAITH.guards} of them stand beside [[vorn|General Vorn]] at the last place.
+
+It carries no weapon. It draws back its thick arm for ${WRAITH.wind} seconds, and then it strikes whatever is in front of it. Step back or to the side in time, and it hits nothing. It is slower than a warden, so you can also run.
+
+Fists do nothing to it. A shot to the head counts double, and a rocket counts for five.`,
+  {
+    pic: 'wraith',
+    covers: ['foe:wraith'],
+    facts: [
+      ['Shots it takes', WRAITH.hits],
+      ['Reach', WRAITH.reach + ' m'],
+      ['A blow takes', WRAITH.claw + ' of 100'],
+    ],
+    see: ['vorn', 'wardens', 'invasion', 'base'],
+  },
 );
 add(
   'people',

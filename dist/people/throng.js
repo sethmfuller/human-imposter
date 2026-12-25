@@ -231,7 +231,7 @@ export class Throng {
   }
   // Bones for somebody without a body of their own, or null. Life.body() bends them and finish() keeps the pose.
   of(p, d) {
-    const D = p.plain && !p.six && !p.soldier && !p.mayor && !p.you ? this.designs[p.look] : null;
+    const D = p.plain && !p.six && !p.wraith && !p.soldier && !p.mayor && !p.you ? this.designs[p.look] : null;
     if (!D) return null;
     let r = D.rows.get(p);
     const fresh = !r;

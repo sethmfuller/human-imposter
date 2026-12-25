@@ -47,6 +47,10 @@ okafor.glb, okafor-mid.glb, okafor-far.glb
   Concept image and 3D model: assets/characters/okafor/, supplied by the author of this project.
   Changes: as above, from 100,000 triangles. The mid and far files carry one colour per point.
 
+wraith.glb, wraith-mid.glb, wraith-far.glb
+  3D model supplied by the author of this project (generated with Meshy).
+  Changes: as above, from 300,000 triangles. The mid and far files carry one colour per point.
+
 you/*.bin
   The player's body and clothes, sculpted for this project with tools/sculpt_human.py.
 you/cloth-*.webp

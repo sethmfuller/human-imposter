@@ -3306,6 +3306,7 @@ try {
     });
     assert.match(await text('#front'), /3 attackers/);
     assert.deepEqual(await page.evaluate(() => [dev.war.reserve, dev.war.guard.motor]), [2, 2]);
+    await page.waitForFunction(() => dev.elite.ready); /* fetched once there is a war */
     await page.evaluate(() => {
       const B = dev.battle,
         g = B.posts.plaza;
@@ -3314,6 +3315,7 @@ try {
       const w = g.L.find((w) => w.state === 'hunt'),
         ch = w.ch;
       B.vorn({ id: 'plaza', ix: 0, iz: 0 }, g, ch);
+      if (g.L.filter((w) => w.wraith).length !== 2) throw new Error('nobody guards the general');
       g.boss.boss = 1;
       dev.life.down(g.boss, 0, 0, 1);
     });
@@ -3324,7 +3326,7 @@ try {
       const B = dev.battle,
         g = B.posts.plaza;
       g.helped = true;
-      for (const w of g.L) dev.life.down(w, 0, 0);
+      for (const w of [...g.L]) for (let i = 0; i < 3; i++) dev.life.down(w, 0, 0, w.wraith ? 4 : 1);
       if (g.car) dev.life.cars.splice(dev.life.cars.indexOf(g.car), 1);
       dev.player.x = 0;
       dev.player.z = 20;
