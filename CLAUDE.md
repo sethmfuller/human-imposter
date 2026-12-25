@@ -32,6 +32,7 @@ Outside those folders:
 - `tools/repair_bob.py`: run before packing Bob. The generated mesh had no rear thighs; this rebuilds the rear legs from the front ones. Then pack with `--colours`.
 - `tools/pack_resident.py`: turns a generated GLB into the three files the game loads (`name.glb`, `name-mid.glb`, `name-far.glb`). With `--crowd` it makes the two lighter ones for `throng.js` (`name-crowd.glb`, `name-stand.glb`) out of `name-far.glb`.
 - `tools/pack_turret.py`: cuts the generated turret into foot and top, and makes `turret.glb` and `turret-far.glb`.
+- `tools/pack_titan.py`: cuts the generated suit into the plates that `bulwark.js` moves, and makes `titan.glb` and `titan-far.glb`.
 - `dist/index.html`: HUD, welcome screen and menu DOM. `dist/style.css`: styles, including the responsive and touch layouts.
 - `dist/vendor/three/three.module.min.js` and `dist/vendor/three/three.core.min.js`: Three.js v0.179.1, vendored. All modules import that file directly. Don't switch to the npm `three` package (listed in package.json) unless asked.
 - `dist/vendor/three/addons/`: unmodified Three.js v0.179.1 add-ons (`GLTFLoader`). They import `three` by name, which the import map in `index.html` points at the bundled copy.
@@ -50,7 +51,7 @@ Outside those folders:
 ### Rules that cross folders
 
 - **Read the `CLAUDE.md` of a folder before changing anything in it**, also when you come from another folder. They load by themselves only once a file there is read.
-- **Taking the player elsewhere** (teleport, embassy, caught, asleep, a menu that moves them): first let go of whatever holds them. That is `rides.drop()`, `bikes.drop()`, `flight.drop()`, `giant.drop()`, `fold.drop()`, `climb.drop()`, `vigor.drop()`, `sports.drop()`, `hide.leave()`, `phone.open(false)`, and on the way to the embassy `caper.abandon()`, `capture.abandon()` and then `squad.retreat()`. `wakeUp()` and `home()` in `respawn.js` show the order.
+- **Taking the player elsewhere** (teleport, embassy, caught, asleep, a menu that moves them): first let go of whatever holds them. That is `rides.drop()`, `bikes.drop()`, `flight.drop()`, `giant.drop()`, `titan.drop()`, `fold.drop()`, `climb.drop()`, `vigor.drop()`, `sports.drop()`, `hide.leave()`, `phone.open(false)`, and on the way to the embassy `caper.abandon()`, `capture.abandon()` and then `squad.retreat()`. `wakeUp()` and `home()` in `respawn.js` show the order.
 - **Looking for the player**: ask `rides.hidden()` besides a clear line, and multiply how far somebody sees by `G.sight()`.
 - **Nobody can harm a child** (`p.kid`), whatever the means.
 - **Nothing flickers**: lightning, flames, neon, screens. It can cause seizures. Respect reduced motion.

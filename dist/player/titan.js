@@ -222,7 +222,8 @@ export class Titan {
           x = s.x + Math.sin(a) * d,
           z = s.z + Math.cos(a) * d,
           y = E.floorAt(x, z, s.y + 0.6, s.y + 0.6);
-        if (Math.abs(y - s.y) < 1.3 && !E.solid(x, y + 0.03, z) && !E.life.hit(x, z, 0.4, y)) return { x, y: y + 0.03, z };
+        if (Math.abs(y - s.y) < 1.3 && !E.solid(x, y + 0.03, z) && !E.life.hit(x, z, 0.4, y))
+          return { x, y: y + 0.03, z };
       }
     return null;
   }
@@ -402,8 +403,7 @@ export class Titan {
     E.flight.zap(70, 24, 1, 0.3, 'sine');
     E.sound('collapse', 0.8);
     E.ring(V(p.x, p.y + 0.05, p.z));
-    for (let i = 0; i < 9; i++)
-      E.puff(p.x + Math.cos(i * 0.7) * 2.6, p.y + 0.3, p.z + Math.sin(i * 0.7) * 2.6, 1.8, 2);
+    for (let i = 0; i < 9; i++) E.puff(p.x + Math.cos(i * 0.7) * 2.6, p.y + 0.3, p.z + Math.sin(i * 0.7) * 2.6, 1.8, 2);
     this.fell(p.x, p.z, TITAN.shock, p);
     this.cars(p.x, p.z, TITAN.shock - 2, (c) => {
       const l = Math.hypot(c.x - p.x, c.z - p.z) || 1;

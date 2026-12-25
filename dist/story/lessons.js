@@ -314,7 +314,8 @@ export const LESSONS = [
   {
     id: 'suit',
     text: 'You own a suit of armour. Under open sky, I calls it down and E climbs in. Do that where nobody sees you.',
-    touch: 'You own a suit of armour. Under open sky, call it from the pause menu, and tap Interact to climb in. Do that where nobody sees you.',
+    touch:
+      'You own a suit of armour. Under open sky, call it from the pause menu, and tap Interact to climb in. Do that where nobody sees you.',
     when: (s) => s.sky,
     done: (s) => s.plated,
   },

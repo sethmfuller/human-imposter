@@ -37,7 +37,12 @@ export function foot(k, v) {
   const D = duty(v),
     S = (v * D) / cadence(v),
     big = smooth(0, 2.5, v);
-  if (k < D) return { along: S * (0.5 - k / D), up: 0, tip: big * (0.28 * (1 - smooth(0, 0.16, k / D)) - 0.42 * smooth(0.72, 1, k / D)) };
+  if (k < D)
+    return {
+      along: S * (0.5 - k / D),
+      up: 0,
+      tip: big * (0.28 * (1 - smooth(0, 0.16, k / D)) - 0.42 * smooth(0.72, 1, k / D)),
+    };
   const u = (k - D) / (1 - D),
     m = (-S * (1 - D)) / D,
     a = u * u * (3 - 2 * u);
@@ -55,7 +60,10 @@ export function bend(from, to, a, b, pole, out = V()) {
   d.normalize();
   const x = (a * a - b * b + l * l) / (2 * l),
     p = V().copy(pole).addScaledVector(d, -pole.dot(d)).normalize();
-  return out.copy(from).addScaledVector(d, x).addScaledVector(p, Math.sqrt(Math.max(0, a * a - x * x)));
+  return out
+    .copy(from)
+    .addScaledVector(d, x)
+    .addScaledVector(p, Math.sqrt(Math.max(0, a * a - x * x)));
 }
 // Both arms: how far forward the upper arm points (0 is down), how much the elbow bends, how far they are spread, and how the chest turns with them.
 // w: {swing (of the stride), own (seen by the player's own eyes), pitch, blow (0 to 1), side, slam, stoop, kneel}
@@ -150,7 +158,10 @@ export class Bulwark {
       far = { of: of(b), m: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.25 }) };
     } catch (e) {
       console.warn('The suit has a simple shape.', e);
-      near = { of: this.plain(), m: new THREE.MeshStandardMaterial({ color: 0xe4e6e8, roughness: 0.5, metalness: 0.2 }) };
+      near = {
+        of: this.plain(),
+        m: new THREE.MeshStandardMaterial({ color: 0xe4e6e8, roughness: 0.5, metalness: 0.2 }),
+      };
       far = near;
     }
     const root = (this.root = new THREE.Group()),
@@ -184,13 +195,22 @@ export class Bulwark {
       blending: THREE.AdditiveBlending,
     });
     this.flames = [1, -1].map(() => {
-      const f = new THREE.Mesh(new THREE.ConeGeometry(0.2, 1.5, 12, 1, true).rotateX(Math.PI).translate(0, -0.75, 0), flame);
+      const f = new THREE.Mesh(
+        new THREE.ConeGeometry(0.2, 1.5, 12, 1, true).rotateX(Math.PI).translate(0, -0.75, 0),
+        flame,
+      );
       root.add(f);
       return f;
     });
     const spot = (this.shade = new THREE.Mesh(
       new THREE.PlaneGeometry(3.6, 3.2).rotateX(-Math.PI / 2),
-      new THREE.MeshBasicMaterial({ map: E.dustTexture, color: 0x000000, transparent: true, opacity: 0.5, depthWrite: false }),
+      new THREE.MeshBasicMaterial({
+        map: E.dustTexture,
+        color: 0x000000,
+        transparent: true,
+        opacity: 0.5,
+        depthWrite: false,
+      }),
     ));
     root.add(spot);
     root.visible = false;
@@ -226,7 +246,10 @@ export class Bulwark {
       u = w.vx * c - w.vz * s,
       f = w.vx * s + w.vz * c,
       v = Math.hypot(u, f),
-      turned = dt > 0 ? Math.abs(Math.atan2(Math.sin(w.yaw - (this.yaw ?? w.yaw)), Math.cos(w.yaw - (this.yaw ?? w.yaw)))) / dt : 0;
+      turned =
+        dt > 0
+          ? Math.abs(Math.atan2(Math.sin(w.yaw - (this.yaw ?? w.yaw)), Math.cos(w.yaw - (this.yaw ?? w.yaw)))) / dt
+          : 0;
     this.yaw = w.yaw;
     this.pace += (v - this.pace) * e(10);
     this.spin = (this.spin || 0) + (Math.min(turned, 2.5) - (this.spin || 0)) * e(8);
@@ -244,9 +267,12 @@ export class Bulwark {
     if (w.grounded && (v > 0.25 || step > 0.05)) this.phase += dt * cadence(Math.max(v, step * 2));
     const sides = [0, 0.5],
       F = sides.map((o) => foot(this.phase + o, this.pace));
-    if (step > 0) for (const [i, o] of sides.entries()) F[i].up += 0.22 * step * Math.max(0, Math.sin((this.phase + o) * 2 * Math.PI)) ** 1.5;
+    if (step > 0)
+      for (const [i, o] of sides.entries())
+        F[i].up += 0.22 * step * Math.max(0, Math.sin((this.phase + o) * 2 * Math.PI)) ** 1.5;
     if (w.tread && w.grounded && this.phase !== was)
-      for (const o of sides) if (Math.floor(this.phase + o) !== Math.floor(was + o)) w.tread(clamp(this.pace / 9 + step * 0.2));
+      for (const o of sides)
+        if (Math.floor(this.phase + o) !== Math.floor(was + o)) w.tread(clamp(this.pace / 9 + step * 0.2));
     const swing = Math.sin(this.phase * 2 * Math.PI) * clamp(this.pace / 4) * (1 - this.air);
     this.pose(w, F, swing, dt);
   }
@@ -275,7 +301,8 @@ export class Bulwark {
       const dx = feet[i].x - T[n].x,
         dz = feet[i].z - T[n].z,
         l = (L.thigh + L.shin) * 0.985;
-      if (F[i].up < 0.05 || kneel > 0.5) high = Math.min(high, feet[i].y + Math.sqrt(Math.max(0.05, l * l - dx * dx - dz * dz)) + T.hips.y - T[n].y);
+      if (F[i].up < 0.05 || kneel > 0.5)
+        high = Math.min(high, feet[i].y + Math.sqrt(Math.max(0.05, l * l - dx * dx - dz * dz)) + T.hips.y - T[n].y);
     }
     high = mix(high, T.hips.y - (L.thigh + L.shin) * 0.42, kneel) - 0.55 * stoop - 0.12 * low;
     this.high += (high - this.high) * (dt > 0 ? 1 - Math.exp(-14 * dt) : 1);
@@ -301,7 +328,12 @@ export class Bulwark {
     const from = (o, n, b) => o.p.clone().add(V().subVectors(T[n], T[b]).applyQuaternion(o.q));
     chest.p.copy(from(hips, 'chest', 'hips'));
     chest.q.setFromEuler(
-      E3.set(A.lean + 0.14 * run - 0.12 * air + clamp(-w.pitch * 0.22, -0.12, 0.2) * (1 - kneel), clamp(w.look, -0.7, 0.7) * 0.8 + A.twist, over * 0.35, 'YXZ'),
+      E3.set(
+        A.lean + 0.14 * run - 0.12 * air + clamp(-w.pitch * 0.22, -0.12, 0.2) * (1 - kneel),
+        clamp(w.look, -0.7, 0.7) * 0.8 + A.twist,
+        over * 0.35,
+        'YXZ',
+      ),
     );
     const d = V(),
       e = V(),
@@ -358,7 +390,11 @@ export class Bulwark {
 }
 // One mesh of several pieces, each with the number of its bone. The geometry of a piece has its joint at the origin.
 function joined(of, names, at) {
-  const G = names.map((n) => (of[n].index ? of[n] : of[n].clone().setIndex([...of[n].attributes.position.array.keys()].slice(0, of[n].attributes.position.count)))),
+  const G = names.map((n) =>
+      of[n].index
+        ? of[n]
+        : of[n].clone().setIndex([...of[n].attributes.position.array.keys()].slice(0, of[n].attributes.position.count)),
+    ),
     n = G.reduce((s, g) => s + g.attributes.position.count, 0),
     out = new THREE.BufferGeometry(),
     index = [],

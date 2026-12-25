@@ -360,7 +360,14 @@ export class Infiltration {
   colleague(dt) {
     const k = this.me.as,
       o = OUTFITS[k];
-    if ((this.asked -= dt) > 0 || !o?.asks.length || this.question || this.cover.exposed || this.G.state().vehicle || this.G.state().suit)
+    if (
+      (this.asked -= dt) > 0 ||
+      !o?.asks.length ||
+      this.question ||
+      this.cover.exposed ||
+      this.G.state().vehicle ||
+      this.G.state().suit
+    )
       return;
     const p = this.eyes.find((p) => o.asks.includes(p.role) && p.dist < 3.6 && p.fear <= 0 && p.act !== 'sleep');
     if (!p) return;
@@ -624,8 +631,7 @@ export class Infiltration {
     if (DEEDS[kind] && this.G.phase() === 'quiet') {
       this.perceive();
       // Whoever is in the suit was somebody very large, and nobody in particular.
-      const eyes =
-        this.G.state().suit || Math.hypot(this.G.player.x - x, this.G.player.z - z) > 30 ? [] : this.eyes;
+      const eyes = this.G.state().suit || Math.hypot(this.G.player.x - x, this.G.player.z - z) > 30 ? [] : this.eyes;
       this.G.town?.deed(kind, x, z, eyes, this.me.worn);
       this.G.reported?.(kind, x, z, eyes);
     }

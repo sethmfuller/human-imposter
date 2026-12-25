@@ -32,6 +32,7 @@ const setup = () => {
         dev.time(10.5);
         dev.giant.vanish();
         dev.giant.rest = 1e9;
+        dev.titan.reset();
       },
       // Nobody walks in front of the camera.
       room() {
@@ -279,6 +280,7 @@ const S = {
   gear: `const b=H.inside('weapons',{h:1.9}),t=b.till;if(t){const w=t.x-b.x>0?-1:1;H.pose([t.x+w*3.4,1.9,t.z+2.6],[t.x-w*.4,1.35,t.z-.3],62)}`,
   throwing: `H.go(4,17);let s=null;for(const c of dev.chunks.values())for(const q of c.small||[])if(q.name==='Bottle')s=q;[[3.05,1.72,15.1,.9,.5],[3.62,1.62,13.2,2.2,.2],[2.5,1.5,12.6,3.6,.8]].forEach(([x,y,z,a,b])=>{const t=dev.toss.build(s);t.g.position.set(x,y,z);t.g.rotation.set(b,.4,a);dev.scene.add(t.g);H.models.push(t.g)});H.person({role:'Warden'},4.3,11.4,2.6,{warden:true,act:'guard'});H.pose([3.4,1.7,16.4],[3.5,1.35,11.4],44)`,
   explosion: `H.go(23,24);H.pose([23,2.6,21],[35,3.4,1],56);H.boom=1`,
+  titan: `H.go(27,40);dev.time(14.5);const T=dev.titan,B=T.body;let k=0;H.then=async()=>{await B.load();dev.player.x+=60};T.update=()=>{B.update(.05,{x:27,y:.02,z:22,yaw:.35,vx:Math.sin(.35)*4.6,vz:Math.cos(.35)*4.6,grounded:true,kneel:0,look:0,pitch:0,stoop:0,blow:0,side:1})};H.off=()=>{delete T.update};H.pose([30.2,1.5,30.6],[27.4,2.35,22],44)`,
   turret: `H.go(12,-250);dev.time(13);const T=dev.turrets,t=T.list[2],real=Object.getPrototypeOf(T).update;Object.assign(dev.player,{x:t.x+4,z:t.z+2,y:.17});T.update=d=>{if(t.p)T.draw();else real.call(T,d)};H.off=()=>{delete T.update};H.then=async()=>{while(!T.group)await H.wait(100)};H.tick=()=>{H.clear(t.x,t.z,9);Object.assign(t,{mode:'theirs',yaw:.75,pitch:.03,lock:0})};H.pose([t.x+3.3,1.7,t.z+2.6],[t.x+.35,1,t.z+.2],44)`,
   wraith: `H.go(4,17);dev.time(17);const w=H.person({role:'Warden'},2.4,13,.25,{warden:true});dev.elite.enlist(w);H.tick=()=>H.clear(2.4,13,9);H.pose([4.1,1.15,18.4],[2.5,1.6,13],44)`,
   invasion: `H.go(20,20);dev.time(18.4);H.at=[22,9];H.shoot();for(let i=0;i<4;i++){const p=dev.squad.make(i,22.5+i*1.9,.16,9+(i%2)*2.4,0,{team:i?0:1,leader:!i});p.act='aim';H.hold.push([p,{x:22.5+i*1.9,z:9+(i%2)*2.4,yaw:Math.PI-.15,act:'aim'}])}for(let i=0;i<3;i++){const w=H.person({role:'Warden'},23+i*3,-9-i*2,.1,{warden:true,act:'aim'})}H.car('tank',0x6d7756,29.5,-17,Math.PI+.2);H.tick=()=>H.clear(27,0,34);H.pose([21.4,2.3,15.5],[27.5,1.4,-8],54)`,
