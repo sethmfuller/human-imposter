@@ -626,20 +626,8 @@ export class Fire {
       tube(0.026, 0.026, 0.5, 0.36, 0xd8d0b8, { roughness: 0.95 });
       const H = packHandGeometry();
       for (const k of [1, -1]) {
-        const h = new THREE.Group(),
-          skin = (q, c) => {
-            const m = new THREE.Mesh(
-              q,
-              new THREE.MeshStandardMaterial(
-                c ? { color: c, roughness: 0.87 } : { vertexColors: true, roughness: 0.58 },
-              ),
-            );
-            m.material.side = THREE.DoubleSide;
-            h.add(m);
-          };
-        skin(H.skin);
-        skin(H.cuff, 0xdfe3e1);
-        skin(H.sleeve, 0x27343c);
+        const h = new THREE.Group();
+        h.add(E.arms.hand(H, k < 0));
         h.scale.x = k;
         h.position.set(k > 0 ? -0.075 : 0.075, -0.045, k > 0 ? 0.06 : -0.05);
         h.rotation.set(0, 0, k * 0.35);

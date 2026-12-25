@@ -194,17 +194,11 @@ export class Toss {
     this.aimed = null;
     this.hold = new THREE.Group();
     E.weapons.held.add(this.hold);
-    const H = packHandGeometry(),
-      std = (g, c) =>
-        new THREE.Mesh(
-          g,
-          new THREE.MeshStandardMaterial(c ? { color: c, roughness: 0.87 } : { vertexColors: true, roughness: 0.58 }),
-        );
+    const H = packHandGeometry();
     this.hands = [1, -1].map((k) => {
       const g = new THREE.Group();
-      g.add(std(H.skin), std(H.cuff, 0xdfe3e1), std(H.sleeve, 0x27343c));
+      g.add(E.arms.hand(H, k < 0));
       g.scale.x = k;
-      for (const m of g.children) m.material.side = THREE.DoubleSide;
       this.hold.add(g);
       return g;
     });

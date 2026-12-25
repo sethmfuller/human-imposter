@@ -309,14 +309,7 @@ export class Angling {
     g.add(this.crank);
     const H = gripGeometry(),
       h = new THREE.Group();
-    for (const [geo, c] of [[H.skin], [H.cuff, 0xdfe3e1], [H.sleeve, 0x27343c]])
-      if (geo)
-        h.add(
-          new THREE.Mesh(
-            geo,
-            new THREE.MeshStandardMaterial(c ? { color: c, roughness: 0.87 } : { vertexColors: true, roughness: 0.58 }),
-          ),
-        );
+    h.add(E.arms.hand(H));
     h.rotation.x = -0.95;
     h.position.set(0, 0.045, 0.03);
     g.add(h);

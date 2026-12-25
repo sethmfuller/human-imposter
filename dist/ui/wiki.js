@@ -146,7 +146,7 @@ add(
   'Your own look',
   'You are the only one here with a face of your own.',
   `
-In the bedroom of [[embassy|the embassy]] stands your wardrobe. \`E\` opens it: build, skin, eyes, hair colour and everything you own to wear. Turn yourself round with the slider.
+In the bedroom of [[embassy|the embassy]] stands your wardrobe. \`E\` opens it: build, skin, eyes, hair colour and everything you own to wear. Turn yourself round with the slider. You arrive with a beard, a white T-shirt, cargo trousers, boots and a watch, and may change all of it.
 
 ## Where to get more
 - **Clothing stores** have fitting rooms: press \`E\` at a clothes rail or a mannequin. ${Object.values(TOPS)
@@ -159,7 +159,7 @@ In the bedroom of [[embassy|the embassy]] stands your wardrobe. \`E\` opens it: 
 What you buy stays yours, in every world. Colours cost nothing.
 
 ## Seeing yourself
-\`Y\` moves the view behind your shoulder, and back into your eyes. Whatever the ring points at is what you hit, in both. Close to a wall the view slips back into your head by itself.
+\`Y\` moves the view behind your shoulder, and back into your eyes. Whatever the ring points at is what you hit, in both. Your own eyes see your arms as you dressed them: bare below a T-shirt, or in the sleeves, colour and pattern of whatever you wear, a disguise included. Close to a wall the view slips back into your head by itself.
 
 ## Good to know
 - Your own clothes are not a [[outfits|disguise]] and excuse nothing. A disguise goes over them, and you can see it on you.

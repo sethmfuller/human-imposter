@@ -152,6 +152,7 @@ const PAINT = {
   if(uP==5){vec2 g=(arm>0.?vec2(arm,atan(q.z,.05)*.05):q.xy)*26.;g.x+=.5*step(1.,mod(g.y,2.));dye=mix(dye,vec3(.92,.84,.55),smoothstep(.26,.20,length(fract(g)-.5)));}
   c=dye*(.94+.08*vnoise(q*40.))*(1.+2.*weft.b*uT.z);rough=.92;shine=.10;relief=uT.y;
   if(uK==0||uK==5){float hem=min(abs(q.y-(uK==5?.930:.905)),uK==5?1.:abs(arm-.145));c*=1.-.22*smoothstep(.0011,.0003,hem)*step(.35,fract((q.x+q.z+q.y)*260.));if(uK==5){float rib=max(step(arm>0.?.480:9.,arm),arm>0.?0.:max(step(q.y,.929),0.));float w=sin((arm>0.?atan(q.z+.03,nn.x)*.045:abs(vWay.z)>.6?q.x:q.z)*1500.);c*=1.-.16*rib*smoothstep(-.2,.9,w)*(1.-smoothstep(.0008,.002,px));if(q.z>.02&&arm<0.){float cord=smoothstep(.0034,.0024,abs(a-.030-.004*sin(q.y*30.)))*step(1.245,q.y)*step(q.y,1.405-.45*(q.z-.09));c=mix(c,vec3(.80,.78,.72),cord);}}}
+  if(uK==6){vec2 k=abs(vec2(q.z-.004,q.y-.655))-vec2(.056,.072);float out1=step(.105,a),e=max(k.x,k.y),flap=smoothstep(.0022,.0,abs(q.y-.697))*step(k.x,.004);c*=.86+.22*vnoise(q*vec3(24.,10.,24.));c*=1.-out1*(.40*smoothstep(.0035,.0,abs(e))+.38*flap);c*=1.-.35*smoothstep(.0014,.0,abs(q.z+.004))*step(.03,a)*max(step(.728,q.y),step(q.y,.583));}
   if(uP==3&&q.z>0.&&arm<=0.){vec2 k=abs(q.xy-vec2(.075,1.315))-vec2(.040,.046);float e=max(k.x,k.y);c*=1.-.45*smoothstep(.0025,.0,abs(e));}
   if(uK==1){c*=1.-.35*smoothstep(.0016,.0,abs(abs(q.x)-.014))*step(0.,q.z);float b=length(vec2(q.x,fract(q.y*11.5)/11.5-.043));if(q.z>0.&&arm<0.&&q.y<1.46&&b<.0058){c=mix(vec3(.85),uA,.3)*(b<.0045?1.:.6);rough=.3;}}
   if(uK==2){c=dye*(.80+.40*vnoise(q*34.)*vnoise(q*11.))*(1.+2.*weft.b*uT.z);rough=.44+.16*vnoise(q*60.);shine=.05;c*=1.-.4*smoothstep(.0014,.0,abs(q.y-1.335))*step(arm,0.);if(q.z>0.&&a>.028&&a<.075&&arm<0.){float w=abs(a-(.034+.032*smoothstep(.90,1.45,q.y)));if(w<.0045){c=vec3(.55)*(.6+.4*step(.5,fract(q.y*190.)));rough=.3;}}}
@@ -176,7 +177,7 @@ export const CLOTH = {
   plain = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1);
 plain.needsUpdate = true;
 const rolls = new Map();
-function roll(name) {
+export function roll(name) {
   let t = rolls.get(name);
   if (!t)
     rolls.set(
@@ -201,6 +202,7 @@ export const WOVEN = {
   jeans: 'denim',
   slacks: 'wool',
   shorts: 'weave',
+  cargo: 'weave',
 };
 const EYE = new THREE.Vector3(),
   HERE = new THREE.Vector3();
@@ -301,7 +303,7 @@ const lathe = (pts, n = 40) =>
     n,
   );
 // What shows under an open jacket.
-const below = (l) => (l.mark === 3 ? 0xe6ebf2 : l.mark === 4 ? 0x20242a : 0xe4e1d8);
+export const below = (l) => (l.mark === 3 ? 0xe6ebf2 : l.mark === 4 ? 0x20242a : 0xe4e1d8);
 // A band round the neck, open in front, folded over and down to two points.
 export function wearables(l) {
   const out = [],
@@ -692,7 +694,7 @@ export class Human extends Resident {
     const long = l.top !== 'tee',
       cap = l.hat !== 'none';
     M.skin.u.uS.value.set(l.beard === 'stubble' ? 0.55 : l.beard === 'beard' ? 0.9 : 0, l.hair === 'none' ? 0 : 0.9, 0);
-    M.skin.u.uCover.value.set(long ? 0.505 : 0.135, l.legs === 'shorts' ? 0.56 : 0.105);
+    M.skin.u.uCover.value.set(long ? 0.505 : 0.135, { shorts: 0.56, cargo: 0.125 }[l.legs] || 0.105);
     M.hair.u.uS.value.set(cap ? 1 : 0, 0, 0);
     M.top.u.uP.value = l.print || 0;
     M.top.u.uK.value = { shirt: 1, jacket: 2, blazer: 3, hoodie: 5 }[l.top] || 0;
@@ -705,7 +707,7 @@ export class Human extends Resident {
     M.under.u.uK.value = 0;
     M.top.u.uM.value = l.mark || 0;
     M.under.u.uK.value = l.top === 'blazer' ? 1 : 0;
-    M.legs.u.uK.value = l.legs === 'jeans' ? 4 : 0;
+    M.legs.u.uK.value = { jeans: 4, cargo: 6 }[l.legs] || 0;
     M.legs.u.uM.value = 0;
     M.shoes.u.uK.value = l.shoes === 'sneakers' ? 1 : 2;
     this.meshes = got

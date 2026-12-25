@@ -171,6 +171,10 @@ def jeans(P, b):
     d = bottoms(P, b, .0105, .062, .010); Q = mirrored(P); fly = np.maximum(np.abs(P[0] - .006) - .018, np.maximum(np.abs(P[1] - .872) - .010, np.maximum(torso(P, b) - .0112, .02 - P[2]))); d = join(d, fly, .003)
     pocket = np.maximum(np.maximum(np.abs(Q[0] - .078) - .044, np.abs(P[1] - .857) - .022), np.maximum(torso(P, b) - .0125, P[2] + .02)); return join(d, pocket, .002)
 def shorts(P, b): return bottoms(P, b, .017, .530, .016)
+def cargo(P, b):  # wide, gathered over the boots, with a pocket and its flap on the outside of each thigh
+    y = P[1]; l = leg(P, b); d = bottoms(P, b, .0200 + .0120 * np.exp(-((y - .205) / .050) ** 2), .112, -.004); Q = mirrored(P)
+    box = lambda y0, h, z, out: both(both(both(l - .0200 - out, np.abs(y - y0) - h, .005), np.abs(P[2] - .004) - z, .005), .098 - Q[0], .010)
+    d = join(d, box(.655, .072, .056, .0125), .003); return join(d, box(.716, .020, .060, .0175), .002)
 def foot(P, grow=0.): Q = mirrored(P); T = np.array([.022, 0, 0]); a = ANK * [1, 0, 1]; return join(limb(Q, [a + [0, .030, -.036], a + [.004, .032, .040], a + [.015, .024, .125], a + [.020, .020, .165]], [.030, .036, .036, .026], k=.03), rod(Q, ANK + [0, .03, 0], ANK + [.003, -.03, .02], .036, .036), .04) - grow
 def shoe(P, high, sole, toe):
     Q = mirrored(P); a = ANK * [1, 0, 1]; d = foot(P, .0075); d = join(d, rod(Q, ANK + [0, high, -.004], ANK + [.002, -.02, .006], .041, .040), .03); d = np.maximum(d, Q[1] - (ANK[1] + high) - .35 * np.maximum(-(Q[2] - ANK[2]), 0)); d = np.maximum(d, .012 - Q[1])
@@ -217,12 +221,12 @@ def weights(P, name):
         h = step(1.535, 1.580, y + .55 * np.maximum(z, -.03)); h = np.maximum(h, step(.0, .02, z) * step(1.520, 1.540, y)); n = (1 - h) * step(1.440, 1.500, y)
         if name in HAIR: h = step(1.40, 1.56, y); n = 1 - h
         add('head', h); add('neck', n); add('spine_03', 1 - h - n); return W
-    s = along(P); a = armside(P) * (y > .75) if name not in ('jeans', 'shorts') else np.zeros_like(x); e = step(-.030, .030, s - .290); w = step(-.014, .014, s - .545); t = np.zeros_like(x); f = t
+    s = along(P); a = armside(P) * (y > .75) if name not in ('jeans', 'shorts', 'cargo') else np.zeros_like(x); e = step(-.030, .030, s - .290); w = step(-.014, .014, s - .545); t = np.zeros_like(x); f = t
     if name == 'hands': u, v, q = hand_frame(P); t = step(.030, .052, q + .15 * (u - .05)) * step(.018, .040, u) * step(.0, .006, .030 - (v + .004) - .0) * (q > .034 + .02 * step(.075, .09, u)) * w; f = (w - t) * step(.074, .098, u)
     c = step(-.03, .05, s) if True else 0; add('sleeve', a * (1 - e) * (1 - c)); add('upperarm', a * (1 - e) * c); add('lowerarm', a * e * (1 - w)); add('thumb', a * e * t); add('fingers', a * e * f); add('hand', a * e * (w - t - f)); r = 1 - a
     if name in ('tee', 'shirt', 'hoodie', 'jacket', 'blazer'): g = .75 * (1 - step(.84, .985, y))   # what hangs below the belt follows the legs, but not all the way
     else: g = 1 - step(.845, .965, y)
-    left = step(-.012, .012, x) if name in ('jeans', 'shorts', 'limbs') else step(-.07, .07, x); k = 1 - step(.450, .552, y); o = 1 - step(.070, .125, y); o = np.ones_like(o) * (name in ('sneakers', 'boots')) * (1 - step(.10, .17, y) * .8) + o * (name not in ('sneakers', 'boots'))
+    left = step(-.012, .012, x) if name in ('jeans', 'shorts', 'cargo', 'limbs') else step(-.07, .07, x); k = 1 - step(.450, .552, y); o = 1 - step(.070, .125, y); o = np.ones_like(o) * (name in ('sneakers', 'boots')) * (1 - step(.10, .17, y) * .8) + o * (name not in ('sneakers', 'boots'))
     for S, m in (('_l', left), ('_r', 1 - left)): l = r * g * m; add('thigh' + S, l * (1 - k)); add('calf' + S, l * k * (1 - o)); add('foot' + S, l * k * o)
     r = r * (1 - g); n = step(1.440, 1.500, y) * step(.105, .075, length(x, z + .02)); cl = (1 - n) * step(.05, .13, ax) * step(1.33, 1.42, y) * .7; add('neck', r * n); add('clavicle', r * cl); r = r * (1 - n - cl)
     a1, a2, a3 = step(.97, 1.06, y), step(1.09, 1.19, y), step(1.21, 1.31, y); add('pelvis', r * (1 - a1)); add('spine_01', r * a1 * (1 - a2)); add('spine_02', r * a1 * a2 * (1 - a3)); add('spine_03', r * a1 * a2 * a3); return W
@@ -276,10 +280,10 @@ PIECES = {
     'head': (lambda P, b: join(head(P, b), torso(P, b), .035), ((-.17, 1.36, -.14), (.17, 1.80, .13)), .0044, lambda P: P[1] > 1.385),
     'hands': (lambda P, b: join(hand(P, b), arm(P, b), .012), ((.40, .74, -.07), (.66, 1.06, .10)), .0033, lambda P: along(P) > .490),
     'limbs': (lambda P, b: np.minimum(arm(P, b), np.maximum(join(leg(P, b), foot(P), .03), P[1] - .72)), ((-.56, .03, -.16), (.56, 1.42, .18)), .0088, lambda P: ((along(P) > .06) & (P[1] > .75) & (along(P) < .505)) | (P[1] < .68)),
-    'tee': (tee, TB, .0068), 'shirt': (shirt, TB, .0068), 'hoodie': (hoodie, TB, .0074), 'jacket': (jacket, TB, .0072), 'blazer': (blazer, TB, .0076), 'jeans': (jeans, LB, .0088), 'shorts': (shorts, LB, .0088), 'sneakers': (sneakers, FB, .0046), 'boots': (boots, FB, .0048), **HAIR}
+    'tee': (tee, TB, .0068), 'shirt': (shirt, TB, .0068), 'hoodie': (hoodie, TB, .0074), 'jacket': (jacket, TB, .0072), 'blazer': (blazer, TB, .0076), 'jeans': (jeans, LB, .0088), 'shorts': (shorts, LB, .0088), 'cargo': (cargo, LB, .0088), 'sneakers': (sneakers, FB, .0046), 'boots': (boots, FB, .0048), **HAIR}
 # Finer parts: from, to, how fine, on both sides.
 COLLAR = ((0, 1.375, -.170), (.135, 1.550, .125), .0036, True)
-FINE = {**{n: [COLLAR] for n in ('shirt', 'hoodie', 'jacket')}, 'tee': [COLLAR, ((.200, 1.190, -.095), (.370, 1.360, .095), .0042, True)], 'blazer': [((0, 1.10, .015), (.110, 1.390, .150), .0042, True), COLLAR], 'head': [((0, 1.572, .045), (.056, 1.690, .125), .0021, True), ((0, 1.578, .068), (.052, 1.676, .125), .00135, True), ((.058, 1.600, -.045), (.105, 1.685, .025), .0020, True)]}
+FINE = {**{n: [COLLAR] for n in ('shirt', 'hoodie', 'jacket')}, 'tee': [COLLAR, ((.200, 1.190, -.095), (.370, 1.360, .095), .0042, True)], 'cargo': [((.095, .565, -.075), (.215, .750, .085), .0058, True)], 'blazer': [((0, 1.10, .015), (.110, 1.390, .150), .0042, True), COLLAR], 'head': [((0, 1.572, .045), (.056, 1.690, .125), .0021, True), ((0, 1.578, .068), (.052, 1.676, .125), .00135, True), ((.058, 1.600, -.045), (.105, 1.685, .025), .0020, True)]}
 def edge(name, b, P):  # how far from where the hair ends, in parts of 14 mm
     P = tuple(P.T); s = -scalp(P, b, 1.733)
     if name == 'beard': return np.clip(np.minimum((1.648 - .072 * step(.0, .040, P[2]) + .045 * step(.052, .075, P[2]) * (1 - step(.020, .034, np.abs(P[0]))) - P[1]), np.minimum(P[2] + .004, P[1] - 1.524)) / .014, 0, 1)
@@ -290,7 +294,7 @@ def edge(name, b, P):  # how far from where the hair ends, in parts of 14 mm
 def make(name, b):
     f, (lo, hi), h, *keep = PIECES[name]; f1 = lambda P: f(P, b); P, N, T = patches(f1, lo, hi, h, keep[0] if keep else lambda P: np.ones(len(P[0]), bool), FINE[name]) if name in FINE else nets(f1, lo, hi, h, keep[0] if keep else None); A = edge(name, b, P) if name in HAIR else shade(f1, P, N)
     if name == 'hands': n = len(P); A = np.concatenate([A, A]); P = np.concatenate([P, P * [-1, 1, 1]]); N = np.concatenate([N, N * [-1, 1, 1]]); T = np.concatenate([T, T[:, ::-1] + n])
-    write(name, b, P, N, T, relax(weights(tuple(P.T), name), T, 6 if name in ('tee', 'shirt', 'hoodie', 'jacket', 'blazer', 'jeans', 'shorts', 'limbs') else 2), A)
+    write(name, b, P, N, T, relax(weights(tuple(P.T), name), T, 6 if name in ('tee', 'shirt', 'hoodie', 'jacket', 'blazer', 'jeans', 'shorts', 'cargo', 'limbs') else 2), A)
 if __name__ == '__main__':
     for n in sys.argv[1:] or PIECES:
         for b in (0, 1)[:1 if n in SHARED else 2]: make(n, b)

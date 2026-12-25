@@ -60,6 +60,8 @@ export const CLOTHS = [
   ['Grey', 0x6d7276],
   ['Charcoal', 0x2a2d30],
   ['Black', 0x131415],
+  ['Olive', 0x55523a],
+  ['Leather brown', 0x64402a],
 ];
 export const PRINTS = [
   ['Plain', 0],
@@ -76,7 +78,12 @@ export const TOPS = {
   jacket: ['Jacket', 140],
   blazer: ['Blazer', 220],
 };
-export const LEGS = { jeans: ['Jeans', 50], slacks: ['Trousers', 70], shorts: ['Shorts', 35] };
+export const LEGS = {
+  jeans: ['Jeans', 50],
+  slacks: ['Trousers', 70],
+  shorts: ['Shorts', 35],
+  cargo: ['Cargo trousers', 60],
+};
 export const SHOES = { sneakers: ['Sneakers', 60], boots: ['Boots', 90] };
 export const HATS = { none: ['None', 0], cap: ['Cap', 30], beanie: ['Beanie', 25], sunhat: ['Sun hat', 40] };
 export const GLASSES = {
@@ -93,30 +100,34 @@ export const FREE = [
   'top:hoodie',
   'legs:jeans',
   'legs:shorts',
+  'legs:cargo',
   'shoes:sneakers',
+  'shoes:boots',
   'hat:none',
   'hat:cap',
   'glasses:none',
   'extra:none',
+  'extra:watch',
 ];
+// Whoever has never chosen anything: a bearded man in a white T-shirt, cargo trousers and boots.
 export const START = {
   build: 0,
   skin: 2,
   eyes: 0,
   hair: 'short',
-  dye: 1,
-  beard: 'none',
-  top: 'hoodie',
-  topC: 9,
+  dye: 2,
+  beard: 'beard',
+  top: 'tee',
+  topC: 0,
   print: 0,
-  legs: 'jeans',
-  legsC: 6,
-  shoes: 'sneakers',
-  shoesC: 0,
+  legs: 'cargo',
+  legsC: 13,
+  shoes: 'boots',
+  shoesC: 14,
   hat: 'none',
   hatC: 6,
   glasses: 'none',
-  extra: 'none',
+  extra: 'watch',
   extraC: 4,
 };
 const NUM = {
@@ -231,7 +242,7 @@ export function pieces(l) {
   p.push([l.top + b, 'top']);
   if (l.top === 'jacket') p.push(['tee' + b, 'under']);
   if (l.top === 'blazer') p.push(['shirt' + b, 'under']);
-  p.push([(l.legs === 'shorts' ? 'shorts' : 'jeans') + b, 'legs'], [l.shoes, 'shoes']);
+  p.push([(l.legs === 'slacks' ? 'jeans' : l.legs) + b, 'legs'], [l.shoes, 'shoes']);
   return p;
 }
 export class Look {
@@ -301,6 +312,7 @@ export class Wardrobe {
   dress() {
     const l = dressed(this.look.now, this.open ? null : this.E.cover?.me.worn);
     this.E.you?.wear(l);
+    this.E.arms?.wear(l);
     this.shownAs = this.E.cover?.me.worn;
     return l;
   }

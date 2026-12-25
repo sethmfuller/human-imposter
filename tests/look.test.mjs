@@ -5,6 +5,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import * as T from '../dist/player/look.js';
 import { OUTFITS } from '../dist/player/disguise.js';
 import { readPiece, CLOTH, WOVEN } from '../dist/people/human.js';
+import { sleeve } from '../dist/player/arms.js';
 import { facing, backwards, room, BEHIND } from '../dist/player/outside.js';
 const file = (n) => new URL('../dist/assets/you/' + n + '.bin', import.meta.url);
 test('everything that can be worn has its pieces, for both builds', () => {
@@ -77,6 +78,26 @@ test('every disguise can be seen, and leaves the face alone', () => {
     assert.ok(T.CLOTHS[l.topC] && T.TOPS[l.top] && T.LEGS[l.legs]);
   }
   assert.equal(T.dressed(T.START, null), T.START);
+});
+test('the arms in front of the eyes wear what the body wears', () => {
+  const man = sleeve(T.START);
+  assert.ok(!man.long && man.watch && man.cuff === null);
+  assert.equal(man.skin, T.SKINS[T.START.skin][1]);
+  for (const top in T.TOPS)
+    for (const topC of [3, 9]) {
+      const s = sleeve({ ...T.START, top, topC, print: 1 });
+      assert.equal(s.long, top !== 'tee', top);
+      assert.equal(s.colour, T.CLOTHS[topC][1]);
+      assert.ok(CLOTH[s.cloth], top);
+    }
+  const warden = sleeve(T.dressed(T.START, 'warden'));
+  assert.ok(warden.long && !warden.watch);
+  assert.equal(warden.colour, T.CLOTHS[T.DRESSED.warden.topC][1]);
+  assert.notEqual(sleeve(T.dressed(T.START, 'suit')).cuff, null);
+});
+test('what everybody starts with is theirs', () => {
+  const l = new T.Look(null);
+  for (const k of ['top', 'legs', 'shoes', 'hat', 'glasses', 'extra']) assert.ok(l.has(k, T.START[k]), k);
 });
 test('the body turns into the direction it walks, but keeps its eyes ahead when armed or walking back', () => {
   assert.ok(Math.abs(facing(0, 0, 0) - Math.PI) < 1e-9);

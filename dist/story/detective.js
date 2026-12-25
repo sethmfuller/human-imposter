@@ -81,9 +81,12 @@ export const TRAITS = {
     w: 0.5,
     of: (l) => l.legs,
     say: (v) =>
-      ({ jeans: 'blue working trousers', slacks: 'trousers with a fold', shorts: 'trousers that had stopped early' })[
-        v
-      ],
+      ({
+        jeans: 'blue working trousers',
+        slacks: 'trousers with a fold',
+        shorts: 'trousers that had stopped early',
+        cargo: 'trousers with luggage',
+      })[v],
   },
   skin: {
     w: 0.5,

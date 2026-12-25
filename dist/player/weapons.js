@@ -186,11 +186,7 @@ export class Weapons {
         g.add(m);
         return m;
       };
-    const hand = (g, H) => {
-        solid(g, H.skin, 0.58);
-        solid(g, H.cuff, 0.85, 0, 0xdfe3e1);
-        solid(g, H.sleeve, 0.9, 0, 0x27343c);
-      },
+    const hand = (g, H, left) => g.add(E.arms.hand(H, left)),
       flame = (g, [x, y, z], s) => {
         const m = (g.flame = new THREE.Mesh(
           E.geo.ball,
@@ -207,7 +203,7 @@ export class Weapons {
     this.fists = [1, -1].map((k) => {
       const g = group(),
         h = group(g);
-      hand(h, fist);
+      hand(h, fist, k < 0);
       h.scale.x = k;
       return g;
     });
@@ -215,7 +211,7 @@ export class Weapons {
     this.open = [1, -1].map((k) => {
       const g = group(),
         h = group(g);
-      hand(h, open);
+      hand(h, open, k < 0);
       h.scale.x = k;
       g.visible = false;
       return g;
@@ -231,14 +227,14 @@ export class Weapons {
     this.bolt = solid(mg, M.bolt, 0.34, 0.55);
     solid(mg, M.body, 0.5, 0.25);
     hand(mg, grip);
-    hand(mg, fore);
+    hand(mg, fore, true);
     flame(mg, MG_MUZZLE, 1.5);
     const tube = (this.tube = group()),
       B = bazookaGeometry();
     this.round = solid(tube, B.round, 0.5, 0.15);
     solid(tube, B.body, 0.62, 0.1);
     hand(tube, grip);
-    hand(tube, fore);
+    hand(tube, fore, true);
     flame(tube, TUBE_MUZZLE, 3);
     this.rocketGeo = B.rocket;
     this.muzzle = gun.flame;
