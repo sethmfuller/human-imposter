@@ -1912,28 +1912,7 @@ export function gripGeometry() {
     ),
   );
   parts.push({ g: SPH, m: M(-0.0335, 0.004, -0.013, 0.007, 0.013, 0.0175, 0, -0.15, 0.35), c: NAIL });
-  // The arm: a shirt cuff, then a jacket sleeve with a few folds.
-  const arm = (t) => [0.03 + t * 0.06, -0.074 - t * 0.13, 0.15 + t * 0.4],
-    A = (t, r) => [...arm(t), r, r];
-  return {
-    skin: merge(parts),
-    cuff: tube([A(-0.03, 0.0315), A(0.02, 0.0335), A(0.07, 0.034)], 22),
-    sleeve: tube(
-      [
-        A(0.045, 0.0385),
-        A(0.06, 0.0425),
-        A(0.12, 0.0415),
-        A(0.17, 0.0455),
-        A(0.23, 0.0435),
-        A(0.32, 0.049),
-        A(0.4, 0.0465),
-        A(0.52, 0.053),
-        A(0.7, 0.054),
-        A(1, 0.06),
-      ],
-      22,
-    ),
-  };
+  return { skin: merge(parts), ...forearm([0.03, -0.074, 0.15], [0.06, -0.13, 0.4], 0.425, 0.019) };
 }
 // The rest of what the player can hold is drawn in the same space. Everything below shares the pistol's grip, so gripGeometry() fits it all.
 const SKIN = 0xd9a07c,
@@ -1941,28 +1920,77 @@ const SKIN = 0xd9a07c,
   both = (f) => [-1, 1].flatMap(f),
   bar = (x, y, z, w, h, d, c, rx = 0) => ({ g: BOX, m: M(x, y, z, w, h, d, rx), c }),
   rod = (x, y, z, r, l, c) => ({ g: CYL, m: M(x, y, z, r * 2, l, r * 2, Math.PI / 2), c });
-// A sleeve and shirt cuff from a wrist, running back along a direction.
-function forearm(from, dir, length = 1) {
-  const l = Math.hypot(...dir),
-    A = (t, r) => [...from.map((v, i) => v + (dir[i] / l) * t), r, r];
+// An arm from a wrist, running back along a direction. at: how far behind the wrist a long sleeve ends.
+// cuff and sleeve cover it; bare is the skin without them, short the end of a short sleeve. Whoever draws it shows what is worn (arms.js).
+// Their uv are metres around and along the arm. wrist: where a watch goes.
+function forearm(from, dir, length = 1, at = 0.065) {
+  const d = new THREE.Vector3(...dir).normalize(),
+    o = new THREE.Vector3(...from),
+    A = (t, r, q = r) => [...o.clone().addScaledVector(d, t).toArray(), r, q],
+    along = (rings, seg) => cloth(tube(rings, seg), o, d);
   return {
-    cuff: tube([A(-0.01, 0.0315), A(0.04, 0.0335), A(0.09, 0.034)], 22),
-    sleeve: tube(
+    wrist: { at: A(Math.max(0.022, at - 0.03), 0).slice(0, 3), dir: d.toArray() },
+    cuff: along([A(Math.max(at - 0.075, -0.012), 0.0315), A(at - 0.025, 0.0335), A(at + 0.025, 0.034)], 22),
+    sleeve: along(
       [
-        [0.065, 0.0385],
-        [0.08, 0.0425],
-        [0.14, 0.0415],
-        [0.19, 0.0455],
-        [0.25, 0.0435],
-        [0.34, 0.049],
-        [0.42, 0.0465],
-        [0.54, 0.053],
-        [0.72, 0.054],
-        [length, 0.06],
-      ].map((q) => A(...q)),
+        [0, 0.0385],
+        [0.015, 0.0425],
+        [0.075, 0.0415],
+        [0.125, 0.0455],
+        [0.185, 0.0435],
+        [0.275, 0.049],
+        [0.355, 0.0465],
+        [0.475, 0.053],
+        [0.655, 0.054],
+        [length - at, 0.06],
+      ]
+        .filter(([t], i, L) => i === L.length - 1 || t < length - at - 0.04)
+        .map(([t, r]) => A(at + t, r)),
       22,
     ),
+    bare: merge([
+      {
+        g: tube(
+          [
+            A(-0.03, 0.0245, 0.0205),
+            A(0.01, 0.0255, 0.0215),
+            A(0.05, 0.0285, 0.0255),
+            A(0.11, 0.0365, 0.0345),
+            A(0.17, 0.0415, 0.0395),
+            A(0.235, 0.041, 0.0385),
+            A(0.29, 0.0385, 0.0385),
+            A(0.36, 0.044, 0.043),
+            A(Math.max(length, 0.42), 0.05, 0.048),
+          ],
+          24,
+        ),
+        c: SKIN,
+      },
+    ]),
+    short: length > 0.6 ? along([A(0.41, 0.0565), A(0.425, 0.059), A(0.52, 0.061), A(length, 0.066)], 22) : null,
   };
+}
+// Lays uv in metres on a tube: around it, and along it from o in direction d. Triangles across the seam are kept whole.
+function cloth(g, o, d) {
+  const p = g.attributes.position,
+    uv = new Float32Array(p.count * 2),
+    x = new THREE.Vector3(0, 1, 0).cross(d).normalize(),
+    y = d.clone().cross(x),
+    v = new THREE.Vector3(),
+    R = 0.045;
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i).sub(o);
+    let a = Math.atan2(v.dot(y), v.dot(x));
+    if (i % 3) {
+      const b = uv[(i - (i % 3)) * 2] / R;
+      if (a - b > Math.PI) a -= Math.PI * 2;
+      if (b - a > Math.PI) a += Math.PI * 2;
+    }
+    uv[i * 2] = a * R;
+    uv[i * 2 + 1] = v.dot(d);
+  }
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  return g;
 }
 // A clenched right fist at the origin, knuckles towards -z, back of the hand up. Mirror it for the left.
 export function fistGeometry() {

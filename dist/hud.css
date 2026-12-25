@@ -762,7 +762,7 @@ body.driving #reticle,
   height: 2px;
   width: 9px;
 }
-#reticle:is([data-tool='2'], [data-tool='5'], [data-tool='6']) i {
+#reticle:is([data-tool='2'], [data-tool='5'], [data-tool='6'], [data-tool='7']) i {
   display: block;
 }
 #reticle[data-tool='5'] {
@@ -770,6 +770,62 @@ body.driving #reticle,
 }
 #reticle[data-tool='6'] {
   --g: 19px;
+}
+#reticle[data-tool='7'] {
+  --g: 24px;
+}
+/* Through the scope of the sniper rifle: a round view, and hairlines instead of the usual mark. */
+body.scoped #reticle {
+  display: none;
+}
+.scope {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  --r: min(43vh, 43vw);
+  background: radial-gradient(
+    circle at center,
+    transparent calc(var(--r) * 0.9),
+    rgba(4, 6, 8, 0.5) calc(var(--r) * 0.985),
+    #040608 var(--r)
+  );
+}
+.scope i,
+.scope b {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  background: #080b0d;
+}
+.scope i {
+  width: 4px;
+  height: calc(var(--r) * 0.62);
+  transform-origin: 50% 0;
+  transform: translateX(-50%) rotate(var(--a, 0deg)) translateY(calc(var(--r) * 0.38));
+}
+.scope i:nth-child(2) {
+  --a: 90deg;
+}
+.scope i:nth-child(3) {
+  --a: 180deg;
+}
+.scope i:nth-child(4) {
+  --a: 270deg;
+}
+.scope b {
+  width: 1px;
+  height: calc(var(--r) * 0.8);
+  transform: translate(-50%, -50%);
+}
+.scope b:after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--r) * 0.8);
+  height: 1px;
+  background: inherit;
+  transform: translate(-50%, -50%);
 }
 #reticle:is([data-tool='2'], [data-tool='5']) span {
   width: 3px;

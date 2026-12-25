@@ -2,7 +2,7 @@
 export const CAP = 16; // the most soldiers in the city at once
 export const LIFTED = 8; // as many fit on the lift to the basement; the others take the back stairs
 // size: soldiers with the leader; hp: leader and trooper; burst: rounds; aim: how often a well aimed round hits; tall: size of the leader and the troopers; draw: metres by which wardens think they are nearer;
-// rocket: seconds between rockets; doctor: how much faster they help somebody up, open doors and recover. where: where the leader waits until found.
+// rocket: seconds between rockets; doctor: how much faster they help somebody up, open doors and recover; heavy: they wear the Sentinel's armour, which has shorter legs, so `tall` counts for more. where: where the leader waits until found.
 export const TEAMS = [
   {
     id: 'okafor',
@@ -31,8 +31,9 @@ export const TEAMS = [
     hp: [210, 130],
     burst: 8,
     aim: 0.4,
-    tall: [1.17, 1.09],
+    tall: [1.07, 0.99],
     draw: 7,
+    heavy: true,
     signal:
       'A weak signal from a cell of the Guest House, five blocks west of the middle of the city. Somebody large is humming.',
   },

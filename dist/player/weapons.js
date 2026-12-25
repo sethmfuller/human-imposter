@@ -1,4 +1,4 @@
-// What the player carries: fists, a pistol that never runs dry, a few explosive charges, and what store.js sells: a machine gun and a bazooka.
+// What the player carries: fists, a revolver that never runs dry, a few explosive charges, and what store.js sells: a rifle, a bazooka and a sniper rifle.
 // Fists only affect people. Bullets also break window glass. Explosions (charges and rockets) are the only thing that damages anything else.
 // Supply and Arsenal are pure and tested in tests/. Weapons connects it to the running game through E, the engine helpers from game.js.
 import { below } from '../world/ground.js';
@@ -7,17 +7,14 @@ import { clasp } from '../people/reach.js';
 import {
   openHandGeometry,
   VEHICLES,
-  MUZZLE,
-  MG_MUZZLE,
   TUBE_MUZZLE,
-  pistolGeometry,
   gripGeometry,
   fistGeometry,
   packHandGeometry,
   foreGeometry,
-  machineGunGeometry,
   bazookaGeometry,
 } from '../vehicles/models.js';
+import { BARREL, FORE, guns } from './guns.js';
 import { GLASS, paneHit, Shards } from '../buildings/glass.js';
 import { lie } from '../world/lie.js';
 
@@ -25,7 +22,8 @@ export const MAX_CHARGES = 5,
   FUSE = 5; // charges carried when full, and seconds from setting one to the bang
 export const BLAST = 4; // metres; pieces and people inside this are hit. Any building falls to three well-placed charges or fewer
 const PUNCH_REACH = 2.3,
-  PISTOL_RANGE = 70,
+  GUN_RANGE = 70,
+  SNIPER_RANGE = 160,
   SET_REACH = 4.5,
   SUPPLY_REACH = 2.4;
 const HEAD = 1.46,
@@ -34,13 +32,19 @@ const PUNCH_WAIT = 0.36,
   SHOT_WAIT = 0.24,
   SET_WAIT = 0.5;
 export const FISTS = 1,
-  PISTOL = 2,
+  REVOLVER = 2,
   CHARGE = 3,
   REPAIR = 4,
-  MACHINEGUN = 5,
-  BAZOOKA = 6; // hotbar slots
+  RIFLE = 5,
+  BAZOOKA = 6,
+  SNIPER = 7; // hotbar slots
+export const GUNNED = [REVOLVER, RIFLE, BAZOOKA, SNIPER]; // slots with something that shoots
 export const MAX_ROUNDS = 600,
-  MAX_ROCKETS = 8;
+  MAX_ROCKETS = 8,
+  MAX_SHELLS = 40;
+export const SCOPE = 6; // how much nearer the scope brings things
+const SNIPER_WAIT = 1.35,
+  SNIPER_SPREAD = 0.035; // seconds to work the bolt; how far a shot strays without the scope
 const MG_WAIT = 0.085,
   MG_SPREAD = [0.004, 0.026],
   NOISE = 0.4; // seconds between rounds; how far they stray, cold and hot; seconds between reactions to a burst
@@ -73,7 +77,7 @@ export class Supply {
   }
 }
 
-// The guns bought in a weapons store, and what is left to fire from them.
+// The guns bought in a weapons store, and what is left to fire from them. mg: the rifle, under the name old saves know it by.
 export class Arsenal {
   constructor(o) {
     const n = (v, max) => (Number.isInteger(v) ? Math.min(max, Math.max(0, v)) : 0);
@@ -81,9 +85,11 @@ export class Arsenal {
     this.bazooka = o?.bazooka === true;
     this.rounds = this.mg ? n(o.rounds, MAX_ROUNDS) : 0;
     this.rockets = this.bazooka ? n(o.rockets, MAX_ROCKETS) : 0;
+    this.sniper = o?.sniper === true;
+    this.shells = this.sniper ? n(o.shells, MAX_SHELLS) : 0;
   }
   owns(slot) {
-    return slot === MACHINEGUN ? this.mg : slot === BAZOOKA ? this.bazooka : true;
+    return slot === RIFLE ? this.mg : slot === BAZOOKA ? this.bazooka : slot === SNIPER ? this.sniper : true;
   }
   take(kind) {
     if (this[kind] < 1) return false;
@@ -91,7 +97,14 @@ export class Arsenal {
     return true;
   }
   pack() {
-    return { mg: this.mg, rounds: this.rounds, bazooka: this.bazooka, rockets: this.rockets };
+    return {
+      mg: this.mg,
+      rounds: this.rounds,
+      bazooka: this.bazooka,
+      rockets: this.rockets,
+      sniper: this.sniper,
+      shells: this.shells,
+    };
   }
 }
 
@@ -186,11 +199,7 @@ export class Weapons {
         g.add(m);
         return m;
       };
-    const hand = (g, H) => {
-        solid(g, H.skin, 0.58);
-        solid(g, H.cuff, 0.85, 0, 0xdfe3e1);
-        solid(g, H.sleeve, 0.9, 0, 0x27343c);
-      },
+    const hand = (g, H, left) => g.add(E.arms.hand(H, left)),
       flame = (g, [x, y, z], s) => {
         const m = (g.flame = new THREE.Mesh(
           E.geo.ball,
@@ -207,7 +216,7 @@ export class Weapons {
     this.fists = [1, -1].map((k) => {
       const g = group(),
         h = group(g);
-      hand(h, fist);
+      hand(h, fist, k < 0);
       h.scale.x = k;
       return g;
     });
@@ -215,30 +224,33 @@ export class Weapons {
     this.open = [1, -1].map((k) => {
       const g = group(),
         h = group(g);
-      hand(h, open);
+      hand(h, open, k < 0);
       h.scale.x = k;
       g.visible = false;
       return g;
     });
-    const gun = (this.gun = group()),
-      P = pistolGeometry();
-    this.slide = solid(gun, P.slide, 0.34, 0.55);
-    solid(gun, P.frame, 0.62, 0.1);
-    hand(gun, grip);
-    flame(gun, MUZZLE, 1);
-    const mg = (this.mg = group()),
-      M = machineGunGeometry();
-    this.bolt = solid(mg, M.bolt, 0.34, 0.55);
-    solid(mg, M.body, 0.5, 0.25);
-    hand(mg, grip);
-    hand(mg, fore);
-    flame(mg, MG_MUZZLE, 1.5);
+    // The revolver, the rifle and the sniper rifle: one piece each (guns.js).
+    const model = (name, s) => {
+        const g = group();
+        g.add(new THREE.Mesh(guns.near[name], guns.skin));
+        hand(g, grip);
+        if (FORE[name]) {
+          const h = group(g);
+          hand(h, fore, true);
+          h.position.set(...FORE[name]);
+        }
+        flame(g, BARREL[name], s);
+        return g;
+      },
+      gun = (this.gun = model('revolver', 1.1));
+    this.mg = model('rifle', 1.5);
+    this.sniper = model('sniper', 2);
     const tube = (this.tube = group()),
       B = bazookaGeometry();
     this.round = solid(tube, B.round, 0.5, 0.15);
     solid(tube, B.body, 0.62, 0.1);
     hand(tube, grip);
-    hand(tube, fore);
+    hand(tube, fore, true);
     flame(tube, TUBE_MUZZLE, 3);
     this.rocketGeo = B.rocket;
     this.muzzle = gun.flame;
@@ -281,10 +293,23 @@ export class Weapons {
     return g;
   }
   // ---------- Aiming ----------
+  // Whether the player looks through the scope of the sniper rifle.
+  get scoped() {
+    return this.zoomed && this.slot === SNIPER && this.held.on;
+  }
+  scope(on = !this.zoomed) {
+    if (this.slot !== SNIPER) on = false;
+    if (on === !!this.zoomed) return;
+    this.zoomed = on;
+    this.E.sound('set', 0.35);
+  }
+  get range() {
+    return this.slot === SNIPER ? SNIPER_RANGE : GUN_RANGE;
+  }
   eye() {
     this.E.camera.getWorldDirection(this.d);
     this.o.copy(this.E.camera.position);
-    this.follow(this.o, this.d);
+    this.follow(this.o, this.d, Math.max(90, this.range));
   }
   // Streets bend, so a straight line in the picture is a crooked one in the city. Finds the first thing on it, and turns d straight towards that.
   follow(o, d, far = 90) {
@@ -327,7 +352,7 @@ export class Weapons {
         box = b;
       }
     };
-    for (const ch of E.localChunks(E.player.x, E.player.z, 2)) {
+    for (const ch of E.localChunks(E.player.x, E.player.z, limit > 110 ? 3 : 2)) {
       for (const c of ch.colliders) if (!c.door || E.doorShut(c.door)) test(c, c.p);
       for (const f of ch.floors) test(f, f.p);
       for (const q of ch.doors) if (!q.shutter && E.doorShut(q)) test(q.c, q.p);
@@ -435,7 +460,7 @@ export class Weapons {
         .add(V(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(spread * 2))
         .normalize();
     const E = this.E,
-      car = this.vehicle(PISTOL_RANGE)?.t ?? PISTOL_RANGE,
+      car = this.vehicle(this.range)?.t ?? this.range,
       hits = [];
     for (const p of E.life.people) {
       if (p.state === 'down' || p.soldier || p.kid || p.kid) continue;
@@ -520,10 +545,11 @@ export class Weapons {
   use(slot) {
     if (this.wait > 0) return;
     if (slot === FISTS) this.punch();
-    else if (slot === PISTOL) this.shoot();
+    else if (slot === REVOLVER) this.shoot();
     else if (slot === CHARGE) this.setCharge();
-    else if (slot === MACHINEGUN) this.burst();
+    else if (slot === RIFLE) this.burst();
     else if (slot === BAZOOKA) this.launch();
+    else if (slot === SNIPER) this.snipe();
   }
   punch() {
     const E = this.E,
@@ -546,13 +572,31 @@ export class Weapons {
     this.muzzle = this.gun.flame;
     this.bullet('shot', SHOT_WAIT);
   }
-  // Nothing left to fire. what: 'rounds' or 'rockets'.
+  // Nothing left to fire. what: 'rounds', 'rockets' or 'sniper rounds'.
   dry(what) {
     this.wait = 0.6;
     this.E.sound('set', 0.6);
     this.E.notify('No ' + what + ' left. Buy more at a weapons store (W on the map).');
   }
-  // One round of the machine gun. game.js keeps calling this while the button is held.
+  // One round of the sniper rifle: exact through the scope, anywhere near it without. Then the bolt has to be worked.
+  snipe() {
+    if (!this.arms.take('shells')) {
+      this.dry('sniper rounds');
+      return;
+    }
+    const E = this.E,
+      pl = E.player;
+    this.muzzle = this.sniper.flame;
+    this.bullet('sniper', SNIPER_WAIT, this.scoped ? 0 : SNIPER_SPREAD, WARDEN_SHOTS);
+    setTimeout(() => E.sound('load', 0.7), 480);
+    if (!this.calm) {
+      pl.pitch = Math.min(1.3, pl.pitch + (this.scoped ? 0.012 : 0.03));
+      this.shake = Math.max(this.shake, this.scoped ? 0 : 0.2);
+    }
+    this.unsaved = 0.5;
+    this.render();
+  }
+  // One round of the rifle. game.js keeps calling this while the button is held.
   burst() {
     if (!this.arms.take('rounds')) {
       this.dry('rounds');
@@ -682,7 +726,8 @@ export class Weapons {
     this.discard(r.m);
     this.detonate(r.p.addScaledVector(r.d, -0.08), ROCKET_BLAST, r.hostile ? '' : 'The rocket went off', r.hostile);
   }
-  bullet(sound, wait, spread = 0) {
+  // force: how many shots it counts as for somebody who can take more than one.
+  bullet(sound, wait, spread = 0, force = 1) {
     const E = this.E,
       hit = this.inSights(spread),
       pl = E.player,
@@ -694,8 +739,8 @@ export class Weapons {
     let auto = null,
       w = null;
     const look = () => {
-      auto = this.vehicle(PISTOL_RANGE);
-      w = this.trace(this.o, this.d, auto?.t ?? PISTOL_RANGE);
+      auto = this.vehicle(this.range);
+      w = this.trace(this.o, this.d, auto?.t ?? this.range);
     };
     // A parked car is part of its block until it is hit. Then it becomes a car that can be damaged.
     if (!hit) {
@@ -704,12 +749,13 @@ export class Weapons {
       if (p?.carType && E.physics.loosen(p)) look();
       if (w.at) auto = null;
     }
-    const t = hit ? hit.t : (w.at?.t ?? auto?.t ?? PISTOL_RANGE),
+    const t = hit ? hit.t : (w.at?.t ?? auto?.t ?? this.range),
       end = this.o.clone().addScaledVector(this.d, t);
     this.tracer(end);
     if (hit) {
       const p = hit.p;
-      p.shots = (p.shots || 0) + 1;
+      p.shots = (p.shots || 0) + force;
+      if (p.tough > 0) p.tough -= force - 1; /* the first one is counted by Life.down() */
       if (p.warden && !p.tough && !hit.head && p.shots < WARDEN_SHOTS) {
         p.stun = 0.4;
         E.hud?.hit();
@@ -720,7 +766,7 @@ export class Weapons {
         E.hud?.hit(true);
         E.notify(hit.head ? 'Headshot! ' + p.name + ' is out cold' : p.name + ' is out cold');
       } else if (p.tough > 0) E.hud?.hit();
-    } else if (t < PISTOL_RANGE) {
+    } else if (t < this.range) {
       const did = auto && E.bodywork.mark(auto, this.d),
         metal = did ? did === 'metal' : w.at?.box?.p?.entries.some((e) => e.batch.mat === 'carPaint');
       if (did && E.life.bail(auto.c)) E.notify('The driver is making a run for it');
@@ -757,11 +803,11 @@ export class Weapons {
     const l = this.d.length() || 1;
     this.d.divideScalar(l);
     const own = E.getVehicle(),
-      auto = own ? null : this.E.bodywork.first(this.o, this.d, PISTOL_RANGE, E.rides.car),
-      car = auto?.t ?? PISTOL_RANGE;
+      auto = own ? null : this.E.bodywork.first(this.o, this.d, GUN_RANGE, E.rides.car),
+      car = auto?.t ?? GUN_RANGE;
     // Behind the wheel, the car takes the marks as well, but keeps its tires.
     if (own) {
-      const h = E.bodywork.cast(own, this.o, this.d, PISTOL_RANGE);
+      const h = E.bodywork.cast(own, this.o, this.d, GUN_RANGE);
       if (h) E.bodywork.mark(h, this.d, false);
     }
     if (hit && car > l) {
@@ -774,7 +820,7 @@ export class Weapons {
       end = from.clone().addScaledVector(this.d, t);
     this.tracer(end, from, color);
     this.flash(from, color || 0xffd27a, 0.22, 0.07);
-    if (t < PISTOL_RANGE) {
+    if (t < GUN_RANGE) {
       this.flash(end, 0xffd9a0, 0.12, 0.12);
       if (!w.at && auto) E.bodywork.mark(auto, this.d);
       if (w.at) this.scar(w.at);
@@ -1092,12 +1138,20 @@ export class Weapons {
       c.rotation.z += (Math.random() - 0.5) * s;
       this.shake *= Math.pow(0.03, dt);
     }
-    this.held.visible = shown;
+    this.slot = slot;
+    this.held.on = this.held.visible = shown;
     if (shown) {
       this.hands(slot);
       this.carry(dt);
       this.reaching(slot, dt);
     }
+    if (!shown || slot !== SNIPER) this.zoomed = false;
+    if (this.scoped !== this.through) {
+      this.through = this.scoped;
+      document.getElementById('scope').classList.toggle('hidden', !this.through);
+      document.body.classList.toggle('scoped', this.through);
+    }
+    if (this.through) this.held.visible = false;
     const next = this.live[0],
       text = next
         ? (this.live.length > 1 ? this.live.length + ' charges · ' : 'Charge · ') + Math.ceil(next.left) + ' s'
@@ -1157,16 +1211,21 @@ export class Weapons {
         g.rotation.set(-0.05 + s * 0.1, side * (0.12 + s * 0.16), side * s * 0.5);
       }
     });
-    for (const g of [this.gun, this.mg, this.tube]) g.flame.visible = this.kick > 0.72 && g.flame === this.muzzle;
-    this.gun.visible = slot === PISTOL;
+    for (const g of [this.gun, this.mg, this.tube, this.sniper])
+      g.flame.visible = this.kick > 0.72 && g.flame === this.muzzle;
+    this.gun.visible = slot === REVOLVER;
     this.gun.position.set(0.2, -0.17 + k * 0.02, -0.5 + k * 0.07);
-    this.gun.rotation.set(k * 0.28, 0.03, 0);
-    this.slide.position.z = Math.min(1, k * 1.6) * 0.034;
+    this.gun.rotation.set(k * 0.36, 0.03, 0);
     const j = this.calm ? 0 : k * 0.004;
-    this.mg.visible = slot === MACHINEGUN;
+    this.mg.visible = slot === RIFLE;
     this.mg.position.set(0.17 + (Math.random() - 0.5) * j, -0.2 + (Math.random() - 0.5) * j, -0.4 + k * 0.022);
     this.mg.rotation.set(0.02 + k * 0.012, 0.035, 0);
-    this.bolt.position.z = Math.min(1, k * 1.6) * 0.05;
+    // While its bolt is worked, the sniper rifle leans over.
+    const bolt =
+      slot === SNIPER ? Math.sin(Math.min(1, Math.max(0, (this.wait / SNIPER_WAIT) * 1.35 - 0.1)) * Math.PI) : 0;
+    this.sniper.visible = slot === SNIPER;
+    this.sniper.position.set(0.17, -0.22 - bolt * 0.02, -0.4 + k * 0.08 + bolt * 0.02);
+    this.sniper.rotation.set(0.02 + k * 0.09 - bolt * 0.03, 0.035, bolt * -0.16);
     // The bazooka dips while the next rocket goes in.
     const load = slot === BAZOOKA ? this.wait / ROCKET_WAIT : 0,
       dip = this.arms.rockets ? Math.sin(Math.min(1, load * 1.15) * Math.PI) : 0;
@@ -1209,7 +1268,8 @@ export class Weapons {
     count('chargeCount', this.supply.left, 'charge');
     count('roundCount', this.arms.rounds, 'round');
     count('rocketCount', this.arms.rockets, 'rocket');
-    for (const slot of [MACHINEGUN, BAZOOKA])
+    count('shellCount', this.arms.shells, 'round');
+    for (const slot of [RIFLE, BAZOOKA, SNIPER])
       document.querySelector('.tool[data-tool="' + slot + '"]').classList.toggle('hidden', !this.arms.owns(slot));
   }
 }

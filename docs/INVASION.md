@@ -49,7 +49,7 @@ A hidden entrance in the embassy leads into the hill. The basement starts as one
 | Leader | Squad | Character |
 |---|---|---|
 | Sergeant Okafor | Riflemen, good at everything | Calm and dry; the first to arrive |
-| "Tiny" Kowalski | Heavies who hold ground | Enormous, gentle, fond of the alien dogs |
+| "Tiny" Kowalski | Heavies who hold ground, in rusty machines | Enormous, gentle, fond of the alien dogs |
 | Vex | Rocketeers | Far too happy about explosions |
 | Doc Marlowe | Engineers who open, repair and sabotage | Takes notes about the aliens in the middle of a battle |
 

@@ -2,8 +2,9 @@
 // All rules of the game still belong to the eyes. The other camera is only put in its place while the picture is drawn: enter() and leave().
 import * as THREE from '../vendor/three/three.module.min.js';
 import { J, N, pose, walk, run, soldierArms } from '../people/poses.js';
-import { FISTS, PISTOL, CHARGE, MACHINEGUN, BAZOOKA } from './weapons.js';
-import { machineGunGeometry, bazookaGeometry } from '../vehicles/models.js';
+import { FISTS, REVOLVER, CHARGE, RIFLE, BAZOOKA, SNIPER, GUNNED } from './weapons.js';
+import { BARREL, guns } from './guns.js';
+import { bazookaGeometry } from '../vehicles/models.js';
 const KEY = 'human-imposter-view-v1',
   $ = (id) => document.getElementById(id),
   angle = (a) => Math.atan2(Math.sin(a), Math.cos(a)),
@@ -62,10 +63,11 @@ export class Outside {
         E.scene.add(o);
         return o;
       },
-      M = machineGunGeometry(),
       B = bazookaGeometry();
     this.arms = {
-      [MACHINEGUN]: solid([M.bolt, 0.34, 0.55], [M.body, 0.5, 0.25]),
+      [REVOLVER]: solid([guns.far.revolver, 0.45, 0.35]),
+      [RIFLE]: solid([guns.far.rifle, 0.45, 0.35]),
+      [SNIPER]: solid([guns.far.sniper, 0.45, 0.35]),
       [BAZOOKA]: solid([B.round, 0.5, 0.15], [B.body, 0.62, 0.1]),
     };
     this.flame = new THREE.Mesh(
@@ -103,7 +105,8 @@ export class Outside {
       !E.climb.on &&
       !E.rides.on &&
       !E.photosOn() &&
-      !E.toss?.held
+      !E.toss?.held &&
+      !E.weapons?.scoped
     );
   }
   get live() {
@@ -207,8 +210,7 @@ export class Outside {
     this.q.setFromRotationMatrix(this.m.lookAt(this.pos, this.v.set(x, y, z), this.up));
   }
   get armed() {
-    const t = this.E.toolNow();
-    return t === PISTOL || t === MACHINEGUN || t === BAZOOKA;
+    return GUNNED.includes(this.E.toolNow());
   }
   enter() {
     if (this.depth++ || !(this.in = this.live)) return;
@@ -291,7 +293,7 @@ export class Outside {
     const nod = -pl.pitch;
     if (armed) {
       const a = this.goal.slice();
-      if (tool === PISTOL) {
+      if (tool === REVOLVER) {
         pose(o, 'aim', t, 0);
         p.act = 'aim';
       } else soldierArms(o, 1);
@@ -347,7 +349,10 @@ export class Outside {
         g.rotation.copy(this.e);
         if (tool === BAZOOKA) g.position.y += 0.1;
       }
-      this.tip.addScaledVector(L, tool === PISTOL ? 0.24 : tool === BAZOOKA ? 0.55 : 0.52);
+      this.tip.addScaledVector(
+        L,
+        tool === BAZOOKA ? 0.55 : -BARREL[tool === REVOLVER ? 'revolver' : tool === RIFLE ? 'rifle' : 'sniper'][2],
+      );
       this.tip.y += 0.07;
       if (E.weapons.kick > 0.72) {
         this.flame.visible = true;

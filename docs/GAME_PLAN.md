@@ -59,12 +59,12 @@
 - Disguise: suspicion depends on what residents can actually see; wardens chase you when you are exposed
 - Loop: talk, observe, mimic, learn customs, pass checks, search buildings
 - A 15-mission story with two endings, then endless assignments
-- Weapons: fists and a pistol that knock people out, and a limited supply of charges that bring buildings down
+- Weapons: fists and a revolver that knock people out, and a limited supply of charges that bring buildings down
 - Disguises: uniforms taken off people who lie down or bought in clothing stores, forged papers, envelopes for wardens, residents who remember and gossip, and dumpsters and wardrobes to hide in
 - Fire escapes on flat-roofed buildings, jumps from roof to roof, and wardens who have to take the lift
 - Undercover jobs: serving bean water in a café and driving the number 14 bus, where being too good at it is suspicious
 - Improvements of the embassy, paid from the safe
-- Weapons stores that sell a machine gun, a bazooka and ammunition for stolen money
+- Weapons stores that sell a rifle, a sniper rifle with a scope, a bazooka and ammunition for stolen money
 - City Hall opposite the plaza: a public hall, a permit office, council sessions twice a day, a guarded records room, and the mayor in the office
 - The mayor's daily speech at noon: a crowd, applause, and trouble for whoever does not clap
 - Missions at City Hall: a permit to exist, applause for the mayor, and what the records room knows about the player

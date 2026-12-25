@@ -129,7 +129,7 @@ export function top(list, x, z, y) {
 }
 const FLAT = new Set(['tile', 'plane']),
   DRY = new Set(['note', 'good', 'bad', 'beep', 'set', 'load', 'radio', 'repair', 'toll', 'thunder']),
-  FAR = new Set(['shot', 'boom', 'mg', 'rocket', 'collapse']);
+  FAR = new Set(['shot', 'boom', 'mg', 'sniper', 'rocket', 'collapse']);
 export class Acoustics {
   constructor(E) {
     this.E = E;

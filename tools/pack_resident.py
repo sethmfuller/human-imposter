@@ -10,11 +10,12 @@ bodies whose parts hide each other from the front and the back.
 
   python3 tools/pack_resident.py --crowd tourist sara warden
 
-makes <name>-crowd.glb and <name>-stand.glb out of <name>-far.glb, for people far away and in the stands (throng.js). Needs ImageMagick (`magick`) and gltfpack (`npx --yes gltfpack`, or set GLTFPACK).
+makes <name>-crowd.glb and <name>-stand.glb out of <name>-far.glb, for people far away and in the stands (throng.js). Needs ImageMagick (`magick`, or `convert` of version 6) and gltfpack (`npx --yes gltfpack`, or set GLTFPACK).
 """
-import json, os, pathlib, shlex, struct, subprocess, sys, tempfile
+import json, os, pathlib, shlex, shutil, struct, subprocess, sys, tempfile
 from array import array
 
+MAGICK = 'magick' if shutil.which('magick') else 'convert'  # version 6 has no `magick`
 SIZES = {'': 34000, '-mid': 10000, '-far': 3000}  # triangles
 CROWD = {'-crowd': (.32, .05), '-stand': (.13, .2)}  # share of the triangles of -far, and how far the shape may give
 
@@ -34,7 +35,7 @@ def colours(doc, body, only, raw, tmp):
         a = doc['accessors'][i]; v = doc['bufferViews'][a['bufferView']]; o = v.get('byteOffset', 0) + a.get('byteOffset', 0)
         L = array('f'); L.frombytes(body[o:o + a['count'] * n * 4]); return [tuple(L[k:k + n]) for k in range(0, len(L), n)]
     edge = 512  # small, so that each pixel is already an average
-    subprocess.run(['magick', raw, '-resize', f'{edge}x{edge}!', '-depth', '8', f'rgb:{tmp / "c.rgb"}'], check=True)
+    subprocess.run([MAGICK, raw, '-resize', f'{edge}x{edge}!', '-depth', '8', f'rgb:{tmp / "c.rgb"}'], check=True)
     pix, sums, keys = (tmp / 'c.rgb').read_bytes(), {}, []
     for p, (u, v) in zip(read(only['attributes']['POSITION'], 3), read(only['attributes']['TEXCOORD_0'], 2)):
         o = (min(edge - 1, max(0, int(v * edge))) * edge + min(edge - 1, max(0, int(u * edge)))) * 3
@@ -69,7 +70,7 @@ def main(src, name, bake=False):
             raw = tmp / f'raw{i}'
             raw.write_bytes(body[start:start + view['byteLength']])
             edge = 2048 if i == colour else 1024
-            subprocess.run(['magick', raw, '-resize', f'{edge}x{edge}>', '-quality', '91', tmp / f't{i}.jpg'], check=True)
+            subprocess.run([MAGICK, raw, '-resize', f'{edge}x{edge}>', '-quality', '91', tmp / f't{i}.jpg'], check=True)
             doc['images'][i] = {'uri': f't{i}.jpg', 'mimeType': 'image/jpeg'}
         doc.pop('extensionsUsed', None), doc.pop('extensionsRequired', None)
         pbr['metallicFactor'] = 0

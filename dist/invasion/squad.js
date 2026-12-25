@@ -3,7 +3,7 @@
 import * as THREE from '../vendor/three/three.module.min.js';
 import { buildNav, findPath, toCar } from '../people/nav.js';
 import { onGrounds } from '../world/estate.js';
-import { SOLDIER, SERGEANT } from '../people/resident.js';
+import { SOLDIER, SERGEANT, HEAVY } from '../people/resident.js';
 import { aimChance } from '../people/pursuit.js';
 import { MARKS, BOARD, PAD } from '../buildings/basement.js';
 import { TEAMS, CAP, LIFTED, place, missing, clearOf } from './teams.js';
@@ -385,7 +385,7 @@ export class Squad {
       hp: T.hp[i],
       name: q.name,
       plain: true,
-      look: i || team ? SOLDIER : SERGEANT,
+      look: T.heavy ? HEAVY : i || team ? SOLDIER : SERGEANT,
       top: new THREE.Color(T.color),
       original: true,
       kit: null,

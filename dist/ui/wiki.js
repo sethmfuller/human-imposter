@@ -42,7 +42,7 @@ import { KINDS } from '../player/toss.js';
 import { WAGES, CUPS, STOPS, HELP } from '../player/jobs.js';
 import { GOODS as TRADE, KEY, CALLS } from '../people/trade.js';
 import { MOODS, AGAIN, LASTS } from '../people/bonds.js';
-import { FUSE, MAX_CHARGES, MAX_ROCKETS, MAX_ROUNDS } from '../player/weapons.js';
+import { FUSE, MAX_CHARGES, MAX_ROCKETS, MAX_ROUNDS, MAX_SHELLS, SCOPE } from '../player/weapons.js';
 import { SPEED as SHIP } from '../invasion/flight.js';
 import { OFFENCES } from '../story/infiltration.js';
 import { LOAD as SEATS, WAIT } from '../people/relief.js';
@@ -147,7 +147,7 @@ add(
   'Your own look',
   'You are the only one here with a face of your own.',
   `
-In the bedroom of [[embassy|the embassy]] stands your wardrobe. \`E\` opens it: build, skin, eyes, hair colour and everything you own to wear. Turn yourself round with the slider.
+In the bedroom of [[embassy|the embassy]] stands your wardrobe. \`E\` opens it: build, skin, eyes, hair colour and everything you own to wear. Turn yourself round with the slider. You arrive with a beard, a white T-shirt, cargo trousers, boots and a watch, and may change all of it.
 
 ## Where to get more
 - **Clothing stores** have fitting rooms: press \`E\` at a clothes rail or a mannequin. ${Object.values(TOPS)
@@ -160,7 +160,7 @@ In the bedroom of [[embassy|the embassy]] stands your wardrobe. \`E\` opens it: 
 What you buy stays yours, in every world. Colours cost nothing.
 
 ## Seeing yourself
-\`Y\` moves the view behind your shoulder, and back into your eyes. Whatever the ring points at is what you hit, in both. Close to a wall the view slips back into your head by itself.
+\`Y\` moves the view behind your shoulder, and back into your eyes. Whatever the ring points at is what you hit, in both. Your own eyes see your arms as you dressed them: bare below a T-shirt, or in the sleeves, colour and pattern of whatever you wear, a disguise included. Close to a wall the view slips back into your head by itself.
 
 ## Good to know
 - Your own clothes are not a [[outfits|disguise]] and excuse nothing. A disguise goes over them, and you can see it on you.
@@ -539,7 +539,7 @@ Nobody mentions the Iron Wraith while things are quiet. It turns out once the al
 
 It carries no weapon. It draws back its thick arm for ${WRAITH.wind} seconds, and then it strikes whatever is in front of it. Step back or to the side in time, and it hits nothing. It is slower than a warden, so you can also run.
 
-Fists do nothing to it. A shot to the head counts double, and a rocket counts for five.`,
+Fists do nothing to it. A shot to the head counts double, a bullet of the sniper rifle counts for one more, and a rocket counts for five.`,
   {
     pic: 'wraith',
     covers: ['foe:wraith'],
@@ -559,7 +559,7 @@ add(
   `
 ${TEAMS.map((t) => '- [[' + t.id + '|' + t.leader + ']], ' + t.what.toLowerCase() + ': ' + t.about).join('\n')}
 
-Troopers wear sealed helmets with a band in the colour of their squad. A lost trooper is replaced. A leader is never killed, only taken to [[prison|prison]], from where you can fetch them.`,
+Troopers wear sealed helmets with a band in the colour of their squad. ${TEAMS.find((t) => t.heavy).short}'s heavies are easy to find: they wear big, rusty machines with bright eyes, and shoulders in the colour of the squad. A lost trooper is replaced. A leader is never killed, only taken to [[prison|prison]], from where you can fetch them.`,
   { see: ['squads', 'basement'] },
 );
 const WHO = {
@@ -568,7 +568,7 @@ const WHO = {
     'Pull the odd book in the office of the embassy. Okafor arrives with the first beam.',
   ],
   kowalski: [
-    'Enormous, gentle, and fond of the six-legged dogs. Hums.',
+    'Enormous, gentle, and fond of the six-legged dogs. Hums inside a rusty suit of armour.',
     "Tiny's beam went wrong and ended in a cell of [[prison|the Guest House]]. Open it.",
   ],
   vex: [
@@ -592,7 +592,7 @@ ${t.about}
 ## Where to find ${t.short}
 ${WHO[t.id][1]}`,
     {
-      pic: t.id === 'okafor' ? 'okafor' : 'trooper',
+      pic: t.id === 'okafor' ? 'okafor' : t.heavy ? 'heavies' : 'trooper',
       covers: ['team:' + t.id],
       hidden: 'team',
       facts: [
@@ -833,7 +833,7 @@ const HOUSE = {
   ],
   weapons: [
     'Humans kept these beside the bed, so somebody has to sell them.',
-    'Machine gun, bazooka, rounds, rockets and charges. Cash only, open all night, and marked W on the map. See [[weapons]].',
+    'Rifle, sniper rifle, bazooka, ammunition for all of them, and charges. Cash only, open all night, and marked W on the map. See [[weapons]].',
   ],
   flowers: [
     'The most honest shop in the city: they really like flowers.',
@@ -1546,14 +1546,15 @@ add(
   'gear',
   'weapons',
   'Weapons and tools',
-  'Six slots, two of them empty until you can afford it.',
+  'Seven slots, three of them empty until you can afford it.',
   `
 - \`1\` **Fists** knock out whoever is close
-- \`2\` **Pistol**, with ammunition that never runs out
+- \`2\` **Revolver**, with ammunition that never runs out
 - \`3\` [[charges|Explosive charges]]
 - \`4\` **Repair**, which puts back what you broke
-- \`5\` **Machine gun**, from a [[b-weapons|weapons store]]
+- \`5\` **Rifle**, from a [[b-weapons|weapons store]]. It fires for as long as you hold the button
 - \`6\` [[bazooka|Bazooka]], from the same place
+- \`7\` [[sniper|Sniper rifle]], also from there
 
 Bullets hurt people and break glass. Only explosions damage buildings. Carrying any of this in the open is an offence, so put it away with \`1\`.
 
@@ -1565,11 +1566,11 @@ You can also use whatever is lying around: see [[throwing]].`,
     pic: 'gear',
     covers: ['good:mg', 'good:rounds', 'offence:tool', 'offence:shot'],
     facts: [
-      ['Machine gun', price('mg')],
+      ['Rifle', price('mg')],
       ['100 rounds', price('rounds')],
       ['Most rounds', String(MAX_ROUNDS)],
     ],
-    see: ['throwing', 'charges', 'b-weapons'],
+    see: ['sniper', 'throwing', 'charges', 'b-weapons'],
   },
 );
 add(
@@ -1640,6 +1641,27 @@ The rocket goes exactly where you look. It stops a [[v-tank|tank]], opens a wall
       ['You carry', MAX_ROCKETS + ' rockets'],
     ],
     see: ['weapons', 'v-tank'],
+  },
+);
+add(
+  'gear',
+  'sniper',
+  'Sniper rifle',
+  'One shot, two streets away. Nobody up there saw a thing.',
+  `
+Right click or press \`C\` to look through the scope, and again to stop. It brings everything ${SCOPE} times nearer. On a touch screen there is a **Scope** button.
+
+Through the scope the bullet goes exactly where the lines cross. Without it, it goes roughly there. One hit is enough for anybody, [[wardens]] included. Then the bolt has to be worked, which takes more than a second.
+
+It is as loud as it looks, and whoever is near you hears it. Choose your roof, and your way down from it, before you fire.`,
+  {
+    covers: ['good:sniper', 'good:shells'],
+    facts: [
+      ['Price', price('sniper')],
+      ['5 rounds', price('shells')],
+      ['Most rounds', String(MAX_SHELLS)],
+    ],
+    see: ['weapons', 'wardens'],
   },
 );
 add(
@@ -2592,6 +2614,7 @@ Your best time is remembered, and so is the ship, which gets a new coat of paint
 
 // Articles that have no picture of their own borrow one.
 const BORROW = {
+  sniper: 'gear',
   premise: 'residents',
   'first-day': 'plaza',
   controls: 'v-sedan',

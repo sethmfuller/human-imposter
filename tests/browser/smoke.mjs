@@ -998,6 +998,9 @@ try {
     ]);
     await page.keyboard.press('KeyM');
     await page.waitForFunction(() => !dev.command.on);
+    // Every design has loaded, the heavies' machine included. A gap here is drawn as simple armour.
+    await page.waitForFunction(() => dev.life.crowd.waiting === false);
+    assert.ok(await page.evaluate(() => dev.life.crowd.models.length === 8 && dev.life.crowd.models.every((m) => m)));
     await page.evaluate(() => {
       dev.squad.reset();
       dev.cover.cover.caught();
@@ -2015,11 +2018,15 @@ try {
       c.printed || ((c.sketch = { hat: 'none', top: 'hoodie', hair: 'short' }), (c.printed = true));
       const told = c.asked > 0,
         like = D.like;
+      // The player wears what is on the sketch, whatever everybody starts with.
+      const now = E.wardrobe.look.now;
+      E.wardrobe.look.now = { ...now, hat: 'none', top: 'hoodie', topC: 9, legs: 'jeans' };
       c.sketch = { hat: 'none', top: 'hoodie', colour: 'moss', legs: 'jeans' };
       const own = D.offence([{ inspector: true }]);
       E.cover.me.own = ['vest'];
       E.cover.me.worn = 'vest';
       const other = D.offence([{ inspector: true }]);
+      E.wardrobe.look.now = now;
       E.cover.me.own = [];
       E.cover.me.worn = null;
       D.slow = 0;
@@ -3001,7 +3008,9 @@ try {
           )
             crash++;
       out.crash = crash;
-      const c = up.find((c) => !c.ramp);
+      // The nearest one: a car at the edge of what is loaded can be taken away before it moves to the ramp.
+      const far = (c) => Math.abs(c.x - E.player.x),
+        c = up.filter((c) => !c.ramp).sort((a, b) => far(a) - far(b))[0];
       Object.assign(c, { ramp: f.ramp(11, 2, -1, 1), dir: 1, s: 20, v: 8 });
       for (let i = 0; i < 30 * 40 && c.way; i++) L.update(1 / 30, 12, false);
       out.down = !c.way && c.axis === 'z' && c.y < 0.3;
@@ -3600,6 +3609,49 @@ try {
     );
     await page.evaluate(() => {
       dev.pursuit.health.value = 100;
+      dev.E.selectTool(1);
+    });
+  });
+  await step('holds the new guns, and looks through the scope', async () => {
+    await page.evaluate(async () => {
+      const { guns } = await import('./player/guns.js'),
+        E = dev.E,
+        W = E.weapons;
+      if (!guns.skin?.map) throw new Error('the models of the guns did not load');
+      window.kept = { ...W.arms };
+      Object.assign(W.arms, { mg: true, rounds: 50, sniper: true, shells: 3 });
+      W.render();
+      E.player.pitch = 1;
+      E.selectTool(7);
+    });
+    await page.waitForFunction(() => dev.E.weapons.sniper.visible);
+    await page.keyboard.press('KeyC');
+    await page.waitForFunction(() => dev.E.weapons.scoped && dev.E.camera.fov < 30);
+    await page.evaluate(() => {
+      // Nobody hears it, or the wardens would come.
+      const E = dev.E,
+        { event } = E.cover,
+        { scare } = E.life;
+      E.cover.event = () => {};
+      E.life.scare = () => 0;
+      E.weapons.wait = 0;
+      E.weapons.use(7);
+      E.cover.event = event;
+      E.life.scare = scare;
+    });
+    assert.equal(await page.evaluate(() => dev.E.weapons.arms.shells), 2);
+    await page.evaluate(() => dev.E.selectTool(5));
+    await page.waitForFunction(
+      () =>
+        dev.E.weapons.mg.visible &&
+        !dev.E.weapons.scoped &&
+        document.querySelector('#scope').classList.contains('hidden') &&
+        dev.E.camera.fov > 60,
+    );
+    await page.evaluate(() => {
+      Object.assign(dev.E.weapons.arms, window.kept);
+      dev.E.weapons.render();
+      dev.E.player.pitch = 0;
       dev.E.selectTool(1);
     });
   });

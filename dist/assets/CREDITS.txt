@@ -23,7 +23,13 @@ mayor.glb, mayor-mid.glb, mayor-far.glb
   3D model: assets/characters/mayor/trellis2-1797929905748.glb. Changes: as above, from 95,141 triangles. The mid and far files
   carry one colour per point.
 
+guns.glb, guns-far.glb
+  3D model: a revolver, a rifle and a sniper rifle in one mesh, generated with Meshy (https://www.meshy.ai) for this project.
+  Changes: taken apart, scaled, textures converted to JPEG (color 2048 px, the others 1024 px), then reduced from 300,000
+  triangles to about 16,000 for each gun with tools/pack_guns.py. The far file carries one colour per point.
+
 sounds/shot.mp3: "Glock 17 semi-automatic hand gun pistol" by gsparrysound, https://freesound.org/s/591428/, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Changes: trimmed, faded, level adjusted, converted to mono MP3.
+sounds/sniper.mp3: made from sounds/shot.mp3 above, under the same licence. Changes: lower, with an echo.
 sounds/load.mp3: "Glock19 reload" by Fr3yr, https://freesound.org/s/100804/, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Changes: as above.
 
 sounds/engine.mp3: "Eight cylinder engine idling" by lumamorph, https://freesound.org/s/636066/. Changes: a section cut out and made to repeat, less bass, converted to MP3.
@@ -46,6 +52,10 @@ trooper.glb, trooper-mid.glb, trooper-far.glb
 okafor.glb, okafor-mid.glb, okafor-far.glb
   Concept image and 3D model: assets/characters/okafor/, supplied by the author of this project.
   Changes: as above, from 100,000 triangles. The mid and far files carry one colour per point.
+
+sentinel.glb, sentinel-mid.glb, sentinel-far.glb
+  3D model "Rustbound Sentinel", supplied by the author of this project (generated with Meshy). The source is too large for this repository.
+  Changes: as above, from 2,576,090 triangles by way of 300,000. The mid and far files carry one colour per point.
 
 wraith.glb, wraith-mid.glb, wraith-far.glb
   3D model supplied by the author of this project (generated with Meshy).
