@@ -1,7 +1,7 @@
 import { DRESS } from '../dist/people/life.js';
 import { KITS, kitOf, casual, PRINTS, EXTRAS, FRAGMENT } from '../dist/people/wardrobe.js';
 import { masonry } from '../dist/buildings/masonry.js';
-import { casts, sortCasters, limitShadow } from '../dist/render/swift.js';
+import { casts, sortCasters, limitShadow, Gate } from '../dist/render/swift.js';
 import * as THREE from '../dist/vendor/three/three.module.min.js';
 import { paneHit, gapAt } from '../dist/buildings/glass.js';
 import test from 'node:test';
@@ -3178,4 +3178,40 @@ test('the wiki reads its own text', () => {
     pieces('Press `E` near [[b-bank|a bank]] or **run**').map((q) => q.kind + ':' + q.text),
     ['text:Press ', 'kbd:E', 'text: near ', 'link:a bank', 'text: or ', 'b:run'],
   );
+});
+
+test('something new is only drawn once its shaders are ready', () => {
+  const programs = [],
+    program = () => ({ ok: false, isReady: () => program.all }),
+    renderer = {
+      info: { programs },
+      properties: { get: () => ({}) },
+      compile(root) {
+        root.traverse(() => programs.push(program()));
+        return new Set();
+      },
+    },
+    scene = new THREE.Scene(),
+    dressed = [],
+    gate = new Gate(renderer, [{ visible: false }], (m) => dressed.push(m)),
+    a = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial()),
+    seen = (now) => {
+      gate.enter(scene, null, now);
+      const v = scene.children.map((o) => o.visible);
+      gate.leave();
+      assert.ok(scene.children.every((o) => o.visible));
+      return v;
+    };
+  scene.add(a);
+  program.all = false;
+  assert.deepEqual(seen(0), [false]);
+  assert.deepEqual(seen(100), [false]);
+  program.all = true;
+  assert.deepEqual(seen(200), [true]);
+  assert.equal(dressed.length, 1);
+  // The same material on many things at once needs another shader; what is there already stays in the picture.
+  program.all = false;
+  scene.add(new THREE.InstancedMesh(a.geometry, a.material, 2));
+  assert.deepEqual(seen(300), [true, false]);
+  assert.deepEqual(seen(9000), [true, true], 'not for ever');
 });

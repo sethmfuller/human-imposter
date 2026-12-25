@@ -32,7 +32,7 @@ import { Business } from './player/business.js';
 import { Garage, bill, tuned } from './vehicles/tuning.js';
 import { Labels } from './buildings/museum.js';
 import { FirstAid } from './buildings/clinic.js';
-import { prepare, samples } from './render/swift.js';
+import { Gate, prepare, samples, upload } from './render/swift.js';
 import { Grass } from './world/grass.js';
 import { isOpen } from './buildings/purposes.js';
 import { Life } from './people/life.js';
@@ -211,6 +211,18 @@ listen();
 let frame = 0;
 let last = performance.now();
 let smoothed = 0.02;
+// A mistake in the rules must not take the picture with it: the frame goes on without them, and the console says once what happened.
+const reported = new Set();
+function carefully(rules) {
+  try {
+    rules();
+  } catch (e) {
+    if (reported.has(e.message)) return;
+    reported.add(e.message);
+    console.error(e);
+  }
+}
+const gate = new Gate(renderer, lampPool, (m) => probe.wear(m));
 function animate(now) {
   requestAnimationFrame(animate);
   /* nothing of the city shows behind the wiki */ if (state.guide.open) {
@@ -312,56 +324,57 @@ function animate(now) {
   lampsUpdate(dt);
   state.heist.animate(Math.min(dt, 0.1));
   state.garage.animate(Math.min(dt, 0.1));
-  if (!state.paused) {
-    state.hour = (state.hour + dt / 60) % 24;
-    state.bikes.update(Math.min(dt, 0.1));
-    state.life.update(Math.min(dt, 0.1), state.hour, state.raining);
-    if (state.started) {
-      state.town.update(Math.min(dt, 0.1));
-      cityUpdate(Math.min(dt, 0.1));
-      E.sites.update(Math.min(dt, 0.1));
-      E.detective.update(Math.min(dt, 0.1));
-      E.scars.update(Math.min(dt, 0.1));
-      E.upkeep.update(Math.min(dt, 0.1));
-      E.flat.update(Math.min(dt, 0.1));
-      E.vigor.update(Math.min(dt, 0.1));
-      state.transit.update(Math.min(dt, 0.1));
-      state.fest.update(Math.min(dt, 0.1));
-      state.business.update(Math.min(dt, 0.1));
-      state.sports.update(Math.min(dt, 0.1));
-    }
-    clock.update(dt, state.hour);
-    if (state.started) state.address.update(Math.min(dt, 0.1), state.hour, state.raining);
-    state.bikes.draw();
-    if (state.rides.carry(Math.min(dt, 0.1))) updateCamera(0);
-    state.wardrobe.update();
-    doorsUpdate(Math.min(dt, 0.1));
-    if (state.started) {
-      state.pursuit.update(Math.min(dt, 0.1));
-      state.crew.update(Math.min(dt, 0.1));
-      state.paper.update(Math.min(dt, 0.1));
-      state.pocket.update(Math.min(dt, 0.1));
-      state.happen.update(Math.min(dt, 0.1));
-      state.bodywork.smoke(dt);
-      state.caper.update(Math.min(dt, 0.1));
-      state.favours.update(Math.min(dt, 0.1));
-      state.fire.update(Math.min(dt, 0.1), keys.has('Fire') || keys.has('KeyF'));
-      state.relief.update(Math.min(dt, 0.1));
-      state.hide.update(Math.min(dt, 0.1));
-      state.jobs.update(Math.min(dt, 0.1));
-      state.squad.update(Math.min(dt, 0.1));
-      state.capture.update(Math.min(dt, 0.1));
-      state.leaders.update(Math.min(dt, 0.1));
-      state.base.update(Math.min(dt, 0.1));
-      state.battle.update(Math.min(dt, 0.1));
-      state.elite.update(Math.min(dt, 0.1));
-      state.reign.update(Math.min(dt, 0.1));
-      state.command.update(real);
-      state.cover.update(Math.min(dt, 0.1), keys.has('KeyQ'));
-      state.heist.update(Math.min(dt, 0.1));
-    }
-    waypoint();
-  }
+  if (!state.paused)
+    carefully(() => {
+      state.hour = (state.hour + dt / 60) % 24;
+      state.bikes.update(Math.min(dt, 0.1));
+      state.life.update(Math.min(dt, 0.1), state.hour, state.raining);
+      if (state.started) {
+        state.town.update(Math.min(dt, 0.1));
+        cityUpdate(Math.min(dt, 0.1));
+        E.sites.update(Math.min(dt, 0.1));
+        E.detective.update(Math.min(dt, 0.1));
+        E.scars.update(Math.min(dt, 0.1));
+        E.upkeep.update(Math.min(dt, 0.1));
+        E.flat.update(Math.min(dt, 0.1));
+        E.vigor.update(Math.min(dt, 0.1));
+        state.transit.update(Math.min(dt, 0.1));
+        state.fest.update(Math.min(dt, 0.1));
+        state.business.update(Math.min(dt, 0.1));
+        state.sports.update(Math.min(dt, 0.1));
+      }
+      clock.update(dt, state.hour);
+      if (state.started) state.address.update(Math.min(dt, 0.1), state.hour, state.raining);
+      state.bikes.draw();
+      if (state.rides.carry(Math.min(dt, 0.1))) updateCamera(0);
+      state.wardrobe.update();
+      doorsUpdate(Math.min(dt, 0.1));
+      if (state.started) {
+        state.pursuit.update(Math.min(dt, 0.1));
+        state.crew.update(Math.min(dt, 0.1));
+        state.paper.update(Math.min(dt, 0.1));
+        state.pocket.update(Math.min(dt, 0.1));
+        state.happen.update(Math.min(dt, 0.1));
+        state.bodywork.smoke(dt);
+        state.caper.update(Math.min(dt, 0.1));
+        state.favours.update(Math.min(dt, 0.1));
+        state.fire.update(Math.min(dt, 0.1), keys.has('Fire') || keys.has('KeyF'));
+        state.relief.update(Math.min(dt, 0.1));
+        state.hide.update(Math.min(dt, 0.1));
+        state.jobs.update(Math.min(dt, 0.1));
+        state.squad.update(Math.min(dt, 0.1));
+        state.capture.update(Math.min(dt, 0.1));
+        state.leaders.update(Math.min(dt, 0.1));
+        state.base.update(Math.min(dt, 0.1));
+        state.battle.update(Math.min(dt, 0.1));
+        state.elite.update(Math.min(dt, 0.1));
+        state.reign.update(Math.min(dt, 0.1));
+        state.command.update(real);
+        state.cover.update(Math.min(dt, 0.1), keys.has('KeyQ'));
+        state.heist.update(Math.min(dt, 0.1));
+      }
+      waypoint();
+    });
   {
     const t = insideBuilding() && !state.vehicle && !state.title.on ? 1 : 0;
     if (Math.abs(t - state.indoors) > 0.01) {
@@ -434,6 +447,7 @@ function animate(now) {
     camera.rotation.y,
     state.quality === 'low' || state.deep > 0.5 ? 0 : state.quality === 'high' ? 1 : state.spare ? 0.4 : 0,
   );
+  gate.enter(scene, camera);
   if (state.quality !== 'low' && (state.spare > 1 || !probe.env || state.quality === 'high'))
     probe.update(
       dt,
@@ -475,6 +489,7 @@ function animate(now) {
     lit: THREE.MathUtils.smoothstep(U.night.value, 0.12, 0.75) * (1 - state.indoors * 0.7),
     rush: state.flight.on ? (state.flight.burn && !state.weapons.calm ? 0.7 : 0) : state.driving.rush,
   });
+  gate.leave();
   state.fold.undo();
   state.outside.leave();
   state.photos.drawn(renderer.domElement);
@@ -526,7 +541,11 @@ Object.assign(E, {
   layout,
   groundAt,
   makeCarModel: (...a) => makeCarModel(...a),
-  prepare: (o) => prepare(renderer, o, camera, scene, lampPool),
+  prepare: async (o) => {
+    probe.dress(o);
+    await prepare(renderer, o, camera, scene, lampPool);
+    await upload(renderer, o);
+  },
   covered: (v) => inTunnel(v.x, v.y, v.z) > 0.3,
   releaseParked: () => releaseParked(),
   claim: (p, yes) => claim(p, yes),
@@ -1209,8 +1228,12 @@ try {
   await new Promise((r) => setTimeout(r, 30));
   try {
     const all = samples(mats, geo.box);
+    probe.blank();
+    probe.dress();
+    probe.dress(all);
     await prepare(renderer, scene, camera, scene, lampPool);
     await prepare(renderer, all, camera, scene, lampPool);
+    await upload(renderer, all);
     for (const q of all.children) q.dispose();
   } catch (e) {
     console.warn('Shaders are made on first use.', e);
