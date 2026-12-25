@@ -5,6 +5,7 @@ import { J, N, pose, soldierArms } from '../people/poses.js';
 import { Motion } from '../people/gait.js';
 import { FISTS, REVOLVER, CHARGE, RIFLE, BAZOOKA, SNIPER, GUNNED } from './weapons.js';
 import { BARREL, guns } from './guns.js';
+import { over } from './vault.js';
 import { bazookaGeometry } from '../vehicles/models.js';
 const KEY = 'human-imposter-view-v1',
   $ = (id) => document.getElementById(id),
@@ -249,12 +250,15 @@ export class Outside {
       armed = this.armed && !this.glass,
       fists = tool === FISTS && E.weapons.swing > 0 && !this.glass,
       act = !this.glass && E.vigor?.act,
-      flying = E.flying() && !this.glass;
+      flying = E.flying() && !this.glass,
+      past = !this.glass && E.vault.on;
     for (const g of Object.values(this.arms)) g.visible = false;
     this.flame.visible = false;
     const want = this.glass
       ? this.face + (E.wardrobe?.turn || 0)
-      : facing(pl.yaw, this.vx, this.vz, armed || E.weapons.swing > 0);
+      : past
+        ? Math.atan2(past.ux, past.uz)
+        : facing(pl.yaw, this.vx, this.vz, armed || E.weapons.swing > 0);
     this.turned = (this.turned ?? want) + angle(want - (this.turned ?? want)) * (this.glass ? 1 : ease(10, dt));
     p.state = 'act';
     p.act = 'stand';
@@ -263,13 +267,24 @@ export class Outside {
     p.talk = 0;
     p.roll = p.sway = p.shift = 0;
     p.motion = null;
+    p.grips = null;
     if (act) {
       p.act = act;
       p.spot = E.vigor.on.s;
       this.turned = p.spot.yaw;
     }
     Object.assign(p, { x: pl.x, y: pl.y, z: pl.z, yaw: this.turned });
-    if (act || flying) {
+    if (past) {
+      // Over a wall or up a ledge: the legs go by the pose, the hands stay on the edge.
+      over(o, past.n.kind, E.vault.k);
+      const k = dt > 0 && this.fresh ? ease(24, dt) : 1;
+      for (let i = 0; i < N; i++) c[i] += (o[i] - c[i]) * k;
+      m.on = false;
+      this.part.fill(0);
+      if (p.bear) p.bear.on = p.bear.feet = false;
+      p.grips = E.vault.hold((this.grips ||= [null, null]));
+      life.body(p, c, 2.5, false);
+    } else if (act || flying) {
       // Exercises, meals, sleep and flying are poses like everybody's.
       pose(o, act || 'idle', t, 0);
       if (flying) {
@@ -298,6 +313,7 @@ export class Outside {
             phase: pl.gait || 0,
             t,
             calm: this.glass || armed,
+            mood: this.glass ? null : E.nerves.mood,
             ground: (this.under ||= (x, z) => E.floorAt(x, z, pl.y + 0.02, pl.y)),
           },
           dt,
@@ -317,6 +333,8 @@ export class Outside {
       else if (tool === CHARGE && !this.glass) p.act = 'pack';
       if (E.phone?.on) p.act = 'phone';
       if (p.bear) p.bear.on = p.bear.feet = false;
+      if (!armed && !this.glass && !film && tool === FISTS && !E.phone?.on)
+        p.grips = E.nerves.hold((this.grips ||= [null, null]), this.turned, Math.hypot(this.vx, this.vz), this.knees());
       p.y += m.lift;
       p.sway = m.roll;
       p.motion = m;
@@ -350,6 +368,17 @@ export class Outside {
       }
     }
   }
+  // Where the hands go to rest on both knees.
+  knees() {
+    const B = this.E.you.B,
+      s = Math.sin(this.turned) * 0.05,
+      c = Math.cos(this.turned) * 0.05;
+    if (!B?.calf_l?.o) return null;
+    return ['_l', '_r'].map((q) => {
+      const e = B['calf' + q].o.matrixWorld.elements;
+      return [e[12] + s, e[13] + 0.09, e[14] + c];
+    });
+  }
   // What hands, chest and head do instead of swinging along: fills in only the joints that something is done with.
   busy(o, { tool, armed, fists, t }) {
     const E = this.E,
@@ -357,6 +386,7 @@ export class Outside {
       set = (v) => {
         for (const k in v) o[J[k]] = v[k];
       };
+    if (!this.glass && !armed) E.nerves.pose(o);
     if (armed) {
       const a = (this.aims ||= new Float32Array(N)).fill(0);
       tool === REVOLVER ? pose(a, 'aim', t, 0) : soldierArms(a, 1);

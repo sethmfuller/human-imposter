@@ -56,6 +56,8 @@ import { YEAR, LENGTH } from '../world/seasons.js';
 import { EVENTS as FEST, STALLS, RUNNERS, medal } from '../story/events.js';
 import { TEAMS as SIDES } from '../sports/football.js';
 import { TRAITS, SET, DAILY, HOTEL, breath } from '../player/vigor.js';
+import { LOW, HIP, LEDGE } from '../player/vault.js';
+import { SORE } from '../player/nerves.js';
 import { GOODS as HOME_GOODS, NEEDS, REDO } from '../player/flat.js';
 import { PICTURES } from '../buildings/art.js';
 
@@ -84,6 +86,7 @@ export const SHELVES = [
   { id: 'city', name: 'City life', pic: 'pigeons', about: 'Weather, money, repairs and birds.' },
   { id: 'secrets', name: 'Secrets', pic: 'fold', about: 'Things you would rather find yourself.' },
 ];
+const cm = (m) => Math.round(m * 100) + ' cm';
 const kmh = (v) => Math.round(v * 3.6) + ' km/h',
   money = (n) => '$' + n.toLocaleString('en-US');
 export const hours = ([a, b]) => {
@@ -193,7 +196,7 @@ add(
   'Controls',
   'The keys that matter most. The full list is in the pause menu.',
   `
-- \`W A S D\` walk or drive, \`Shift\` run, \`U\` stroll, \`Space\` jump or handbrake
+- \`W A S D\` walk or drive, \`Shift\` run, \`U\` stroll, \`Space\` jump, get [[vaulting|over a wall]], or handbrake
 - \`E\` does whatever the hint in the middle of the screen says: talk, open, climb, ride, buy, pick up
 - \`1\` to \`6\` choose a [[weapons|weapon or tool]], or hold \`Tab\` for the wheel; click or \`F\` uses it
 - \`Q\` mimics a resident, \`T\` changes [[outfits|clothes]], \`J\` opens the notebook
@@ -374,8 +377,21 @@ See yourself from behind (\`Y\`) and you will find that you were taught well.
 - Your heel lands first and your toes leave last, and a foot that stands stays where it is. What you hear is each foot landing.
 - Your hips and shoulders turn against each other, and your arms swing against your legs.
 - **Jumping** with a run-up is a leap: the leg in front lands first. On the spot you jump off both feet. Either way your knees take the landing.
-- When you turn on the spot, your feet come along step by step.`,
-  { pic: 'movement', see: ['residents', 'controls', 'wardens'] },
+- When you turn on the spot, your feet come along step by step.
+
+## What your body gives away
+You need not look at the display to know how you are doing. Your body knows first.
+
+- **Afraid**: the more they suspect you, and the closer a warden is, the higher your shoulders and the quicker your breath, and you look over one shoulder and then the other. You hear and feel the breath through your own eyes too.
+- **In a crowd** you turn a shoulder to slip between people. Run straight into somebody, and you stumble.
+- **Walls**: walk slowly beside one and your hand goes along it. Run into one and both hands go up.
+- **Tired**: after a long sprint you stand with your hands on your knees until you have your breath back.
+- **Hurt**: below ${SORE} of 100 health you begin to limp, a little at first. It is only for show: you run as fast as before. Being hit makes you stumble.
+- **In the rain** you hunch your shoulders like everybody without an umbrella.
+- **With nothing to do** you look at your watch, whether you wear one or not. The residents have been studying that for years.
+
+How to get over walls is told in [[vaulting]].`,
+  { pic: 'movement', see: ['residents', 'controls', 'vaulting', 'wardens'] },
 );
 add(
   'people',
@@ -803,7 +819,26 @@ Many flat-roofed buildings have a ladder at the back. Press \`E\`, climb with \`
 Wardens never jump. To follow you to the next roof they have to take the lift down and up again.
 
 Jumping down one storey is free. More than that hurts, and an explosion can take a piece out of the ladder.`,
-  { covers: ['offence:climb'], see: ['hiding', 'death'] },
+  { covers: ['offence:climb'], see: ['hiding', 'death', 'vaulting'] },
+);
+add(
+  'cover',
+  'vaulting',
+  'Over walls and up ledges',
+  'Wardens go round. You need not.',
+  `
+Walk at something and press \`Space\`:
+
+- **Up to ${cm(LOW)}** you simply step up.
+- **Up to ${cm(HIP)}** you put a hand on it and swing your legs over.
+- **Up to ${cm(LEDGE)}** you jump, get your hands on the edge, and pull yourself up or over.
+
+While you **run**, you go over everything of the first two kinds without a key. **In the air** your hands take any ledge they reach, so a jump to the next roof that is a little too short may still end well.
+
+It only works where there is room behind it. Out of breath you are slower, and [[body|strong arms]] are quicker.
+
+To everybody watching it is a jump, and humans jumped. Do it when nobody looks, or when they are after you anyway: a warden has to find a way round.`,
+  { pic: 'movement', see: ['roofs', 'wardens', 'movement'] },
 );
 add(
   'cover',

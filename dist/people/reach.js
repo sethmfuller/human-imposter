@@ -146,6 +146,8 @@ export class Hands {
         }
       }
     }
+    // What the player's body holds by itself (vault.js, nerves.js): the edge of a wall, their knees.
+    if (p.grips) for (const i of [0, 1]) if (p.grips[i]) set(i, ...p.grips[i]);
     const g = p.grab;
     if (g) {
       g.t += dt;

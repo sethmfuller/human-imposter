@@ -180,6 +180,10 @@ export function sound(mode, volume = 1, at = null) {
       thunder(volume);
       return;
     }
+    if (mode === 'breath') {
+      breath(volume);
+      return;
+    }
     if (mode === 'wings') {
       wings(volume);
       return;
@@ -259,6 +263,32 @@ function thunder(volume) {
   part('lowpass', 260, 55, 0, len, 0.75 * volume);
   for (let i = 0; i < 3; i++)
     part('lowpass', 170, 50, 0.4 + i * 0.8 + Math.random() * 0.5, 1.6, 0.5 * volume * (1 - i * 0.22));
+}
+// One breath of the player's own, out and a little in again. volume: how hard they breathe, 0 to 1.
+function breath(volume) {
+  if (!hiss) bang([0.02, 200, 100, 0.0009, 0, 0, 0]);
+  const t = audio.currentTime;
+  for (const [at, len, from, to, vol] of [
+    [0, 0.42, 1100, 620, 0.028],
+    [0.5, 0.34, 1300, 1900, 0.013],
+  ]) {
+    const s = audio.createBufferSource(),
+      f = audio.createBiquadFilter(),
+      g = audio.createGain();
+    s.buffer = hiss;
+    f.type = 'bandpass';
+    f.Q.value = 1.1;
+    f.frequency.setValueAtTime(from, t + at);
+    f.frequency.linearRampToValueAtTime(to, t + at + len);
+    g.gain.setValueAtTime(0, t + at);
+    g.gain.linearRampToValueAtTime(vol * volume, t + at + len * 0.35);
+    g.gain.linearRampToValueAtTime(0, t + at + len);
+    s.connect(f)
+      .connect(g)
+      .connect(dest || audio.destination);
+    s.start(t + at, Math.random());
+    s.stop(t + at + len + 0.05);
+  }
 }
 // A flock taking off: claps of many wings, quick at first, fading as they climb.
 function wings(volume) {

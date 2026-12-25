@@ -91,6 +91,8 @@ export const state = Object.seal({
   jobs: null,
   hide: null,
   climb: null,
+  vault: null,
+  nerves: null,
   firstAid: null,
   outside: null,
   wardrobe: null,

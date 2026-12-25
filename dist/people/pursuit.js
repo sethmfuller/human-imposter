@@ -229,6 +229,7 @@ export class Pursuit {
   // from: [x, z], where it came from; the display points there.
   hurt(n, why, from) {
     if (from && n > 0) this.E.hud?.struck(...from);
+    if (n > 0) this.E.nerves?.hit(n, from);
     if (this.health.hurt(n)) this.E.die(why);
     this.render();
   }

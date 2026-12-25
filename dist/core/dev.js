@@ -63,6 +63,8 @@ export function devHooks() {
       pigeons: state.pigeons,
       scans,
       climb: state.climb,
+      vault: state.vault,
+      nerves: state.nerves,
       hide: state.hide,
       jobs: state.jobs,
       photos: state.photos,

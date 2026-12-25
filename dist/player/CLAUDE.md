@@ -24,6 +24,8 @@ What the player carries, wears, owns, earns and can do. Rules for the whole game
 - `hide.js`: hiding places. `rounds()` (pure) and `Hide` (climbing in, wardens looking inside).
 - `jobs.js`: undercover jobs. `pour()`, `punctual()`, `due()` and `WAGES` (pure) and `Jobs` (a café shift, the bus route, delivery rounds, their panel).
 - `climb.js`: fire escapes. `fits()`, `sites()`, `climbTo()` and `thud()` (pure), `buildEscape()` and `Climb`.
+- `vault.js`: over walls and up ledges. `judge()` (what is in front, and whether there is a way), `course()` (where the feet are), `over()` and `grips()` (the body) and `long()` (pure) and `Vault`.
+- `nerves.js`: what the body gives away. `dread()`, `lame()`, `slip()`, `glance()` and `HABITS` (pure) and `Nerves` (fear, tiredness, a limp, rain, stumbling, hands on walls and knees, small habits).
 
 ## Weapons
 
@@ -79,6 +81,15 @@ What the player carries, wears, owns, earns and can do. Rules for the whole game
 - While `climb.on` is set, `move()` only calls `climb.move()`. A blown-up storey ends the climb there. In a chase, E prefers the ladder and hiding places to a chat.
 - Falls hurt in story mode (`thud()`): one storey is free, eight are deadly.
 - Wardens take the lift to the player's roof (`p.up`, `p.top` is the building). They never jump and stop at the edge; to follow to another roof they need the lift down and up again.
+
+- `Vault.tries()` is asked every frame somebody wants to go somewhere: after a jump key, in a sprint, or in the air. While `vault.on` is set, `move()` only calls `vault.move()`, and nothing collides, so `judge()` must be sure of the landing first. Whoever is moved elsewhere in between is let go of; `vault.drop()` does it at once.
+- It asks `E.solid` and `E.floorAt`, never the parts: broken windows and blown-up walls then count by themselves. Something is climbed only if it has a floor to stand on; a collider without one is only gone over.
+
+## Body language
+
+- `nerves.mood` is the only thing `Motion` in `gait.js` knows about the player's state (`w.mood`, optional). It changes how the body looks and never how fast it is.
+- The eyes get a little of it through `nerves.eyes()`, which is off with reduced motion. Breath is one clock, `mood.lungs`: chest, eyes and sound go by it.
+- What the hands hold by themselves goes through `p.grips` (left, right: `[x, y, z, how firmly, curl]`), read by `Hands.of()` in `reach.js`. With `#dev` no habit begins by itself (`calm`); `nerves.begin('watch')` starts one.
 
 ## Undercover jobs
 

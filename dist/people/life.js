@@ -1333,7 +1333,8 @@ export class Life {
         Math.hypot(x - this.E.player.x, z - this.E.player.z) < 1.2
       )
         continue;
-      const p = this.person({}),
+      // Never a Bob: he would keep his six legs, and with them the simple body when no other is free.
+      const p = this.person({ six: 0 }),
         C = (h) => new THREE.Color(h);
       Object.assign(p, {
         star: true,
