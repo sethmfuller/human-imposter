@@ -300,6 +300,10 @@ export function listen() {
     keys.add(e.code);
     if (e.repeat) return;
     if (state.flight.on && !state.photos.on) {
+      if (e.code === 'KeyU' && !state.vehicle && !state.bikes.on) {
+        player.slow = !player.slow;
+        E.notify(player.slow ? 'Taking your time · U for your usual pace' : 'Your usual pace');
+      }
       if (e.code === 'KeyE') interact();
       if (e.code === 'KeyR') state.flight.missile();
       return;

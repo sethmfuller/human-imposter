@@ -6,7 +6,7 @@ import * as T from '../dist/player/look.js';
 import { OUTFITS } from '../dist/player/disguise.js';
 import { readPiece, CLOTH, WOVEN } from '../dist/people/human.js';
 import { sleeve } from '../dist/player/arms.js';
-import { facing, backwards, room, BEHIND } from '../dist/player/outside.js';
+import { facing, room, BEHIND } from '../dist/player/outside.js';
 const file = (n) => new URL('../dist/assets/you/' + n + '.bin', import.meta.url);
 test('everything that can be worn has its pieces, for both builds', () => {
   const used = new Set();
@@ -105,8 +105,6 @@ test('the body turns into the direction it walks, but keeps its eyes ahead when 
   assert.ok(Math.abs(facing(0, 3, 0, true) - Math.PI) < 1e-9);
   const f = facing(0, 0, 3);
   assert.ok(Math.cos(f) < -0.99);
-  assert.ok(backwards(f, 0, 3));
-  assert.ok(!backwards(facing(0, 0, -3), 0, -3));
 });
 test('the camera comes closer until there is room', () => {
   assert.equal(

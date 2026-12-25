@@ -38,6 +38,8 @@ const PARENT = {
   thigh: 'pelvis',
   calf: 'thigh',
   foot: 'calf',
+  toes: 'foot',
+  tips: 'fingers',
   antenna: 'head',
 };
 // Joint positions were measured on the mesh, in its own units (about 1 tall, soles at y=0, facing +z). Left side only; the right mirrors it.
@@ -1685,6 +1687,36 @@ export class Resident {
       w.p.copy(hp);
     }
   }
+  // Puts the soles on the ground, or on whatever is under each of them.
+  stand(p, { S, feet, seated, airborne }) {
+    const B = this.B,
+      D = this.D,
+      q = this.q2,
+      po = B.pelvis.o.position;
+    const low = this.soles.map((f, i) => this.lowest(f) - p.y - (feet && !seated ? feet[i] : 0));
+    // These legs have other proportions than the simple body's. Sitting: slide the feet forward until they rest on the floor. Otherwise: stand on it.
+    if (seated) {
+      let moved = false;
+      this.soles.forEach((f, i) => {
+        if (low[i] >= 0) return;
+        const n = 'calf' + f.s,
+          L = B['foot' + f.s].pos.distanceTo(B[n].pos) * S,
+          d = this.v.copy(DOWN).applyQuaternion(D.get(n)),
+          now = Math.acos(clamp(-d.y, -1, 1)),
+          want = Math.acos(clamp(-d.y + low[i] / L, -1, 1));
+        this.goal(n, q.setFromAxisAngle(X, -(want - now) * (d.z < -0.02 ? -1 : 1)).multiply(D.get(n)));
+        moved = true;
+      });
+      if (moved) this.pose();
+    } else {
+      const m = Math.min(...low),
+        fix = m < 0 ? -m : airborne ? 0 : -Math.min(m, 0.07);
+      if (Math.abs(fix) > 0.0005) {
+        po.y += fix / S;
+        this.group.updateMatrixWorld(true);
+      }
+    }
+  }
   finish(
     p,
     t,
@@ -1777,31 +1809,7 @@ export class Resident {
     ).sub(this.w.copy(this.hipLocal).applyQuaternion(pel));
     g.visible = true;
     this.pose();
-    if (!lying) {
-      const low = this.soles.map((f, i) => this.lowest(f) - p.y - (feet && !seated ? feet[i] : 0));
-      // These legs have other proportions than the simple body's. Sitting: slide the feet forward until they rest on the floor. Otherwise: stand on it.
-      if (seated) {
-        let moved = false;
-        this.soles.forEach((f, i) => {
-          if (low[i] >= 0) return;
-          const n = 'calf' + f.s,
-            L = B['foot' + f.s].pos.distanceTo(B[n].pos) * S,
-            d = this.v.copy(DOWN).applyQuaternion(D.get(n)),
-            now = Math.acos(clamp(-d.y, -1, 1)),
-            want = Math.acos(clamp(-d.y + low[i] / L, -1, 1));
-          this.goal(n, q.setFromAxisAngle(X, -(want - now) * (d.z < -0.02 ? -1 : 1)).multiply(D.get(n)));
-          moved = true;
-        });
-        if (moved) this.pose();
-      } else {
-        const m = Math.min(...low),
-          fix = m < 0 ? -m : airborne ? 0 : -Math.min(m, 0.07);
-        if (Math.abs(fix) > 0.0005) {
-          po.y += fix / S;
-          g.updateMatrixWorld(true);
-        }
-      }
-    }
+    if (!lying) this.stand(p, { S, feet, seated, airborne });
     this.S = S;
     if (touch && !lying) this.hold(touch, p);
     this.whip(dt);

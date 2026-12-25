@@ -9,6 +9,7 @@ import { heightAt, onGrounds } from '../world/estate.js';
 import { WATER, groundAt, inShaft, inTunnel, layered, valleyRow } from '../world/ground.js';
 import { HANDLING, across, drive, scrape } from '../vehicles/drive.js';
 import { Eyes, Leap, glide } from './stride.js';
+import { ahead, cadence, gait, landing } from '../people/gait.js';
 import { $, E, EYE, coord, keys, player, touch } from '../core/basics.js';
 import { camera } from '../core/stage.js';
 import { state } from '../core/state.js';
@@ -17,6 +18,8 @@ import { SCOPE } from './weapons.js';
 import { blocked, ceiling, clearLine, fits, floorAt, wedged } from '../world/collision.js';
 import { rideHeight } from '../vehicles/entering.js';
 
+// Metres per second of somebody who has time (key U).
+export const STROLL = 1.7;
 export function look(dx, dy, s = 0.0021) {
   if (state.hud.wheel) {
     state.hud.steer(dx, dy);
@@ -229,9 +232,11 @@ function move(dt) {
           ? state.cover.story
             ? 8.8
             : 10.8
-          : state.cover.story
-            ? 4.2
-            : 5.9;
+          : player.slow
+            ? STROLL
+            : state.cover.story
+              ? 4.2
+              : 5.9;
   speed *= state.fly ? 1 : E.vigor.run(E.running(), dt);
   let dx = (((strafe * co - forward * si) * speed) / len) * dt,
     dz = (((-strafe * si - forward * co) * speed) / len) * dt;
@@ -303,6 +308,9 @@ function move(dt) {
   if (player.vy <= 0 && y <= f) {
     if (!player.grounded && player.vy < -3) {
       eyes.land(-player.vy);
+      // The leg that was in front comes down first, and the stride goes on from there.
+      player.gait = Math.floor(player.gait) + landing(ahead(player.gait, gait(player.pace).duty));
+      stepCount = Math.floor(player.gait * 2);
       sound('step', Math.min(3, 1 - player.vy * 0.14));
       const n = state.cover.story && !state.bikes.on && !state.fold.light ? thud(-player.vy) : 0;
       if (n) state.pursuit.hurt(n, 'fall');
@@ -314,8 +322,10 @@ function move(dt) {
   player.y = y;
   if (state.bikes.on) state.bikes.moved(x0, z0, dt);
 }
-let walkPhase = 0;
+// Strides so far: a foot lands at every half. The body (gait.js), the steps one hears, the eyes and the hands all go by it.
+player.gait = 0;
 let stepCount = 0;
+let rested = true;
 export const leap = new Leap();
 const eyes = new Eyes();
 const narrow = (fov, by) => (2 * Math.atan(Math.tan((fov * Math.PI) / 360) / by) * 180) / Math.PI;
@@ -419,13 +429,20 @@ export function updateCamera(dt) {
     (player.stride || 0) +
     ((walking && player.pace > 0.4 ? (keys.has('ShiftLeft') ? 2 : 1) : 0) - (player.stride || 0)) *
       Math.min(1, (dt || 0) * 7);
-  player.phase = walkPhase;
-  if (walking) walkPhase += dt * (keys.has('ShiftLeft') ? 14 : 9);
-  let bob = walking ? Math.sin(walkPhase) * 0.03 : 0;
-  if (walking && Math.floor(walkPhase / Math.PI / 2) !== stepCount) {
-    stepCount = Math.floor(walkPhase / Math.PI / 2);
-    sound('step', keys.has('ShiftLeft') ? 1.5 : 1);
+  if (!(walking && player.pace > 0.3)) rested ||= player.grounded;
+  else {
+    if (rested) player.gait = Math.ceil(player.gait * 2) / 2 + 0.05;
+    else {
+      const back = player.mx * Math.sin(player.yaw) + player.mz * Math.cos(player.yaw) > player.pace * 0.5;
+      player.gait += dt * cadence(player.pace, back) * (back ? -1 : 1);
+    }
+    if (Math.floor(player.gait * 2) !== stepCount && !rested)
+      sound('step', keys.has('ShiftLeft') ? 1.5 : player.slow ? 0.7 : 1);
+    stepCount = Math.floor(player.gait * 2);
+    rested = false;
   }
+  player.phase = player.gait * 4 * Math.PI;
+  const bob = Math.sin(player.phase - 2.2) * 0.02 * Math.min(1, player.stride) * (player.slow ? 0.7 : 1);
   const ran = walking && (keys.has('ShiftLeft') || keys.has('ShiftRight')) && player.pace > 5.5,
     side = walking ? (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0) + touch.x : 0;
   let up = 0;

@@ -3,7 +3,12 @@ import * as THREE from '../vendor/three/three.module.min.js';
 import { Resident } from './resident.js';
 import { SKINS, EYES, DYES, CLOTHS, pieces } from '../player/look.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z),
-  C = (h) => new THREE.Color(h);
+  C = (h) => new THREE.Color(h),
+  clamp = (v, a = -1, b = 1) => Math.min(b, Math.max(a, v)),
+  TURN = new THREE.Euler(),
+  TWO = new THREE.Quaternion(),
+  ACROSS = V(1, 0, 0),
+  ALONG = V(0, 0, 1);
 // Joints in metres; the same numbers as in the tool. The antennae are only there because every body has them, and nothing hangs on them.
 export const HUMAN = {
   file: 'you',
@@ -29,6 +34,8 @@ export const HUMAN = {
     thigh: [0.092, 0.905, 0],
     calf: [0.104, 0.5, 0.004],
     foot: [0.112, 0.085, -0.028],
+    toes: [0.124, 0.02, 0.082],
+    tips: [0.5642, 0.8492, 0.004],
     antenna: [0.03, 1.76, 0],
   },
 };
@@ -45,6 +52,39 @@ const BONES = [
     ),
   ),
 ];
+// Joints that the tool does not know: the ball of the foot, and the middle of the fingers. They take over from the bone before them, along a direction.
+const HALF = [
+  ['foot', 'toes', [0, 0, 1], 0.014],
+  ['fingers', 'tips', [0.5736, -0.8192, 0], 0.007],
+];
+// share: how much of the weight of bone `from` goes to bone `to` at a point. d: as from readPiece().
+export function divide(d, from, to, share) {
+  const weight = d.weight.slice();
+  for (let i = 0; i < weight.length; i += 4) {
+    let at = -1,
+      free = 0;
+    for (let j = 0; j < 4; j++) {
+      if (d.bone[i + j] === from && weight[i + j]) at = j;
+      if (weight[i + j] < weight[i + free]) free = j;
+    }
+    if (at < 0 || weight[i + free]) continue;
+    const v = (i / 4) * 3,
+      w = Math.round(weight[i + at] * share(d.p[v], d.p[v + 1], d.p[v + 2]));
+    if (!w) continue;
+    weight[i + at] -= w;
+    weight[i + free] = w;
+    d.bone[i + free] = to;
+  }
+  d.weight = weight;
+  return d;
+}
+// Which point belongs to which half: 0 before the joint, 1 behind it. soft: half the width of the crease, in metres.
+export const beyond =
+  ([x, y, z], [a, b, c], soft) =>
+  (X, Y, Z) => {
+    const t = Math.min(1, Math.max(0, ((Math.abs(X) - x) * a + (Y - y) * b + (Z - z) * c) / soft / 2 + 0.5));
+    return t * t * (3 - 2 * t);
+  };
 // One file: see write() in the tool. order: where each of its bones is in the skeleton.
 export function readPiece(buf, order = null) {
   const [id, n, t] = new Uint32Array(buf, 0, 3);
@@ -71,7 +111,7 @@ export function readPiece(buf, order = null) {
   };
 }
 const files = new Map();
-function piece(name, order) {
+function piece(name, order, joint) {
   let f = files.get(name);
   if (!f)
     files.set(
@@ -82,8 +122,10 @@ function piece(name, order) {
           return r.arrayBuffer();
         })
         .then((b) => {
-          const d = readPiece(b, order),
-            g = new THREE.BufferGeometry(),
+          const d = readPiece(b, order);
+          for (const [from, to, way, soft] of HALF)
+            for (const k of ['_l', '_r']) divide(d, joint(from + k), joint(to + k), beyond(HUMAN.side[to], way, soft));
+          const g = new THREE.BufferGeometry(),
             A = (n, a, k, z) => g.setAttribute(n, new THREE.BufferAttribute(a, k, z));
           A('position', d.p, 3);
           {
@@ -666,7 +708,13 @@ export class Human extends Resident {
     let got, rolled;
     try {
       rolled = await Promise.all(cloths.map(roll));
-      got = await Promise.all(want.map(async ([n, m]) => [await piece(n, this.order), m, n]));
+      got = await Promise.all(
+        want.map(async ([n, m]) => [
+          await piece(n, this.order, (j) => this.bones.findIndex((b) => b.o.name === j)),
+          m,
+          n,
+        ]),
+      );
     } catch (e) {
       console.warn('A piece of the player is missing.', e);
       return false;
@@ -756,7 +804,13 @@ export class Human extends Resident {
     this.wide = 1;
     super.begin(p);
   }
+  // On foot the hips have a life of their own (gait.js), and the spine lies between them and the chest.
   finish(p, t, o) {
+    const m = p.motion;
+    if (m) {
+      const h = m.pelvis;
+      this.D.get('pelvis').multiply(this.q.setFromEuler(TURN.set(h.tilt, h.yaw, h.list, 'YXZ')));
+    }
     // From some way off the upper layers of hair show nothing.
     for (const m of this.meshes) if (m.userData.layer > 2) m.visible = !(this.away > 3);
     super.finish(p, t, o);
@@ -769,5 +823,104 @@ export class Human extends Resident {
       l.rotation.x = -1.02 + blink * 1.32;
       l.visible = blink > 0.04;
     }
+  }
+  // The hips go where the stride has them, and each leg is bent so that its foot is where it belongs.
+  stand(p, o) {
+    const B = this.B,
+      D = this.D,
+      m = p.motion;
+    for (const [i, s] of ['_l', '_r'].entries()) {
+      const k = i ? -1 : 1,
+        held = !i && !p.fist ? 0 : this.grip,
+        curl = Math.max(held, m ? m.curl : 0.3),
+        hand = D.get('hand' + s),
+        flex = this.q.setFromEuler(
+          TURN.set(m ? m.wrist[i] * (1 - Math.min(1, held)) : 0, 0, held ? 0 : -k * 0.1, 'XYZ'),
+        ),
+        h = B['hand' + s];
+      if (m) {
+        // Shoulders swing with the arms.
+        const c = B['clavicle' + s];
+        c.goal
+          .copy(D.get('chest'))
+          .multiply(TWO.setFromEuler(TURN.set(0, -k * m.shoulder[i], k * (m.shrug + this.raised(s) * 0.4), 'YXZ')));
+        B['sleeve' + s].goal.slerpQuaternions(c.goal, B['upperarm' + s].goal, 0.5);
+      }
+      this.goal('hand' + s, TWO.copy(hand).multiply(flex));
+      const bend = (n, by, a) =>
+        (B[n + s].goal ||= new THREE.Quaternion()).copy(by).multiply(TWO.setFromAxisAngle(ALONG, k * a));
+      bend('fingers', h.goal, -curl * 0.72);
+      bend('tips', B['fingers' + s].goal, -curl * 0.85);
+      bend('thumb', h.goal, curl * 0.32);
+    }
+    if (!m) {
+      this.pose();
+      for (const s of ['_l', '_r']) if (B['toes' + s].goal) B['toes' + s].goal = null;
+      super.stand(p, o);
+      return;
+    }
+    const S = o.S,
+      P = m.pelvis,
+      po = B.pelvis.o.position,
+      pel = D.get('pelvis'),
+      c = Math.cos(p.sway || 0),
+      n = Math.sin(p.sway || 0),
+      y = (0.905 + P.y) / S;
+    // Leaning into a corner turns everything about the soles.
+    po.set((P.x / S) * c - y * n, y * c + (P.x / S) * n, P.z / S).sub(this.v.copy(this.hipLocal).applyQuaternion(pel));
+    const a = B.calf_l.pos.distanceTo(B.thigh_l.pos),
+      b = B.foot_l.pos.distanceTo(B.calf_l.pos),
+      hips = [];
+    let deep = 0;
+    for (const [i, s] of ['_l', '_r'].entries()) {
+      const f = m.feet[i],
+        h = B['thigh' + s].pos.clone().sub(B.pelvis.pos).applyQuaternion(pel).add(po),
+        x = f.x / S - h.x,
+        z = f.z / S - h.z,
+        flat = Math.hypot(x, z),
+        most = (a + b) * 0.9985;
+      hips.push(h);
+      // Too far for the leg: the hips come down a little.
+      if (f.down && flat < most) deep = Math.max(deep, h.y - f.y / S - Math.sqrt(most * most - flat * flat));
+    }
+    deep = Math.min(deep, 0.12);
+    po.y -= deep;
+    for (const [i, s] of ['_l', '_r'].entries()) {
+      const f = m.feet[i],
+        h = hips[i],
+        to = this.d1.set(f.x / S - h.x, f.y / S - h.y + deep, f.z / S - h.z),
+        d = Math.min((a + b) * 0.9995, Math.max(0.12, to.length())),
+        // Knees point where the feet point, or between them and the hips.
+        out = (f.yaw + P.yaw) / 2 + (i ? -0.04 : 0.04);
+      to.normalize();
+      const side = this.d2.set(Math.sin(out), 0, Math.cos(out)).cross(to).normalize(),
+        open = Math.acos(clamp((a * a + d * d - b * b) / (2 * a * d))),
+        knee = this.p1.copy(to).applyQuaternion(this.q.setFromAxisAngle(side, -open)),
+        shin = this.p2.copy(to).multiplyScalar(d).addScaledVector(knee, -a).normalize();
+      for (const [n, w] of [
+        ['thigh', knee],
+        ['calf', shin],
+      ]) {
+        const up = this.v.copy(w).negate(),
+          q = D.get(n + s);
+        q.setFromRotationMatrix(this.m.makeBasis(side, up, this.w.crossVectors(side, up)));
+        this.goal(n + s, q);
+      }
+      const q = D.get('foot' + s).setFromEuler(TURN.set(f.a, f.yaw, 0, 'YXZ'));
+      this.goal('foot' + s, q);
+      (B['toes' + s].goal ||= new THREE.Quaternion()).copy(q).multiply(this.q.setFromAxisAngle(ACROSS, -f.toe));
+    }
+    this.pose();
+  }
+  // A hand that takes hold of something closes to the fingertips.
+  bendTo(s, at, curl) {
+    super.bendTo(s, at, curl);
+    const k = s === '_l' ? 1 : -1;
+    (this.B['tips' + s].goal ||= new THREE.Quaternion())
+      .copy(this.B['fingers' + s].goal)
+      .multiply(TWO.setFromAxisAngle(ALONG, -k * 0.85 * Math.max(0.15, curl ?? this.grip)));
+  }
+  raised(s) {
+    return clamp((this.v.set(0, -1, 0).applyQuaternion(this.D.get('upperarm' + s)).y + 1) / 2, 0, 1);
   }
 }
